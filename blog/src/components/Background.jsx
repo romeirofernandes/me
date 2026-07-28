@@ -68,8 +68,8 @@ export default function Background({ children, className = "" }) {
         }}
       />
       {/* Vertical separators */}
-      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-[24rem] h-full w-px bg-white/10 light:bg-black/10 hidden md:block" />
-      <div className="pointer-events-none absolute top-0 left-1/2 translate-x-[24rem] h-full w-px bg-white/10 light:bg-black/10 hidden md:block" />
+      <div className="pointer-events-none absolute top-0 h-full w-px bg-white/10 light:bg-black/10 hidden md:block" style={{ left: "calc(50% - 24rem)" }} />
+      <div className="pointer-events-none absolute top-0 h-full w-px bg-white/10 light:bg-black/10 hidden md:block" style={{ left: "calc(50% + 24rem)" }} />
       {/* Main content */}
       <div className="relative flex justify-center">
         <div className="w-full max-w-3xl">{children}</div>
