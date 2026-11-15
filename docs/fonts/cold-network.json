@@ -1,0 +1,406 @@
+[
+  {
+    "app": "blog",
+    "path": "/",
+    "resources": [
+      {
+        "url": "http://localhost:5200/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5200/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/resources",
+    "resources": [
+      {
+        "url": "http://localhost:5201/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5201/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/hackathons",
+    "resources": [
+      {
+        "url": "http://localhost:5202/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5202/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/why-start-blog",
+    "resources": [
+      {
+        "url": "http://localhost:5203/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5203/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/5x-hackathon-winner",
+    "resources": [
+      {
+        "url": "http://localhost:5204/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5204/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "resources": [
+      {
+        "url": "http://localhost:5205/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      },
+      {
+        "url": "http://localhost:5205/fonts/new-york-extended.woff2?v=114786d15ce1",
+        "decodedBytes": 12980
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5205/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "loaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/7305-days-old-now",
+    "resources": [
+      {
+        "url": "http://localhost:5206/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5206/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/genai-hackathon-25",
+    "resources": [
+      {
+        "url": "http://localhost:5207/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5207/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/qrata-internship",
+    "resources": [
+      {
+        "url": "http://localhost:5208/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5208/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/unsubscribe",
+    "resources": [
+      {
+        "url": "http://localhost:5209/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5209/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/send-email",
+    "resources": [
+      {
+        "url": "http://localhost:5210/fonts/new-york-core.woff2?v=df101a238070",
+        "decodedBytes": 18744
+      }
+    ],
+    "preloads": [
+      {
+        "as": "font",
+        "href": "http://localhost:5210/fonts/new-york-core.woff2?v=df101a238070"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "New York",
+        "status": "loaded"
+      },
+      {
+        "family": "New York",
+        "status": "unloaded"
+      }
+    ]
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "resources": [
+      {
+        "url": "http://localhost:5211/fonts/lastoria-core.woff2?v=3f9d2be431dd",
+        "decodedBytes": 60656
+      },
+      {
+        "url": "http://localhost:5211/fonts/inter-core.woff2?v=3b461b516b68",
+        "decodedBytes": 15124
+      },
+      {
+        "url": "http://localhost:5211/fonts/playwrite-core.woff2?v=c6a510459c6f",
+        "decodedBytes": 24448
+      }
+    ],
+    "preloads": [
+      {
+        "as": "image",
+        "href": "http://localhost:5211/morning.webp"
+      },
+      {
+        "as": "image",
+        "href": "http://localhost:5211/afternoon.webp"
+      },
+      {
+        "as": "image",
+        "href": "http://localhost:5211/evening.webp"
+      },
+      {
+        "as": "image",
+        "href": "http://localhost:5211/night.webp"
+      },
+      {
+        "as": "font",
+        "href": "http://localhost:5211/fonts/lastoria-core.woff2?v=3f9d2be431dd"
+      },
+      {
+        "as": "font",
+        "href": "http://localhost:5211/fonts/inter-core.woff2?v=3b461b516b68"
+      },
+      {
+        "as": "font",
+        "href": "http://localhost:5211/fonts/playwrite-core.woff2?v=c6a510459c6f"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "Lastoria Bold Regular",
+        "status": "loaded"
+      },
+      {
+        "family": "Lastoria Bold Regular",
+        "status": "unloaded"
+      },
+      {
+        "family": "Inter",
+        "status": "loaded"
+      },
+      {
+        "family": "Inter",
+        "status": "unloaded"
+      },
+      {
+        "family": "Playwrite SK Variable",
+        "status": "loaded"
+      },
+      {
+        "family": "Playwrite SK Variable",
+        "status": "unloaded"
+      }
+    ]
+  }
+]

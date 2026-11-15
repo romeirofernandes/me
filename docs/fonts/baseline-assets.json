@@ -1,0 +1,393 @@
+[
+  {
+    "app": "frontend",
+    "file": "dm-sans-latin-ext-wght-normal-D1bw2c55.woff2",
+    "bytes": 18124,
+    "glyphs": 215,
+    "characters": 147,
+    "axes": {
+      "wght": [
+        100.0,
+        400.0,
+        1000.0
+      ]
+    },
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "locl"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "dm-sans-latin-wght-normal-DeBecvsH.woff2",
+    "bytes": 36848,
+    "glyphs": 270,
+    "characters": 223,
+    "axes": {
+      "wght": [
+        100.0,
+        400.0,
+        1000.0
+      ]
+    },
+    "features": {
+      "GSUB": [
+        "calt",
+        "ccmp",
+        "dnom",
+        "frac",
+        "liga",
+        "locl",
+        "numr"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-cyrillic-400-normal-BLGc9T1a.woff2",
+    "bytes": 7712,
+    "glyphs": 153,
+    "characters": 107,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-cyrillic-400-normal-ZzOtrSSW.woff",
+    "bytes": 10136,
+    "glyphs": 153,
+    "characters": 107,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-cyrillic-ext-400-normal-BPnxn4xp.woff",
+    "bytes": 14188,
+    "glyphs": 224,
+    "characters": 157,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-cyrillic-ext-400-normal-Dc4VJyIJ.woff2",
+    "bytes": 10216,
+    "glyphs": 224,
+    "characters": 157,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-greek-400-normal-BZzXV7-1.woff",
+    "bytes": 9960,
+    "glyphs": 144,
+    "characters": 110,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-greek-400-normal-DxZsaF_h.woff2",
+    "bytes": 7840,
+    "glyphs": 144,
+    "characters": 110,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-greek-ext-400-normal-Bput3-QP.woff2",
+    "bytes": 5232,
+    "glyphs": 263,
+    "characters": 238,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-greek-ext-400-normal-DCpCPQOf.woff",
+    "bytes": 7144,
+    "glyphs": 263,
+    "characters": 238,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-latin-400-normal-BOOGhInR.woff2",
+    "bytes": 23692,
+    "glyphs": 519,
+    "characters": 231,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "calt",
+        "ccmp",
+        "dnom",
+        "frac",
+        "locl",
+        "numr",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-latin-400-normal-gitzw0hO.woff",
+    "bytes": 31196,
+    "glyphs": 519,
+    "characters": 231,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "calt",
+        "ccmp",
+        "dnom",
+        "frac",
+        "locl",
+        "numr",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-latin-ext-400-normal-C1t-h-pH.woff",
+    "bytes": 42876,
+    "glyphs": 785,
+    "characters": 638,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "locl",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-latin-ext-400-normal-hnt3BR84.woff2",
+    "bytes": 30676,
+    "glyphs": 785,
+    "characters": 638,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "locl",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "inter-vietnamese-400-normal-BUNmGMP1.woff",
+    "bytes": 6684,
+    "glyphs": 152,
+    "characters": 115,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": []
+  },
+  {
+    "app": "frontend",
+    "file": "inter-vietnamese-400-normal-DMkecbls.woff2",
+    "bytes": 4972,
+    "glyphs": 152,
+    "characters": 115,
+    "axes": {},
+    "features": {
+      "GSUB": [
+        "ccmp",
+        "pnum",
+        "tnum"
+      ],
+      "GPOS": [
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  },
+  {
+    "app": "frontend",
+    "file": "playwrite-sk-fallback-wght-normal-BIq35sSM.woff2",
+    "bytes": 71828,
+    "glyphs": 834,
+    "characters": 486,
+    "axes": {
+      "wght": [
+        100.0,
+        400.0,
+        400.0
+      ]
+    },
+    "features": {
+      "GSUB": [
+        "calt"
+      ],
+      "GPOS": [
+        "dist",
+        "kern",
+        "mark",
+        "mkmk"
+      ]
+    },
+    "hinting": [
+      "prep"
+    ]
+  }
+]

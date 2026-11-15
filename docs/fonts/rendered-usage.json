@@ -1,0 +1,723 @@
+[
+  {
+    "app": "blog",
+    "path": "/",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '),02357:?@ABFGHILMQWabcdefghiklmnoprstuwxy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '+,-.012456789ABCEFGHIJKLMNPRSTUWYabcdefghiklmnopqrstuvwxyz’"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " Sademnpstu"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/resources",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " FLaciknstu"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ',-./012456789:ABCDFGHILMNOPRSTUVWabcdefghiklmnoprstuvwxy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " LWahiknst"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/hackathons",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " FLaciknstu"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ,-.012345679:ABCEFGHIKLMNOPRSTWabcdefghijklmnopqrstuvwxyz"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": ".012369HRacehklnostu"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " 0123DFHLMPTWabcdeilmnoprst"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/why-start-blog",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " !&'(),-.023458:;?@LPabcdefghijklmnopqrstuvwxy·"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "300",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ?abcdeghilmnorstuvwy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "abcekntx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ?abcdeghiklmnorstuvwy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " !'(),-.01245689:abdefghilmnoprstuwy"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/5x-hackathon-winner",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '()+,-./012345689:@ACDEGHIKNOPRSTUWYabcdefghijklmnopqrstuvwxyz·"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "300",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " acdehijlnoprstx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "abceiknoprstuvx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " 5acdehijklnoprstwx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " -02458ACHKNOPSTUYabcdehilmnoprstuw"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " .;ACEFHIMNOPRSTUWdlrt"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " \"%'(),-./01234568:<?@DILNOPRSTUabcdefghijklmnopqrstuvwxyz~·é…"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "300",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " abceghiklmnorstwx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "abceiknoprstuvx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ,abcdeghiklmnorstwx…"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " (-01259:AOSTabcdefhiklmnorstuwx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": ".;CKLUdlrt"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/7305-days-old-now",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " %'()+,-./0123456789:;@Pabcdefghijklmnopqrstuvwxyz·"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "300",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " 025?abdehilntuwx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "abceiknoprstuvx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " )02357:?abdehiklnostuwxy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " )-.012356:ABILMTabcdefghiklmnoprstuwxy"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/genai-hackathon-25",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '()+,-.012345789:;@ABCEGHIKMNOPRSTUVWYabcdefghijklmnopqrstuvwxyz·—…"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "300",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " abcdefghiklnopqrstuv"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "abceiknoprstuvx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '25AGHIabcdefghiklnopqrstuv"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " )-0267:abcdefghiklmnoprstuvwxy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "600",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " -aemrtx"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "700",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " -aemrtx"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/qrata-internship",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " \"%'(),-./0123456789:;?@ADKMPSTUXabcdefghijklmnopqrstuvwxyz·"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "300",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '()+,.abcdefghijklmnopqrstuvwyz"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ()abcdefghiklmnoprstuvwy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '@BIQabcdefghijklmnoqrstuvwy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " \"-012678:@abcdefghiklmnopqrstuwxy"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ,.012>APTabcdefghiklmnopqrstuvwyz"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/unsubscribe",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " BUabcdefgilmnoprstu"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " .Iabcdeiklnoprsuvx"
+      }
+    ]
+  },
+  {
+    "app": "blog",
+    "path": "/send-email",
+    "groups": [
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "800",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "adimn"
+      },
+      {
+        "settings": {
+          "family": "\"New York\", serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "enrt"
+      }
+    ]
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "groups": [
+      {
+        "settings": {
+          "family": "Inter, sans-serif",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "\n !&'()+,-./012345679:?@ABCDEFGHIJKLMNOPQRSTUVWabcdefghijklmnopqrstuvwxyz©•✨🏆🥈🥉"
+      },
+      {
+        "settings": {
+          "family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "12456:"
+      },
+      {
+        "settings": {
+          "family": "Inter, sans-serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " FRadeimnors"
+      },
+      {
+        "settings": {
+          "family": "Inter, sans-serif",
+          "weight": "200",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " ',-./ABCEFILMNRabcdefghiklmnoprstuvwxy"
+      },
+      {
+        "settings": {
+          "family": "Inter, sans-serif",
+          "weight": "500",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " +.012468BCDEFGHJLMNPQRSTVabcdeghijklmnoprstuvwxy"
+      },
+      {
+        "settings": {
+          "family": "\"DM Sans\", sans-serif",
+          "weight": "700",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " '.6AHIPWacdehijklnorstvwx"
+      },
+      {
+        "settings": {
+          "family": "\"DM Sans\", sans-serif",
+          "weight": "600",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " 'CLPQTabcehlnorsty"
+      },
+      {
+        "settings": {
+          "family": "Inter, sans-serif",
+          "weight": "600",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": "EHSTUabdefiklnpstxyz"
+      },
+      {
+        "settings": {
+          "family": "Inter, sans-serif",
+          "weight": "400",
+          "style": "italic",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " \"',.Iacdefghiklmnoprstuwyz"
+      },
+      {
+        "settings": {
+          "family": "\"Lastoria Bold Regular\", cursive",
+          "weight": "400",
+          "style": "normal",
+          "features": "normal",
+          "variation": "normal",
+          "hyphens": "manual"
+        },
+        "characters": " FRadeimnors"
+      }
+    ]
+  }
+]

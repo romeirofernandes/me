@@ -1,0 +1,266 @@
+[
+  {
+    "app": "blog",
+    "path": "/",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "0-before.png",
+    "after": "0-after.png",
+    "diff": "0-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "1-before.png",
+    "after": "1-after.png",
+    "diff": "1-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "2-before.png",
+    "after": "2-after.png",
+    "diff": "2-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/why-start-blog",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "3-before.png",
+    "after": "3-after.png",
+    "diff": "3-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/why-start-blog",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "4-before.png",
+    "after": "4-after.png",
+    "diff": "4-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/why-start-blog",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "5-before.png",
+    "after": "5-after.png",
+    "diff": "5-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/qrata-internship",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "6-before.png",
+    "after": "6-after.png",
+    "diff": "6-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/qrata-internship",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "7-before.png",
+    "after": "7-after.png",
+    "diff": "7-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/qrata-internship",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "8-before.png",
+    "after": "8-after.png",
+    "diff": "8-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/genai-hackathon-25",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "9-before.png",
+    "after": "9-after.png",
+    "diff": "9-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/genai-hackathon-25",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "10-before.png",
+    "after": "10-after.png",
+    "diff": "10-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/genai-hackathon-25",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "11-before.png",
+    "after": "11-after.png",
+    "diff": "11-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/resources",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "12-before.png",
+    "after": "12-after.png",
+    "diff": "12-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/resources",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "13-before.png",
+    "after": "13-after.png",
+    "diff": "13-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/resources",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "14-before.png",
+    "after": "14-after.png",
+    "diff": "14-diff.png"
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "15-before.png",
+    "after": "15-after.png",
+    "diff": "15-diff.png"
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "16-before.png",
+    "after": "16-after.png",
+    "diff": "16-diff.png"
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "17-before.png",
+    "after": "17-after.png",
+    "diff": "17-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "18-before.png",
+    "after": "18-after.png",
+    "diff": "18-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "y": 900,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "19-before.png",
+    "after": "19-after.png",
+    "diff": "19-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "y": 1800,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "20-before.png",
+    "after": "20-after.png",
+    "diff": "20-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "y": 0,
+    "viewport": "390x844",
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "21-before.png",
+    "after": "21-after.png",
+    "diff": "21-diff.png"
+  },
+  {
+    "app": "blog",
+    "path": "/blogs/macbook-exams-and-more",
+    "y": 100000,
+    "viewport": "390x844",
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "22-before.png",
+    "after": "22-after.png",
+    "diff": "22-diff.png"
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "y": 0,
+    "viewport": "390x844",
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "23-before.png",
+    "after": "23-after.png",
+    "diff": "23-diff.png"
+  },
+  {
+    "app": "frontend",
+    "path": "/",
+    "y": 100000,
+    "viewport": "390x844",
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "24-before.png",
+    "after": "24-after.png",
+    "diff": "24-diff.png"
+  },
+  {
+    "app": "fixture",
+    "path": "mixed",
+    "y": 0,
+    "changedPixels": 0,
+    "bbox": null,
+    "before": "25-before.png",
+    "after": "25-after.png",
+    "diff": "25-diff.png"
+  }
+]

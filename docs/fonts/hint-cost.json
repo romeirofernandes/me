@@ -1,0 +1,26 @@
+[
+  {
+    "font": "new-york",
+    "defaultBytes": 31724,
+    "noHintsBytes": 10508,
+    "saving": 21216
+  },
+  {
+    "font": "lastoria",
+    "defaultBytes": 76008,
+    "noHintsBytes": 76008,
+    "saving": 0
+  },
+  {
+    "font": "inter",
+    "defaultBytes": 21232,
+    "noHintsBytes": 21156,
+    "saving": 76
+  },
+  {
+    "font": "playwrite",
+    "defaultBytes": 53480,
+    "noHintsBytes": 53548,
+    "saving": -68
+  }
+]
