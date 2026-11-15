@@ -1,0 +1,4 @@
+fonttools==4.68.0
+brotli==1.2.0
+# Only used by the pixel comparison helper:
+pillow==13.0.0

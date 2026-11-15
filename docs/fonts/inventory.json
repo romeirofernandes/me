@@ -1,0 +1,301 @@
+[
+  {
+    "font": "new-york",
+    "before": [
+      {
+        "file": "scripts/font-sources/NewYork.ttf",
+        "bytes": 59628,
+        "sha256": "5f82d37b4cfb5471be146eb8af1d2d41711697a2dc65783d23dd3d0f4be9b872",
+        "glyphs": 266,
+        "characters": 231,
+        "axes": {},
+        "features": {},
+        "hinting": [
+          "fpgm",
+          "prep",
+          "cvt ",
+          "hdmx"
+        ],
+        "glyph_instructions": 200
+      }
+    ],
+    "after": [
+      {
+        "file": "blog/public/fonts/new-york-core.woff2",
+        "bytes": 18744,
+        "sha256": "df101a238070de3485c2a738bb8043283164a681580f5bd39b5fb5c24488a525",
+        "glyphs": 106,
+        "characters": 105,
+        "axes": {},
+        "features": {},
+        "hinting": [
+          "fpgm",
+          "prep",
+          "cvt ",
+          "hdmx"
+        ],
+        "glyph_instructions": 103
+      },
+      {
+        "file": "blog/public/fonts/new-york-extended.woff2",
+        "bytes": 12980,
+        "sha256": "114786d15ce11469c3c2c1ed087f4dfe93eb8b5507583ecd8b988505e87cd193",
+        "glyphs": 106,
+        "characters": 83,
+        "axes": {},
+        "features": {},
+        "hinting": [
+          "fpgm",
+          "prep",
+          "cvt ",
+          "hdmx"
+        ],
+        "glyph_instructions": 56
+      }
+    ]
+  },
+  {
+    "font": "lastoria",
+    "before": [
+      {
+        "file": "scripts/font-sources/Lastoria.otf",
+        "bytes": 177816,
+        "sha256": "ea10671acddc81fd2249abd93465cf056b157d688cfb1a860adb18e00a6162b4",
+        "glyphs": 362,
+        "characters": 364,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "liga",
+            "swsh",
+            "titl"
+          ],
+          "GPOS": [
+            "kern"
+          ]
+        },
+        "hinting": [],
+        "glyph_instructions": 0
+      }
+    ],
+    "after": [
+      {
+        "file": "frontend/public/fonts/lastoria-core.woff2",
+        "bytes": 60656,
+        "sha256": "3f9d2be431dd1fa36937f554f32125aa872abcbf0a63b7a0dbb547a5af788596",
+        "glyphs": 251,
+        "characters": 104,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "liga"
+          ],
+          "GPOS": [
+            "kern"
+          ]
+        },
+        "hinting": [],
+        "glyph_instructions": 0
+      },
+      {
+        "file": "frontend/public/fonts/lastoria-extended.woff2",
+        "bytes": 15352,
+        "sha256": "df218aaa90adb368ba672b15397cd998469b4ad7e0c8bd36f48b0c515ee03dcd",
+        "glyphs": 94,
+        "characters": 93,
+        "axes": {},
+        "features": {
+          "GSUB": [],
+          "GPOS": [
+            "kern"
+          ]
+        },
+        "hinting": [],
+        "glyph_instructions": 0
+      }
+    ]
+  },
+  {
+    "font": "inter",
+    "before": [
+      {
+        "file": "frontend/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2",
+        "bytes": 23692,
+        "sha256": "dd05e326cf8eac3b55acecf29c842ed73e6e6dd06491cf47f7e8800680ab3e33",
+        "glyphs": 519,
+        "characters": 231,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "calt",
+            "ccmp",
+            "dnom",
+            "frac",
+            "locl",
+            "numr",
+            "pnum",
+            "tnum"
+          ],
+          "GPOS": [
+            "kern",
+            "mark",
+            "mkmk"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      },
+      {
+        "file": "frontend/node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff2",
+        "bytes": 30676,
+        "sha256": "941e03c632d7b1d832cf0b961e66791ac91f8e54e395c2b4b9bac78366bc8242",
+        "glyphs": 785,
+        "characters": 638,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "ccmp",
+            "locl",
+            "pnum",
+            "tnum"
+          ],
+          "GPOS": [
+            "kern",
+            "mark",
+            "mkmk"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      }
+    ],
+    "after": [
+      {
+        "file": "frontend/public/fonts/inter-core.woff2",
+        "bytes": 15124,
+        "sha256": "3b461b516b68eb25febffe1f582d2c8e35a5be7cc41d831a0685f99b22f872fc",
+        "glyphs": 272,
+        "characters": 201,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "calt",
+            "locl"
+          ],
+          "GPOS": [
+            "kern"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      },
+      {
+        "file": "frontend/public/fonts/inter-extended.woff2",
+        "bytes": 6108,
+        "sha256": "c22c66911a8aa7893ab761c72a81151929f597ed42d1176d3cbb05cb7dd8b914",
+        "glyphs": 193,
+        "characters": 124,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "locl"
+          ],
+          "GPOS": [
+            "kern"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      }
+    ]
+  },
+  {
+    "font": "playwrite",
+    "before": [
+      {
+        "file": "frontend/node_modules/@fontsource-variable/playwrite-sk/files/playwrite-sk-fallback-wght-normal.woff2",
+        "bytes": 71828,
+        "sha256": "797f7350e81fe78e44085bef6283ba2552639599ff40714be199f59bd1ee2eaa",
+        "glyphs": 834,
+        "characters": 486,
+        "axes": {
+          "wght": [
+            100.0,
+            400.0,
+            400.0
+          ]
+        },
+        "features": {
+          "GSUB": [
+            "calt"
+          ],
+          "GPOS": [
+            "dist",
+            "kern",
+            "mark",
+            "mkmk"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      }
+    ],
+    "after": [
+      {
+        "file": "frontend/public/fonts/playwrite-core.woff2",
+        "bytes": 24448,
+        "sha256": "c6a510459c6f2899b268a6ba65ea9896d1b054ba73aca1c134bc107edee37bf2",
+        "glyphs": 341,
+        "characters": 105,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "calt"
+          ],
+          "GPOS": [
+            "dist",
+            "kern",
+            "mark"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      },
+      {
+        "file": "frontend/public/fonts/playwrite-extended.woff2",
+        "bytes": 29032,
+        "sha256": "2147d7b73831fd65e353debcbe7735de53aa7b37317f94fb9ef8dd34e1cb697a",
+        "glyphs": 546,
+        "characters": 209,
+        "axes": {},
+        "features": {
+          "GSUB": [
+            "calt"
+          ],
+          "GPOS": [
+            "dist",
+            "kern",
+            "mark",
+            "mkmk"
+          ]
+        },
+        "hinting": [
+          "prep"
+        ],
+        "glyph_instructions": 0
+      }
+    ]
+  }
+]
