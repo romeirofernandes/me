@@ -444,8 +444,8 @@ const GD = { grass: 1, stem: 2, leaf: 3, petalA: 4, petalB: 5, petalC: 6, centre
 export const garden = {
   // Cornflower blues by day, coral and amber at sunset, glowing lavender at night.
   palettes: {
-    day: [null, "#a7c79a", "#6f9f62", "#9cc58c", "#5aa2e8", "#f2c14e", "#a9c8f2", "#f3c84b", "#1d2a38", "#4f9be0", "#d7c65f", "#ffffff"],
-    sunset: [null, "#c4bf86", "#8c9a5a", "#b4b878", "#f07a5a", "#f6b552", "#f6b26b", "#e85a4f", "#33231f", "#f28c6a", "#f3c56a", "#fff3e6"],
+    day: [null, "#a7c79a", "#6f9f62", "#9cc58c", "#5aa2e8", "#f2c14e", "#a9c8f2", "#f3c84b", "#1d2a38", "#4f9be0", "#d7c65f", "#e3ecf6"],
+    sunset: [null, "#c4bf86", "#8c9a5a", "#b4b878", "#f07a5a", "#f6b552", "#f6b26b", "#e85a4f", "#33231f", "#f28c6a", "#f3c56a", "#fbe1d0"],
     night: [null, "#2d4a34", "#3f6b47", "#355d3e", "#9b8cf0", "#cfa33f", "#6fa3e8", "#f2d77a", "#0f1410", "#b8a8ff", "#f4e27a", "#e9e6ff"],
   },
 
@@ -454,20 +454,21 @@ export const garden = {
     s.gust = 0;
     const ground = g.rows - 1;
     s.flowers = [];
-    // Flowers of mixed heights so the whole square fills, tallest at the back.
-    const tallest = Math.min(64, g.rows * 0.72);
-    for (let x = 1; x < g.cols - 1; x += 2 + Math.floor(Math.random() * 2)) {
+    // A low, cosy meadow: short stems, round heads, the odd mushroom.
+    for (let x = 2; x < g.cols - 2; x += 3 + Math.floor(Math.random() * 2)) {
+      const kind = Math.random() < 0.18 ? 3 : Math.floor(Math.random() * 3);
       s.flowers.push({
-        x: x + Math.random(),
-        h: Math.round(6 + Math.pow(Math.random(), 0.8) * tallest),
-        kind: Math.floor(Math.random() * 3),
+        x: x + Math.random() * 0.6,
+        h: kind === 3 ? 1 : 3 + Math.floor(Math.random() * 6),
+        kind,
         phase: Math.random() * 6.28,
         lean: 0,
       });
     }
     s.ground = ground;
     const flutter = Math.max(3, Math.round(g.rows / 18));
-    s.butterflies = Array.from({ length: flutter }, (_, i) => ({ x: Math.random() * g.cols, y: g.rows * (0.08 + (i / flutter) * 0.7), seed: Math.random() * 9, flee: 0 }));
+    s.butterflies = Array.from({ length: flutter }, (_, i) => ({ x: Math.random() * g.cols, y: g.rows * (0.3 + (i / flutter) * 0.5), seed: Math.random() * 9, flee: 0 }));
+    s.bees = Array.from({ length: 2 }, () => ({ target: 0, x: Math.random() * g.cols, y: ground - 8, seed: Math.random() * 9 }));
     s.fireflies = Array.from({ length: Math.round(g.cols * g.rows * 0.012) }, () => ({ x: Math.random() * g.cols, y: Math.random() * g.rows * 0.9, seed: Math.random() * 9 }));
   },
   poke(g) {
@@ -492,25 +493,33 @@ export const garden = {
         g.put(x, s.ground - k, slope > 0.25 ? "/" : slope < -0.25 ? "\\" : "|", GD.stem);
         if (k === Math.round(f.h * 0.4)) g.put(x + (f.phase > 3 ? 1 : -1), s.ground - k, f.phase > 3 ? ">" : "<", GD.ink, GD.leaf);
       }
-      const hx = f.x + bendAt(f.h);
+      const hx = Math.round(f.x + bendAt(f.h));
       const hy = s.ground - f.h - 1;
       if (f.kind === 0) {
-        // Tulip.
-        g.put(hx - 1, hy, "(", GD.ink, GD.petalA);
-        g.put(hx, hy, "V", GD.ink, GD.petalA);
-        g.put(hx + 1, hy, ")", GD.ink, GD.petalA);
-        g.put(hx - 1, hy - 1, "/", GD.ink, GD.petalA);
-        g.put(hx + 1, hy - 1, "\\", GD.ink, GD.petalA);
+        // Tulip cup.
+        g.put(hx - 1, hy - 1, "(", GD.ink, GD.petalA);
+        g.put(hx, hy - 1, "v", GD.ink, GD.petalA);
+        g.put(hx + 1, hy - 1, ")", GD.ink, GD.petalA);
+        g.put(hx - 1, hy, "\\", GD.ink, GD.petalA);
+        g.put(hx, hy, "_", GD.ink, GD.petalA);
+        g.put(hx + 1, hy, "/", GD.ink, GD.petalA);
       } else if (f.kind === 1) {
-        // Daisy.
-        g.put(hx, hy, "@", GD.ink, GD.centre);
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.put(hx + dx, hy + dy, "*", GD.ink, GD.white);
-      } else {
-        // Bellflower.
+        // Round daisy with a little face.
+        for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+          g.put(hx + dx, hy - 1 + dy, Math.abs(dx) + Math.abs(dy) === 2 ? "." : "o", GD.ink, GD.white);
+        }
+        g.put(hx, hy - 1, Math.sin(g.t * 0.7 + f.phase) > 0.95 ? "-" : "u", GD.ink, GD.centre);
+      } else if (f.kind === 2) {
+        // Bellflower nodding.
         g.put(hx, hy - 1, "^", GD.ink, GD.petalC);
         g.put(hx - 1, hy, "(", GD.ink, GD.petalC);
         g.put(hx, hy, "o", GD.ink, GD.petalC);
         g.put(hx + 1, hy, ")", GD.ink, GD.petalC);
+      } else {
+        // Spotted mushroom.
+        for (let dx = -2; dx <= 2; dx++) g.put(hx + dx, s.ground - 2, Math.abs(dx) === 2 ? (dx < 0 ? "(" : ")") : dx === 0 ? "o" : ".", GD.white, GD.petalA);
+        for (let dx = -1; dx <= 1; dx++) g.put(hx + dx, s.ground - 3, dx === 0 ? "o" : "_", GD.white, GD.petalA);
+        g.put(hx, s.ground - 1, "|", GD.ink, GD.white);
       }
     }
     for (const b of s.butterflies) {
@@ -521,11 +530,22 @@ export const garden = {
       b.x += (Math.sin(g.t * 0.7 + b.seed) * 2.5 + Math.sign(dx || 1) * b.flee * 8) * dt;
       b.y += (Math.cos(g.t * 0.9 + b.seed * 2) * 1.6 + Math.sign(dy || 1) * b.flee * 6) * dt;
       b.x = (b.x + g.cols) % g.cols;
-      b.y = Math.min(s.ground - 4, Math.max(1, b.y));
+      b.y = Math.min(s.ground - 6, Math.max(g.rows * 0.25, b.y));
       const open = Math.sin(g.t * 14 + b.seed) > 0;
       g.put(b.x - 1, b.y, open ? "}" : ")", GD.ink, GD.wing);
       g.put(b.x + 1, b.y, open ? "{" : "(", GD.ink, GD.wing);
       g.put(b.x, b.y, "|", GD.ink);
+    }
+    // Bees bumble from flower to flower.
+    for (const bee of s.bees) {
+      const flower = s.flowers[bee.target % s.flowers.length];
+      const tx = flower.x;
+      const ty = s.ground - flower.h - 3;
+      bee.x += (tx - bee.x) * dt * 1.2 + Math.sin(g.t * 9 + bee.seed) * dt * 3;
+      bee.y += (ty - bee.y) * dt * 1.2 + Math.cos(g.t * 7 + bee.seed) * dt * 2;
+      if (Math.hypot(tx - bee.x, ty - bee.y) < 1.2 && Math.random() < dt * 0.8) bee.target = Math.floor(Math.random() * s.flowers.length);
+      g.put(bee.x, bee.y - 1, Math.sin(g.t * 30 + bee.seed) > 0 ? "'" : "`", GD.ink);
+      g.put(bee.x, bee.y, "8", GD.ink, GD.centre);
     }
     for (const f of s.fireflies) {
       const glow = Math.sin(g.t * 2 + f.seed * 3);
