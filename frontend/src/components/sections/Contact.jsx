@@ -14,7 +14,7 @@ import { EASE_OUT } from "@/lib/motion";
 const LABELS = { idle: "Send", loading: "Sending…", sent: "Sent", error: "Retry" };
 
 const FIELD =
-  "w-full rounded-lg bg-background px-4 text-sm text-foreground ring-1 ring-inset ring-line outline-none transition-[box-shadow,background-color] duration-150 ease-out placeholder:text-faint-foreground hover:ring-line-strong focus-visible:bg-surface focus-visible:ring-primary focus-visible:shadow-[0_0_0_4px_var(--primary-tint)] read-only:opacity-70 [&:not(textarea)]:h-11";
+  "w-full rounded-lg bg-background px-3.5 text-sm text-foreground ring-1 ring-inset ring-line outline-none transition-[box-shadow,background-color] duration-150 ease-out placeholder:text-faint-foreground hover:ring-line-strong focus-visible:bg-surface focus-visible:ring-primary focus-visible:shadow-[0_0_0_4px_var(--primary-tint)] read-only:opacity-70 [&:not(textarea)]:h-11";
 
 export function Contact() {
   const id = useId();
@@ -89,14 +89,14 @@ export function Contact() {
         </Reveal>
 
         <Reveal delay={0.12}>
-          {/* Radii are concentric: 20px shell, 12px padding, 8px fields. */}
+          {/* Radii are concentric: 14px shell, 6px padding, 8px fields. */}
           <form
             aria-busy={isSending || undefined}
             onSubmit={handleSubmit}
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.requestSubmit();
             }}
-            className="flex flex-col gap-3 rounded-[20px] bg-surface p-3 shadow-card"
+            className="flex flex-col gap-1.5 rounded-[14px] bg-surface p-1.5 shadow-card"
           >
             <label htmlFor={`${id}-email`} className="sr-only">Email</label>
             <input
@@ -124,7 +124,7 @@ export function Contact() {
               required
               className={`${FIELD} min-h-32 resize-none py-3 leading-relaxed`}
             />
-            <div className="flex items-center justify-between gap-3 pt-1 pl-1">
+            <div className="flex items-center justify-between gap-3 pl-3">
               <p className="font-mono text-[11px] text-faint-foreground">
                 {status === "error" ? (
                   <span className="text-rose-500">Couldn't send. Try again.</span>
