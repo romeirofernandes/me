@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
 import { mountSky, SKY_HEIGHT, stillSky } from "@/vendor/ascii-sky/index.ts";
-import { useTheme } from "@/lib/theme";
+import { SKY_THEME, useTheme } from "@/lib/theme";
 
 const ASSETS = "/ascii-sky/";
 
 /**
  * The ASCII sky from unvalley/ascii-sky, painted across the top of the page.
- * Day sky in light mode, starry night in dark mode.
+ * Day, sunset and a starry night, following the page theme.
  */
 export function Sky() {
-  const theme = useTheme();
+  const theme = SKY_THEME[useTheme()];
   const canvasRef = useRef(null);
   const stillRef = useRef(null);
   const skyRef = useRef(null);

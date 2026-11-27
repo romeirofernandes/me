@@ -1,14 +1,32 @@
 import { useSyncExternalStore } from "react";
 
+export const THEMES = ["day", "sunset", "night"];
+export const THEME_LABELS = { day: "Day", sunset: "Sunset", night: "Night" };
+/** ascii-sky theme for each page theme. */
+export const SKY_THEME = { day: "light", sunset: "sunset", night: "dark" };
+
 const STORAGE_KEY = "theme";
 const listeners = new Set();
 
-function readTheme() {
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+/** Mornings are day, evenings are sunset, nights are night. */
+export function themeForHour(hour) {
+  if (hour >= 6 && hour < 17) return "day";
+  if (hour >= 17 && hour < 20) return "sunset";
+  return "night";
 }
 
-function emit() {
-  for (const listener of listeners) listener();
+function stored() {
+  try {
+    const value = localStorage.getItem(STORAGE_KEY);
+    return THEMES.includes(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function readTheme() {
+  const value = document.documentElement.dataset.theme;
+  return THEMES.includes(value) ? value : "day";
 }
 
 function subscribe(listener) {
@@ -18,22 +36,54 @@ function subscribe(listener) {
 
 function apply(theme) {
   const root = document.documentElement;
-  root.classList.toggle("dark", theme === "dark");
-  root.style.colorScheme = theme;
-  emit();
+  root.dataset.theme = theme;
+  root.classList.toggle("dark", theme === "night");
+  root.style.colorScheme = theme === "night" ? "dark" : "light";
+  for (const listener of listeners) listener();
 }
 
 export function useTheme() {
-  return useSyncExternalStore(subscribe, readTheme, () => "light");
+  return useSyncExternalStore(subscribe, readTheme, () => "day");
 }
 
+export function nextTheme(theme = readTheme()) {
+  return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+}
+
+// A blurred circle that grows out of the toggle, after the Skiper UI theme
+// toggle (skiper26, circle + blur). It runs as plain CSS keyframes on the
+// view-transition pseudo elements so it stays on the compositor.
+const EXPO_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+function transitionCss(x, y) {
+  return `
+    ::view-transition-group(root) {
+      animation-duration: 0.7s;
+      animation-timing-function: ${EXPO_OUT};
+    }
+    ::view-transition-old(root) {
+      animation: none;
+      z-index: -1;
+    }
+    ::view-transition-new(root) {
+      animation: theme-reveal 0.7s ${EXPO_OUT} both;
+    }
+    @keyframes theme-reveal {
+      from { clip-path: circle(0px at ${x}px ${y}px); filter: blur(8px); }
+      50% { filter: blur(4px); }
+      to { clip-path: circle(150vmax at ${x}px ${y}px); filter: blur(0px); }
+    }
+  `;
+}
+
+let styleTag;
+
 /**
- * Switches the theme with a circular reveal that grows out of `origin`
- * (usually the toggle button). Falls back to an instant swap when the
- * browser has no View Transitions or the visitor prefers less motion.
+ * Switches the theme. With `origin` the new theme grows out of that point;
+ * without View Transitions or with reduced motion it simply swaps.
  */
 export function setTheme(next, origin) {
-  if (next === readTheme()) return;
+  if (!THEMES.includes(next) || next === readTheme()) return;
   try {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {
@@ -46,35 +96,25 @@ export function setTheme(next, origin) {
     return;
   }
 
-  const x = origin?.x ?? window.innerWidth - 40;
-  const y = origin?.y ?? 28;
-  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const x = Math.round(origin?.x ?? window.innerWidth / 2);
+  const y = Math.round(origin?.y ?? 32);
+  styleTag ??= Object.assign(document.createElement("style"), { id: "theme-transition" });
+  styleTag.textContent = transitionCss(x, y);
+  document.head.appendChild(styleTag);
 
+  const root = document.documentElement;
+  root.dataset.themeTransition = "";
   const transition = document.startViewTransition(() => apply(next));
-  transition.ready.then(() => {
-    document.documentElement.animate(
-      {
-        clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
-        filter: ["blur(3px)", "blur(0px)"],
-      },
-      {
-        duration: 620,
-        easing: "cubic-bezier(0.77, 0, 0.175, 1)",
-        pseudoElement: "::view-transition-new(root)",
-      },
-    );
-  }, () => {});
+  transition.finished.finally(() => {
+    delete root.dataset.themeTransition;
+  });
 }
 
-// Follow the OS when the visitor never picked a theme themselves.
+// Until someone picks a theme themselves, follow the clock.
 if (typeof window !== "undefined") {
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
-    let stored = null;
-    try {
-      stored = localStorage.getItem(STORAGE_KEY);
-    } catch {
-      // Ignore blocked storage.
-    }
-    if (!stored) apply(event.matches ? "dark" : "light");
-  });
+  setInterval(() => {
+    if (stored()) return;
+    const theme = themeForHour(new Date().getHours());
+    if (theme !== readTheme()) setTheme(theme);
+  }, 60_000);
 }

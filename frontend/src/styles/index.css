@@ -1,4 +1,4 @@
-@import "@fontsource-variable/valley-sans";
+@import "@fontsource-variable/schibsted-grotesk";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "./fonts.css";
@@ -33,6 +33,12 @@
   --card-shadow-hover: 0 0 0 1px rgb(15 23 42 / 0.09), 0 2px 4px rgb(15 23 42 / 0.05),
     0 12px 24px -8px rgb(15 23 42 / 0.16);
 
+  /* Secondary button: a light take on the <IconBox> recipe. */
+  --btn-from: oklch(1 0 0);
+  --btn-to: oklch(0.955 0.004 250);
+  --btn-offset: oklch(0.93 0.005 250);
+  --btn-ring: oklch(1 0 0);
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
@@ -41,8 +47,32 @@
   --header-height: 3.5rem;
 }
 
+/* Sunset: warm paper under a Vice City sky, with a coral primary. */
+[data-theme="sunset"] {
+  --background: oklch(0.982 0.008 60);
+  --surface: oklch(0.998 0.003 60);
+  --foreground: oklch(0.23 0.02 20);
+  --muted-foreground: oklch(0.5 0.025 25);
+  --faint-foreground: oklch(0.64 0.025 30);
+  --line: oklch(0.915 0.014 50);
+  --line-strong: oklch(0.86 0.02 45);
+
+  --primary: oklch(0.65 0.19 22);
+  --primary-strong: oklch(0.57 0.2 12);
+  --primary-soft: oklch(0.74 0.15 42);
+  --primary-tint: oklch(0.65 0.19 22 / 0.11);
+
+  --btn-to: oklch(0.96 0.01 55);
+  --btn-offset: oklch(0.935 0.013 52);
+}
+
 .dark {
   color-scheme: dark;
+
+  --btn-from: oklch(0.3 0.01 255);
+  --btn-to: oklch(0.25 0.01 255);
+  --btn-offset: oklch(0.27 0.01 255);
+  --btn-ring: oklch(1 0 0 / 0.1);
 
   --background: oklch(0.17 0.008 255);
   --surface: oklch(0.21 0.01 255);
@@ -72,7 +102,7 @@
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Valley Sans Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-display: "Schibsted Grotesk Variable", "Geist Variable", ui-sans-serif, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-signature: "Lastoria Bold Regular", cursive;
 
@@ -131,6 +161,30 @@
 
   button {
     cursor: pointer;
+  }
+
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--line-strong) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--faint-foreground);
   }
 
   ::selection {
@@ -279,20 +333,6 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Theme transition                                                    */
-/* ------------------------------------------------------------------ */
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-new(root) {
-  z-index: 2;
-}
-
-/* ------------------------------------------------------------------ */
 /* GitHub heatmap                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -307,6 +347,14 @@
   --chart-tooltip-border: var(--line);
   --chart-tooltip-foreground: var(--foreground);
   --chart-tooltip-muted: var(--muted-foreground);
+}
+
+[data-theme="sunset"] .github-heatmap {
+  --chart-scale-01: oklch(0.945 0.014 55);
+  --chart-scale-02: oklch(0.86 0.07 45);
+  --chart-scale-03: oklch(0.76 0.13 35);
+  --chart-scale-04: oklch(0.66 0.18 22);
+  --chart-scale-05: oklch(0.56 0.2 10);
 }
 
 .dark .github-heatmap {

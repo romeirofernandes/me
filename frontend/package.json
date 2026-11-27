@@ -13,7 +13,7 @@
     "@emailjs/browser": "^4.4.1",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
-    "@fontsource-variable/valley-sans": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.2.2",
     "@hugeicons/react": "^1.1.9",
     "@tailwindcss/vite": "^4.1.6",
@@ -28,7 +28,8 @@
     "react-dom": "^19.1.0",
     "slot-text": "^0.3.2",
     "tailwind-merge": "^3.3.1",
-    "tailwindcss": "^4.1.6"
+    "tailwindcss": "^4.1.6",
+    "torph": "^0.1.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",

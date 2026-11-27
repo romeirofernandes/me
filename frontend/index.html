@@ -9,18 +9,21 @@
     <meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)" />
     <script>
       (() => {
+        // day / sunset / night: a picked theme wins, otherwise follow the clock.
         let theme;
         try {
           theme = localStorage.getItem("theme");
         } catch {
-          // Fall back to the system preference when storage is blocked.
+          // Storage can be blocked.
         }
-        if (theme !== "light" && theme !== "dark") {
-          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        if (!["day", "sunset", "night"].includes(theme)) {
+          const hour = new Date().getHours();
+          theme = hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "sunset" : "night";
         }
         const root = document.documentElement;
-        root.classList.toggle("dark", theme === "dark");
-        root.style.colorScheme = theme;
+        root.dataset.theme = theme;
+        root.classList.toggle("dark", theme === "night");
+        root.style.colorScheme = theme === "night" ? "dark" : "light";
       })();
     </script>
 

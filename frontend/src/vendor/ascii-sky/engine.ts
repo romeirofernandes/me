@@ -412,6 +412,10 @@ export const startSky = (
 
   const tick = (now: number): void => {
     sky.raf = requestAnimationFrame(tick);
+    // Hold the frame still while the page cross-fades between themes.
+    if (document.documentElement.dataset.themeTransition !== undefined) {
+      return;
+    }
     sky.pace = retried(sky.pace, now);
     const isCalm = !sky.air.lively;
     const rate = isCalm ? Math.min(sky.pace.rate, CALM_RATE) : sky.pace.rate;
