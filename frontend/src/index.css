@@ -335,7 +335,7 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
   --chart-tooltip-background: #111b2b;
   --chart-tooltip-foreground: #f5f5f7;
   --chart-tooltip-muted: #b9c4d1;
-  background: rgb(10 19 34 / 93%);
+  @apply bg-[var(--glass-bg)] backdrop-blur-xl;
 }
 
 .portfolio-shell {
@@ -359,10 +359,12 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 0.75rem;
-  scrollbar-gutter: stable both-edges;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 30%) transparent;
+  scrollbar-width: none;
   outline-offset: -2px;
+}
+
+.portfolio-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .portfolio-content {

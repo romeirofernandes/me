@@ -47,7 +47,7 @@ export default function ProfileCard() {
         <div className="flex flex-col gap-2 md:gap-4">
           <div className="flex flex-col gap-1 md:gap-2 relative">
             <div className="text-lg sm:text-xl md:text-2xl font-bold text-white">Romeiro Fernandes</div>
-            <div id="about" className="text-xs md:text-sm text-[var(--glass-text-muted)]">20, Computer Engineer</div>
+            <div id="about" className="text-xs md:text-sm text-[var(--glass-text-muted)]">21, Computer Engineer</div>
             <div className="flex gap-3 md:gap-6 absolute right-0 top-0">
               <button onClick={() => setResumeOpen(true)} aria-label="View Resume" className="cursor-pointer" data-cuelume-press
 data-cuelume-release>
