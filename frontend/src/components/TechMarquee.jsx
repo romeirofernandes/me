@@ -1,68 +1,46 @@
-import { memo, useState } from "react";
+import { useRef } from "react";
+import { useInView } from "framer-motion";
 import { techs } from "@/lib/techs";
 
-const MarqueeRow = memo(function MarqueeRow({ items, reverse, paused, setPaused, animationName }) {
+const split = Math.ceil(techs.length / 2);
+const topRow = techs.slice(0, split);
+const bottomRow = techs.slice(split);
+
+function TechList({ items, duplicate = false }) {
   return (
-    <div
-      className="relative flex items-center overflow-hidden w-full h-12 cursor-pointer"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      <div
-        className="flex items-center"
-        style={{
-          animation: `${animationName} 60s linear infinite`,
-          animationPlayState: paused ? "paused" : "running",
-          willChange: "transform",
-        }}
-      >
-        {items.map((tech, idx) => (
-          <span
-            key={`${tech.name}-orig-${idx}`}
-            className="flex items-center justify-center gap-2 bg-[var(--glass-bg-20)] backdrop-blur-md border border-white/10 rounded-full text-sm font-medium text-white whitespace-nowrap px-6 py-2 mx-2 leading-relaxed"
-          >
-            <img src={tech.logo} alt={tech.name} className="w-5 h-5 shrink-0" loading="lazy" />
-            <span>{tech.name}</span>
-          </span>
-        ))}
-        {items.map((tech, idx) => (
-          <span
-            key={`${tech.name}-dup-${idx}`}
-            className="flex items-center justify-center gap-2 bg-[var(--glass-bg-20)] backdrop-blur-md border border-white/10 rounded-full text-sm font-medium text-white whitespace-nowrap px-6 py-2 mx-2 leading-relaxed"
-          >
-            <img src={tech.logo} alt={tech.name} className="w-5 h-5 shrink-0" loading="lazy" />
-            <span>{tech.name}</span>
-          </span>
-        ))}
+    <ul className="tech-list flex shrink-0 items-center" aria-hidden={duplicate || undefined}>
+      {items.map(({ name, logo }) => (
+        <li
+          key={name}
+          className="mx-2 flex items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-black/30 px-6 py-2 text-sm font-medium leading-relaxed text-white"
+        >
+          <img src={logo} alt="" className="size-5 shrink-0" width={20} height={20} loading="lazy" decoding="async" />
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MarqueeRow({ items, reverse, visible }) {
+  return (
+    <div className="tech-marquee flex h-12 w-full items-center overflow-hidden">
+      <div className="tech-track flex w-max shrink-0" data-visible={visible} data-reverse={reverse || undefined}>
+        <TechList items={items} />
+        <TechList items={items} duplicate />
       </div>
     </div>
   );
-});
+}
 
 export default function TechMarquee() {
-  const half = Math.ceil(techs.length / 2);
-  const row1Skills = techs.slice(0, half);
-  const row2Skills = techs.slice(half);
-
-  const [pausedRow1, setPausedRow1] = useState(false);
-  const [pausedRow2, setPausedRow2] = useState(false);
+  const ref = useRef(null);
+  const visible = useInView(ref);
 
   return (
-    <div className="relative z-10 isolate w-full mx-auto space-y-3">
-      <MarqueeRow
-        items={row1Skills}
-        reverse={false}
-        paused={pausedRow1}
-        setPaused={setPausedRow1}
-        animationName="marquee"
-      />
-      <MarqueeRow
-        items={row2Skills}
-        reverse={true}
-        paused={pausedRow2}
-        setPaused={setPausedRow2}
-        animationName="marquee-reverse"
-      />
+    <div ref={ref} className="relative z-10 mx-auto w-full space-y-3">
+      <MarqueeRow items={topRow} visible={visible} />
+      <MarqueeRow items={bottomRow} visible={visible} reverse />
     </div>
   );
 }

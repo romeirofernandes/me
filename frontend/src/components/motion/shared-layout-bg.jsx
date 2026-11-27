@@ -1,6 +1,6 @@
 import {
   AnimatePresence,
-  motion,
+  motion as Motion,
   useReducedMotion,
 } from "motion/react";
 import {
@@ -24,7 +24,7 @@ export function SharedLayoutBg({
   const reduce = useReducedMotion();
 
   return (
-    <motion.div
+    <Motion.div
       layoutRoot
       onMouseLeave={() => setActiveId(null)}
       className={cn("flex w-full flex-col", className)}
@@ -44,7 +44,7 @@ export function SharedLayoutBg({
             <>
               <AnimatePresence custom={activeId !== null}>
                 {activeId !== null ? (
-                  <motion.div
+                  <Motion.div
                     initial={{ opacity: 0, filter: "blur(6px)" }}
                     animate={{ opacity: 1, filter: "blur(0px)" }}
                     exit={activeId !== null ? { opacity: 0, filter: "blur(6px)" } : {}}
@@ -52,7 +52,7 @@ export function SharedLayoutBg({
                     style={{ left: -inset, right: -inset }}
                   >
                     {activeId === childKey ? (
-                      <motion.div
+                      <Motion.div
                         layoutId={`shared-bg-${uid}`}
                         transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
                         className={cn(
@@ -61,13 +61,13 @@ export function SharedLayoutBg({
                         )}
                       />
                     ) : null}
-                  </motion.div>
+                  </Motion.div>
                 ) : null}
               </AnimatePresence>
               <div className="relative z-10">{el.props.children}</div>
             </>
           );
         })}
-    </motion.div>
+    </Motion.div>
   );
 }

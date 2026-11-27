@@ -145,7 +145,7 @@ export function prewarm() {
 export function prime() {
   const context = getAudioContext();
   if (context && context.state !== "running") {
-    try { void context.resume(); } catch {}
+    void context.resume().catch(() => {});
   }
 }
 
@@ -157,7 +157,7 @@ export function play(sound = "chime") {
   if (bufferCache?.[sound]) {
     playBuffer(context, sound);
     if (context.state !== "running") {
-      try { void context.resume(); } catch {}
+      void context.resume().catch(() => {});
     }
   } else {
     const recipe = RECIPES[sound];
@@ -169,7 +169,9 @@ export function play(sound = "chime") {
           if (enabled && context.state === "running")
             renderRecipe(context, { ...recipe, masterGain: recipe.masterGain * globalGain });
         }, () => {});
-      } catch {}
+      } catch {
+        // Playback can be blocked by the browser.
+      }
     }
   }
 }

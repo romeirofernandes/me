@@ -1,23 +1,29 @@
-import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { motion as Motion, useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { NARROW_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 
 export default function Signature({
   text = "Signature",
   color = "#fff",
-  fontSize = 16,
   duration = 1.5,
   delay = 0,
   className = "",
 }) {
   const [iteration, setIteration] = useState(0);
+  const ref = useRef(null);
+  const visible = useInView(ref);
+  const reducedMotion = useReducedMotion();
+  const fontSize = useMediaQuery(NARROW_SCREEN) ? 18 : 28;
 
   useEffect(() => {
+    if (!visible || reducedMotion) return;
     const interval = window.setInterval(() => {
-      setIteration((value) => value + 1);
+      if (!document.hidden) setIteration((value) => value + 1);
     }, 4200);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [visible, reducedMotion]);
 
   const { width, height, y } = useMemo(() => {
     const w = Math.max(text.length * fontSize * 0.82, 180);
@@ -26,8 +32,8 @@ export default function Signature({
   }, [text, fontSize]);
 
   return (
-    <div className={`flex w-full justify-center ${className}`}>
-      <svg
+    <div ref={ref} style={{ minHeight: height }} className={`flex w-full justify-center ${className}`}>
+      {visible && <svg
         width="100%"
         height={height}
         viewBox={`0 0 ${width} ${height}`}
@@ -36,7 +42,7 @@ export default function Signature({
         preserveAspectRatio="xMidYMid meet"
         className="w-full max-w-full"
       >
-        <motion.text
+        <Motion.text
           key={`signature-stroke-${iteration}`}
           x="50%"
           y={y}
@@ -49,13 +55,13 @@ export default function Signature({
           strokeWidth="1.1"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={{ strokeDasharray: 1600, strokeDashoffset: 1600, opacity: 1 }}
+          initial={!reducedMotion && { strokeDasharray: 1600, strokeDashoffset: 1600, opacity: 1 }}
           animate={{ strokeDashoffset: 0, opacity: 1 }}
           transition={{ duration, delay, ease: "easeInOut" }}
         >
           {text}
-        </motion.text>
-        <motion.text
+        </Motion.text>
+        <Motion.text
           key={`signature-fill-${iteration}`}
           x="50%"
           y={y}
@@ -64,13 +70,13 @@ export default function Signature({
           fontSize={fontSize}
           fontWeight="400"
           fill={color}
-          initial={{ opacity: 0 }}
+          initial={!reducedMotion && { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.45, delay: delay + duration * 0.48, ease: "easeOut" }}
         >
           {text}
-        </motion.text>
-      </svg>
+        </Motion.text>
+      </svg>}
     </div>
   );
 }

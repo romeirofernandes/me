@@ -27,6 +27,7 @@ export const PinContainer = memo(function PinContainer({
           alt={name}
           className="object-cover w-full h-40 rounded-lg"
           loading="lazy"
+          decoding="async"
           width={320}
           height={160}
         />
@@ -48,6 +49,7 @@ export const PinContainer = memo(function PinContainer({
                           alt={t}
                           className="w-4 h-4 object-contain"
                           loading="lazy"
+                          decoding="async"
                           width={16}
                           height={16}
                         />

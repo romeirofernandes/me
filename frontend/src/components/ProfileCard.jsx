@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   GithubIcon,
@@ -15,7 +15,8 @@ import {
   Download01Icon,
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
-import PdfViewer from "./PdfViewer";
+
+const PdfViewer = lazy(() => import("./PdfViewer"));
 
 export default function ProfileCard() {
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -86,7 +87,7 @@ data-cuelume-release>
       {createPortal(
         <AnimatePresence>
           {resumeOpen && (
-            <motion.div
+            <Motion.div
               className="fixed inset-0 z-[60] overflow-y-auto bg-black/80 resume-scroll"
               style={{ scrollbarWidth: "thin", scrollbarColor: "#555 #1a1a1a" }}
               initial={{ opacity: 0 }}
@@ -96,7 +97,7 @@ data-cuelume-release>
               onClick={() => setResumeOpen(false)}
             >
               <div className="flex min-h-full items-center justify-center py-0 md:py-12 px-0 md:px-4">
-                <motion.div
+                <Motion.div
                   className="relative w-full max-w-full md:max-w-2xl mx-auto min-h-0 rounded-none md:rounded-xl bg-[var(--glass-bg)] backdrop-blur-xl border-0 md:border border-white/10 shadow-xl pt-12 sm:pt-16 pb-4 sm:pb-8 px-4 sm:px-8"
                   initial={{ opacity: 0, scale: 0.92, y: 24 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -124,10 +125,12 @@ data-cuelume-release
                       <HugeiconsIcon icon={Cancel01Icon} size={16} />
                     </button>
                   </div>
-                  <PdfViewer url="/RomeiroFernandes_Resume.pdf" />
-                </motion.div>
+                  <Suspense fallback={<p role="status" className="py-12 text-center text-sm">Loading resume…</p>}>
+                    <PdfViewer url="/RomeiroFernandes_Resume.pdf" />
+                  </Suspense>
+                </Motion.div>
               </div>
-            </motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>,
         document.body

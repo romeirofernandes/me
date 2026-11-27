@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import {
   Carousel,
   CarouselContent,
@@ -72,6 +72,7 @@ Hosted by: Certifiyo`,
     place: "Top 100 / 17k",
     year: "Apr 27",
     image: "/hackhazards.webp",
+    thumbnail: "/hackhazards-thumb.webp",
     text: `Top 100 teams at HackHazards '25 ✨
 
 Built Habitz: Gamified, social, AI-powered habit tracker with 3D streaks, habit forest, AI coach, QR progress, analytics, and challenges.
@@ -112,27 +113,6 @@ Hosted by: Auraverse (3-day online)`,
 
 export default function Achievements() {
   const [openImg, setOpenImg] = useState(null);
-  const [hasSwiped, setHasSwiped] = useState(false);
-  const [touchStartX, setTouchStartX] = useState(null);
-
-  // Only for mobile arrow animation
-  const handleTouchStart = useCallback((e) => {
-    setTouchStartX(e.touches[0].clientX);
-  }, []);
-  const handleTouchEnd = useCallback((e) => {
-    setTouchStartX((currentX) => {
-      if (currentX !== null) {
-        const touchEndX = e.changedTouches[0].clientX;
-        if (currentX - touchEndX > 30) {
-          setHasSwiped(true);
-        } else if (touchEndX - currentX > 30) {
-          setHasSwiped(false);
-        }
-      }
-      return null;
-    });
-  }, []);
-
   useEffect(() => {
     if (!openImg) return;
     const onKey = (e) => { if (e.key === "Escape") setOpenImg(null); };
@@ -150,18 +130,16 @@ export default function Achievements() {
       className="relative z-10 w-full max-w-[98vw] md:max-w-2xl mx-auto"
     >
       <div className="w-full flex justify-start px-3 md:px-0">
-<motion.h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">
+<Motion.h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">
             6x Hackathon Winner.
-          </motion.h2>
+          </Motion.h2>
       </div>
       <Carousel className="w-full [&_[data-slot=carousel-content]]:rounded-xl">
         <CarouselContent>
-          {hackathons.map((hack, idx) => (
+          {hackathons.map((hack) => (
             <CarouselItem key={hack.id}>
               <div
                 className="relative z-10 isolate flex flex-col gap-2 rounded-xl border border-white/10 bg-[var(--glass-bg)] backdrop-blur-xl p-4 sm:p-6 shadow-xl w-full sm:max-w-md md:max-w-xl lg:max-w-2xl mx-auto text-left h-[470px] md:h-[620px]"
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
               >
 
                 <div className="flex items-center mb-3">
@@ -171,6 +149,8 @@ export default function Achievements() {
                     className="w-10 h-10 sm:w-12 sm:h-12 rounded-full mr-3"
                     width={48}
                     height={48}
+                    loading="lazy"
+                    decoding="async"
                   />
                   <div>
                     <span className="font-bold text-white text-sm sm:text-base md:text-lg">
@@ -190,27 +170,28 @@ export default function Achievements() {
                   </span>
                 </div>
                 <img
-                  src={hack.image}
+                  src={hack.thumbnail ?? hack.image}
                   alt={hack.name}
                   className="w-full rounded-lg mb-3 max-h-28 sm:max-h-40 md:max-h-64 object-cover cursor-zoom-in"
                   onClick={() => setOpenImg(hack.image)}
                   width={672}
                   height={256}
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious className="-left-3 md:-left-4 bg-[var(--glass-bg-20)] border-white/10 text-white hover:bg-white/20 hover:text-white shadow-lg backdrop-blur-md" data-cuelume-press data-cuelume-release />
-        <CarouselNext className="-right-3 md:-right-4 bg-[var(--glass-bg-20)] border-white/10 text-white hover:bg-white/20 hover:text-white shadow-lg backdrop-blur-md" data-cuelume-press data-cuelume-release />
+        <CarouselPrevious className="left-1 bg-[var(--glass-bg-20)] border-white/10 text-white hover:bg-white/20 hover:text-white shadow-lg backdrop-blur-md" data-cuelume-press data-cuelume-release />
+        <CarouselNext className="right-1 bg-[var(--glass-bg-20)] border-white/10 text-white hover:bg-white/20 hover:text-white shadow-lg backdrop-blur-md" data-cuelume-press data-cuelume-release />
       </Carousel>
 
       {/* Animated Modal for zoomed image */}
       {createPortal(
         <AnimatePresence>
           {openImg && (
-            <motion.div
+            <Motion.div
               data-portfolio-overlay
               className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80"
               initial={{ opacity: 0 }}
@@ -219,7 +200,7 @@ export default function Achievements() {
               transition={{ duration: 0.22 }}
               onClick={() => setOpenImg(null)}
             >
-              <motion.img
+              <Motion.img
                 src={openImg}
                 alt="Achievement zoomed"
                 className="touch-pinch-zoom max-h-[90vh] max-w-[90vw] rounded-xl shadow-2xl object-contain cursor-zoom-out"
@@ -229,7 +210,7 @@ export default function Achievements() {
                 transition={{ duration: 0.22 }}
                 onClick={(e) => e.stopPropagation()}
               />
-            </motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>,
         document.body

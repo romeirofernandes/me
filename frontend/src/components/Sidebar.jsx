@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "@/lib/utils";
 import {
@@ -84,17 +84,17 @@ export default function Sidebar({ scrollRef, className = "" }) {
     <>
       {/* Desktop sidebar */}
       <div className={cn("portfolio-sidebar hidden md:flex z-40 items-center justify-center", className)}>
-        <motion.aside
+        <Motion.aside
           className="flex flex-col items-center bg-[var(--glass-bg)] rounded-2xl py-4 px-2 shadow-xl border border-white/10 backdrop-blur-xl"
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
         >
-          <motion.div layoutRoot className="flex flex-col items-center">
+          <Motion.div layoutRoot className="flex flex-col items-center">
             {navLinks.map((link, idx) => {
               const isActive = active === link.href;
               return (
                 <div key={link.href} className="relative my-2 flex items-center">
-                  <motion.a
+                  <Motion.a
                     href={link.href}
                     className="flex items-center justify-center w-10 h-10 rounded-lg relative"
                     onMouseEnter={() => setHoveredIdx(idx)}
@@ -106,7 +106,7 @@ export default function Sidebar({ scrollRef, className = "" }) {
                     data-cuelume-release
                   >
                     {isActive && (
-                      <motion.div
+                      <Motion.div
                         layoutId="sidebar-pill"
                         className="absolute inset-0 rounded-lg bg-white/15"
                         transition={{ type: "spring", stiffness: 350, damping: 30 }}
@@ -117,10 +117,10 @@ export default function Sidebar({ scrollRef, className = "" }) {
                       size={20}
                       className="relative z-10 text-[#f5f5f7]"
                     />
-                  </motion.a>
+                  </Motion.a>
                   <AnimatePresence>
                     {hoveredIdx === idx && (
-                      <motion.span
+                      <Motion.span
                         initial={{ opacity: 0, x: 0 }}
                         animate={{ opacity: 1, x: 16 }}
                         exit={{ opacity: 0, x: 0 }}
@@ -128,18 +128,18 @@ export default function Sidebar({ scrollRef, className = "" }) {
                         style={{ backgroundColor: "var(--tooltip-bg)", zIndex: 20 }}
                       >
                         {link.label}
-                      </motion.span>
+                      </Motion.span>
                     )}
                   </AnimatePresence>
                 </div>
               );
             })}
-          </motion.div>
-        </motion.aside>
+          </Motion.div>
+        </Motion.aside>
       </div>
       {/* Mobile dock */}
       <div className="portfolio-dock md:hidden z-40 mx-auto w-[95vw] max-w-md">
-        <motion.nav
+        <Motion.nav
           className="flex flex-row items-center justify-between bg-[var(--glass-bg-20)] rounded-2xl py-2 px-4 shadow-xl border border-white/10 backdrop-blur-xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -168,7 +168,7 @@ export default function Sidebar({ scrollRef, className = "" }) {
                </a>
              );
            })}
-        </motion.nav>
+        </Motion.nav>
       </div>
     </>
   );

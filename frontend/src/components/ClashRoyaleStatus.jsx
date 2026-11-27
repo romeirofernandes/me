@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 
 const PLAYER_TAG = "RJPRJ8LR0";
@@ -96,7 +96,7 @@ export default function ClashRoyaleStatus({ battlelog }) {
   const [openIdx, setOpenIdx] = useState(null);
 
   return (
-    <motion.div
+    <Motion.div
       className="w-full max-w-[98vw] md:max-w-2xl mx-auto px-4 md:px-0 mb-10 mt-12"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -186,7 +186,7 @@ export default function ClashRoyaleStatus({ battlelog }) {
                   );
                 })}
                 {status === "online" && (
-                  <motion.div
+                  <Motion.div
                     className="ml-2 w-3 h-3 bg-green-500 rounded-full border-2 border-[#16181c]"
                     animate={{ scale: [1, 1.2, 1] }}
                     transition={{ repeat: Infinity, duration: 2 }}
@@ -207,7 +207,7 @@ export default function ClashRoyaleStatus({ battlelog }) {
           </div>
         </div>
         {/* Right Section - Add Friend Button */}
-        <motion.a
+        <Motion.a
           href={FRIEND_LINK}
           target="_blank"
           rel="noopener noreferrer"
@@ -253,8 +253,8 @@ export default function ClashRoyaleStatus({ battlelog }) {
             />
           </svg>
           Add Me :)
-        </motion.a>
+        </Motion.a>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import "slot-text/style.css";
 import { SlotText } from "slot-text/react";
+import { NARROW_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 import { play } from "@/lib/cuelume";
 import {
   Tooltip,
@@ -8,6 +9,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+
+const SLOT_OPTIONS = { direction: "up" };
 
 function getScheduleMessage(date) {
   const day = date.getDay();
@@ -37,7 +40,7 @@ function getScheduleMessage(date) {
 export default function Clock() {
   const [time, setTime] = useState(() => new Date());
   const [open, setOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const isMobile = useMediaQuery(NARROW_SCREEN);
   const hovering = useRef(false);
 
   useEffect(() => {
@@ -47,16 +50,19 @@ export default function Clock() {
   }, [time]);
 
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (!document.hidden) setTime(new Date());
-    }, 1000);
-    return () => clearInterval(interval);
+    let interval;
+    const syncClock = () => {
+      clearInterval(interval);
+      if (document.hidden) return;
+      setTime(new Date());
+      interval = setInterval(() => setTime(new Date()), 1000);
+    };
+    syncClock();
+    document.addEventListener("visibilitychange", syncClock);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", syncClock);
+    };
   }, []);
 
   const pad = (n) => n.toString().padStart(2, "0");
@@ -73,24 +79,25 @@ export default function Clock() {
         onOpenChange={isMobile ? setOpen : undefined}
       >
         <TooltipTrigger asChild>
-          <div
-            className="text-white font-mono bg-[var(--glass-bg-20)] backdrop-blur-md rounded-lg shadow-xl border border-white/10 select-none cursor-pointer px-3 py-1.5 md:px-4 md:py-2 text-base md:text-lg tracking-[0.05em] transition-all"
+          <button
+            type="button"
+            className="text-white font-mono bg-[var(--glass-bg-20)] backdrop-blur-md rounded-lg shadow-xl border border-white/10 select-none cursor-pointer px-3 py-1.5 md:px-4 md:py-2 text-base md:text-lg tracking-[0.05em] tabular-nums"
             onClick={isMobile ? () => setOpen((prev) => !prev) : undefined}
             onMouseEnter={() => { hovering.current = true; play("tick"); }}
             onMouseLeave={() => { hovering.current = false; }}
           >
-            <SlotText text={h[0]} options={{ direction: "up" }} />
-            <SlotText text={h[1]} options={{ direction: "up" }} />
+            <SlotText text={h[0]} options={SLOT_OPTIONS} />
+            <SlotText text={h[1]} options={SLOT_OPTIONS} />
             <span className="opacity-40">:</span>
-            <SlotText text={m[0]} options={{ direction: "up" }} />
-            <SlotText text={m[1]} options={{ direction: "up" }} />
+            <SlotText text={m[0]} options={SLOT_OPTIONS} />
+            <SlotText text={m[1]} options={SLOT_OPTIONS} />
             <span className="opacity-40">:</span>
-            <SlotText text={s[0]} options={{ direction: "up" }} />
-            <SlotText text={s[1]} options={{ direction: "up" }} />
-          </div>
+            <SlotText text={s[0]} options={SLOT_OPTIONS} />
+            <SlotText text={s[1]} options={SLOT_OPTIONS} />
+          </button>
         </TooltipTrigger>
         <TooltipContent
-          side="top"
+          side="bottom"
           align="end"
           className="bg-[#18181b] border border-white/10 text-white"
         >

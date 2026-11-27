@@ -44,12 +44,6 @@ html {
   overscroll-behavior: none;
 }
 
-@media (min-width: 768px) {
-  html {
-    overscroll-behavior: none;
-  }
-}
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -292,9 +286,34 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
   100% { transform: translateX(-50%); }
 }
 
-@keyframes marquee-reverse {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0); }
+.tech-track {
+  animation: marquee 60s linear infinite paused;
+}
+
+.tech-track[data-reverse] {
+  animation-direction: reverse;
+}
+
+.tech-track[data-visible="true"] {
+  animation-play-state: running;
+}
+
+.tech-marquee:hover .tech-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-marquee {
+    overflow-x: auto;
+  }
+
+  .tech-track {
+    animation: none;
+  }
+
+  .tech-list[aria-hidden="true"] {
+    display: none;
+  }
 }
 
 
@@ -341,6 +360,8 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
   overscroll-behavior: contain;
   scroll-padding-block: 0.75rem;
   scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 30%) transparent;
   outline-offset: -2px;
 }
 
@@ -371,5 +392,15 @@ body:has(.resume-scroll, [data-portfolio-overlay]) .portfolio-scroll {
 
   .portfolio-sidebar {
     grid-area: sidebar;
+  }
+}
+
+.github-heatmap-placeholder {
+  min-height: 9.5rem;
+}
+
+@media (min-width: 48rem) {
+  .github-heatmap-placeholder {
+    min-height: 11rem;
   }
 }

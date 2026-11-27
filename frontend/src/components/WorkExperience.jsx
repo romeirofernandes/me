@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 
 const experiences = [
   {
@@ -58,13 +58,13 @@ export default function WorkExperience() {
   return (
     <section id="experience" className="w-full relative z-10 max-w-[98vw] mx-auto px-0">
       <div className="w-full flex justify-start px-4 md:px-0">
-        <motion.h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">Places I've Worked At</motion.h2>
+        <Motion.h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">Places I've Worked At</Motion.h2>
       </div>
       <div className="w-full space-y-8 px-2 md:px-0">
         {experiences.map((exp, idx) => {
           const isExpanded = expandedIds.includes(exp.id);
           return (
-            <motion.div
+            <Motion.div
               key={exp.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -99,14 +99,14 @@ export default function WorkExperience() {
                   </div>
                 </div>
                 <div className="ml-2 flex items-center">
-                  <motion.button aria-label={isExpanded ? "Collapse" : "Expand"} aria-expanded={isExpanded} className="text-white/60 hover:text-white transition-colors p-2" animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                  <Motion.button aria-label={isExpanded ? "Collapse" : "Expand"} aria-expanded={isExpanded} className="text-white/60 hover:text-white transition-colors p-2" animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
                     <ChevronDownIcon className="w-4 h-4" />
-                  </motion.button>
+                  </Motion.button>
                 </div>
               </div>
               <AnimatePresence initial={false}>
                 {isExpanded && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: "easeInOut" }} className="overflow-hidden">
+                  <Motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: "easeInOut" }} className="overflow-hidden">
                     <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-0">
                       <ul className="mb-4">
                         {exp.description.map((item, i) => (
@@ -122,10 +122,10 @@ export default function WorkExperience() {
                         ))}
                       </div>
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 )}
               </AnimatePresence>
-            </motion.div>
+            </Motion.div>
           );
         })}
       </div>

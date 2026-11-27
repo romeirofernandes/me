@@ -4,35 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <link rel="preload" as="image" href="/morning.webp" />
-    <link rel="preload" as="image" href="/afternoon.webp" />
-    <link rel="preload" as="image" href="/evening.webp" />
-    <link rel="preload" as="image" href="/night.webp" />
     <script>
-      (function() {
-        var images = {
-          morning: '/morning.webp',
-          afternoon: '/afternoon.webp',
-          evening: '/evening.webp',
-          night: '/night.webp'
-        };
-        var period = localStorage.getItem('timePeriod');
-        var manual = localStorage.getItem('timePeriodManual') === 'true';
-        if (!period || !images[period] || !manual) {
-          var hour = new Date().getHours();
-          if (hour >= 6 && hour < 16) period = 'morning';
-          else if (hour >= 16 && hour < 19) period = 'afternoon';
-          else if (hour >= 19 && hour < 22) period = 'evening';
-          else period = 'night';
+      (() => {
+        let period;
+        try {
+          if (localStorage.getItem("timePeriodManual") === "true") {
+            period = localStorage.getItem("timePeriod");
+          }
+        } catch {
+          // Use the local time when storage is blocked.
         }
-        var isLight = period === 'morning' || period === 'afternoon';
-        if (images[period]) {
-          document.documentElement.style.setProperty('--page-bg-image', 'url(' + images[period] + ')');
-          fetch(images[period]);
+        if (!["morning", "afternoon", "evening", "night"].includes(period)) {
+          const hour = new Date().getHours();
+          period = hour < 6 || hour >= 22 ? "night"
+            : hour < 16 ? "morning"
+            : hour < 19 ? "afternoon"
+            : "evening";
         }
-        document.documentElement.style.backgroundColor = isLight ? '#f5f5f7' : '#080808';
-        document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
-        if (isLight) document.documentElement.classList.add('light');
+        const root = document.documentElement;
+        root.classList.toggle("light", period === "morning" || period === "afternoon");
+        root.dataset.period = period;
+        root.style.setProperty("--page-bg-image", `url("/${period}.webp")`);
       })();
     </script>
     <style>
@@ -104,9 +96,7 @@
     </script>
     <link rel="icon" type="image/webp" href="/pfp.webp" />
     <!-- fonts:start -->
-    <link rel="preload" href="/fonts/lastoria-core.woff2?v=3f9d2be431dd" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-core.woff2?v=3b461b516b68" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/playwrite-core.woff2?v=c6a510459c6f" as="font" type="font/woff2" crossorigin />
     <!-- fonts:end -->
   </head>
   <body>

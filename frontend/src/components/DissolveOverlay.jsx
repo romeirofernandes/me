@@ -1,18 +1,18 @@
-import React, { useRef, useMemo } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useTexture, OrthographicCamera } from "@react-three/drei";
-import * as THREE from "three";
 
-const coverVertexShader = `
+const vertexShader = `
+  attribute vec2 aPosition;
   varying vec2 vUv;
+
   void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vUv = aPosition * 0.5 + 0.5;
+    gl_Position = vec4(aPosition, 0.0, 1.0);
   }
 `;
 
 const coverFragmentShader = `
+  precision highp float;
   uniform sampler2D uTexture;
   uniform vec2 uResolution;
   uniform vec2 uImageResolution;
@@ -139,10 +139,10 @@ const coverFragmentShader = `
 `;
 
 const coverFragmentShaderReverse = `
+  precision highp float;
   uniform sampler2D uTexture;
   uniform vec2 uResolution;
   uniform vec2 uImageResolution;
-  uniform float uDissolve;
   uniform float uEdgeIntensity;
   uniform float uDarkness;
   uniform float uGrayscale;
@@ -209,138 +209,134 @@ const coverFragmentShaderReverse = `
   }
 `;
 
-function Scene({ imageFrom, imageTo, center, onComplete }) {
-  const [texture1, texture2] = useTexture([imageFrom, imageTo]);
-  const material1Ref = useRef(null);
-  const material2Ref = useRef(null);
-  const { size } = useThree();
-  const startTimeRef = useRef(null);
-  const completedRef = useRef(null);
-
-  const uniforms1 = useMemo(() => ({
-    uTexture: { value: texture1 },
-    uResolution: { value: new THREE.Vector2(size.width, size.height) },
-    uImageResolution: { value: new THREE.Vector2(texture1.image.width, texture1.image.height) },
-    uDissolve: { value: 0.0 },
-    uCenter: { value: new THREE.Vector2(center.x, center.y) },
-    uTime: { value: 0.0 },
-    uGrayscale: { value: 0.0 },
-    uEdgeIntensity: { value: 0.0 },
-    uEdgeBrightness: { value: 1.0 },
-  }), [texture1, size, center.x, center.y]);
-
-  const uniforms2 = useMemo(() => ({
-    uTexture: { value: texture2 },
-    uResolution: { value: new THREE.Vector2(size.width, size.height) },
-    uImageResolution: { value: new THREE.Vector2(texture2.image.width, texture2.image.height) },
-    uDissolve: { value: 0.0 },
-    uCenter: { value: new THREE.Vector2(center.x, center.y) },
-    uTime: { value: 0.0 },
-    uBrightness: { value: 0.0 },
-    uEdgeIntensity: { value: 0.6 },
-    uDarkness: { value: 1.0 },
-    uGrayscale: { value: 1.0 },
-  }), [texture2, size, center.x, center.y]);
-
-  useFrame((state) => {
-    if (completedRef.current) return;
-
-    const now = state.clock.getElapsedTime();
-    if (!startTimeRef.current) {
-      startTimeRef.current = now;
-    }
-
-    const elapsed = (now - startTimeRef.current) * 1000;
-    const duration = 1000;
-    const t = Math.min(elapsed / duration, 1);
-    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-
-    if (material1Ref.current) {
-      material1Ref.current.uniforms.uTime.value = now;
-      material1Ref.current.uniforms.uResolution.value.set(size.width, size.height);
-      material1Ref.current.uniforms.uDissolve.value = eased;
-      material1Ref.current.uniforms.uGrayscale.value = Math.min(1.0, eased / 0.4);
-      material1Ref.current.uniforms.uEdgeIntensity.value = eased * 0.5;
-      material1Ref.current.uniforms.uEdgeBrightness.value = 1.0 - eased;
-    }
-    if (material2Ref.current) {
-      material2Ref.current.uniforms.uTime.value = now;
-      material2Ref.current.uniforms.uResolution.value.set(size.width, size.height);
-      const acceleratedProgress = Math.min(1.0, eased * 1.1);
-      material2Ref.current.uniforms.uEdgeIntensity.value = 0.6 * (1.0 - acceleratedProgress);
-      material2Ref.current.uniforms.uDarkness.value = 1.0 - acceleratedProgress;
-      material2Ref.current.uniforms.uGrayscale.value = 1.0 - acceleratedProgress;
-    }
-
-    if (t >= 1) {
-      completedRef.current = true;
-      onComplete?.();
-    }
-  });
-
-  return (
-    <>
-      <mesh position={[0, 0, -0.1]}>
-        <planeGeometry args={[2, 2]} />
-        <shaderMaterial
-          ref={material2Ref}
-          vertexShader={coverVertexShader}
-          fragmentShader={coverFragmentShaderReverse}
-          uniforms={uniforms2}
-          transparent={true}
-        />
-      </mesh>
-      <mesh position={[0, 0, 0]}>
-        <planeGeometry args={[2, 2]} />
-        <shaderMaterial
-          ref={material1Ref}
-          vertexShader={coverVertexShader}
-          fragmentShader={coverFragmentShader}
-          uniforms={uniforms1}
-          transparent={true}
-        />
-      </mesh>
-    </>
-  );
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  const message = gl.getShaderInfoLog(shader);
+  gl.deleteShader(shader);
+  throw Error(message);
 }
 
-const DEFAULT_CENTER = { x: 0.5, y: 0.5 };
+function createLayer(gl, source, image, uniformNames, dispose) {
+  const program = gl.createProgram();
+  dispose.push(() => gl.deleteProgram(program));
+  const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexShader);
+  dispose.push(() => gl.deleteShader(vertex));
+  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, source);
+  dispose.push(() => gl.deleteShader(fragment));
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
 
-export default function DissolveOverlay({ imageFrom, imageTo, center: centerProp, onComplete }) {
-  const center = centerProp ?? DEFAULT_CENTER;
+  const texture = gl.createTexture();
+  dispose.push(() => gl.deleteTexture(texture));
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  const position = gl.getAttribLocation(program, "aPosition");
+  const resolution = gl.getUniformLocation(program, "uResolution");
+  const uniforms = uniformNames.map((name) => gl.getUniformLocation(program, name));
+  gl.useProgram(program);
+  gl.uniform1i(gl.getUniformLocation(program, "uTexture"), 0);
+  gl.uniform2f(gl.getUniformLocation(program, "uImageResolution"), image.naturalWidth, image.naturalHeight);
+  gl.uniform2f(gl.getUniformLocation(program, "uCenter"), 0.5, 0.5);
 
-  const overlay = (
-    <div
-      className="fixed inset-0 z-0 pointer-events-none"
-      style={{ backgroundImage: `url(${imageFrom})`, backgroundSize: "cover", backgroundPosition: "center" }}
-    >
-      <Canvas>
-        <OrthographicCamera
-          makeDefault
-          manual
-          left={-1}
-          right={1}
-          top={1}
-          bottom={-1}
-          near={0.1}
-          far={10}
-          position={[0, 0, 1]}
-        />
-        <React.Suspense fallback={null}>
-          <Scene
-            imageFrom={imageFrom}
-            imageTo={imageTo}
-            center={center}
-            onComplete={onComplete}
-          />
-        </React.Suspense>
-      </Canvas>
-    </div>
+  return (width, height, values) => {
+    gl.useProgram(program);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(resolution, width, height);
+    uniforms.forEach((location, index) => gl.uniform1f(location, values[index]));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+}
+
+async function loadImage(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+export default function DissolveOverlay({ imageFrom, imageTo, onComplete }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const dispose = [];
+    let stopped = false;
+    let frame;
+    const finish = () => {
+      if (stopped) return;
+      stopped = true;
+      onComplete();
+    };
+    canvas.addEventListener("webglcontextlost", finish);
+
+    async function start() {
+      const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false });
+      if (!gl) {
+        finish();
+        return;
+      }
+      const [from, to] = await Promise.all([loadImage(imageFrom), loadImage(imageTo)]);
+      if (stopped) return;
+
+      const positions = gl.createBuffer();
+      dispose.push(() => gl.deleteBuffer(positions));
+      gl.bindBuffer(gl.ARRAY_BUFFER, positions);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+      const drawFrom = createLayer(gl, coverFragmentShader, from,
+        ["uDissolve", "uGrayscale", "uEdgeIntensity", "uEdgeBrightness"], dispose);
+      const drawTo = createLayer(gl, coverFragmentShaderReverse, to,
+        ["uEdgeIntensity", "uDarkness", "uGrayscale"], dispose);
+      let startedAt;
+
+      const draw = (now) => {
+        if (stopped) return;
+        startedAt ??= now;
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          gl.viewport(0, 0, width, height);
+        }
+        const progress = Math.min((now - startedAt) / 1000, 1);
+        const eased = progress < 0.5 ? 2 * progress ** 2 : 1 - (-2 * progress + 2) ** 2 / 2;
+        const darkness = Math.max(0, 1 - eased * 1.1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        drawTo(width, height, [0.6 * darkness, darkness, darkness]);
+        drawFrom(width, height, [eased, Math.min(1, eased / 0.4), eased * 0.5, 1 - eased]);
+
+        if (progress < 1) frame = requestAnimationFrame(draw);
+        else finish();
+      };
+      frame = requestAnimationFrame(draw);
+    }
+
+    start().catch(finish);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener("webglcontextlost", finish);
+      dispose.forEach((release) => release());
+    };
+  }, [imageFrom, imageTo, onComplete]);
+
+  return createPortal(
+    <canvas ref={canvasRef} data-theme-transition aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 size-full" />,
+    document.body,
   );
-
-  if (typeof document === "undefined") {
-    return overlay;
-  }
-
-  return createPortal(overlay, document.body);
 }
