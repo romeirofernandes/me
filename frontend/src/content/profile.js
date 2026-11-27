@@ -1,7 +1,7 @@
 export const profile = {
   name: "Romeiro Fernandes",
   handle: "@theromeirofern",
-  avatar: "https://github.com/romeirofernandes.png",
+  avatar: "/pfp.webp",
   role: "21, Computer Engineer",
   location: "Bombay, India",
   timeZone: "Asia/Kolkata",

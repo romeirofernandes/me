@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ArrowUpRight01Icon,
+  Moon02Icon,
+  Sun03Icon,
+  SunsetIcon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from "@hugeicons/core-free-icons";
+import { TextMorph } from "torph/react";
+import { DynamicIsland, DynamicIslandView } from "@/vendor/beui/dynamic-island";
+import { SharedLayoutBg } from "@/vendor/beui/shared-layout-bg";
+import { profile } from "@/content/profile";
+import { notify, useNotice } from "@/lib/island";
+import { THEME_LABELS, nextTheme, setTheme, useTheme } from "@/lib/theme";
+import { useSound, useSoundToggle } from "@/components/sound/SoundProvider";
+import { cn } from "@/lib/utils";
+
+const MORPH = { duration: 420, ease: "cubic-bezier(0.19, 1, 0.22, 1)" };
+
+const SECTIONS = [
+  { id: "about", label: profile.name },
+  { id: "github", label: "Activity" },
+  { id: "stack", label: "Stack" },
+  { id: "experience", label: "Experience" },
+  { id: "projects", label: "Projects" },
+  { id: "achievements", label: "Hackathons" },
+  { id: "contact", label: "Contact" },
+];
+
+const LINKS = [
+  { href: "#top", label: "Home" },
+  { href: "#experience", label: "Work" },
+  { href: "#projects", label: "Projects" },
+  { href: "#achievements", label: "Wins" },
+  { href: "#contact", label: "Contact" },
+];
+
+const THEME_ICONS = { day: Sun03Icon, sunset: SunsetIcon, night: Moon02Icon };
+
+function useCurrentSection() {
+  const [current, setCurrent] = useState(SECTIONS[0]);
+  useEffect(() => {
+    const elements = SECTIONS.map(({ id }) => document.getElementById(id)).filter(Boolean);
+    const visible = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        const first = SECTIONS.find(({ id }) => visible.has(id));
+        if (first) setCurrent(first);
+      },
+      { rootMargin: "-35% 0px -60% 0px" },
+    );
+    for (const element of elements) observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return current;
+}
+
+const isEditable = (target) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+/** The site navigation, as a dynamic island pinned to the top of the page. */
+export function Island() {
+  const [open, setOpen] = useState(false);
+  const notice = useNotice();
+  const section = useCurrentSection();
+  const theme = useTheme();
+  const { enabled: soundOn, toggle: toggleSound } = useSoundToggle();
+  const play = useSound();
+  const rootRef = useRef(null);
+  const closeTimer = useRef(0);
+
+  const view = notice ? "notice" : open ? "menu" : null;
+
+  // Confirm with a click once sound comes back on.
+  const soundWasOn = useRef(soundOn);
+  useEffect(() => {
+    if (soundOn && !soundWasOn.current) play("interaction.toggle");
+    soundWasOn.current = soundOn;
+  }, [soundOn, play]);
+
+  const cycleTheme = useCallback((origin) => {
+    setTheme(nextTheme(), origin);
+  }, []);
+
+  // D flips through day, sunset and night.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+      if (event.key.toLowerCase() !== "d" || event.repeat) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || isEditable(event.target)) return;
+      const rect = rootRef.current?.getBoundingClientRect();
+      const next = nextTheme();
+      cycleTheme(rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      play("interaction.toggle");
+      notify({ icon: THEME_ICONS[next], text: THEME_LABELS[next], hint: "D" }, 1400);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cycleTheme, play]);
+
+  // Close when tapping anywhere else.
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  }, [open]);
+
+  const hoverable = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const onEnter = () => {
+    clearTimeout(closeTimer.current);
+    if (hoverable()) setOpen(true);
+  };
+  const onLeave = () => {
+    if (!hoverable()) return;
+    closeTimer.current = setTimeout(() => setOpen(false), 180);
+  };
+
+  const onThemeClick = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    cycleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+  };
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3">
+      <div ref={rootRef} className="pointer-events-auto" onMouseEnter={onEnter} onMouseLeave={onLeave}>
+        <DynamicIsland
+          view={view}
+          className="bg-neutral-950 text-white shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] ring-1 ring-white/10"
+          compact={
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-label="Open navigation"
+              data-sound={open ? "overlay.close" : "overlay.open"}
+              className="flex cursor-pointer items-center gap-2"
+            >
+              <img src={profile.avatar} alt="" width={20} height={20} className="size-5 rounded-full ring-1 ring-white/20" />
+              <TextMorph as="span" {...MORPH} className="text-[13px] font-medium whitespace-nowrap text-white">
+                {section.label}
+              </TextMorph>
+              <span aria-hidden="true" className="ml-1 flex gap-0.5">
+                <span className="size-1 rounded-full bg-white/40" />
+                <span className="size-1 rounded-full bg-white/40" />
+              </span>
+            </button>
+          }
+        >
+          <DynamicIslandView id="menu" className="flex w-[19rem] flex-col items-stretch gap-1 p-2">
+            <nav aria-label="Sections">
+              <SharedLayoutBg as="ul" inset={0} className="grid grid-cols-3 gap-0.5" pillClassName="rounded-xl bg-white/10">
+                {LINKS.map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      data-sound="navigation.forward"
+                      className={cn(
+                        "flex h-9 items-center justify-center rounded-xl text-[13px] transition-colors",
+                        section.id === link.href.slice(1) ? "text-white" : "text-white/60 hover:text-white",
+                      )}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a
+                    href="https://blog.romeiro.dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-sound="navigation.forward"
+                    className="flex h-9 items-center justify-center gap-0.5 rounded-xl text-[13px] text-white/60 transition-colors hover:text-white"
+                  >
+                    Blog
+                    <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} />
+                  </a>
+                </li>
+              </SharedLayoutBg>
+            </nav>
+            <div aria-hidden="true" className="mx-1 my-1 h-px bg-white/10" />
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={onThemeClick}
+                data-sound="interaction.toggle"
+                className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-[13px] text-white/80 transition-[background-color,scale] duration-150 hover:bg-white/10 active:scale-[0.97]"
+              >
+                <HugeiconsIcon icon={THEME_ICONS[theme]} size={16} />
+                <TextMorph as="span" {...MORPH}>{THEME_LABELS[theme]}</TextMorph>
+                <kbd className="ml-auto rounded-md bg-white/10 px-1.5 font-mono text-[10px] text-white/60">D</kbd>
+              </button>
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-pressed={!soundOn}
+                data-sound={soundOn ? "interaction.toggle" : undefined}
+                className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-[13px] text-white/80 transition-[background-color,scale] duration-150 hover:bg-white/10 active:scale-[0.97]"
+              >
+                <HugeiconsIcon icon={soundOn ? VolumeHighIcon : VolumeOffIcon} size={16} />
+                <TextMorph as="span" {...MORPH}>{soundOn ? "Sound on" : "Sound off"}</TextMorph>
+              </button>
+            </div>
+          </DynamicIslandView>
+
+          <DynamicIslandView id="notice" className="flex items-center gap-2.5 px-4 py-2.5">
+            {notice && (
+              <>
+                {notice.icon && <HugeiconsIcon icon={notice.icon} size={16} className="text-primary-soft" />}
+                <span className="text-[13px] font-medium whitespace-nowrap">{notice.text}</span>
+                {notice.hint && (
+                  <kbd className="rounded-md bg-white/10 px-1.5 font-mono text-[10px] text-white/60">{notice.hint}</kbd>
+                )}
+              </>
+            )}
+          </DynamicIslandView>
+        </DynamicIsland>
+      </div>
+    </div>
+  );
+}
