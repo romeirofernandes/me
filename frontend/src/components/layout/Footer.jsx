@@ -1,6 +1,14 @@
 import { profile } from "@/content/profile";
+import { DottedUnderline } from "@/components/ui/DottedUnderline";
 
 const year = new Date().getFullYear();
+
+function scrollToTop(event) {
+  event.preventDefault();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+  history.replaceState(null, "", window.location.pathname);
+}
 
 export function Footer() {
   return (
@@ -8,15 +16,18 @@ export function Footer() {
       <div className="flex flex-col items-center justify-between gap-2 font-mono text-xs text-faint-foreground sm:flex-row">
         <p>© {year} {profile.name}</p>
         <p>
-          Sky by{" "}
+          crafted by{" "}
           <a
-            href="https://github.com/unvalley/ascii-sky"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-line-strong underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
+            href="#top"
+            onClick={scrollToTop}
+            data-sound="navigation.backward"
+            aria-label="Crafted by Romeiro's agents. Back to top"
+            className="group relative text-primary"
           >
-            ascii-sky
-          </a>
+            romeiro's
+            <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
+          </a>{" "}
+          agents
         </p>
       </div>
     </footer>

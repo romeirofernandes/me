@@ -50,7 +50,7 @@ export function Hero() {
   const closeResume = useCallback(() => setResumeOpen(false), []);
 
   return (
-    <section id="about" className="px-4 pt-[calc(var(--sky-hero)-var(--header-height)-2.5rem)] pb-12">
+    <section id="about" className="px-4 pt-[calc(var(--sky-hero)-2.5rem)] pb-12">
       <Motion.div
         className="w-fit rounded-xl bg-surface p-1 shadow-card [perspective:800px]"
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.7, rotateX: 40, rotateY: 30, filter: "blur(8px)" }}

@@ -26,7 +26,8 @@ export default function Signature({
   }, [visible, reducedMotion]);
 
   const { width, height, y } = useMemo(() => {
-    const w = Math.max(text.length * fontSize * 0.82, 180);
+    // Lastoria runs wide, so leave plenty of room or the flourishes clip.
+    const w = Math.max(text.length * fontSize * 1.15, 220);
     const h = fontSize * 3.2;
     return { width: w, height: h, y: h * 0.68 };
   }, [text, fontSize]);
@@ -40,7 +41,7 @@ export default function Signature({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="xMidYMid meet"
-        className="w-full max-w-full"
+        className="w-full max-w-full overflow-visible"
       >
         <Motion.text
           key={`signature-stroke-${iteration}`}
