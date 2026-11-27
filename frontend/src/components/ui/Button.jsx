@@ -7,10 +7,12 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Same recipe as <IconBox>: gradient fill, a 2px band of the base
+        // colour at the edge and a hairline highlight just inside it.
         primary:
-          "bg-linear-to-b from-primary-soft to-primary-strong text-primary-foreground shadow-sm shadow-black/15 ring-1 ring-inset ring-white/25 [text-shadow:0_1px_1px_rgb(0_0_0/0.18)] hover:brightness-[1.06]",
+          "bg-linear-to-b from-primary-soft to-primary-strong text-primary-foreground shadow-md shadow-primary/25 ring-1 ring-inset ring-white/30 ring-offset-2 ring-offset-primary [text-shadow:0_1px_1px_rgb(0_0_0/0.2)] hover:brightness-[1.06]",
         secondary:
-          "bg-surface text-foreground shadow-card hover:shadow-card-hover",
+          "bg-linear-to-b from-(--btn-from) to-(--btn-to) text-foreground shadow-sm shadow-black/10 ring-1 ring-inset ring-(--btn-ring) ring-offset-2 ring-offset-(--btn-offset) hover:brightness-[1.03] dark:hover:brightness-110",
         ghost:
           "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
       },
