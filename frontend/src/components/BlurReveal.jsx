@@ -1,35 +1,67 @@
-import { motion } from "framer-motion";
+import { motion as Motion } from "motion/react";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import { EASE_OUT } from "@/lib/ease";
 
-import { useMemo } from "react";
-
+// Text stagger follows Spell UI's Blur Reveal (https://spell.sh/r/blur-reveal.json).
 export default function BlurReveal({
   children,
-  className = "w-full",
+  className,
   delay = 0,
-  speedReveal = 0.8,
+  speedReveal = 1.5,
+  speedSegment = 0.5,
   trigger = true,
-  as: Component = "div",
+  onAnimationComplete,
+  onAnimationStart,
+  as = "p",
   style,
+  inView = false,
 }) {
-  const MotionComponent = useMemo(() => motion.create(Component), [Component]);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const Tag = Motion[as];
+
+  if (!trigger) return null;
+  if (reducedMotion) return <Tag className={className} style={style}>{children}</Tag>;
+
+  const characterVariants = {
+    hidden: { opacity: 0, filter: "blur(8px)", transform: "translateY(6px)" },
+    visible: {
+      opacity: 1,
+      filter: "blur(0px)",
+      transform: "translateY(0px)",
+      transition: { duration: 0.3 / speedSegment, ease: EASE_OUT },
+    },
+  };
 
   return (
-    <MotionComponent
+    <Tag
       className={className}
       style={style}
-      initial={{ opacity: 0, y: 18 }}
-      animate={
-        trigger
-          ? { opacity: 1, y: 0 }
-          : { opacity: 0, y: 18 }
-      }
-      transition={{
-        duration: speedReveal,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+      initial="hidden"
+      animate={inView ? undefined : "visible"}
+      whileInView={inView ? "visible" : undefined}
+      viewport={inView ? { once: true } : undefined}
+      variants={{ visible: { transition: { staggerChildren: 0.03 / speedReveal, delayChildren: delay } } }}
+      onAnimationStart={onAnimationStart}
+      onAnimationComplete={onAnimationComplete}
     >
-      {children}
-    </MotionComponent>
+      <span className="sr-only">{children}</span>
+      <span aria-hidden="true">
+        {children.split(/(\s+)/).map((word, index) => (
+          /^\s+$/.test(word) ? word : (
+            <span key={index} className="inline-block whitespace-nowrap">
+              {Array.from(word).map((character, offset) => (
+                <Motion.span
+                  key={offset}
+                  className="inline-block"
+                  variants={characterVariants}
+                >
+                  {character}
+                </Motion.span>
+              ))}
+            </span>
+          )
+        ))}
+      </span>
+    </Tag>
   );
 }

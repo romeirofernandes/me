@@ -519,3 +519,21 @@ body:has(.resume-scroll, [data-portfolio-overlay]) .portfolio-scroll {
 @keyframes github-load-appear {
   from, to { visibility: visible; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll-reveal="pending"] {
+    opacity: 0;
+  }
+
+  [data-scroll-reveal="visible"] {
+    animation: portfolio-section-reveal 360ms var(--ui-ease-out) var(--section-reveal-delay, 0ms) backwards;
+  }
+}
+
+@keyframes portfolio-section-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+}

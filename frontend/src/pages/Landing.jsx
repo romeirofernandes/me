@@ -1,4 +1,4 @@
-import { lazy, useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { lazy, useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense } from "react";
 import Sidebar from "../components/Sidebar";
 import GithubActivity from "../components/GithubActivity";
 import ProfileCard from "../components/ProfileCard";
@@ -45,6 +45,44 @@ export default function Landing() {
       return false;
     }
   });
+
+  useLayoutEffect(() => {
+    const root = scrollRef.current;
+    if (!root || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const sections = root.querySelectorAll("[data-scroll-reveal]");
+    const observer = new IntersectionObserver((entries) => {
+      let index = 0;
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.style.setProperty("--section-reveal-delay", `${Math.min(index++, 2) * 60}ms`);
+        target.dataset.scrollReveal = "visible";
+        observer.unobserve(target);
+      }
+    }, { root, rootMargin: "0px 0px -20px 0px" });
+
+    for (const section of sections) {
+      section.dataset.scrollReveal = "pending";
+      observer.observe(section);
+    }
+
+    const showFocusedSection = (event) => {
+      const section = event.target.closest("[data-scroll-reveal]");
+      if (!section) return;
+      section.dataset.scrollReveal = "focused";
+      observer.unobserve(section);
+    };
+    root.addEventListener("focusin", showFocusedSection);
+
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("focusin", showFocusedSection);
+      for (const section of sections) {
+        section.dataset.scrollReveal = "";
+        section.style.removeProperty("--section-reveal-delay");
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!window.location.hash) return;
@@ -141,7 +179,7 @@ export default function Landing() {
               <ProfileCard />
             </div>
 
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
               <section className="relative z-10 isolate w-full rounded-xl p-4 sm:p-6 md:p-7 border border-white/10 bg-[var(--glass-bg)] backdrop-blur-xl shadow-xl">
                 <p className="text-white font-extralight text-sm md:text-md leading-relaxed text-left">
                   I'm a full-stack developer with MERN as my go to stack and a deep interest in AI/ML. Currently pursuing Computer Engineering at Fr. CRCE, Bandra.
@@ -152,30 +190,30 @@ export default function Landing() {
               </section>
             </div>
 
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
               <section id="github">
                 <GithubActivity />
               </section>
             </div>
 
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20"><TechMarquee /></div>
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl mb-10 md:mb-20"><WorkExperience /></div>
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20"><Projects /></div>
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20"><Achievements /></div>
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20"><TechMarquee /></div>
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl mb-10 md:mb-20"><WorkExperience /></div>
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20"><Projects /></div>
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20"><Achievements /></div>
 
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 mb-10 md:mb-20">
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 mb-10 md:mb-20">
               <ContactSection />
             </div>
 
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 mb-10 md:mb-20">
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 mb-10 md:mb-20">
               <QuoteBox>"If people call you crazy for working hard, you're doing something right."</QuoteBox>
             </div>
 
-            <div className="relative z-10 flex w-full max-w-[98vw] justify-center px-2 md:max-w-2xl mb-10 md:mb-20">
+            <div data-scroll-reveal="" className="relative z-10 flex w-full max-w-[98vw] justify-center px-2 md:max-w-2xl mb-10 md:mb-20">
               <Signature text="Romeiro Fernandes" color="rgba(255,255,255,0.92)" duration={1.8} />
             </div>
 
-            <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0"><Footer /></div>
+            <div data-scroll-reveal="" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0"><Footer /></div>
           </div>
         </main>
       </DiagonalBackground>

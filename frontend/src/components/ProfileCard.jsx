@@ -16,6 +16,8 @@ import {
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 
+import BlurReveal from "./BlurReveal";
+
 const PdfViewer = lazy(() => import("./PdfViewer"));
 
 export default function ProfileCard() {
@@ -46,7 +48,9 @@ export default function ProfileCard() {
       <div className="relative z-10 isolate w-full max-w-full md:max-w-2xl mx-auto rounded-xl p-4 sm:p-6 md:p-7 flex flex-col gap-3 md:gap-4 border border-white/10 text-left bg-[var(--glass-bg)] backdrop-blur-xl shadow-xl">
         <div className="flex flex-col gap-2 md:gap-4">
           <div className="flex flex-col gap-1 md:gap-2 relative">
-            <div className="text-lg sm:text-xl md:text-2xl font-bold text-white">Romeiro Fernandes</div>
+            <BlurReveal as="h1" speedReveal={1.1} speedSegment={0.7} className="pr-24 text-xl leading-tight font-bold text-white sm:text-2xl md:pr-36 md:text-3xl">
+              Romeiro Fernandes
+            </BlurReveal>
             <div id="about" className="text-xs md:text-sm text-[var(--glass-text-muted)]">21, Computer Engineer</div>
             <div className="flex gap-3 md:gap-6 absolute right-0 top-0">
               <button onClick={() => setResumeOpen(true)} aria-label="View Resume" className="cursor-pointer" data-cuelume-press
