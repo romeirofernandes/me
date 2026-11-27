@@ -1,11 +1,14 @@
 // Which animated ASCII scene lives in the gutter square beside each section.
-// They alternate sides down the page; every square gets a different scene.
+// Read top to bottom it's one little story, falling from the sky to the sea:
+// birds cross the sky, a dandelion lets its seeds go, they land and bloom in a
+// garden with a koi pond, the water runs out to the ocean, sharks below the
+// surface, and the glowing deep at the very end.
 export const art = {
-  github: { left: "clouds" },
-  stack: { right: "jellyfish" },
-  experience: { left: "sharks" },
+  github: { left: "birds" },
+  stack: { right: "dandelion" },
+  experience: { left: "garden" },
   projects: { right: "koi" },
-  achievements: { left: "garden" },
-  contact: { right: "rain" },
-  outro: { left: "ocean" },
+  achievements: { left: "ocean" },
+  contact: { right: "sharks" },
+  outro: { left: "jellyfish" },
 };

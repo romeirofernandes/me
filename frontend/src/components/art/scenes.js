@@ -23,11 +23,14 @@ function koiShape(p, av) {
 }
 
 export const koi = {
+  // Koi wear the theme: sky blues by day, coral and amber at sunset,
+  // moonlit silver and gold at night.
   palettes: {
-    day: [null, "#c9d8dc", "#f1ebdf", "#ee8a42", "#d84f33", "#2a2724", "#b9c3bf", "#9cc391", "#83b07a", "#4f7e4c", "#a9c4c9", "#f3b6c4", "#2a2724"],
-    sunset: [null, "#ecc8b6", "#f6ece0", "#f08a46", "#d9453a", "#33231f", "#d8b9a9", "#b5c085", "#9cae72", "#5f6e3f", "#e7b39f", "#f6b0c0", "#33231f"],
-    night: [null, "#253541", "#e9e3d6", "#e68240", "#c9452f", "#141a1f", "#5d6e74", "#36624a", "#2c533e", "#79a987", "#3a5664", "#e9a8b8", "#141a1f"],
+    day: [null, "#cfe0ee", "#f4f8fc", "#7cc0ef", "#1f7fd0", "#16263a", "#b9cde0", "#a9d1b8", "#8cc1a0", "#4f8a6a", "#b3d3ea", "#ffffff", "#16263a"],
+    sunset: [null, "#efcfc0", "#fff3ea", "#f6a35b", "#e2554a", "#3a2420", "#e3bfae", "#c9c08a", "#b2a973", "#6c6a3b", "#e9bfae", "#ffe3ea", "#3a2420"],
+    night: [null, "#1f2a3a", "#c9d3e6", "#6f8fd8", "#e9d58a", "#0d1320", "#46506a", "#24483a", "#1d3c30", "#6aa58a", "#2f4258", "#ece6ff", "#0d1320"],
   },
+
   init(g) {
     const s = g.state;
     s.fish = spawn(g, Math.max(3, Math.round((g.cols * g.rows) / 380)), 13, 19, 2.6);
@@ -129,11 +132,13 @@ function sharkShape(p, av) {
 }
 
 export const sharks = {
+  // Slate blue by day, dusky rose at sunset, deep teal at night.
   palettes: {
-    day: [null, "#c4c7c6", "#9a9ea1", "#d6d8d8", "#b0b4b7", "#7d8286", "#4d5256", "#18191b", "#f3f3ef"],
-    sunset: [null, "#e2c9bd", "#b59c92", "#e6d6cd", "#cdb3a7", "#9c8277", "#6a544b", "#2a1d18", "#f8efe8"],
-    night: [null, "#28313a", "#4a545e", "#3a434d", "#4d5762", "#626d79", "#7a8692", "#0f1317", "#dfe5ea"],
+    day: [null, "#c6d6e4", "#9ab3ca", "#d6e2ee", "#b3c8dc", "#8aa6c2", "#5d7c9c", "#13263a", "#f3f8fc"],
+    sunset: [null, "#e9c8bf", "#c79a92", "#f0d4cf", "#dfb0aa", "#c48682", "#985b5e", "#2e1a1d", "#fff3ee"],
+    night: [null, "#16252c", "#2e4b55", "#1f3a44", "#2b505c", "#3b6876", "#52838f", "#071014", "#d7eef2"],
   },
+
   init(g) {
     g.state.fish = spawn(g, Math.max(3, Math.round((g.cols * g.rows) / 480)), 20, 30, 3.4);
   },
@@ -163,71 +168,167 @@ export const sharks = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Cloud drift: puffy clouds slide by; a click sends a gust.           */
+/* Birds: a flock crossing the sky just under the hero. They hold a    */
+/* loose V, flap out of step, and scatter from the cursor or a click.  */
 /* ------------------------------------------------------------------ */
 
-const CL = { wisp: 1, white: 2, soft: 3, shade: 4, ink: 5, sun: 6 };
+const BD = { wisp: 1, far: 2, bird: 3, lead: 4, star: 5, body: 6, paper: 7 };
 
-export const clouds = {
+export const birds = {
   palettes: {
-    day: [null, "#c2d5ea", "#e2ecf8", "#d2e2f3", "#b6cde6", "#6f8fb6", "#f3cf63"],
-    sunset: [null, "#f3cdbd", "#fff3ea", "#fbdccd", "#efb7a3", "#b36a5a", "#f6a65c"],
-    night: [null, "#27324a", "#5c6a8a", "#46536f", "#36425b", "#c5cfe6", "#e9e2c4"],
+    day: [null, "#d3e2f0", "#9db3c9", "#3d5873", "#0b6fbf", "#c9d9ea", "#5b7fa3", "#f4f8fc"],
+    sunset: [null, "#f1d2c4", "#c9998b", "#5a3a33", "#c9452f", "#f3d2c2", "#a2584a", "#fff3ea"],
+    night: [null, "#1d2738", "#48566e", "#aab7d0", "#8fc4f2", "#6e7c96", "#5d6f94", "#0d1320"],
   },
   init(g) {
     const s = g.state;
-    s.gust = 0;
-    s.clouds = Array.from({ length: Math.max(3, Math.round(g.rows / 9)) }, (_, i) => {
-      const w = 5 + Math.random() * Math.min(10, g.cols * 0.35);
-      const n = 3 + Math.floor(Math.random() * 3);
+    s.scatter = 0;
+    const flocks = Math.max(2, Math.round(g.rows / 14));
+    s.flocks = Array.from({ length: flocks }, (_, f) => {
+      const size = 5 + Math.floor(Math.random() * 3);
       return {
-        x: Math.random() * (g.cols + 20) - 10,
-        y: ((i + 0.6) / Math.max(3, Math.round(g.rows / 9))) * g.rows,
-        w,
-        speed: 0.5 + Math.random() * 1.1,
-        puffs: Array.from({ length: n }, (_, j) => [((j / (n - 1)) - 0.5) * w, -Math.random() * 2, 2 + Math.random() * 2 + (1 - Math.abs(j / (n - 1) - 0.5) * 2) * 2]),
+        x: Math.random() * g.cols,
+        y: g.rows * ((f + 0.5) / flocks),
+        speed: 3 + Math.random() * 1.5,
+        birds: Array.from({ length: size }, (_, i) => {
+          const rank = Math.ceil(i / 2);
+          const sideways = i === 0 ? 0 : i % 2 ? -1 : 1;
+          return { dx: -rank * 4, dy: sideways * rank * 2, ox: 0, oy: 0, phase: Math.random() * 6.28 };
+        }),
       };
     });
+    s.far = Array.from({ length: Math.round(g.cols * g.rows * 0.004) }, () => ({ x: Math.random() * g.cols, y: Math.random() * g.rows, speed: 0.6 + Math.random() }));
   },
   poke(g) {
-    g.state.gust = 1;
+    g.state.scatter = 1;
   },
   draw(g, dt) {
     const s = g.state;
-    s.gust = Math.max(0, s.gust - dt * 0.6);
+    s.scatter = Math.max(0, s.scatter - dt * 0.6);
     for (let r = 0; r < g.rows; r++) {
-      const off = Math.floor(g.t * (2 + s.gust * 14) + hash(r, 1) * 300);
-      for (let c = 0; c < g.cols; c++) if (hash(c + off, r) < 0.007) g.put(c, r, "~", CL.wisp);
+      const off = Math.floor(g.t * 1.4 + hash(r, 6) * 300);
+      for (let c = 0; c < g.cols; c++) if (hash(c + off, r) < 0.006) g.put(c, r, "~", BD.wisp);
     }
-    // A small sun tucked in the corner.
-    const sx = g.cols * 0.78;
-    const sy = Math.min(g.rows * 0.18, 6);
-    for (let cy = Math.floor(sy - 3); cy <= sy + 3; cy++) {
-      for (let cx = Math.floor(sx - 3); cx <= sx + 3; cx++) {
-        const d = Math.hypot(cx + 0.5 - sx, cy + 0.5 - sy);
-        if (d <= 2.6) g.put(cx, cy, d > 1.8 ? "o" : "O", CL.ink, CL.sun);
+    for (const b of s.far) {
+      b.x = (b.x + b.speed * dt) % g.cols;
+      g.put(b.x, b.y + Math.sin(g.t + b.x) * 0.3, Math.sin(g.t * 5 + b.y) > 0 ? "v" : "-", BD.far);
+    }
+    for (const flock of s.flocks) {
+      flock.x += flock.speed * dt;
+      flock.y += Math.sin(g.t * 0.3 + flock.speed) * dt * 0.8;
+      if (flock.x - 12 > g.cols) {
+        flock.x = -4;
+        flock.y = 3 + Math.random() * (g.rows - 6);
+      }
+      for (const [i, bird] of flock.birds.entries()) {
+        let x = flock.x + bird.dx + bird.ox;
+        let y = flock.y + bird.dy + bird.oy + Math.sin(g.t * 1.2 + bird.phase) * 0.4;
+        // Scatter from the cursor (or a click), then drift back into the V.
+        const away = Math.hypot(x - g.px, y - g.py);
+        const push = s.scatter + (away < 6 ? 1 : 0);
+        if (push > 0) {
+          const ang = Math.atan2(y - g.py, x - g.px) + bird.phase;
+          bird.ox += Math.cos(ang) * push * dt * 10;
+          bird.oy += Math.sin(ang) * push * dt * 10;
+        }
+        bird.ox *= 1 - dt * 0.9;
+        bird.oy *= 1 - dt * 0.9;
+        x = flock.x + bird.dx + bird.ox;
+        y = flock.y + bird.dy + bird.oy;
+        // Five cells wide: wingtips rise and fall around a solid body.
+        const beat = Math.sin(g.t * 6 + bird.phase);
+        const tip = beat > 0.3 ? -1 : beat < -0.3 ? 1 : 0;
+        const body = i === 0 ? BD.lead : BD.body;
+        g.put(x - 2, y + tip, tip < 0 ? "\\" : tip > 0 ? "/" : "-", BD.bird);
+        g.put(x - 1, y, tip < 0 ? "\\" : "-", BD.paper, BD.bird);
+        g.put(x, y, "v", BD.paper, body);
+        g.put(x + 1, y, tip < 0 ? "/" : "-", BD.paper, BD.bird);
+        g.put(x + 2, y + tip, tip < 0 ? "/" : tip > 0 ? "\\" : "-", BD.bird);
       }
     }
-    for (const cl of s.clouds) {
-      cl.x += cl.speed * (1 + s.gust * 6) * dt;
-      if (cl.x - cl.w > g.cols + 6) cl.x = -cl.w - 6;
-      for (let cy = Math.floor(cl.y - 7); cy <= cl.y + 1; cy++) {
-        for (let cx = Math.floor(cl.x - cl.w - 3); cx <= cl.x + cl.w + 3; cx++) {
-          let best = 0;
-          for (const [px, py, pr] of cl.puffs) {
-            const v = 1 - Math.hypot(cx + 0.5 - cl.x - px, (cy + 0.5 - cl.y - py) * 1.25) / pr;
-            if (v > best) best = v;
-          }
-          if (best <= 0) continue;
-          const under = cl.y + 1 - cy < 1.5;
-          const h = hash(cx - Math.floor(cl.x), cy);
-          if (best < 0.2) {
-            g.put(cx, cy, h < 0.5 ? "." : ":", CL.white);
-            continue;
-          }
-          g.put(cx, cy, under ? "=" : " .:oO"[Math.floor(h * 5)], CL.ink, under ? CL.shade : best > 0.55 ? CL.white : CL.soft);
+    // Stars come out at night; harmless dots by day.
+    for (let i = 0; i < g.cols * g.rows * 0.006; i++) {
+      const x = hash(i, 1) * g.cols;
+      const y = hash(i, 2) * g.rows;
+      if (Math.sin(g.t * 1.5 + i) > 0.7) g.put(x, y, ".", BD.star);
+    }
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/* Dandelion: a seed head that lets its seeds go on the wind; they     */
+/* drift down the page. Hover to blow, click to release a puff.        */
+/* ------------------------------------------------------------------ */
+
+const DN = { grass: 1, stem: 2, head: 3, headInk: 4, seed: 5, fluff: 6, core: 7 };
+
+export const dandelion = {
+  palettes: {
+    day: [null, "#a9c99c", "#7fa871", "#e8eef5", "#8ea5bb", "#5f7d99", "#c3d3e2", "#d8c06a"],
+    sunset: [null, "#c7c08a", "#8f9a5c", "#fbe6da", "#c49384", "#9a5c4e", "#ecc6b6", "#e89a4c"],
+    night: [null, "#2d4a34", "#3f6b47", "#2c3550", "#8e9cc0", "#dfe6f5", "#5d6b8c", "#cfb35a"],
+  },
+  init(g) {
+    const s = g.state;
+    s.ground = g.rows - 1;
+    s.heads = Array.from({ length: Math.max(1, Math.round(g.cols / 12)) }, (_, i, ) => ({
+      x: ((i + 0.5) / Math.max(1, Math.round(g.cols / 12))) * g.cols,
+      h: Math.min(g.rows * 0.45, 10 + Math.random() * 10),
+      r: 3,
+    }));
+    // Start with seeds already on the wind so the square never looks empty.
+    s.seeds = Array.from({ length: Math.round(g.cols * g.rows * 0.02) }, () => ({ x: Math.random() * g.cols, y: Math.random() * (g.rows - 4), vx: 1.5, vy: 0.6, phase: Math.random() * 6.28 }));
+    s.release = 0;
+  },
+  hover(g) {
+    g.state.release = Math.max(g.state.release, 0.4);
+  },
+  poke(g) {
+    g.state.release = 1.4;
+  },
+  draw(g, dt) {
+    const s = g.state;
+    const wind = Math.sin(g.t * 0.4) * 0.6 + 0.9;
+    for (let c = 0; c < g.cols; c++) {
+      const sway = Math.sin(g.t * 1.3 + c * 0.7);
+      g.put(c, s.ground, sway > 0.3 ? "/" : sway < -0.3 ? "\\" : "|", DN.grass);
+      if (hash(c, 4) < 0.4) g.put(c, s.ground - 1, sway > 0 ? "'" : ",", DN.grass);
+    }
+    s.release = Math.max(0, s.release - dt * 0.7);
+    for (const head of s.heads) {
+      const lean = Math.sin(g.t * 0.6 + head.x) * 0.8;
+      for (let k = 1; k <= head.h; k++) g.put(head.x + lean * (k / head.h) ** 2, s.ground - k, "|", DN.stem);
+      const hx = head.x + lean;
+      const hy = s.ground - head.h - head.r;
+      for (let cy = Math.floor(hy - head.r); cy <= hy + head.r; cy++) {
+        for (let cx = Math.floor(hx - head.r); cx <= hx + head.r; cx++) {
+          const d = Math.hypot(cx + 0.5 - hx, cy + 0.5 - hy);
+          if (d > head.r + 0.2) continue;
+          if (d < 1) g.put(cx, cy, "@", DN.headInk, DN.core);
+          else g.put(cx, cy, d > head.r - 0.8 ? "*" : "+", DN.headInk, DN.head);
         }
       }
+      // Seeds let go now and then, more when blown.
+      if (Math.random() < dt * (1.6 + s.release * 10) && s.seeds.length < 160) {
+        const an = Math.random() * Math.PI * 2;
+        s.seeds.push({ x: hx + Math.cos(an) * head.r, y: hy + Math.sin(an) * head.r, vx: 0, vy: 0, phase: Math.random() * 6.28 });
+      }
+    }
+    for (let i = s.seeds.length - 1; i >= 0; i--) {
+      const seed = s.seeds[i];
+      // Carried sideways, sinking slowly, with a lazy zigzag.
+      seed.vx += (wind * 2.2 - seed.vx) * dt;
+      seed.vy += (0.9 - seed.vy) * dt;
+      const near = Math.hypot(seed.x - g.px, seed.y - g.py) < 5;
+      if (near) seed.vy -= dt * 12;
+      seed.x += (seed.vx + Math.sin(g.t * 2 + seed.phase) * 1.2) * dt;
+      seed.y += (seed.vy + Math.cos(g.t * 1.7 + seed.phase) * 0.6) * dt;
+      if (seed.x > g.cols + 2 || seed.y > g.rows + 2 || seed.y < -4) {
+        s.seeds.splice(i, 1);
+        continue;
+      }
+      g.put(seed.x, seed.y - 1, Math.sin(g.t * 3 + seed.phase) > 0 ? "\\|/" [Math.floor(hash(i, 1) * 3)] : "^", DN.fluff);
+      g.put(seed.x, seed.y, "*", DN.seed, DN.head);
     }
   },
 };
@@ -240,11 +341,13 @@ export const clouds = {
 const JF = { bubble: 1, bellLow: 2, bellMid: 3, bellHigh: 4, glow: 5, tentacle: 6, arm: 7, ink: 8 };
 
 export const jellyfish = {
+  // Pale sky jellies by day, pink at sunset, violet bioluminescence at night.
   palettes: {
-    day: [null, "#cfd7ee", "#e4ddf7", "#cfc3f0", "#b5a6e8", "#5b4aa8", "#9a8bd6", "#c3b5ee", "#463a86"],
+    day: [null, "#cfe0ee", "#e1eefa", "#c4dcf3", "#9cc6ee", "#1f5f9e", "#7fb3e3", "#b7d5f1", "#163f69"],
     sunset: [null, "#f1cfc8", "#fbe0e6", "#f5c3d1", "#ec9fb8", "#8c3459", "#df8aa6", "#f1b3c6", "#6e2846"],
     night: [null, "#2a2f52", "#3a3470", "#51479a", "#7466c4", "#eae4ff", "#8e80db", "#5f54ad", "#f2eeff"],
   },
+
   init(g) {
     g.state.pulse = 0;
     g.state.jellies = Array.from({ length: Math.max(3, Math.round((g.cols * g.rows) / 380)) }, () => ({
@@ -321,11 +424,13 @@ export const jellyfish = {
 const GD = { grass: 1, stem: 2, leaf: 3, petalA: 4, petalB: 5, petalC: 6, centre: 7, ink: 8, wing: 9, firefly: 10, white: 11 };
 
 export const garden = {
+  // Cornflower blues by day, coral and amber at sunset, glowing lavender at night.
   palettes: {
-    day: [null, "#a7c79a", "#6f9f62", "#9cc58c", "#ef8fa6", "#f2c14e", "#b39ddb", "#e9a23b", "#2b2a26", "#f19b55", "#d7c65f", "#fbf8f1"],
-    sunset: [null, "#c4bf86", "#8c9a5a", "#b4b878", "#f08aa0", "#f6b552", "#c7a0d8", "#e8893a", "#33231f", "#ef7f4b", "#f3c56a", "#fff4ea"],
-    night: [null, "#2d4a34", "#3f6b47", "#355d3e", "#c76a86", "#cfa33f", "#7f6aab", "#c98a35", "#0f1410", "#d98c55", "#f4e27a", "#cfd6c9"],
+    day: [null, "#a7c79a", "#6f9f62", "#9cc58c", "#5aa2e8", "#f2c14e", "#a9c8f2", "#f3c84b", "#1d2a38", "#4f9be0", "#d7c65f", "#ffffff"],
+    sunset: [null, "#c4bf86", "#8c9a5a", "#b4b878", "#f07a5a", "#f6b552", "#f6b26b", "#e85a4f", "#33231f", "#f28c6a", "#f3c56a", "#fff3e6"],
+    night: [null, "#2d4a34", "#3f6b47", "#355d3e", "#9b8cf0", "#cfa33f", "#6fa3e8", "#f2d77a", "#0f1410", "#b8a8ff", "#f4e27a", "#e9e6ff"],
   },
+
   init(g) {
     const s = g.state;
     s.gust = 0;
@@ -412,94 +517,6 @@ export const garden = {
 };
 
 /* ------------------------------------------------------------------ */
-/* City rain: a skyline under falling rain; click for lightning.       */
-/* ------------------------------------------------------------------ */
-
-const RN = { rain: 1, rainDim: 2, tower: 3, towerLit: 4, window: 5, moon: 6, moonDim: 7, splash: 8, windowOff: 9, flash: 10 };
-
-export const rain = {
-  palettes: {
-    day: [null, "#8ea3ba", "#bccad8", "#c6ced8", "#bac3ce", "#efcb6a", "#efe9d8", "#ddd6c2", "#9aafc5", "#a6b0bc", "#e6edf5"],
-    sunset: [null, "#c79a8e", "#e2c2b6", "#7d4d52", "#8e5a5c", "#ffcf7a", "#f6a65c", "#f0c27f", "#e0a28f", "#5d3a40", "#fff0e6"],
-    night: [null, "#9fb0e6", "#4f5b88", "#1c2244", "#262d58", "#f3d77a", "#f1ecd2", "#cfc9a8", "#c6d0f5", "#3a4275", "#3b4680"],
-  },
-  init(g) {
-    const s = g.state;
-    s.flash = 0;
-    s.drops = Array.from({ length: Math.round(g.cols * g.rows * 0.035) }, () => ({ x: Math.random() * (g.cols + 10), y: Math.random() * g.rows, speed: 24 + Math.random() * 18, far: Math.random() < 0.45 }));
-    s.splash = [];
-    s.towers = [];
-    for (let c = 0; c < g.cols; ) {
-      const w = 3 + Math.floor(hash(c, 2) * 4);
-      s.towers.push({ x: c, w, h: 4 + Math.floor(hash(c, 9) * Math.min(14, g.rows * 0.4)) });
-      c += w + (hash(c, 5) < 0.3 ? 1 : 0);
-    }
-  },
-  poke(g) {
-    g.state.flash = 1;
-  },
-  draw(g, dt) {
-    const s = g.state;
-    s.flash = Math.max(0, s.flash - dt * 3.5);
-    if (s.flash > 0.55) {
-      for (let r = 0; r < g.rows * 0.6; r++) for (let c = 0; c < g.cols; c++) if (hash(c, r) < 0.5) g.put(c, r, " ", 0, RN.flash);
-    }
-    const mx = g.cols * 0.72;
-    const my = Math.min(g.rows * 0.2, 7);
-    const mr = Math.min(4, g.cols * 0.14);
-    for (let cy = Math.floor(my - mr); cy <= my + mr; cy++) {
-      for (let cx = Math.floor(mx - mr); cx <= mx + mr; cx++) {
-        const d = Math.hypot(cx + 0.5 - mx, cy + 0.5 - my);
-        if (d > mr) continue;
-        const crater = hash(cx, cy) < 0.18;
-        g.put(cx, cy, d > mr - 1 ? ":" : crater ? "o" : ".", RN.moonDim, d > mr - 1 ? 0 : crater ? RN.moonDim : RN.moon);
-      }
-    }
-    if (s.flash > 0.3) {
-      // A forked bolt.
-      let x = g.cols * 0.3 + hash(Math.floor(g.t), 1) * g.cols * 0.4;
-      for (let y = 0; y < g.rows * 0.55; y++) {
-        x += hash(y, Math.floor(g.t)) < 0.5 ? -1 : 1;
-        g.put(x, y, hash(y, 3) < 0.5 ? "/" : "\\", RN.splash);
-      }
-    }
-    for (const tw of s.towers) {
-      for (let r = 0; r < tw.h; r++) {
-        for (let c = 0; c < tw.w; c++) {
-          const cx = tw.x + c;
-          const cy = g.rows - 1 - r;
-          const isWindow = c > 0 && c < tw.w - 1 && r % 2 === 1 && r < tw.h - 1;
-          const lit = isWindow && hash(cx, cy + Math.floor(g.t * 0.05 + hash(cx, r) * 9)) < 0.32;
-          g.put(cx, cy, isWindow ? "▪" : " ", lit ? RN.window : RN.windowOff, tw.x % 2 ? RN.towerLit : RN.tower);
-        }
-      }
-    }
-    for (const d of s.drops) {
-      d.y += d.speed * (d.far ? 0.55 : 1) * dt;
-      d.x -= d.speed * 0.2 * dt;
-      if (d.y > g.rows - 2 - hash(Math.floor(d.x), 3) * 4) {
-        if (!d.far && s.splash.length < 30) s.splash.push({ x: d.x, y: d.y, born: g.t });
-        d.y = -3 - Math.random() * 8;
-        d.x = Math.random() * (g.cols + 10);
-      }
-      g.put(d.x, d.y, "/", d.far ? RN.rainDim : RN.rain);
-      g.put(d.x + 0.5, d.y - 1, "'", d.far ? RN.rainDim : RN.rain);
-    }
-    for (let i = s.splash.length - 1; i >= 0; i--) {
-      const sp = s.splash[i];
-      const age = g.t - sp.born;
-      if (age > 0.35) {
-        s.splash.splice(i, 1);
-        continue;
-      }
-      const w = age > 0.18 ? 2 : 1;
-      g.put(sp.x - w, sp.y, ".", RN.splash);
-      g.put(sp.x + w, sp.y, ".", RN.splash);
-    }
-  },
-};
-
-/* ------------------------------------------------------------------ */
 /* Ocean: rolling swell, a little boat bobbing, gulls overhead;        */
 /* click to splash.                                                    */
 /* ------------------------------------------------------------------ */
@@ -534,9 +551,11 @@ export const ocean = {
     for (let cy = s.horizon; cy < g.rows; cy++) {
       const depth = (cy - s.horizon) / Math.max(1, g.rows - s.horizon);
       for (let cx = 0; cx < g.cols; cx++) {
+        // Each row gets its own phase, so crests read as horizontal swell.
+        const row = hash(cy, 13) * 40;
         const h =
-          Math.sin(cx * 0.32 + g.t * 1.1 + cy * 0.55) * 0.6 +
-          Math.sin(cx * 0.11 - g.t * 0.6 + cy * 0.9) * 0.4;
+          Math.sin(cx * 0.28 + g.t * (0.9 + depth * 0.4) + row) * 0.65 +
+          Math.sin(cx * 0.09 - g.t * 0.5 + row * 1.7) * 0.35;
         const glint = Math.abs(cx - sx) < 1.5 + depth * 3 && hash(cx, cy + Math.floor(g.t * 3)) < 0.35;
         if (glint) {
           g.put(cx, cy, "-", OC.glint);
