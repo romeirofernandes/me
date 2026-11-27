@@ -1,60 +1,122 @@
-import { useState, useCallback } from "react";
-import { motion as Motion } from "framer-motion";
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { play } from "@/lib/cuelume";
 
+const FIELD_CLASS = "border-slate-500 bg-slate-950/80 text-white focus-visible:outline-white read-only:opacity-75";
+
+async function sendMessage(message) {
+  try {
+    const { default: emailjs } = await import("@emailjs/browser");
+    await emailjs.send(
+      import.meta.env.VITE_EMAILJS_SERVICE_ID,
+      import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+      {
+        from_email: message.email,
+        name: message.email,
+        message: message.message,
+        time: new Date().toLocaleString(),
+      },
+      import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+    );
+  } catch {
+    const { saveMessage } = await import("@/lib/contact-fallback");
+    await saveMessage(message);
+  }
+}
+
 export default function ContactSection() {
+  const id = useId();
   const [status, setStatus] = useState(null);
-  const [form, setForm] = useState({ email: "", message: "" });
+  const sending = useRef(false);
+  const isSending = status === "loading";
 
-  const handleChange = useCallback((e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  }, []);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (sending.current) return;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const email = data.get("email").trim();
+    const message = data.get("message").trim();
+    if (!message) {
+      const field = form.elements.namedItem("message");
+      field.setCustomValidity("Enter a message.");
+      field.reportValidity();
+      return;
+    }
+
+    sending.current = true;
     setStatus("loading");
     try {
-      const { default: emailjs } = await import("@emailjs/browser");
-      await emailjs.send(
-        import.meta.env.VITE_EMAILJS_SERVICE_ID,
-        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-        { from_email: form.email, name: form.email, message: form.message, time: new Date().toLocaleString() },
-        import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
-      );
-      setStatus("sent");
-      setForm({ email: "", message: "" });
-      play("success");
+      await sendMessage({ email, message });
     } catch {
-      try {
-        const { saveMessage } = await import("@/lib/contact-fallback");
-        await saveMessage(form);
-        setStatus("sent");
-        setForm({ email: "", message: "" });
-        play("success");
-      } catch {
-        setStatus("error");
-        play("error");
-      }
+      setStatus("error");
+      play("error");
+      return;
+    } finally {
+      sending.current = false;
     }
+
+    form.reset();
+    setStatus("sent");
+    play("success");
   };
 
   return (
-    <div className="relative z-10 isolate flex flex-col items-center justify-center border border-white/10 bg-[var(--glass-bg)] backdrop-blur-xl rounded-xl p-4 sm:p-6 md:p-8 w-full max-w-2xl mx-auto shadow-xl">
-      <section id="contact" className="w-full flex flex-col md:flex-row items-start justify-between gap-8">
-        <div className="flex-1 flex flex-col justify-center mb-6 md:mb-0 text-left">
-          <h2 className="text-lg sm:text-xl font-semibold mb-2 text-white/90">Let's Connect</h2>
-          <p className="text-white/60 text-sm">Have an idea or want to collaborate? <br />Drop a message and I'll get back to you soon.</p>
+    <div className="relative z-10 isolate flex w-full max-w-2xl flex-col items-center justify-center rounded-xl border border-white/10 bg-[var(--glass-bg)] p-4 shadow-xl backdrop-blur-xl sm:p-6 md:p-8">
+      <section id="contact" className="flex w-full flex-col items-start justify-between gap-8 md:flex-row">
+        <div className="min-w-0 flex-1 text-left">
+          <h2 className="mb-2 text-lg font-semibold text-white/90 sm:text-xl">Let's Connect</h2>
+          <p className="text-sm text-white/60">Have an idea or want to collaborate? <br />Drop a message and I'll get back to you soon.</p>
         </div>
-        <div className="flex-1 flex flex-col items-start md:items-end w-full">
-          <form className="flex flex-col gap-3 w-full max-w-full sm:max-w-xs" onSubmit={handleSubmit}>
-            <input className="bg-[var(--glass-bg-20)] backdrop-blur-md border border-white/10 rounded px-3 py-2 text-white focus:outline-none text-sm w-full placeholder:text-white/40" type="email" name="email" placeholder="Your email" value={form.email} onChange={handleChange} required />
-            <textarea className="bg-[var(--glass-bg-20)] backdrop-blur-md border border-white/10 rounded px-3 py-2 text-white focus:outline-none text-sm w-full placeholder:text-white/40" name="message" placeholder="Your message" rows={4} value={form.message} onChange={handleChange} required />
-            <Motion.button type="submit" className="bg-[#f5f5f7] text-[#080808] rounded px-4 py-2 font-semibold mt-2 text-sm" whileTap={{ scale: 0.97 }} whileHover={{ scale: 1.03 }} disabled={status === "loading"} data-cuelume-press data-cuelume-release>
-              {status === "loading" ? "Sending..." : status === "error" ? "Error! Try again" : "Send"}
-            </Motion.button>
-            {status === "sent" && <span className="text-green-400 text-xs mt-1">Message sent!</span>}
-          </form>
-          <span className="text-xs text-white/50 mt-4">theromeirofernandes@gmail.com</span>
+        <div className="flex w-full min-w-0 flex-1 flex-col items-start md:items-end">
+          <div className="w-full sm:max-w-xs">
+            <form aria-busy={isSending || undefined} className="flex flex-col gap-4" onSubmit={handleSubmit}>
+              <div className="grid gap-2">
+                <label htmlFor={`${id}-email`} className="text-sm font-medium text-white">Email</label>
+                <Input
+                  id={`${id}-email`}
+                  className={FIELD_CLASS}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  readOnly={isSending}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <label htmlFor={`${id}-message`} className="text-sm font-medium text-white">Message</label>
+                <Textarea
+                  id={`${id}-message`}
+                  className={FIELD_CLASS}
+                  name="message"
+                  rows={4}
+                  readOnly={isSending}
+                  onInput={(event) => event.currentTarget.setCustomValidity("")}
+                  required
+                />
+              </div>
+              <Button
+                type="submit"
+                size="lg"
+                className="min-h-11 bg-white text-slate-950 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-disabled:cursor-wait aria-disabled:opacity-75"
+                aria-disabled={isSending || undefined}
+                data-cuelume-press
+                data-cuelume-release
+              >
+                {isSending ? "Sending…" : "Send"}
+              </Button>
+            </form>
+            <p role="status" className={`text-sm ${status === "error" ? "text-rose-200" : "text-white/90"}`}>
+              {status === "sent" && <span className="mt-3 block">Message sent.</span>}
+              {status === "error" && <span className="mt-3 block">Couldn’t send your message. Try again.</span>}
+              {isSending && <span className="sr-only">Sending your message.</span>}
+            </p>
+          </div>
+          <span className="mt-4 text-xs text-white/50">theromeirofernandes@gmail.com</span>
         </div>
       </section>
     </div>
