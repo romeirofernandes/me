@@ -63,14 +63,18 @@ function useContentSize() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setSize({ width: el.offsetWidth, height: el.offsetHeight });
+    if (el.offsetWidth > 0 && el.offsetHeight > 0)
+      setSize({ width: el.offsetWidth, height: el.offsetHeight });
   }, []);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      setSize({ width: el.offsetWidth, height: el.offsetHeight });
+      // Never spring to nothing: a momentary empty measure (content swapping,
+      // a hot reload) would otherwise shrink the island out of sight.
+      if (el.offsetWidth > 0 && el.offsetHeight > 0)
+        setSize({ width: el.offsetWidth, height: el.offsetHeight });
     });
     observer.observe(el);
     return () => observer.disconnect();
