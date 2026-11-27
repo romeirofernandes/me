@@ -24,7 +24,7 @@ export function Experience() {
               open={open === job.id}
               onToggle={() => setOpen((current) => (current === job.id ? null : job.id))}
               leading={
-                <LogoBox src={job.logo} />
+                <LogoBox src={job.logo} tone={job.logoTone} padded={job.logoPadded} />
               }
               title={job.company}
               meta={job.position}

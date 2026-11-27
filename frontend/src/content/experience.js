@@ -3,6 +3,9 @@ export const experience = [
     id: "qrata",
     company: "Qrata",
     logo: "/qrata-logo.webp",
+    // Brand colour for the logo frame; Qrata is on white so it gets padding.
+    logoTone: "oklch(0.93 0.004 250)",
+    logoPadded: true,
     position: "Backend Developer",
     type: "Internship",
     period: "Dec 2025 - Jun 2026",
@@ -19,6 +22,7 @@ export const experience = [
     id: "playtheory",
     company: "PlayTheory Labs",
     logo: "/playtheory-labs.webp",
+    logoTone: "#3eaeb8",
     position: "Full Stack Developer",
     type: "Internship",
     period: "Jun 2025 - Oct 2025",
