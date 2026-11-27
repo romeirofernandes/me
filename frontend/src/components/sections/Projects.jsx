@@ -1,26 +1,31 @@
 import { useRef, useState } from "react";
-import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, motion as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, ArrowUpRight01Icon, GithubIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { FEATURED_COUNT, projects } from "@/content/projects";
 import { stackByName } from "@/content/stack";
 import { Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { TechLogo } from "@/components/ui/TechLogo";
-import { EASE_OUT } from "@/lib/motion";
+import { DitherGlow } from "@/components/ui/DitherGlow";
+
+const GITHUB = { light: "/tech/github_light.svg", dark: "/tech/github_dark.svg" };
+import { EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 function ProjectCard({ project }) {
   return (
-    <article className="group flex h-full flex-col rounded-2xl bg-surface p-2 shadow-card transition-[box-shadow,translate] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card-hover">
+    // Radii are concentric: card 20px, 8px padding, so everything inside is 12px.
+    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-[20px] bg-surface p-2 shadow-card transition-[box-shadow,translate] duration-300 ease-out-strong hover:-translate-y-0.5 hover:shadow-card-hover">
+      <DitherGlow className="pointer-events-none absolute inset-0 -z-10 size-full text-primary opacity-[0.22] dark:opacity-30" />
       <a
         href={project.live}
         target="_blank"
         rel="noopener noreferrer"
         data-sound="interaction.tap"
         aria-label={`Open ${project.name}`}
-        className="relative block overflow-hidden rounded-xl"
+        className="relative block overflow-hidden rounded-xl bg-foreground/5"
       >
         <img
           src={project.image}
@@ -34,7 +39,7 @@ function ProjectCard({ project }) {
         <span className="pointer-events-none absolute inset-0 rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" />
       </a>
 
-      <div className="flex flex-1 flex-col px-2 pt-3 pb-1.5">
+      <div className="flex flex-1 flex-col px-2 pt-3.5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-[17px] font-semibold tracking-tight">{project.name}</h3>
           <ul className="flex shrink-0 items-center gap-1 pt-0.5" aria-label="Built with">
@@ -42,7 +47,7 @@ function ProjectCard({ project }) {
               const tech = stackByName.get(name.toLowerCase());
               if (!tech) return null;
               return (
-                <li key={name} title={name} className="flex size-5 items-center justify-center rounded bg-foreground/[0.04]">
+                <li key={name} title={name} className="flex size-6 items-center justify-center rounded-md bg-background ring-1 ring-line">
                   <TechLogo tech={tech} className="size-3.5" />
                   <span className="sr-only">{name}</span>
                 </li>
@@ -52,8 +57,9 @@ function ProjectCard({ project }) {
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{project.description}</p>
 
-        <div className="mt-auto flex items-center gap-2 pt-4">
-          <Button as="a" href={project.live} target="_blank" rel="noopener noreferrer" size="sm" className="group/live">
+        {/* Buttons sit 8px from the card edge, so they get the same 12px radius. */}
+        <div className="-mx-2 mt-auto flex items-center gap-1.5 pt-4">
+          <Button as="a" href={project.live} target="_blank" rel="noopener noreferrer" className="group/live h-9 flex-1 rounded-xl">
             Visit
             <HugeiconsIcon
               icon={ArrowUpRight01Icon}
@@ -62,8 +68,8 @@ function ProjectCard({ project }) {
             />
           </Button>
           {project.code && (
-            <Button as="a" href={project.code} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
-              <HugeiconsIcon icon={GithubIcon} size={14} />
+            <Button as="a" href={project.code} target="_blank" rel="noopener noreferrer" variant="secondary" className="h-9 flex-1 rounded-xl">
+              <TechLogo tech={GITHUB} className="size-4" />
               Code
             </Button>
           )}
@@ -81,7 +87,15 @@ export function Projects() {
   const rest = projects.slice(FEATURED_COUNT);
 
   const toggle = () => {
-    if (showAll) sectionRef.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+    if (showAll) {
+      // Chrome drops a native smooth scroll as soon as the list starts
+      // collapsing, so tween the scroll ourselves. The section's top doesn't
+      // move while the content below it shrinks, so the target stays put.
+      const target = Math.max(0, sectionRef.current.getBoundingClientRect().top + window.scrollY - 16);
+      const scrollTo = (top) => window.scrollTo({ top, behavior: "instant" });
+      if (reduced) scrollTo(target);
+      else animate(window.scrollY, target, { duration: 0.7, ease: EASE_IN_OUT, onUpdate: scrollTo });
+    }
     setShowAll((value) => !value);
   };
 
@@ -100,7 +114,8 @@ export function Projects() {
           {showAll && (
             <Motion.div
               key="more"
-              className="overflow-hidden"
+              // Extra room inside the clip so card shadows aren't cut off mid-animation.
+              className="-mx-3 -mb-4 overflow-hidden px-3 pb-4"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1, transition: { height: { type: "spring", duration: 0.55, bounce: 0 }, opacity: { duration: 0.2 } } }}
               exit={{ height: 0, opacity: 0, transition: { height: { duration: 0.3, ease: EASE_OUT }, opacity: { duration: 0.15 } } }}
