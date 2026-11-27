@@ -26,4 +26,13 @@ export const stack = [
   { name: "Spline", light: "/spline.webp" },
 ];
 
-export const stackByName = new Map(stack.map((tech) => [tech.name.toLowerCase(), tech]));
+// Logos for skills that only show up under experience.
+export const extraLogos = [
+  { name: "Gemini", light: "/tech/gemini.svg" },
+  { name: "Gmail OAuth", light: "/tech/gmail.svg" },
+  { name: "Slack API", light: "/tech/slack.svg" },
+  { name: "AWS Lambda", light: "/tech/aws_light.svg", dark: "/tech/aws_dark.svg" },
+  { name: "S3", light: "/tech/aws_light.svg", dark: "/tech/aws_dark.svg" },
+];
+
+export const stackByName = new Map([...stack, ...extraLogos].map((tech) => [tech.name.toLowerCase(), tech]));

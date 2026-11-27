@@ -4,6 +4,13 @@ import { Section } from "@/components/layout/Section";
 import { ExpandableRow } from "@/components/ui/ExpandableRow";
 import { Reveal } from "@/components/ui/Reveal";
 import { RowList } from "@/components/ui/RowList";
+import { TechLogo } from "@/components/ui/TechLogo";
+import { stackByName } from "@/content/stack";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ApiIcon, CloudServerIcon } from "@hugeicons/core-free-icons";
+
+// Skills with no brand behind them get a plain icon instead.
+const SKILL_ICONS = { "API Design": ApiIcon, Serverless: CloudServerIcon };
 
 export function Experience() {
   const [open, setOpen] = useState(experience[0].id);
@@ -46,11 +53,22 @@ export function Experience() {
                 ))}
               </ul>
               <ul className="mt-4 flex flex-wrap gap-1.5">
-                {job.skills.map((skill) => (
-                  <li key={skill} className="rounded-md bg-primary-tint px-2 py-0.5 font-mono text-[11px] text-primary">
-                    {skill}
-                  </li>
-                ))}
+                {job.skills.map((skill) => {
+                  const tech = stackByName.get(skill.toLowerCase());
+                  return (
+                    <li
+                      key={skill}
+                      className="flex h-7 items-center gap-1.5 rounded-md bg-surface pr-2.5 pl-2 text-xs font-medium text-foreground shadow-card"
+                    >
+                      {tech ? (
+                        <TechLogo tech={tech} className="size-3.5" />
+                      ) : (
+                        <HugeiconsIcon icon={SKILL_ICONS[skill]} size={14} className="text-muted-foreground" />
+                      )}
+                      {skill}
+                    </li>
+                  );
+                })}
               </ul>
             </ExpandableRow>
           </Reveal.Item>
