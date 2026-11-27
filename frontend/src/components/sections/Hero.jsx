@@ -1,9 +1,7 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Cancel01Icon,
-  Download01Icon,
   File02Icon,
   GithubIcon,
   LinkedinIcon,
@@ -15,11 +13,10 @@ import {
 import { profile, socials } from "@/content/profile";
 import { BlurText } from "@/components/ui/BlurText";
 import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
+import { ResumeDialog } from "@/components/sections/ResumeDialog";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { EASE_OUT, SPRING_SOFT, blurIn } from "@/lib/motion";
 
-const PdfViewer = lazy(() => import("@/components/ui/PdfViewer"));
 
 const SOCIAL_ICONS = {
   github: GithubIcon,
@@ -126,25 +123,7 @@ export function Hero() {
         </ul>
       </Intro>
 
-      <Dialog open={resumeOpen} onClose={closeResume} label="Resume" className="max-w-3xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-t-2xl bg-surface/95 px-4 py-3 screen-line-bottom [&::after]:left-0 [&::after]:w-full">
-          <p className="font-mono text-xs text-muted-foreground">RomeiroFernandes_Resume.pdf</p>
-          <div className="flex items-center gap-1.5">
-            <Button as="a" href={profile.resume} download variant="secondary" size="sm">
-              <HugeiconsIcon icon={Download01Icon} size={14} />
-              Download
-            </Button>
-            <Button variant="ghost" size="icon-sm" onClick={closeResume} aria-label="Close" sound={null}>
-              <HugeiconsIcon icon={Cancel01Icon} size={16} />
-            </Button>
-          </div>
-        </div>
-        <div className="p-3 sm:p-5">
-          <Suspense fallback={<p role="status" className="py-16 text-center text-sm text-muted-foreground">Loading resume…</p>}>
-            <PdfViewer url={profile.resume} />
-          </Suspense>
-        </div>
-      </Dialog>
+      <ResumeDialog open={resumeOpen} onClose={closeResume} />
     </section>
   );
 }

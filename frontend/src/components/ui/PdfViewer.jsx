@@ -4,8 +4,11 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
-export default function PdfViewer({ url }) {
+/** Renders every page of a PDF as a crisp canvas; pages blur in as they're ready. */
+export default function PdfViewer({ url, onLoad }) {
   const containerRef = useRef(null);
+  const onLoadRef = useRef(onLoad);
+  onLoadRef.current = onLoad;
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
@@ -17,6 +20,7 @@ export default function PdfViewer({ url }) {
     async function renderPages() {
       try {
         const pdf = await loadingTask.promise;
+        onLoadRef.current?.(pdf.numPages);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         for (let index = 1; index <= pdf.numPages && !cancelled; index++) {
           const page = await pdf.getPage(index);
@@ -27,7 +31,8 @@ export default function PdfViewer({ url }) {
           canvas.width = Math.round(viewport.width * dpr);
           canvas.height = Math.round(viewport.height * dpr);
           canvas.style.width = `${viewport.width}px`;
-          canvas.className = "block h-auto max-w-full rounded-lg shadow-card";
+          canvas.className = "pdf-page block h-auto max-w-full rounded-md bg-white shadow-card";
+          canvas.setAttribute("aria-label", `Page ${index} of ${pdf.numPages}`);
           renderTask = page.render({ canvas, viewport, transform: [dpr, 0, 0, dpr, 0, 0] });
           await renderTask.promise;
           if (cancelled) return;
@@ -52,8 +57,16 @@ export default function PdfViewer({ url }) {
 
   return (
     <>
-      {status === "loading" && <p role="status" className="py-16 text-center text-sm text-muted-foreground">Loading resume…</p>}
-      {status === "error" && <p role="status" className="py-8 text-center text-sm text-muted-foreground">Could not load resume.</p>}
+      {status === "loading" && (
+        <div role="status" className="pdf-skeleton aspect-[1/1.414] w-full rounded-md bg-surface shadow-card">
+          <span className="sr-only">Loading resume…</span>
+        </div>
+      )}
+      {status === "error" && (
+        <p role="status" className="py-16 text-center text-sm text-muted-foreground">
+          Couldn't load the resume. Try downloading it instead.
+        </p>
+      )}
       <div ref={containerRef} className="grid w-full gap-4" />
     </>
   );

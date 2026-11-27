@@ -480,3 +480,36 @@
 .ascii-cell {
   opacity: 0.92;
 }
+
+/* ------------------------------------------------------------------ */
+/* Resume viewer                                                       */
+/* ------------------------------------------------------------------ */
+
+.pdf-page {
+  animation: pdf-page-in 520ms var(--ease-out) both;
+}
+
+@keyframes pdf-page-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+}
+
+.pdf-skeleton {
+  animation: pdf-skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes pdf-skeleton {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-page,
+  .pdf-skeleton {
+    animation: none;
+  }
+}
