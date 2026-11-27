@@ -454,12 +454,12 @@ export const garden = {
     s.gust = 0;
     const ground = g.rows - 1;
     s.flowers = [];
-    // A low, cosy meadow: short stems, round heads, the odd mushroom.
-    for (let x = 2; x < g.cols - 2; x += 3 + Math.floor(Math.random() * 2)) {
-      const kind = Math.random() < 0.18 ? 3 : Math.floor(Math.random() * 3);
+    // A cosy meadow: medium stems, round heads, the odd mushroom.
+    for (let x = 3; x < g.cols - 2; x += 5 + Math.floor(Math.random() * 2)) {
+      const kind = Math.floor(Math.random() * 3);
       s.flowers.push({
         x: x + Math.random() * 0.6,
-        h: kind === 3 ? 1 : 3 + Math.floor(Math.random() * 6),
+        h: Math.round(8 + Math.random() * Math.min(14, g.rows * 0.28)),
         kind,
         phase: Math.random() * 6.28,
         lean: 0,
@@ -491,35 +491,45 @@ export const garden = {
         const x = f.x + bendAt(k);
         const slope = bendAt(k) - bendAt(k - 1);
         g.put(x, s.ground - k, slope > 0.25 ? "/" : slope < -0.25 ? "\\" : "|", GD.stem);
-        if (k === Math.round(f.h * 0.4)) g.put(x + (f.phase > 3 ? 1 : -1), s.ground - k, f.phase > 3 ? ">" : "<", GD.ink, GD.leaf);
       }
       const hx = Math.round(f.x + bendAt(f.h));
       const hy = s.ground - f.h - 1;
+      // A leaf on each side, halfway up the stem.
+      const leafY = s.ground - Math.round(f.h * 0.45);
+      const leafX = Math.round(f.x + bendAt(Math.round(f.h * 0.45)));
+      g.put(leafX - 1, leafY, "(", GD.ink, GD.leaf);
+      g.put(leafX + 1, leafY - 1, ")", GD.ink, GD.leaf);
       if (f.kind === 0) {
-        // Tulip cup.
+        // Daisy: a round ring of petals around a yellow centre.
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const d = Math.hypot(dx, dy * 1.1);
+            if (d > 2.4 || d < 0.5) continue;
+            g.put(hx + dx, hy - 2 + dy, d > 1.6 ? "o" : "*", GD.ink, GD.white);
+          }
+        }
+        g.put(hx, hy - 2, "@", GD.ink, GD.centre);
+      } else if (f.kind === 1) {
+        // Tulip: an oval cup with pointed tips.
+        g.put(hx - 1, hy - 2, "/", GD.ink, GD.petalA);
+        g.put(hx, hy - 2, "V", GD.ink, GD.petalA);
+        g.put(hx + 1, hy - 2, "\\", GD.ink, GD.petalA);
         g.put(hx - 1, hy - 1, "(", GD.ink, GD.petalA);
-        g.put(hx, hy - 1, "v", GD.ink, GD.petalA);
+        g.put(hx, hy - 1, "|", GD.ink, GD.petalA);
         g.put(hx + 1, hy - 1, ")", GD.ink, GD.petalA);
         g.put(hx - 1, hy, "\\", GD.ink, GD.petalA);
         g.put(hx, hy, "_", GD.ink, GD.petalA);
         g.put(hx + 1, hy, "/", GD.ink, GD.petalA);
-      } else if (f.kind === 1) {
-        // Round daisy with a little face.
-        for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
-          g.put(hx + dx, hy - 1 + dy, Math.abs(dx) + Math.abs(dy) === 2 ? "." : "o", GD.ink, GD.white);
-        }
-        g.put(hx, hy - 1, Math.sin(g.t * 0.7 + f.phase) > 0.95 ? "-" : "u", GD.ink, GD.centre);
-      } else if (f.kind === 2) {
-        // Bellflower nodding.
-        g.put(hx, hy - 1, "^", GD.ink, GD.petalC);
-        g.put(hx - 1, hy, "(", GD.ink, GD.petalC);
-        g.put(hx, hy, "o", GD.ink, GD.petalC);
-        g.put(hx + 1, hy, ")", GD.ink, GD.petalC);
       } else {
-        // Spotted mushroom.
-        for (let dx = -2; dx <= 2; dx++) g.put(hx + dx, s.ground - 2, Math.abs(dx) === 2 ? (dx < 0 ? "(" : ")") : dx === 0 ? "o" : ".", GD.white, GD.petalA);
-        for (let dx = -1; dx <= 1; dx++) g.put(hx + dx, s.ground - 3, dx === 0 ? "o" : "_", GD.white, GD.petalA);
-        g.put(hx, s.ground - 1, "|", GD.ink, GD.white);
+        // Sunflower: a ring of petals around a dark, seeded centre.
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const d = Math.hypot(dx, dy * 1.1);
+            if (d > 2.5) continue;
+            if (d < 1.3) g.put(hx + dx, hy - 2 + dy, "#", GD.white, GD.ink);
+            else g.put(hx + dx, hy - 2 + dy, "*", GD.ink, GD.petalB);
+          }
+        }
       }
     }
     for (const b of s.butterflies) {
@@ -530,7 +540,7 @@ export const garden = {
       b.x += (Math.sin(g.t * 0.7 + b.seed) * 2.5 + Math.sign(dx || 1) * b.flee * 8) * dt;
       b.y += (Math.cos(g.t * 0.9 + b.seed * 2) * 1.6 + Math.sign(dy || 1) * b.flee * 6) * dt;
       b.x = (b.x + g.cols) % g.cols;
-      b.y = Math.min(s.ground - 6, Math.max(g.rows * 0.25, b.y));
+      b.y = Math.min(s.ground - 10, Math.max(g.rows * 0.15, b.y));
       const open = Math.sin(g.t * 14 + b.seed) > 0;
       g.put(b.x - 1, b.y, open ? "}" : ")", GD.ink, GD.wing);
       g.put(b.x + 1, b.y, open ? "{" : "(", GD.ink, GD.wing);
