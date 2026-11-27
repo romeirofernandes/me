@@ -21,8 +21,11 @@ export function ArtCell({ side, scene }) {
   const playRef = useRef(play);
   playRef.current = play;
 
+  const def = scenes[scene];
+
+  // Remount when the scene itself changes (including a hot reload of its
+  // code), so a running scene never keeps stale colours.
   useEffect(() => {
-    const def = scenes[scene];
     if (!def || !canvasRef.current) return;
     controls.current = mountScene(canvasRef.current, def, {
       theme: themeRef.current,
@@ -30,7 +33,7 @@ export function ArtCell({ side, scene }) {
       onPoke: () => playRef.current("interaction.subtle"),
     });
     return () => controls.current?.stop();
-  }, [scene, reduced]);
+  }, [def, reduced]);
 
   useEffect(() => {
     themeRef.current = theme;

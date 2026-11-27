@@ -120,7 +120,8 @@ export function mountScene(canvas, scene, { theme, reduced, onPoke }) {
   const ctx = canvas.getContext("2d");
   const host = canvas.parentElement;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const g = { cols: 0, rows: 0, t: 0, dt: 0, px: -99, py: -99, put: null, state: {} };
+  // `palette` is the theme name, so a scene can change behaviour too (a bird sleeps at night).
+  const g = { cols: 0, rows: 0, t: 0, dt: 0, px: -99, py: -99, put: null, state: {}, palette: theme };
   let glyphs, ink, tiles;
   let palette = scene.palettes[theme];
   const font = "500 10px 'Geist Mono Variable', ui-monospace, monospace";
@@ -266,6 +267,7 @@ export function mountScene(canvas, scene, { theme, reduced, onPoke }) {
   return {
     setTheme(next) {
       palette = scene.palettes[next] ?? palette;
+      g.palette = next;
       frame(0);
     },
     stop() {
