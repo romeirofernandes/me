@@ -1,0 +1,48 @@
+# Romeiro Fernandes
+
+> Romeiro Fernandes is a 21-year-old full-stack developer and Computer Engineering student at Fr. Conceicao Rodrigues College of Engineering (Fr. CRCE), Bandra, in Mumbai (Bombay), India. He builds with the MERN stack (MongoDB, Express, React, Node.js), has a deep interest in AI/ML, has interned as a backend and full-stack developer, and is a 6x hackathon winner.
+
+Persistent. Adaptive. Funny. He loves exploring new technologies and turning ideas into reality, and is always looking to learn, grow, and collaborate with others.
+
+- Location: Mumbai (Bombay), India (IST, UTC+5:30)
+- Email: theromeirofernandes@gmail.com
+- Website: https://romeiro.dev
+- Blog: https://blog.romeiro.dev
+
+## Experience
+
+- Qrata, Backend Developer (Internship), Dec 2025 - Jun 2026, Mumbai: built a concurrent candidate ingestion pipeline that reduced manual talent addition time by 95% through automated resume parsing and batched processing; integrated Gmail OAuth after independently securing Google's production approval; migrated recruiter-facing AI workflows from GPT-3.5 Turbo to Gemini 2.5 Flash Lite, cutting LLM inference costs by 60-70%; introduced Slack-based candidate sharing. Stack: Node.js, Express, MongoDB, Gemini, Gmail OAuth, Slack API, React.
+- PlayTheory Labs, Full Stack Developer (Internship), Jun 2025 - Oct 2025, Remote: built a serverless architecture handling 100,000 endpoints for an endpoint monitoring system; used AWS Lambda with Layers to store ESBuilds of a Vite project in S3 for a v0-style live preview; built an API backend with key generation, role-based access control and rate limits; built single-page, multi-page and structured data extraction APIs with logging, key-based auth and credit-based usage tracking. Stack: React, Node.js, AWS Lambda, S3, API design, serverless.
+
+## Hackathons (6x winner)
+
+- Google GenAI Exchange Hackathon 2025: 1st Runner Up, among the top 40 teams of 270,000+ participants nationwide. Built MisIntel, a multimodal and multilingual platform that combats digital misinformation.
+- SUNHACKS International 2025: Domain Winner (550+ teams, part of the Asia Book of Records). Built StudyAid, an AI-powered study platform on MERN with multiple LLM APIs.
+- Bucketstudy: Winner. Built vHack, a virtual hackathon platform with team management, real-time judging and AI analytics.
+- HackMern.AI: 3rd Place. Built Trippeer, an AI travel planner based on mood, budget and time.
+- HackHazards '25: Top 100 of 17k. Built Habitz, a gamified, social, AI-powered habit tracker.
+- Coherence Hackathon (AIML track): 2nd Place. Built ScreenSmart, an AI hiring assistant for resume screening and bias-free ranking.
+- Auraflix Hackathon: Winner. Built InfluenceIQ, a data-driven influencer marketing platform with a credibility score and LLM-based matching.
+
+## Projects
+
+- [Typiks](https://typiks.vercel.app): Matiks but with text, a real-time multiplayer typing game to play with a friend. React, TailwindCSS, Hono.js. Code: https://github.com/romeirofernandes/typiks
+- [Unified](https://unified-chi.vercel.app): feedback forms for your projects. MERN, TailwindCSS, Framer Motion. Code: https://github.com/romeirofernandes/unified
+- [Habitz](https://habitz-three.vercel.app): ultimate digital habit builder. MERN, TailwindCSS, Framer Motion. Code: https://github.com/romeirofernandes/Habitz
+- [Explain](https://explain-ruby.vercel.app): scribbl.io but with text instead of drawing. Next.js, Firebase. Code: https://github.com/romeirofernandes/explain
+- [CodeStorm](https://codestorm-crce.vercel.app): built for his college council. React, Firebase.
+- [Infinite Sticker Grid](https://infinite-grid-cyan.vercel.app): an infinite grid of stickers, click to copy. React, TailwindCSS. Code: https://github.com/romeirofernandes/infinite-grid
+- [LogIt](https://log-it-ecru.vercel.app): a simpler habit tracker than Habitz. React, Firebase. Code: https://github.com/romeirofernandes/LogIt
+- [ClarityAI](https://clarity-ai-virid.vercel.app): AI-powered learning platform. MERN. Code: https://github.com/romeirofernandes/ClarityAI
+
+## Skills
+
+React, Next.js, JavaScript, TypeScript, Node.js, Express, MongoDB, PostgreSQL, Firebase, Supabase, Hono, TailwindCSS, Framer Motion, Socket.io, Python, Flask, C, C++, Java, HTML, CSS, Vite, Git, Figma, Spline, AWS Lambda, S3, Cloudflare Workers.
+
+## Links
+
+- [Resume (PDF)](https://romeiro.dev/RomeiroFernandes_Resume.pdf): full resume
+- [GitHub](https://github.com/romeirofernandes): code and contributions
+- [LinkedIn](https://linkedin.com/in/romeirofernandes): professional profile
+- [X](https://x.com/whotookromeiro): posts
+- [Blog](https://blog.romeiro.dev): writing, including hackathon write-ups
