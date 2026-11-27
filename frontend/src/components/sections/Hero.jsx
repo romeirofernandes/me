@@ -80,7 +80,7 @@ export function Hero() {
         </span>
       </Intro>
 
-      <Intro delay={0.6} className="mt-1.5 font-mono text-xs">
+      <Intro delay={0.6} className="mt-3 font-mono text-xs">
         <LocalTime timeZone={profile.timeZone} />
       </Intro>
 

@@ -256,8 +256,9 @@
   pointer-events: none;
   mask-image: linear-gradient(
     to bottom,
-    transparent calc(var(--sky-hero) * 0.55),
-    #000 calc(var(--sky-hero) + 40px)
+    transparent calc(var(--sky-hero) * 0.7),
+    rgb(0 0 0 / 0.35) calc(var(--sky-hero) + 160px),
+    #000 calc(var(--sky-hero) + 520px)
   );
 }
 

@@ -53,25 +53,28 @@ export function nextTheme(theme = readTheme()) {
 // A blurred circle that grows out of the toggle, after the Skiper UI theme
 // toggle (skiper26, circle + blur). It runs as plain CSS keyframes on the
 // view-transition pseudo elements so it stays on the compositor.
-const EXPO_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+// A gentle ease-in-out so the circle accelerates into view instead of snapping.
+const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
 function transitionCss(x, y) {
+  // Grow exactly to the farthest corner so the whole duration is visible.
+  const r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
   return `
     ::view-transition-group(root) {
-      animation-duration: 0.7s;
-      animation-timing-function: ${EXPO_OUT};
+      animation-duration: 1.1s;
+      animation-timing-function: ${EASE};
     }
     ::view-transition-old(root) {
       animation: none;
       z-index: -1;
     }
     ::view-transition-new(root) {
-      animation: theme-reveal 0.7s ${EXPO_OUT} both;
+      animation: theme-reveal 1.1s ${EASE} both;
     }
     @keyframes theme-reveal {
-      from { clip-path: circle(0px at ${x}px ${y}px); filter: blur(8px); }
-      50% { filter: blur(4px); }
-      to { clip-path: circle(150vmax at ${x}px ${y}px); filter: blur(0px); }
+      from { clip-path: circle(0px at ${x}px ${y}px); filter: blur(6px); }
+      60% { filter: blur(2px); }
+      to { clip-path: circle(${r}px at ${x}px ${y}px); filter: blur(0px); }
     }
   `;
 }
