@@ -63,6 +63,10 @@ function useMotionValueApply(
   useMotionValueEvent(value, "change", (v) => applyRef.current(v));
 }
 
+const CELL_RESTING = { isHighlighted: false, isDimmed: false };
+const CELL_HIGHLIGHTED = { isHighlighted: true, isDimmed: false };
+const CELL_DIMMED = { isHighlighted: false, isDimmed: true };
+
 function computeHeatmapCellFaded(
   isCellHovering: boolean,
   isLevelHovering: boolean,
@@ -74,14 +78,14 @@ function computeHeatmapCellFaded(
   if (isCellHovering && hoveredCell) {
     const isHighlighted =
       hoveredCell.column === cell.column && hoveredCell.row === cell.row;
-    return { isHighlighted, isDimmed: !isHighlighted };
+    return isHighlighted ? CELL_HIGHLIGHTED : CELL_DIMMED;
   }
   if (isLevelHovering && hoveredLegendLevel !== null) {
     const isHighlighted =
       getHeatmapContributionLevel(count) === hoveredLegendLevel;
-    return { isHighlighted, isDimmed: !isHighlighted };
+    return isHighlighted ? CELL_HIGHLIGHTED : CELL_DIMMED;
   }
-  return { isHighlighted: false, isDimmed: false };
+  return CELL_RESTING;
 }
 
 interface SyncCellLayerParams {
@@ -488,10 +492,15 @@ const HeatmapMotionCell = memo(function HeatmapMotionCell({
         fillOpacity={
           (cell.opacity ?? 1) * patternFillOpacity * rowOpacityMultiplier
         }
-        onPointerEnter={() =>
-          onEnter(cell.column, cell.row, bin, cell.x, cell.y)
-        }
-        onPointerLeave={onLeave}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") onEnter(cell.column, cell.row, bin, cell.x, cell.y);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") onLeave();
+        }}
+        onPointerUp={(event) => {
+          if (event.pointerType === "touch") onEnter(cell.column, cell.row, bin, cell.x, cell.y);
+        }}
         ref={dataRectRef}
         style={{
           cursor: interactive ? "pointer" : undefined,
@@ -500,12 +509,14 @@ const HeatmapMotionCell = memo(function HeatmapMotionCell({
           transformOrigin,
         }}
       />
-      <rect
-        {...cellProps}
-        fill={emptyFill}
-        pointerEvents="none"
-        ref={shimmerRectRef}
-      />
+      {chartStatus === "loading" && (
+        <rect
+          {...cellProps}
+          fill={emptyFill}
+          pointerEvents="none"
+          ref={shimmerRectRef}
+        />
+      )}
     </g>
   );
 });

@@ -471,7 +471,9 @@ function HeatmapChartSurface({
   return (
     <div
       className={cn("relative w-full", layout === "fill" && "h-full")}
-      onPointerLeave={clearInteraction}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") clearInteraction();
+      }}
       ref={containerRef}
       style={{ opacity: reducedOpacity }}
     >

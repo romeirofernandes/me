@@ -10,7 +10,9 @@ import {
   type SetStateAction,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
@@ -188,12 +190,29 @@ export function HeatmapInteractionBoundary({
   children: ReactNode;
   className?: string;
 }) {
-  const { clearInteraction } = useHeatmapInteraction();
+  const { clearInteraction, tooltipData } = useHeatmapInteraction();
+  const boundaryRef = useRef<HTMLDivElement>(null);
+  const active = tooltipData !== null;
+
+  useEffect(() => {
+    if (!active) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !boundaryRef.current?.contains(event.target)) {
+        clearInteraction();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [active, clearInteraction]);
 
   return (
     <div
       className={cn("size-full min-h-0 min-w-0", className)}
-      onPointerLeave={clearInteraction}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") clearInteraction();
+      }}
+      ref={boundaryRef}
     >
       {children}
     </div>

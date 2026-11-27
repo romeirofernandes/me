@@ -17,14 +17,6 @@ const MARGIN = { top: 24, right: 0, bottom: 0, left: 30 };
 const NARROW_MARGIN = { ...MARGIN, left: 16 };
 const TOTAL_FORMAT = new Intl.NumberFormat("en-US");
 
-export function GithubGraphStatus({ loading }) {
-  return (
-    <div className="github-heatmap min-h-36 rounded-xl border border-white/10 p-4 text-sm" role="status">
-      {loading ? "Loading GitHub contributions…" : "GitHub contributions are unavailable right now."}
-    </div>
-  );
-}
-
 export default function GithubGraph({ data }) {
   const narrow = useMediaQuery(NARROW_SCREEN);
   const weekCount = narrow ? 26 : 39;
@@ -52,7 +44,7 @@ export default function GithubGraph({ data }) {
           </HeatmapChart>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
             <p className="tabular-nums">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
-            <HeatmapLegend levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} />
+            <HeatmapLegend className="ml-auto w-auto" levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} />
           </div>
         </HeatmapInteractionBoundary>
       </HeatmapInteractionProvider>

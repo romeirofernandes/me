@@ -16,7 +16,7 @@ const monthFmt = new Intl.DateTimeFormat("en-US", { month: "short" });
 export const HeatmapXAxis = memo(function HeatmapXAxis({
   className,
 }: HeatmapXAxisProps) {
-  const { containerRef, data, margin, xScale } = useHeatmap();
+  const { containerRef, data, margin, width, xScale } = useHeatmap();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export const HeatmapXAxis = memo(function HeatmapXAxis({
         continue;
       }
 
-      const x = margin.left + xScale(columnIndex);
+      const x = Math.min(margin.left + xScale(columnIndex), width - 28);
       if (x - (ticks.at(-1)?.x ?? -Infinity) < 28) {
         if (ticks.length !== 1) continue;
         ticks.pop();
@@ -58,7 +58,7 @@ export const HeatmapXAxis = memo(function HeatmapXAxis({
     }
 
     return ticks;
-  }, [data, margin.left, xScale]);
+  }, [data, margin.left, width, xScale]);
 
   const container = containerRef.current;
   if (!(mounted && container)) {

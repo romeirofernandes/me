@@ -149,12 +149,12 @@ export function getHeatmapColumnMonthAnchor(
   column: HeatmapColumn
 ): Date | null {
   for (const bin of column.bins) {
-    if (bin.date && bin.date.getDate() === 1) {
+    if (!bin.hidden && bin.date.getDate() === 1) {
       return bin.date;
     }
   }
 
-  const firstDate = column.bins[0]?.date;
+  const firstDate = column.bins.find((bin) => !bin.hidden)?.date;
   if (!firstDate) {
     return null;
   }
