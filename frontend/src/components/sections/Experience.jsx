@@ -3,13 +3,14 @@ import { experience } from "@/content/experience";
 import { Section } from "@/components/layout/Section";
 import { ExpandableRow } from "@/components/ui/ExpandableRow";
 import { Reveal } from "@/components/ui/Reveal";
+import { RowList } from "@/components/ui/RowList";
 
 export function Experience() {
   const [open, setOpen] = useState(experience[0].id);
 
   return (
     <Section id="experience" label="Experience" title="Places I've worked at">
-      <Reveal.Group as="ul" className="flex flex-col gap-1">
+      <RowList>
         {experience.map((job) => (
           <Reveal.Item as="li" key={job.id}>
             <ExpandableRow
@@ -54,7 +55,7 @@ export function Experience() {
             </ExpandableRow>
           </Reveal.Item>
         ))}
-      </Reveal.Group>
+      </RowList>
     </Section>
   );
 }

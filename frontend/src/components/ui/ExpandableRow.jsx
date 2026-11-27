@@ -21,7 +21,7 @@ export function ExpandableRow({ open, onToggle, leading, title, meta, trailing, 
         aria-controls={`${id}-panel`}
         onClick={onToggle}
         data-sound={open ? "overlay.collapse" : "overlay.expand"}
-        className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3.5 rounded-xl px-2 py-2.5 text-left transition-colors duration-150 ease-out hover:bg-foreground/[0.035]"
+        className="flex w-full cursor-pointer items-center gap-3.5 rounded-xl py-2.5 text-left"
       >
         {leading}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">

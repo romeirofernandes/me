@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { ExpandableRow } from "@/components/ui/ExpandableRow";
 import { IconBox } from "@/components/ui/IconBox";
 import { Reveal } from "@/components/ui/Reveal";
+import { RowList } from "@/components/ui/RowList";
 import { EASE_OUT } from "@/lib/motion";
 
 const TIER_ICON = {
@@ -79,7 +80,7 @@ export function Achievements() {
 
   return (
     <Section id="achievements" label="Hackathons" title="6x Hackathon Winner.">
-      <Reveal.Group as="ul" stagger={0.05} className="flex flex-col gap-1">
+      <RowList>
         {achievements.map((win) => (
           <Reveal.Item as="li" key={win.id}>
             <ExpandableRow
@@ -98,7 +99,7 @@ export function Achievements() {
             </ExpandableRow>
           </Reveal.Item>
         ))}
-      </Reveal.Group>
+      </RowList>
 
       <Dialog open={zoomOpen} onClose={closeZoom} label={zoomed?.name ?? "Photo"} className="max-w-4xl overflow-hidden bg-transparent shadow-none ring-0">
         {zoomed && (
