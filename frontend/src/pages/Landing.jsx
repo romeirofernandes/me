@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { AnimatePresence } from "framer-motion";
 import Sidebar from "../components/Sidebar";
-import GithubGraph from "../components/GithubGraph";
+import GithubGraph, { GithubGraphStatus } from "../components/GithubGraph";
 import ProfileCard from "../components/ProfileCard";
 import Projects from "../components/Projects";
 import Achievements from "../components/Achievements";
@@ -68,7 +68,7 @@ export default function Landing() {
   const [signatureSize, setSignatureSize] = useState(() => window.innerWidth < 768 ? 18 : 28);
 
   React.useEffect(() => {
-    fetchGitHubContributions("romeirofernandes").then(setGithubData);
+    fetchGitHubContributions("romeirofernandes").then((data) => setGithubData(data ?? false));
   }, []);
 
   React.useEffect(() => {
@@ -183,7 +183,7 @@ export default function Landing() {
 
               <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
                 <section id="github">
-                  <GithubGraph username="romeirofernandes" data={githubData} />
+                  {githubData ? <GithubGraph data={githubData} /> : <GithubGraphStatus loading={githubData === null} />}
                 </section>
               </div>
 

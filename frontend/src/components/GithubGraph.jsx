@@ -1,98 +1,61 @@
-import { useState, useEffect, useRef } from "react";
+import { useMemo } from "react";
 import {
-  ContributionGraph,
-  ContributionGraphBlock,
-  ContributionGraphCalendar,
-  ContributionGraphFooter,
-  ContributionGraphLegend,
-} from "@/components/ui/contribution-graph";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { fetchGitHubContributions } from "@/lib/github";
+  HEATMAP_DEFAULT_LEVEL_STYLES,
+  HeatmapCells,
+  HeatmapChart,
+  HeatmapInteractionBoundary,
+  HeatmapInteractionProvider,
+  HeatmapLegend,
+  HeatmapTooltip,
+  HeatmapXAxis,
+  HeatmapYAxis,
+} from "@/components/charts/heatmap";
+import { getContributionWeeks } from "@/lib/github";
+import { NARROW_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 
-const BLOCK_COLORS = ["#1a1a1a", "#16a34a", "#22c55e", "#4ade80", "#86efac"];
+const MARGIN = { top: 24, right: 0, bottom: 0, left: 30 };
+const NARROW_MARGIN = { ...MARGIN, left: 16 };
+const TOTAL_FORMAT = new Intl.NumberFormat("en-US");
 
-const formatDate = (dateStr) => {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, "0")}-${(d.getMonth() + 1).toString().padStart(2, "0")}-${d.getFullYear()}`;
-};
-
-function filterRecentContributions(contributions, months) {
-  const now = new Date();
-  const cutoff = new Date(now.getFullYear(), now.getMonth() - months, now.getDate());
-  return contributions.filter((c) => {
-    const d = new Date(c.date);
-    return d >= cutoff && d <= now;
-  });
+export function GithubGraphStatus({ loading }) {
+  return (
+    <div className="github-heatmap min-h-36 rounded-xl border border-white/10 p-4 text-sm" role="status">
+      {loading ? "Loading GitHub contributions…" : "GitHub contributions are unavailable right now."}
+    </div>
+  );
 }
 
-export default function GithubGraph({ username, data: propData }) {
-  const [data, setData] = useState(() => propData ?? null);
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
-  const fetchedRef = useRef(false);
-
-  useEffect(() => {
-    if (propData) {
-      setData(propData);
-      return;
-    }
-    if (fetchedRef.current) return;
-    fetchedRef.current = true;
-    fetchGitHubContributions(username).then(setData);
-  }, [username, propData]);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  if (!data) {
-    return (
-      <div className="flex justify-center">
-        <div className="rounded-lg p-4 w-full animate-pulse bg-[var(--glass-bg)] backdrop-blur-xl border border-white/10">
-          <div className="h-[120px] w-full bg-[#ffffff]/10 rounded"></div>
-        </div>
-      </div>
-    );
-  }
-
-  const monthsToShow = isMobile ? 6 : 9;
-  const recentContributions = filterRecentContributions(data.contributions, monthsToShow);
+export default function GithubGraph({ data }) {
+  const narrow = useMediaQuery(NARROW_SCREEN);
+  const weekCount = narrow ? 26 : 39;
+  const { weeks, formatLabel } = useMemo(
+    () => getContributionWeeks(data.contributions, weekCount),
+    [data.contributions, weekCount],
+  );
 
   return (
-    <div className="flex justify-center">
-      <div className="relative z-10 isolate rounded-lg p-4 w-full bg-[var(--glass-bg)] backdrop-blur-xl border border-white/10 shadow-xl">
-        <ContributionGraph data={recentContributions} blockSize={isMobile ? 9 : 12} blockMargin={isMobile ? 3 : 4} blockRadius={2} className="text-white">
-          <ContributionGraphCalendar>
-            {({ activity, dayIndex, weekIndex }) => (
-              <Tooltip key={activity.date}>
-                <TooltipTrigger asChild>
-                  <ContributionGraphBlock
-                    activity={activity}
-                    dayIndex={dayIndex}
-                    weekIndex={weekIndex}
-                    className="transition-all hover:ring-2 hover:ring-[#38bdf8] hover:ring-offset-1 hover:ring-offset-transparent"
-                    style={{ fill: BLOCK_COLORS[activity.level] || "#ffffff" }}
-                  />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="bg-black/40 backdrop-blur-md text-white px-2 py-1 rounded shadow text-xs whitespace-nowrap border border-white/10">
-                  {activity.count > 0
-                    ? `${activity.count} contributions on ${formatDate(activity.date)}`
-                    : `No contributions on ${formatDate(activity.date)}`}
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </ContributionGraphCalendar>
-          <ContributionGraphFooter className="mt-4 text-xs">
-            <span className="font-medium text-white">{data.total} contributions in {new Date().getFullYear()}</span>
-            <ContributionGraphLegend>
-              {({ level }) => (
-                <div className="w-3 h-3 rounded-sm border border-white/10" style={{ backgroundColor: BLOCK_COLORS[level] || "#ffffff" }} />
-              )}
-            </ContributionGraphLegend>
-          </ContributionGraphFooter>
-        </ContributionGraph>
-      </div>
+    <div className="github-heatmap rounded-xl border border-white/10 p-3 shadow-xl sm:p-4">
+      <HeatmapInteractionProvider>
+        <HeatmapInteractionBoundary>
+          <HeatmapChart
+            data={weeks}
+            layout="fluid"
+            margin={narrow ? NARROW_MARGIN : MARGIN}
+            gap={narrow ? 2 : 3}
+            levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES}
+            animationDuration={450}
+          >
+            <HeatmapCells inactiveOpacity={0.55} />
+            <HeatmapXAxis />
+            <HeatmapYAxis labelFormat={narrow ? "initial" : "full"} />
+            <HeatmapTooltip formatLabel={formatLabel} className="border-white/15" />
+          </HeatmapChart>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+            <p className="tabular-nums">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
+            <HeatmapLegend levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} />
+          </div>
+        </HeatmapInteractionBoundary>
+      </HeatmapInteractionProvider>
     </div>
   );
 }

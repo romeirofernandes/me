@@ -298,3 +298,23 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
 }
 
 
+
+@theme inline {
+  --color-chart-label: var(--chart-label);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+}
+
+.github-heatmap {
+  --chart-label: #e0e7f0;
+  --chart-scale-01: #263447;
+  --chart-scale-02: #20633f;
+  --chart-scale-03: #278b53;
+  --chart-scale-04: #44b975;
+  --chart-scale-05: #8ce5a4;
+  --chart-tooltip-background: #111b2b;
+  --chart-tooltip-foreground: #f5f5f7;
+  --chart-tooltip-muted: #b9c4d1;
+  background: rgb(10 19 34 / 93%);
+}
