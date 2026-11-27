@@ -168,144 +168,107 @@ export const sharks = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Nest: one bird sitting in its nest on a branch. It blinks, bobs,    */
-/* turns to face the cursor and sings when clicked. At night it sleeps */
-/* (until you hover). Now and then a leaf lets go and drifts down.     */
+/* Balloon: a striped hot-air balloon drifting through soft clouds,    */
+/* with a smaller one far off. Hover to fire the burner and lift it;   */
+/* click for a big burst.                                              */
 /* ------------------------------------------------------------------ */
 
-const NS = { wisp: 1, trunk: 2, bark: 3, leaf: 4, leafDark: 5, leafInk: 6, nest: 7, twig: 8, head: 9, breast: 10, wing: 11, beak: 12, ink: 13, note: 14, star: 15 };
+const BL = { wisp: 1, cloud: 2, cloudShade: 3, stripeA: 4, stripeB: 5, shine: 6, ink: 7, rope: 8, basket: 9, flame: 10, star: 11, far: 12 };
 
-// The bird, facing right. Each letter is a cell: h head, e eye, b beak,
-// w wing, r breast, t tail, . nothing.
-const BIRD = [
-  "....hhh..",
-  "...hhhehb",
-  "..whhhrr.",
-  "twwwwwrrr",
-  "ttwwwwrrr",
-  "..wwwwrr.",
-];
-
-export const nest = {
+export const balloon = {
   palettes: {
-    // Bluebird by day, robin at sunset, a sleepy grey-blue bird at night.
-    day: [null, "#d6e4f1", "#8a6a52", "#6f523e", "#8fc27f", "#6ea762", "#3f6f3a", "#a98463", "#6e5440", "#3f7fc4", "#f0a35a", "#2f68a8", "#f2b33d", "#16212c", "#3f7fc4", "#c3d4e6"],
-    sunset: [null, "#f2d4c5", "#7d5444", "#5e3d31", "#b6b878", "#98a062", "#5c6a3a", "#a5714f", "#6b4635", "#6b4a3a", "#e8693f", "#563a2e", "#f2a33d", "#2a1a14", "#c9452f", "#f3d2c2"],
-    night: [null, "#1c2535", "#3d3530", "#2c2622", "#2f5a3e", "#25493a", "#6fa58a", "#5a4a3c", "#3a2f27", "#5d6f94", "#c9b38a", "#475878", "#c9a050", "#0b0f16", "#a8b8dc", "#6e7c96"],
+    // Sky-blue and white by day, coral and cream at sunset, indigo and moonlight at night.
+    day: [null, "#d6e4f1", "#eef4fb", "#d8e5f2", "#3f8fd8", "#f4f8fc", "#ffffff", "#16263a", "#8aa0b6", "#a07a58", "#f2a33d", "#c3d4e6", "#9cc1e6"],
+    sunset: [null, "#f2d4c5", "#fff3ea", "#f6dccd", "#e8694a", "#fff1e6", "#fff8f3", "#3a2420", "#b48d80", "#8e5a3e", "#f6b14a", "#f3d2c2", "#f2a98f"],
+    night: [null, "#1c2535", "#26304a", "#212a40", "#5d6f94", "#c9d3e6", "#e6ebf5", "#0b0f16", "#5a6680", "#6b5240", "#f2b34a", "#6e7c96", "#45557a"],
   },
   init(g) {
     const s = g.state;
-    s.branchY = Math.round(g.rows * 0.58);
-    s.trunkX = Math.max(2, Math.round(g.cols * 0.14));
-    s.nestX = Math.round(g.cols * 0.58);
-    s.notes = [];
-    s.leaves = [];
-    s.sing = 0;
-    s.facing = 1;
-    // The canopy sits above the branch so the bird stays in the clear.
-    s.clusters = [
-      [s.trunkX + 2, s.branchY - 12, 6],
-      [s.trunkX + 10, s.branchY - 15, 5],
-      [s.nestX + 2, s.branchY - 16, 5.5],
-      [s.nestX + 10, s.branchY - 12, 4],
-    ];
+    s.main = { x: g.cols * 0.5, y: g.rows * 0.45, lift: 0, r: Math.min(7, Math.max(5, g.cols * 0.2)) };
+    s.far = { x: g.cols * 0.18, y: g.rows * 0.22, r: 2.2 };
+    s.burn = 0;
+    s.clouds = Array.from({ length: 3 }, (_, i) => ({ x: Math.random() * g.cols, y: g.rows * (0.18 + i * 0.3), w: 4 + Math.random() * 4, speed: 0.4 + Math.random() * 0.5 }));
+  },
+  hover(g) {
+    g.state.burn = Math.max(g.state.burn, 0.35);
   },
   poke(g) {
-    const s = g.state;
-    s.sing = 1.6;
-    for (let i = 0; i < 4; i++) s.notes.push({ x: 0, y: 0, born: g.t + i * 0.25, drift: (Math.random() - 0.3) * 2 });
+    g.state.burn = 1.2;
   },
   draw(g, dt) {
     const s = g.state;
-    const night = g.palette === "night";
-    s.sing = Math.max(0, s.sing - dt);
-    // Wisps and, at night, a few stars.
-    for (let r = 0; r < s.branchY - 6; r++) {
-      const off = Math.floor(g.t * 1.2 + hash(r, 6) * 300);
-      for (let c = 0; c < g.cols; c++) if (hash(c + off, r) < 0.005) g.put(c, r, "~", NS.wisp);
+    s.burn = Math.max(0, s.burn - dt * 0.8);
+    // Burning lifts the balloon; it settles back slowly.
+    s.main.lift += (s.burn > 0 ? -2.2 : 0.9) * dt;
+    s.main.lift = Math.max(-g.rows * 0.18, Math.min(0, s.main.lift));
+    for (let i = 0; i < g.cols * g.rows * 0.005; i++) {
+      if (Math.sin(g.t * 1.4 + i * 1.9) > 0.8) g.put(hash(i, 5) * g.cols, hash(i, 6) * g.rows, ".", BL.star);
     }
-    for (let i = 0; i < g.cols * 0.6; i++) {
-      if (Math.sin(g.t * 1.3 + i * 2.1) > 0.75) g.put(hash(i, 3) * g.cols, hash(i, 4) * (s.branchY - 8), ".", NS.star);
+    for (let r = 0; r < g.rows; r++) {
+      const off = Math.floor(g.t * 1.1 + hash(r, 8) * 300);
+      for (let c = 0; c < g.cols; c++) if (hash(c + off, r) < 0.005) g.put(c, r, "~", BL.wisp);
     }
-    // Trunk and the branch that holds the nest.
-    for (let y = s.branchY; y < g.rows; y++) {
-      for (let x = s.trunkX - 1; x <= s.trunkX + 1; x++) g.put(x, y, hash(x, y) < 0.5 ? "|" : "(", NS.bark, NS.trunk);
-    }
-    for (let x = s.trunkX - 1; x < g.cols - 3; x++) {
-      const sag = Math.sin(((x - s.trunkX) / (g.cols - s.trunkX)) * Math.PI) * 0.8;
-      g.put(x, s.branchY + sag, "=", NS.bark, NS.trunk);
-      if (x > s.trunkX + 3 && hash(x, 9) < 0.18) g.put(x, s.branchY + sag - 1, hash(x, 2) < 0.5 ? "/" : "\\", NS.trunk);
-    }
-    // Foliage that breathes a little in the wind.
-    for (const [n, [cx0, cy0, r0]] of s.clusters.entries()) {
-      const r = r0 + Math.sin(g.t * 0.8 + n) * 0.25;
-      const sway = Math.sin(g.t * 0.6 + n * 1.7) * 0.6;
-      for (let cy = Math.floor(cy0 - r); cy <= cy0 + r; cy++) {
-        for (let cx = Math.floor(cx0 - r * 1.4 + sway); cx <= cx0 + r * 1.4 + sway; cx++) {
-          const d = Math.hypot((cx + 0.5 - cx0 - sway) / 1.4, cy + 0.5 - cy0);
-          if (d > r || hash(cx, cy) < (d / r) * 0.35) continue;
-          // Keep a clearing around the bird and its nest.
-          if (Math.hypot((cx - s.nestX) / 7, (cy - (s.branchY - 4)) / 5) < 1) continue;
-          g.put(cx, cy, "&%*"[Math.floor(hash(cx + 1, cy) * 3)], NS.leafInk, hash(cx, cy + 3) < 0.4 ? NS.leafDark : NS.leaf);
+    for (const cl of s.clouds) {
+      cl.x += cl.speed * dt;
+      if (cl.x - cl.w * 2 > g.cols) cl.x = -cl.w * 2;
+      for (let cy = Math.floor(cl.y - 2); cy <= cl.y + 1; cy++) {
+        for (let cx = Math.floor(cl.x - cl.w * 1.6); cx <= cl.x + cl.w * 1.6; cx++) {
+          const d = Math.hypot((cx + 0.5 - cl.x) / 1.6, (cy + 0.5 - cl.y) * 1.4);
+          if (d > cl.w * 0.9) continue;
+          // Solid core, airy edge, so clouds stay soft in every theme.
+          if (d > cl.w * 0.55) {
+            g.put(cx, cy, hash(cx, cy) < 0.5 ? "." : ":", BL.cloudShade);
+            continue;
+          }
+          const under = cy >= cl.y + 0.5;
+          g.put(cx, cy, under ? "=" : ".:"[Math.floor(hash(cx, cy) * 2)], BL.cloudShade, under ? BL.cloudShade : BL.cloud);
         }
       }
     }
-    if (Math.random() < dt * 0.25 && s.leaves.length < 6) {
-      const [cx0, cy0, r0] = s.clusters[Math.floor(Math.random() * s.clusters.length)];
-      s.leaves.push({ x: cx0 + (Math.random() - 0.5) * r0 * 2, y: cy0 + r0 * 0.6, phase: Math.random() * 6 });
-    }
-    for (let i = s.leaves.length - 1; i >= 0; i--) {
-      const leaf = s.leaves[i];
-      leaf.y += dt * 1.6;
-      leaf.x += Math.sin(g.t * 1.6 + leaf.phase) * dt * 2.2;
-      if (leaf.y > g.rows) s.leaves.splice(i, 1);
-      else g.put(leaf.x, leaf.y, Math.sin(g.t * 3 + leaf.phase) > 0 ? "<" : ">", NS.leafInk, NS.leaf);
-    }
-    // The nest: a woven bowl sitting on the branch.
-    const ny = s.branchY - 1;
-    for (let x = -5; x <= 5; x++) {
-      const edge = Math.abs(x) === 5;
-      g.put(s.nestX + x, ny, edge ? (x < 0 ? "\\" : "/") : "~#"[Math.floor(hash(x, 5) * 2)], NS.twig, NS.nest);
-      if (Math.abs(x) < 5) g.put(s.nestX + x, ny + 1, Math.abs(x) === 4 ? (x < 0 ? "\\" : "/") : "_", NS.twig, Math.abs(x) < 4 ? NS.nest : 0);
-    }
-    // The bird: faces the cursor, bobs, blinks, sleeps at night unless watched.
-    const watched = g.px > -50;
-    if (watched) s.facing = g.px < s.nestX ? -1 : 1;
-    const asleep = night && !watched && s.sing === 0;
-    const bob = !asleep && Math.sin(g.t * 0.9) > 0.92 ? -1 : 0;
-    const blink = asleep || (g.t % 4) < 0.15;
-    const flap = s.sing > 0 && Math.sin(g.t * 18) > 0;
-    const top = ny - BIRD.length;
-    for (let row = 0; row < BIRD.length; row++) {
-      for (let col = 0; col < BIRD[row].length; col++) {
-        const kind = BIRD[row][col];
-        if (kind === ".") continue;
-        const x = s.nestX - 4 + (s.facing > 0 ? col : BIRD[row].length - 1 - col);
-        const headPart = kind === "h" || kind === "e" || kind === "b";
-        const y = top + row + (headPart ? bob : 0) + (kind === "w" && flap ? -1 : 0);
-        if (kind === "h") g.put(x, y, ".", NS.ink, NS.head);
-        else if (kind === "e") g.put(x, y, blink ? "-" : "o", NS.ink, NS.head);
-        else if (kind === "b") g.put(x, y, s.facing > 0 ? ">" : "<", NS.ink, NS.beak);
-        else if (kind === "w") g.put(x, y, flap ? "^" : hash(row, col) < 0.5 ? "/" : "\\", NS.breast, NS.wing);
-        else if (kind === "r") g.put(x, y, ":", NS.ink, NS.breast);
-        else if (kind === "t") g.put(x, y, "=", NS.breast, NS.wing);
+    // The faraway balloon.
+    const f = s.far;
+    const fy = f.y + Math.sin(g.t * 0.5) * 0.5;
+    f.x = (f.x + dt * 0.25) % (g.cols + 4);
+    for (let cy = Math.floor(fy - f.r); cy <= fy + f.r; cy++) {
+      for (let cx = Math.floor(f.x - f.r); cx <= f.x + f.r; cx++) {
+        if (Math.hypot(cx + 0.5 - f.x, (cy + 0.5 - fy) * 1.1) <= f.r) g.put(cx, cy, " ", 0, BL.far);
       }
     }
-    // Zzz while asleep, notes while singing.
-    if (asleep) {
-      const z = (g.t * 0.8) % 3;
-      g.put(s.nestX + 2 + z * 0.6, top - 1 - z, z < 1.5 ? "z" : "Z", NS.note);
-    }
-    const beakX = s.nestX - 4 + (s.facing > 0 ? 8 : 0);
-    for (let i = s.notes.length - 1; i >= 0; i--) {
-      const note = s.notes[i];
-      const age = g.t - note.born;
-      if (age < 0) continue;
-      if (age > 2.2) {
-        s.notes.splice(i, 1);
-        continue;
+    g.put(f.x, fy + f.r + 1, "#", BL.rope);
+    // The main balloon.
+    const m = s.main;
+    // Snap to the grid so the envelope stays perfectly symmetric.
+    const mx = Math.round(m.x + Math.sin(g.t * 0.25) * g.cols * 0.08) + 0.5;
+    const my = Math.round(m.y + m.lift + Math.sin(g.t * 0.7) * 0.6) + 0.5;
+    const rx = m.r;
+    const ry = m.r * 1.15;
+    for (let cy = Math.floor(my - ry); cy <= my + ry; cy++) {
+      for (let cx = Math.floor(mx - rx); cx <= mx + rx; cx++) {
+        const nx = (cx + 0.5 - mx) / rx;
+        const ny = (cy + 0.5 - my) / ry;
+        // An envelope that tapers toward the bottom, like a real balloon.
+        const taper = ny > 0 ? 1 - ny * 0.45 : 1;
+        if (nx * nx + ny * ny > 1 || Math.abs(nx) > taper) continue;
+        const band = Math.floor((Math.asin(Math.max(-1, Math.min(1, nx / taper))) / Math.PI + 0.5) * 6);
+        const shine = nx < -0.2 && nx > -0.55 && ny < -0.2 && ny > -0.7;
+        const glyph = ny < -0.85 ? "^" : Math.abs(nx) > taper - 0.18 ? (nx < 0 ? "(" : ")") : "|";
+        g.put(cx, cy, shine ? "." : glyph, BL.ink, shine ? BL.shine : band % 2 ? BL.stripeA : BL.stripeB);
       }
-      g.put(beakX + s.facing * (1 + age * 1.5) + Math.sin(age * 5) * 0.6 + note.drift * age, top - age * 2.5, i % 2 ? "♪" : "♫", NS.note);
+    }
+    // Ropes and the basket.
+    const neck = my + ry * 0.95;
+    const basketY = neck + 3;
+    g.put(mx - 1.6, neck + 1, "\\", BL.rope);
+    g.put(mx + 1.4, neck + 1, "/", BL.rope);
+    g.put(mx - 1.2, neck + 2, "\\", BL.rope);
+    g.put(mx + 1.0, neck + 2, "/", BL.rope);
+    if (s.burn > 0) {
+      g.put(mx, neck + 1, Math.sin(g.t * 30) > 0 ? "^" : "*", BL.flame);
+      if (s.burn > 0.6) g.put(mx, neck, "*", BL.flame);
+    }
+    for (let x = -1; x <= 1; x++) {
+      g.put(mx + x, basketY, "#", BL.ink, BL.basket);
+      g.put(mx + x, basketY + 1, "=", BL.ink, BL.basket);
     }
   },
 };

@@ -47,6 +47,43 @@
   --header-height: 3.5rem;
 }
 
+/* Dynamic island: soft white by day and at sunset, black at night. */
+:root {
+  --island-bg: oklch(0.995 0.002 250);
+  --island-fg: oklch(0.22 0.01 250);
+  --island-muted: oklch(0.5 0.01 250);
+  --island-soft-fg: oklch(0.32 0.01 250);
+  --island-soft: oklch(0.2 0.01 250 / 0.045);
+  --island-hover: oklch(0.2 0.01 250 / 0.07);
+  --island-dots: oklch(0.2 0.01 250 / 0.28);
+  --island-ring: oklch(0.2 0.01 250 / 0.08);
+  --island-shadow: 0 10px 30px -10px rgb(15 23 42 / 0.22), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+}
+
+[data-theme="sunset"] {
+  --island-bg: oklch(0.993 0.006 60);
+  --island-fg: oklch(0.24 0.02 25);
+  --island-muted: oklch(0.52 0.025 30);
+  --island-soft-fg: oklch(0.34 0.02 25);
+  --island-soft: oklch(0.3 0.04 30 / 0.05);
+  --island-hover: oklch(0.3 0.04 30 / 0.08);
+  --island-dots: oklch(0.3 0.04 30 / 0.3);
+  --island-ring: oklch(0.3 0.04 30 / 0.1);
+  --island-shadow: 0 10px 30px -10px rgb(90 40 30 / 0.22), 0 2px 6px -2px rgb(90 40 30 / 0.08);
+}
+
+.dark {
+  --island-bg: oklch(0.145 0 0);
+  --island-fg: oklch(1 0 0);
+  --island-muted: oklch(1 0 0 / 0.6);
+  --island-soft-fg: oklch(1 0 0 / 0.8);
+  --island-soft: oklch(1 0 0 / 0.06);
+  --island-hover: oklch(1 0 0 / 0.1);
+  --island-dots: oklch(1 0 0 / 0.4);
+  --island-ring: oklch(1 0 0 / 0.1);
+  --island-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.45);
+}
+
 /* Sunset: warm paper under a Vice City sky, with a coral primary. */
 [data-theme="sunset"] {
   --background: oklch(0.982 0.008 60);

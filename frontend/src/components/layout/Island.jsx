@@ -152,7 +152,7 @@ export function Island() {
           view={view}
           radius={20}
           compactClassName="min-h-[38px] gap-2 py-[7px] pr-3.5 pl-[7px]"
-          className="bg-neutral-950 text-white shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] ring-1 ring-white/10"
+          className="bg-(--island-bg) text-(--island-fg) shadow-(--island-shadow) ring-1 ring-(--island-ring)"
           compact={
             <button
               type="button"
@@ -171,7 +171,7 @@ export function Island() {
                     alt=""
                     width={24}
                     height={24}
-                    className="size-6 shrink-0 rounded-full ring-1 ring-white/15"
+                    className="size-6 shrink-0 rounded-full ring-1 ring-(--island-ring)"
                     initial={{ width: 0, marginRight: -8, opacity: 0, scale: 0.6, filter: "blur(4px)" }}
                     animate={{ width: 24, marginRight: 0, opacity: 1, scale: 1, filter: "blur(0px)" }}
                     exit={{ width: 0, marginRight: -8, opacity: 0, scale: 0.6, filter: "blur(4px)" }}
@@ -185,18 +185,18 @@ export function Island() {
                 animate={{ marginLeft: atHome ? 7 : 0 }}
                 transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
               >
-                <Morph className="text-[13px] font-medium text-white">{section.label}</Morph>
+                <Morph className="text-[13px] font-medium text-(--island-fg)">{section.label}</Morph>
               </Motion.span>
               <span aria-hidden="true" className="ml-1 flex gap-0.5">
-                <span className="size-1 rounded-full bg-white/40" />
-                <span className="size-1 rounded-full bg-white/40" />
+                <span className="size-1 rounded-full bg-(--island-dots)" />
+                <span className="size-1 rounded-full bg-(--island-dots)" />
               </span>
             </button>
           }
         >
           <DynamicIslandView id="menu" className="flex w-[19rem] flex-col items-stretch gap-1 p-2">
             <nav aria-label="Sections">
-              <SharedLayoutBg as="ul" inset={0} className="grid grid-cols-3 gap-0.5" pillClassName="rounded-xl bg-white/10">
+              <SharedLayoutBg as="ul" inset={0} className="grid grid-cols-3 gap-0.5" pillClassName="rounded-xl bg-(--island-hover)">
                 {LINKS.map((link) => (
                   <li key={link.href}>
                     <a
@@ -205,7 +205,7 @@ export function Island() {
                       data-sound="navigation.forward"
                       className={cn(
                         "flex h-9 items-center justify-center rounded-xl text-[13px] transition-colors",
-                        section.id === link.href.slice(1) ? "text-white" : "text-white/60 hover:text-white",
+                        section.id === link.href.slice(1) ? "text-(--island-fg)" : "text-(--island-muted) hover:text-(--island-fg)",
                       )}
                     >
                       {link.label}
@@ -218,7 +218,7 @@ export function Island() {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-sound="navigation.forward"
-                    className="flex h-9 items-center justify-center gap-0.5 rounded-xl text-[13px] text-white/60 transition-colors hover:text-white"
+                    className="flex h-9 items-center justify-center gap-0.5 rounded-xl text-[13px] text-(--island-muted) transition-colors hover:text-(--island-fg)"
                   >
                     Blog
                     <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} />
@@ -226,24 +226,24 @@ export function Island() {
                 </li>
               </SharedLayoutBg>
             </nav>
-            <div aria-hidden="true" className="mx-1 my-1 h-px bg-white/10" />
+            <div aria-hidden="true" className="mx-1 my-1 h-px bg-(--island-hover)" />
             <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={onThemeClick}
                 data-sound="interaction.toggle"
-                className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-[13px] text-white/80 transition-[background-color,scale] duration-150 hover:bg-white/10 active:scale-[0.97]"
+                className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-(--island-soft) px-3 text-[13px] text-(--island-soft-fg) transition-[background-color,scale] duration-150 hover:bg-(--island-hover) active:scale-[0.97]"
               >
                 <HugeiconsIcon icon={THEME_ICONS[theme]} size={16} />
                 <Morph>{THEME_LABELS[theme]}</Morph>
-                <kbd className="ml-auto rounded-md bg-white/10 px-1.5 font-mono text-[10px] text-white/60">D</kbd>
+                <kbd className="ml-auto rounded-md bg-(--island-hover) px-1.5 font-mono text-[10px] text-(--island-muted)">D</kbd>
               </button>
               <button
                 type="button"
                 onClick={toggleSound}
                 aria-pressed={!soundOn}
                 data-sound={soundOn ? "interaction.toggle" : undefined}
-                className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-[13px] text-white/80 transition-[background-color,scale] duration-150 hover:bg-white/10 active:scale-[0.97]"
+                className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-(--island-soft) px-3 text-[13px] text-(--island-soft-fg) transition-[background-color,scale] duration-150 hover:bg-(--island-hover) active:scale-[0.97]"
               >
                 <HugeiconsIcon icon={soundOn ? VolumeHighIcon : VolumeOffIcon} size={16} />
                 <Morph>{soundOn ? "Sound on" : "Sound off"}</Morph>
@@ -254,10 +254,10 @@ export function Island() {
           <DynamicIslandView id="notice" className="flex items-center gap-2.5 px-4 py-2.5">
             {notice && (
               <>
-                {notice.icon && <HugeiconsIcon icon={notice.icon} size={16} className="text-primary-soft" />}
+                {notice.icon && <HugeiconsIcon icon={notice.icon} size={16} className="text-primary" />}
                 <span className="text-[13px] font-medium whitespace-nowrap">{notice.text}</span>
                 {notice.hint && (
-                  <kbd className="rounded-md bg-white/10 px-1.5 font-mono text-[10px] text-white/60">{notice.hint}</kbd>
+                  <kbd className="rounded-md bg-(--island-hover) px-1.5 font-mono text-[10px] text-(--island-muted)">{notice.hint}</kbd>
                 )}
               </>
             )}
