@@ -431,34 +431,9 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* ASCII gutter art                                                    */
+/* ASCII gutter scenes                                                 */
 /* ------------------------------------------------------------------ */
 
-/* Pieces are white-on-transparent masks; the colour comes from the theme. */
-.ascii-ink {
-  background-color: color-mix(in oklab, var(--foreground) 34%, transparent);
-  mask: var(--piece) center / contain no-repeat;
-  transition: background-color 500ms var(--ease-out);
-}
-
-.ascii-piece:hover .ascii-ink {
-  background-color: color-mix(in oklab, var(--primary) 80%, transparent);
-}
-
-.ascii-pulse {
-  animation: ascii-pulse 520ms steps(4, end);
-}
-
-@keyframes ascii-pulse {
-  0% { opacity: 1; }
-  25% { opacity: 0.35; transform: translateX(1px); }
-  50% { opacity: 1; transform: translateX(-1px); }
-  75% { opacity: 0.55; }
-  100% { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ascii-pulse {
-    animation: none;
-  }
+.ascii-cell {
+  opacity: 0.92;
 }

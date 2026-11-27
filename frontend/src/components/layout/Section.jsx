@@ -21,8 +21,8 @@ export function Section({ id, label, title, aside, className, children }) {
         </Reveal>
       )}
       {children}
-      <ArtCell side="left" piece={art[id]?.left} />
-      <ArtCell side="right" piece={art[id]?.right} />
+      <ArtCell side="left" scene={art[id]?.left} />
+      <ArtCell side="right" scene={art[id]?.right} />
     </section>
   );
 }

@@ -17,8 +17,8 @@ export function Outro() {
       <div className="mx-auto mt-10 max-w-lg text-foreground/80">
         <Signature text={profile.name} color="currentColor" duration={1.8} />
       </div>
-      <ArtCell side="left" piece={art.outro?.left} />
-      <ArtCell side="right" piece={art.outro?.right} />
+      <ArtCell side="left" scene={art.outro?.left} />
+      <ArtCell side="right" scene={art.outro?.right} />
     </section>
   );
 }
