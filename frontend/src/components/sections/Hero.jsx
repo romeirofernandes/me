@@ -52,7 +52,9 @@ export function Hero() {
   return (
     <section id="about" className="px-4 pt-[calc(var(--sky-hero)-2.5rem)] pb-12">
       <Motion.div
-        className="w-fit rounded-xl bg-surface p-1 shadow-card [perspective:800px]"
+        // Same glossy recipe as the icon boxes, in the theme's primary colour:
+        // blue by day and night, coral at sunset.
+        className="relative w-fit rounded-[14px] bg-linear-to-b from-primary-soft to-primary-strong p-1.5 shadow-lg shadow-primary/30 ring-1 ring-inset ring-white/35 ring-offset-2 ring-offset-primary transition-[background-color,box-shadow] duration-500 [perspective:800px]"
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.7, rotateX: 40, rotateY: 30, filter: "blur(8px)" }}
         animate={{ opacity: 1, scale: 1, rotateX: 0, rotateY: 0, filter: "blur(0px)" }}
         transition={{ ...SPRING_SOFT, delay: 0.1 }}
@@ -64,6 +66,11 @@ export function Hero() {
           height={72}
           className="size-16 rounded-lg sm:size-[4.5rem]"
           fetchPriority="high"
+        />
+        {/* Gloss over the photo so it sits inside the frame like glass. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1.5 rounded-lg bg-linear-to-b from-white/20 via-white/0 to-black/10 ring-1 ring-inset ring-white/20"
         />
       </Motion.div>
 
