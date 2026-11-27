@@ -169,9 +169,12 @@
 
 @layer base {
   /* No rubber-band bounce when you fling past the top or bottom. */
-  html,
-  body {
-    overscroll-behavior: none;
+  /* Only on mouse/trackpad devices: phones keep overscroll for pull-to-refresh. */
+  @media (hover: hover) and (pointer: fine) {
+    html,
+    body {
+      overscroll-behavior: none;
+    }
   }
 
   html {
