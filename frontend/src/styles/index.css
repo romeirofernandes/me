@@ -1,0 +1,382 @@
+@import "@fontsource-variable/valley-sans";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "./fonts.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light;
+
+  --background: oklch(0.985 0.002 240);
+  --surface: oklch(1 0 0);
+  --foreground: oklch(0.2 0.01 250);
+  --muted-foreground: oklch(0.5 0.012 250);
+  --faint-foreground: oklch(0.64 0.01 250);
+  --line: oklch(0.91 0.006 250);
+  --line-strong: oklch(0.86 0.008 250);
+
+  /* Sky blue, pulled from the ascii-sky daytime palette. */
+  --primary: oklch(0.6 0.165 240);
+  --primary-strong: oklch(0.53 0.17 248);
+  --primary-soft: oklch(0.72 0.13 232);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-tint: oklch(0.6 0.165 240 / 0.1);
+
+  --card-shadow: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 12px -4px rgb(15 23 42 / 0.08);
+  --card-shadow-hover: 0 0 0 1px rgb(15 23 42 / 0.09), 0 2px 4px rgb(15 23 42 / 0.05),
+    0 12px 24px -8px rgb(15 23 42 / 0.16);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --sky-hero: 220px;
+  --sky-faint: 260px;
+  --header-height: 3.5rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.17 0.008 255);
+  --surface: oklch(0.21 0.01 255);
+  --foreground: oklch(0.94 0.004 250);
+  --muted-foreground: oklch(0.72 0.01 250);
+  --faint-foreground: oklch(0.58 0.012 250);
+  --line: oklch(0.27 0.01 255);
+  --line-strong: oklch(0.33 0.012 255);
+
+  --primary: oklch(0.68 0.15 238);
+  --primary-strong: oklch(0.58 0.165 245);
+  --primary-soft: oklch(0.78 0.12 230);
+  --primary-tint: oklch(0.68 0.15 238 / 0.14);
+
+  --card-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3),
+    0 4px 12px -4px rgb(0 0 0 / 0.4);
+  --card-shadow-hover: 0 0 0 1px rgb(255 255 255 / 0.11), 0 2px 4px rgb(0 0 0 / 0.3),
+    0 12px 24px -8px rgb(0 0 0 / 0.55);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --sky-hero: 320px;
+    --sky-faint: 360px;
+  }
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Valley Sans Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-signature: "Lastoria Bold Regular", cursive;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-tint: var(--primary-tint);
+
+  --shadow-card: var(--card-shadow);
+  --shadow-card-hover: var(--card-shadow-hover);
+
+  --ease-out-strong: var(--ease-out);
+  --ease-in-out-strong: var(--ease-in-out);
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+@layer base {
+  html {
+    background: var(--background);
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--primary-tint);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Guidelines (inspired by chanhdai.com, dialled way down)             */
+/* ------------------------------------------------------------------ */
+
+/* A full-bleed hairline above or below an element inside the column. */
+@utility screen-line-top {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100vw;
+    width: 200vw;
+    height: 1px;
+    background: var(--line);
+    pointer-events: none;
+  }
+}
+
+@utility screen-line-bottom {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: -100vw;
+    width: 200vw;
+    height: 1px;
+    background: var(--line);
+    pointer-events: none;
+  }
+}
+
+@utility diagonal-stripes {
+  --pattern: color-mix(in oklab, var(--line-strong) 70%, transparent);
+  background-image: repeating-linear-gradient(
+    315deg,
+    var(--pattern) 0,
+    var(--pattern) 1px,
+    transparent 0,
+    transparent 50%
+  );
+  background-size: 10px 10px;
+}
+
+/* The two vertical rails that frame the content column. */
+.page-rails {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--sky-hero) * 0.55),
+    #000 calc(var(--sky-hero) + 40px)
+  );
+}
+
+.page-rails::before,
+.page-rails::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.page-rails::before {
+  left: max(0px, calc(50% - 21rem));
+}
+
+.page-rails::after {
+  right: max(0px, calc(50% - 21rem));
+}
+
+/* ------------------------------------------------------------------ */
+/* Sky                                                                 */
+/* ------------------------------------------------------------------ */
+
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sky-frame {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(var(--sky-hero) - 60px),
+    rgb(0 0 0 / 0.13) var(--sky-faint),
+    rgb(0 0 0 / 0.06) calc(var(--sky-hero) + 300px),
+    transparent
+  );
+}
+
+.sky canvas,
+.sky-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+}
+
+.sky canvas[data-ready] {
+  opacity: 1;
+}
+
+.sky-still {
+  z-index: -1;
+  opacity: var(--still-opacity, 0);
+  transition: opacity 700ms var(--ease-out);
+}
+
+.sky canvas[data-ready] + .sky-still {
+  opacity: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme transition                                                    */
+/* ------------------------------------------------------------------ */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* ------------------------------------------------------------------ */
+/* GitHub heatmap                                                      */
+/* ------------------------------------------------------------------ */
+
+.github-heatmap {
+  --chart-label: var(--muted-foreground);
+  --chart-scale-01: oklch(0.94 0.012 240);
+  --chart-scale-02: oklch(0.85 0.06 236);
+  --chart-scale-03: oklch(0.73 0.11 238);
+  --chart-scale-04: oklch(0.62 0.15 241);
+  --chart-scale-05: oklch(0.52 0.16 248);
+  --chart-tooltip-background: var(--surface);
+  --chart-tooltip-border: var(--line);
+  --chart-tooltip-foreground: var(--foreground);
+  --chart-tooltip-muted: var(--muted-foreground);
+}
+
+.dark .github-heatmap {
+  --chart-scale-01: oklch(0.26 0.014 250);
+  --chart-scale-02: oklch(0.36 0.06 245);
+  --chart-scale-03: oklch(0.48 0.11 242);
+  --chart-scale-04: oklch(0.6 0.14 239);
+  --chart-scale-05: oklch(0.74 0.13 234);
+}
+
+@theme inline {
+  --color-chart-label: var(--chart-label);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+}
+
+.load-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Stack marquee                                                       */
+/* ------------------------------------------------------------------ */
+
+.marquee {
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+.marquee-track {
+  animation: marquee 48s linear infinite;
+}
+
+.marquee-track[data-reverse] {
+  animation-direction: reverse;
+}
+
+.marquee-track[data-paused="true"],
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+
+  .marquee-track [aria-hidden="true"] {
+    display: none;
+  }
+}
