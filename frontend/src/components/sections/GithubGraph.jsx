@@ -19,7 +19,7 @@ const TOTAL_FORMAT = new Intl.NumberFormat("en-US");
 const TOOLTIP_STYLE = {
   minWidth: 0,
   borderColor: "var(--chart-tooltip-border)",
-  boxShadow: "0 8px 24px rgb(0 0 0 / 28%)",
+  boxShadow: "0 8px 24px -6px rgb(0 0 0 / 22%)",
 };
 
 export default function GithubGraph({ data }) {
@@ -31,7 +31,7 @@ export default function GithubGraph({ data }) {
   );
 
   return (
-    <div className="github-heatmap rounded-xl border border-white/10 p-3 shadow-xl sm:p-4">
+    <div>
       <HeatmapInteractionProvider>
         <HeatmapInteractionBoundary>
           <HeatmapChart
@@ -53,7 +53,7 @@ export default function GithubGraph({ data }) {
             />
           </HeatmapChart>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-            <p className="tabular-nums">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
+            <p className="font-mono tabular-nums text-muted-foreground">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
             <HeatmapLegend className="ml-auto w-auto" levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} inactiveOpacity={0.6} />
           </div>
         </HeatmapInteractionBoundary>

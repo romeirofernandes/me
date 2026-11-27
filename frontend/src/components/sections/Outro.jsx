@@ -1,0 +1,20 @@
+import { profile } from "@/content/profile";
+import { Reveal } from "@/components/ui/Reveal";
+import Signature from "@/components/ui/Signature";
+
+export function Outro() {
+  return (
+    <section className="px-4 py-16 text-center sm:py-20">
+      <Reveal as="blockquote" className="mx-auto max-w-md">
+        <p className="font-display text-xl leading-snug font-medium tracking-tight text-balance sm:text-2xl">
+          <span aria-hidden="true" className="text-primary">“</span>
+          {profile.quote}
+          <span aria-hidden="true" className="text-primary">”</span>
+        </p>
+      </Reveal>
+      <div className="mx-auto mt-8 max-w-sm text-foreground/80">
+        <Signature text={profile.name} color="currentColor" duration={1.8} />
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,142 @@
+import { useRef, useState } from "react";
+import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon, ArrowUpRight01Icon, GithubIcon } from "@hugeicons/core-free-icons";
+import { FEATURED_COUNT, projects } from "@/content/projects";
+import { stackByName } from "@/content/stack";
+import { Section } from "@/components/layout/Section";
+import { Button } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
+import { TechLogo } from "@/components/ui/TechLogo";
+import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+function ProjectCard({ project }) {
+  return (
+    <article className="group flex h-full flex-col rounded-2xl bg-surface p-2 shadow-card transition-[box-shadow,translate] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card-hover">
+      <a
+        href={project.live}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-sound="interaction.tap"
+        aria-label={`Open ${project.name}`}
+        className="relative block overflow-hidden rounded-xl"
+      >
+        <img
+          src={project.image}
+          alt=""
+          width={640}
+          height={400}
+          loading="lazy"
+          decoding="async"
+          className="aspect-[16/10] w-full object-cover transition-transform duration-500 ease-out-strong group-hover:scale-[1.025]"
+        />
+        <span className="pointer-events-none absolute inset-0 rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" />
+      </a>
+
+      <div className="flex flex-1 flex-col px-2 pt-3 pb-1.5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-[17px] font-semibold tracking-tight">{project.name}</h3>
+          <ul className="flex shrink-0 items-center gap-1 pt-0.5" aria-label="Built with">
+            {project.tech.map((name) => {
+              const tech = stackByName.get(name.toLowerCase());
+              if (!tech) return null;
+              return (
+                <li key={name} title={name} className="flex size-5 items-center justify-center rounded bg-foreground/[0.04]">
+                  <TechLogo tech={tech} className="size-3.5" />
+                  <span className="sr-only">{name}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">{project.description}</p>
+
+        <div className="mt-auto flex items-center gap-2 pt-4">
+          <Button as="a" href={project.live} target="_blank" rel="noopener noreferrer" size="sm" className="group/live">
+            Visit
+            <HugeiconsIcon
+              icon={ArrowUpRight01Icon}
+              size={14}
+              className="transition-transform duration-200 ease-out-strong group-hover/live:translate-x-px group-hover/live:-translate-y-px"
+            />
+          </Button>
+          {project.code && (
+            <Button as="a" href={project.code} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
+              <HugeiconsIcon icon={GithubIcon} size={14} />
+              Code
+            </Button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function Projects() {
+  const [showAll, setShowAll] = useState(false);
+  const reduced = useReducedMotion();
+  const sectionRef = useRef(null);
+  const featured = projects.slice(0, FEATURED_COUNT);
+  const rest = projects.slice(FEATURED_COUNT);
+
+  const toggle = () => {
+    if (showAll) sectionRef.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+    setShowAll((value) => !value);
+  };
+
+  return (
+    <div ref={sectionRef}>
+      <Section id="projects" label="Projects" title="Projects I have worked on">
+        <Reveal.Group className="grid gap-4 sm:grid-cols-2" stagger={0.08}>
+          {featured.map((project) => (
+            <Reveal.Item key={project.name}>
+              <ProjectCard project={project} />
+            </Reveal.Item>
+          ))}
+        </Reveal.Group>
+
+        <AnimatePresence initial={false}>
+          {showAll && (
+            <Motion.div
+              key="more"
+              className="overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1, transition: { height: { type: "spring", duration: 0.55, bounce: 0 }, opacity: { duration: 0.2 } } }}
+              exit={{ height: 0, opacity: 0, transition: { height: { duration: 0.3, ease: EASE_OUT }, opacity: { duration: 0.15 } } }}
+            >
+              <div className="grid gap-4 pt-4 sm:grid-cols-2">
+              {rest.map((project, index) => (
+                <Motion.div
+                  key={project.name}
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  transition={{ duration: 0.5, ease: EASE_OUT, delay: 0.06 * index }}
+                >
+                  <ProjectCard project={project} />
+                </Motion.div>
+              ))}
+              </div>
+            </Motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="mt-8 flex justify-center">
+          <Button
+            variant="secondary"
+            onClick={toggle}
+            aria-expanded={showAll}
+            sound={showAll ? "overlay.collapse" : "overlay.expand"}
+          >
+            {showAll ? "Show less" : `Show ${rest.length} more`}
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              size={16}
+              className={cn("transition-transform duration-200 ease-out-strong", showAll && "rotate-180")}
+            />
+          </Button>
+        </div>
+      </Section>
+    </div>
+  );
+}
