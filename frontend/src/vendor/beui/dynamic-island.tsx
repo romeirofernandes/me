@@ -137,6 +137,10 @@ export interface DynamicIslandProps {
   children?: ReactNode;
   /** Classes merged onto the island shell. */
   className?: string;
+  /** Corner radius of the shell. Clamped to a pill by the browser when compact. */
+  radius?: number;
+  /** Classes merged onto the compact slot. */
+  compactClassName?: string;
 }
 
 export function DynamicIsland({
@@ -144,6 +148,8 @@ export function DynamicIsland({
   compact,
   children,
   className,
+  radius = RADIUS,
+  compactClassName,
 }: DynamicIslandProps) {
   const reduce = useReducedMotion();
   const expanded = view !== null;
@@ -162,7 +168,7 @@ export function DynamicIsland({
             : { width: PILL_WIDTH, height: PILL_HEIGHT }
         }
         transition={reduce ? { duration: 0 } : SHELL_SPRING}
-        style={{ borderRadius: RADIUS }}
+        style={{ borderRadius: radius }}
         // items-start pins content to the top edge while the shell springs, so
         // expansion reads as unfurling downward out of the pill. Top-align the
         // island in its parent (like under a notch) to complete the effect.
@@ -172,15 +178,15 @@ export function DynamicIsland({
           className,
         )}
       >
-        {/* w-max keeps this at the natural size of the active content; the
+        {/* shrink-0 stops the flex shell squeezing it, so it can measure growth. w-max keeps this at the natural size of the active content; the
             shell springs toward it. */}
-        <div ref={sizerRef} className="w-max">
+        <div ref={sizerRef} className="w-max shrink-0">
           <AnimatePresence mode="popLayout" initial={false}>
             {!expanded && compact ? (
               <Slot
                 keyId="compact"
                 // iPhone pill proportions: ~126 x 37.
-                className="min-h-[37px] min-w-[126px] gap-2 px-4 py-1.5 text-xs font-medium"
+                className={cn("min-h-[37px] min-w-[126px] gap-2 px-4 py-1.5 text-xs font-medium", compactClassName)}
               >
                 {compact}
               </Slot>

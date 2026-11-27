@@ -19,8 +19,22 @@ import { cn } from "@/lib/utils";
 
 const MORPH = { duration: 420, ease: "cubic-bezier(0.19, 1, 0.22, 1)" };
 
+/**
+ * torph positions its letters absolutely and doesn't report the new width,
+ * so an invisible copy of the text holds the real size for the island to
+ * measure and spring to.
+ */
+function Morph({ children, className }) {
+  return (
+    <span className={cn("inline-grid whitespace-nowrap", className)}>
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">{children}</span>
+      <TextMorph as="span" {...MORPH} className="col-start-1 row-start-1">{children}</TextMorph>
+    </span>
+  );
+}
+
 const SECTIONS = [
-  { id: "about", label: profile.name },
+  { id: "about", label: "Home" },
   { id: "github", label: "Activity" },
   { id: "stack", label: "Stack" },
   { id: "experience", label: "Experience" },
@@ -132,8 +146,12 @@ export function Island() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3">
       <div ref={rootRef} className="pointer-events-auto" onMouseEnter={onEnter} onMouseLeave={onLeave}>
+        {/* 20px radius = 12px inner buttons + 8px padding when open; the compact
+            pill clamps it to a full pill on its own. */}
         <DynamicIsland
           view={view}
+          radius={20}
+          compactClassName="min-h-[38px] gap-2 py-[7px] pr-3.5 pl-[7px]"
           className="bg-neutral-950 text-white shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] ring-1 ring-white/10"
           compact={
             <button
@@ -144,10 +162,8 @@ export function Island() {
               data-sound={open ? "overlay.close" : "overlay.open"}
               className="flex cursor-pointer items-center gap-2"
             >
-              <img src={profile.avatar} alt="" width={20} height={20} className="size-5 rounded-full ring-1 ring-white/20" />
-              <TextMorph as="span" {...MORPH} className="text-[13px] font-medium whitespace-nowrap text-white">
-                {section.label}
-              </TextMorph>
+              <img src={profile.avatar} alt="" width={24} height={24} className="size-6 rounded-full ring-1 ring-white/15" />
+              <Morph className="text-[13px] font-medium text-white">{section.label}</Morph>
               <span aria-hidden="true" className="ml-1 flex gap-0.5">
                 <span className="size-1 rounded-full bg-white/40" />
                 <span className="size-1 rounded-full bg-white/40" />
@@ -196,7 +212,7 @@ export function Island() {
                 className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-[13px] text-white/80 transition-[background-color,scale] duration-150 hover:bg-white/10 active:scale-[0.97]"
               >
                 <HugeiconsIcon icon={THEME_ICONS[theme]} size={16} />
-                <TextMorph as="span" {...MORPH}>{THEME_LABELS[theme]}</TextMorph>
+                <Morph>{THEME_LABELS[theme]}</Morph>
                 <kbd className="ml-auto rounded-md bg-white/10 px-1.5 font-mono text-[10px] text-white/60">D</kbd>
               </button>
               <button
@@ -207,7 +223,7 @@ export function Island() {
                 className="flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-[13px] text-white/80 transition-[background-color,scale] duration-150 hover:bg-white/10 active:scale-[0.97]"
               >
                 <HugeiconsIcon icon={soundOn ? VolumeHighIcon : VolumeOffIcon} size={16} />
-                <TextMorph as="span" {...MORPH}>{soundOn ? "Sound on" : "Sound off"}</TextMorph>
+                <Morph>{soundOn ? "Sound on" : "Sound off"}</Morph>
               </button>
             </div>
           </DynamicIslandView>
