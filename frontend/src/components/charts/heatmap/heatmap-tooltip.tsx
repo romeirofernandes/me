@@ -6,7 +6,6 @@ import {
   type SpringConfig,
 } from "../chart-config-context";
 import { TooltipBox } from "../tooltip/tooltip-box";
-import { TooltipHeader } from "../tooltip/tooltip-content";
 import {
   TOOLTIP_HIDE_DELAY_MS,
   useDelayedTooltipData,
@@ -14,9 +13,14 @@ import {
 import { useHeatmap, useHeatmapInteraction } from "./heatmap-context";
 import {
   formatHeatmapContributionLabel,
-  formatHeatmapTooltipDate,
-  formatHeatmapTooltipWeekday,
 } from "./heatmap-utils";
+
+const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 export interface HeatmapTooltipProps {
   /** Custom contribution line (bottom section). Default: `N contribution(s)`. */
@@ -100,17 +104,14 @@ export const HeatmapTooltip = memo(function HeatmapTooltip({
       y={displayData?.y ?? 0}
     >
       {displayData && (
-        <>
-          <TooltipHeader>
-            {formatHeatmapTooltipDate(displayData.date)}
-            <div className="mt-0.5 font-normal text-chart-tooltip-muted text-xs">
-              {formatHeatmapTooltipWeekday(displayData.date)}
-            </div>
-          </TooltipHeader>
-          <div className="px-3.5 py-3 text-left text-chart-tooltip-foreground text-sm">
+        <div className="grid gap-0.5 px-3 py-2 text-left">
+          <div className="text-sm font-medium tabular-nums text-chart-tooltip-foreground">
             {formatLabel(displayData.count, displayData.date)}
           </div>
-        </>
+          <div className="text-xs whitespace-nowrap text-chart-tooltip-muted">
+            {DATE_FORMAT.format(displayData.date)}
+          </div>
+        </div>
       )}
     </TooltipBox>
   );

@@ -16,6 +16,11 @@ import { NARROW_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 const MARGIN = { top: 24, right: 0, bottom: 0, left: 30 };
 const NARROW_MARGIN = { ...MARGIN, left: 16 };
 const TOTAL_FORMAT = new Intl.NumberFormat("en-US");
+const TOOLTIP_STYLE = {
+  minWidth: 0,
+  borderColor: "var(--chart-tooltip-border)",
+  boxShadow: "0 8px 24px rgb(0 0 0 / 28%)",
+};
 
 export default function GithubGraph({ data }) {
   const narrow = useMediaQuery(NARROW_SCREEN);
@@ -37,14 +42,19 @@ export default function GithubGraph({ data }) {
             levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES}
             animationDuration={450}
           >
-            <HeatmapCells inactiveOpacity={0.55} />
+            <HeatmapCells inactiveOpacity={0.72} />
             <HeatmapXAxis />
             <HeatmapYAxis labelFormat={narrow ? "initial" : "full"} />
-            <HeatmapTooltip formatLabel={formatLabel} className="border-white/15" />
+            <HeatmapTooltip
+              className="w-max"
+              damping={narrow ? 0 : undefined}
+              formatLabel={formatLabel}
+              panelStyle={TOOLTIP_STYLE}
+            />
           </HeatmapChart>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
             <p className="tabular-nums">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
-            <HeatmapLegend className="ml-auto w-auto" levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} />
+            <HeatmapLegend className="ml-auto w-auto" levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} inactiveOpacity={0.6} />
           </div>
         </HeatmapInteractionBoundary>
       </HeatmapInteractionProvider>

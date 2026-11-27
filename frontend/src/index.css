@@ -326,15 +326,16 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
 }
 
 .github-heatmap {
-  --chart-label: #e0e7f0;
-  --chart-scale-01: #263447;
-  --chart-scale-02: #20633f;
-  --chart-scale-03: #278b53;
-  --chart-scale-04: #44b975;
-  --chart-scale-05: #8ce5a4;
-  --chart-tooltip-background: #111b2b;
-  --chart-tooltip-foreground: #f5f5f7;
-  --chart-tooltip-muted: #b9c4d1;
+  --chart-label: #dbe9eb;
+  --chart-scale-01: #2d3d49;
+  --chart-scale-02: #236953;
+  --chart-scale-03: #359276;
+  --chart-scale-04: #60b99a;
+  --chart-scale-05: #a5e6c8;
+  --chart-tooltip-background: rgb(16 29 35 / 96%);
+  --chart-tooltip-border: rgb(143 179 181 / 26%);
+  --chart-tooltip-foreground: #f1f8f5;
+  --chart-tooltip-muted: #a9c2c5;
   @apply bg-[var(--glass-bg)] backdrop-blur-xl;
 }
 
