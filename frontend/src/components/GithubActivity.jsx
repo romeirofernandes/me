@@ -8,6 +8,7 @@ const GithubGraph = lazy(loadChart);
 function ChartStatus({ loading = false }) {
   return (
     <div className="github-heatmap github-heatmap-placeholder rounded-xl border border-white/10 p-4 text-sm" role="status">
+      {loading && <span className="github-load-indicator" aria-hidden="true" />}
       {loading ? "Loading GitHub contributions…" : "GitHub contributions are unavailable right now."}
     </div>
   );

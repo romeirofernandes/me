@@ -404,3 +404,116 @@ body:has(.resume-scroll, [data-portfolio-overlay]) .portfolio-scroll {
     min-height: 11rem;
   }
 }
+
+:root {
+  --ui-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.theme-picker-panel {
+  display: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity 180ms var(--ui-ease-out),
+    transform 180ms var(--ui-ease-out),
+    display 180ms allow-discrete;
+}
+
+.theme-picker-panel[data-open] {
+  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .theme-picker-panel[data-open] {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+.theme-picker-icon,
+.theme-picker-disc,
+.theme-picker-ring {
+  transform-origin: center;
+  transition: transform 200ms var(--ui-ease-in-out);
+}
+
+.theme-picker-trigger[aria-expanded="true"] :is(.theme-picker-icon, .theme-picker-disc) {
+  transform: rotate(-180deg);
+}
+
+.theme-picker-trigger[aria-expanded="true"] .theme-picker-ring {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-picker-option:hover {
+    background-color: rgb(255 255 255 / 8%);
+    color: white;
+  }
+}
+
+.experience-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.experience-card::details-content {
+  opacity: 0;
+  transition: opacity 160ms var(--ui-ease-out), content-visibility 160ms allow-discrete;
+}
+
+.experience-card[open]::details-content {
+  opacity: 1;
+}
+
+.experience-chevron {
+  transition: transform 160ms var(--ui-ease-out);
+}
+
+.experience-card[open] .experience-chevron {
+  transform: rotate(180deg);
+}
+
+.github-load-indicator {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 8px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  visibility: hidden;
+  animation: github-load-spin 800ms linear 2s infinite;
+}
+
+@keyframes github-load-spin {
+  from { visibility: visible; }
+  to { visibility: visible; transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-picker-panel,
+  .theme-picker-panel[data-open] {
+    transform: none;
+  }
+
+  .theme-picker-icon,
+  .theme-picker-disc,
+  .theme-picker-ring,
+  .experience-chevron {
+    transition: none;
+  }
+
+  .github-load-indicator {
+    animation-name: github-load-appear;
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+  }
+}
+
+@keyframes github-load-appear {
+  from, to { visibility: visible; }
+}

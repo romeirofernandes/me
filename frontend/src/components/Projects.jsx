@@ -3,6 +3,8 @@ import { PinContainer } from "./PinCard";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { EASE_OUT } from "@/lib/ease";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 const projects = [
   { name: "Typiks", description: "Matiks but with text. Play with a friend.", tech: ["React", "TailwindCSS", "Hono.js"],     image: "/typiks.webp", href: "https://github.com/romeirofernandes/typiks", preview: "https://typiks.vercel.app" },
@@ -20,31 +22,35 @@ const featuredProjects = projects.slice(0, 4);
 export default function Projects() {
   const [showAll, setShowAll] = useState(false);
   const sectionRef = useRef(null);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const handleToggle = useCallback(() => {
     if (showAll) {
-      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      sectionRef.current?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block: "start" });
     }
     setShowAll((prev) => !prev);
-  }, [showAll]);
+  }, [showAll, reducedMotion]);
 
   const visibleProjects = showAll ? projects : featuredProjects;
 
   return (
     <section ref={sectionRef} id="projects" className="relative z-10 w-full max-w-full sm:max-w-sm md:max-w-2xl mx-auto px-0 justify-items-center">
       <div className="w-full flex justify-start">
-        <Motion.h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">Projects I have worked on</Motion.h2>
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">Projects I have worked on</h2>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         <AnimatePresence initial={false}>
           {visibleProjects.map((project, idx) => (
             <Motion.div
               key={project.name}
-              initial={{ opacity: 0, y: showAll ? 40 : -40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: showAll ? -40 : 40 }}
-              transition={{ type: "spring", stiffness: 400, damping: 30, delay: idx * 0.04 }}
-              layout
+              initial={{ opacity: 0, transform: reducedMotion ? "none" : "translateY(8px)" }}
+              animate={{ opacity: 1, transform: "none" }}
+              exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
+              transition={{
+                duration: 0.18,
+                ease: EASE_OUT,
+                delay: reducedMotion ? 0 : Math.max(0, idx - featuredProjects.length) * 0.035,
+              }}
             >
               <PinContainer {...project} />
             </Motion.div>
@@ -61,7 +67,7 @@ export default function Projects() {
             data-cuelume-release
           >
             {showAll ? "Show Less" : "Show More"}
-            <span className={`transition-transform duration-300 ${showAll ? "-rotate-180" : ""}`}>
+            <span className={`motion-safe:transition-transform duration-150 ${showAll ? "-rotate-180" : ""}`}>
               <HugeiconsIcon icon={ArrowDown01Icon} size={16} />
             </span>
           </button>
