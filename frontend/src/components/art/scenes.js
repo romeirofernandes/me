@@ -579,9 +579,11 @@ export const ocean = {
           g.put(cx, cy, "-", OC.glint);
           continue;
         }
-        if (h > 0.72) g.put(cx, cy, "~", OC.foam, depth < 0.4 ? OC.shallow : OC.mid);
-        else if (h > 0.2) g.put(cx, cy, "-", OC.ink, depth < 0.3 ? OC.shallow : depth < 0.65 ? OC.mid : OC.deep);
-        else if (hash(cx, cy) < 0.25) g.put(cx, cy, "_", OC.mid);
+        // Only the crests get tiles; the rest is a light scatter of strokes,
+        // thinning out with depth so the sea stays quiet behind the boat.
+        if (h > 0.82) g.put(cx, cy, "~", OC.foam, depth < 0.5 ? OC.shallow : OC.mid);
+        else if (h > 0.45 && hash(cx, cy) > depth * 0.5) g.put(cx, cy, "-", depth < 0.5 ? OC.mid : OC.deep);
+        else if (hash(cx, cy) < 0.08) g.put(cx, cy, "_", OC.shallow);
       }
     }
     s.ripples.draw(g, OC.foam);
