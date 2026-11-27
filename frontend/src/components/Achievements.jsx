@@ -147,7 +147,7 @@ export default function Achievements() {
   return (
     <section
       id="achievements"
-      className="relative z-10 w-full max-w-[98vw] md:max-w-2xl mx-auto scroll-mt-14 md:scroll-mt-[4.5rem]"
+      className="relative z-10 w-full max-w-[98vw] md:max-w-2xl mx-auto"
     >
       <div className="w-full flex justify-start px-3 md:px-0">
 <motion.h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 text-left text-[var(--heading-text)] tracking-tight">
@@ -211,6 +211,7 @@ export default function Achievements() {
         <AnimatePresence>
           {openImg && (
             <motion.div
+              data-portfolio-overlay
               className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

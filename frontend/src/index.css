@@ -318,3 +318,58 @@ html.light .resume-scroll::-webkit-scrollbar-thumb:hover {
   --chart-tooltip-muted: #b9c4d1;
   background: rgb(10 19 34 / 93%);
 }
+
+.portfolio-shell {
+  display: grid;
+  grid-template: "header" auto "content" minmax(0, 1fr) "dock" auto / minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 0;
+}
+
+.portfolio-header {
+  grid-area: header;
+  justify-self: center;
+  width: min(100%, 42rem);
+  min-height: 3.5rem;
+  padding: env(safe-area-inset-top) 0.75rem 0;
+  z-index: 20;
+}
+
+.portfolio-scroll {
+  grid-area: content;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.75rem;
+  scrollbar-gutter: stable both-edges;
+  outline-offset: -2px;
+}
+
+.portfolio-content {
+  width: 100%;
+  min-width: 0;
+  padding-block: 0.75rem 1rem;
+}
+
+.portfolio-dock {
+  grid-area: dock;
+  padding-block: 0.25rem max(0.5rem, env(safe-area-inset-bottom));
+}
+
+body:has(.resume-scroll, [data-portfolio-overlay]) .portfolio-scroll {
+  overflow: hidden;
+}
+
+@media (min-width: 48rem) {
+  .portfolio-shell {
+    grid-template: ". header ." auto "sidebar content ." minmax(0, 1fr) / 5rem minmax(0, 1fr) 5rem;
+  }
+
+  .portfolio-header {
+    min-height: 4.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .portfolio-sidebar {
+    grid-area: sidebar;
+  }
+}

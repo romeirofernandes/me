@@ -12,79 +12,78 @@ import {
 
 const navLinks = [
   { href: "#home", label: "Home", icon: Home01Icon },
-  // About removed per request
   { href: "#experience", label: "Experience", icon: BriefcaseIcon },
   { href: "#projects", label: "Projects", icon: Folder01Icon },
   { href: "#achievements", label: "Achievements", icon: Award01Icon },
   { href: "#contact", label: "Contact", icon: Mail01Icon }, 
 ];
 
-function getActiveSection() {
-  if (typeof window === "undefined") return "";
-  const scrollY = window.scrollY;
-  const scrollBottom = window.innerHeight + scrollY;
-  const docHeight = document.documentElement.scrollHeight;
-
-  if (scrollY == 0) return "#home";
-
-  // if scrolled to bottom, return the last link's href (works after removing Contact)
-  if (docHeight - scrollBottom < 2) return navLinks[navLinks.length - 1]?.href || "";
-
-  // Compute distance from element top to viewport center (more stable than abs(top))
-  const viewportCenter = window.innerHeight / 2;
-  const offsets = navLinks.map((link) => {
-    const el = document.querySelector(link.href);
-    return el ? Math.abs(el.getBoundingClientRect().top - viewportCenter) : Infinity;
-  });
-
-  const minOffset = Math.min(...offsets);
-  const idx = offsets.indexOf(minOffset);
-  return navLinks[idx]?.href || "";
+function getActiveSection(scroller, sections) {
+  if (scroller.scrollTop < 2) return "#home";
+  if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 2) {
+    return navLinks.at(-1).href;
+  }
+  const center = scroller.getBoundingClientRect().top + scroller.clientHeight / 2;
+  let closest = "#home";
+  let distance = Infinity;
+  for (const section of sections) {
+    const offset = Math.abs(section.getBoundingClientRect().top - center);
+    if (offset < distance) {
+      closest = `#${section.id}`;
+      distance = offset;
+    }
+  }
+  return closest;
 }
 
-export default function Sidebar({ className = "" }) {
+export default function Sidebar({ scrollRef, className = "" }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [active, setActive] = useState("#home");
-  const isManualRef = useRef(false);
   const scrollTimeoutRef = useRef(null);
 
   useEffect(() => {
+    const scroller = scrollRef.current;
+    const sections = navLinks.map(({ href }) => document.getElementById(href.slice(1))).filter(Boolean);
+    let frame;
     const onScroll = () => {
-      if (isManualRef.current) return;
-      setActive(getActiveSection());
+      if (frame || scrollTimeoutRef.current) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        setActive(getActiveSection(scroller, sections));
+      });
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     onScroll();
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+      clearTimeout(scrollTimeoutRef.current);
     };
-  }, []);
+  }, [scrollRef]);
 
-  const handleNavClick = (e, href) => {
-    e.preventDefault();
-    isManualRef.current = true;
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+  const handleNavClick = (event, href) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const section = document.getElementById(href.slice(1));
+    if (!section) return;
 
+    event.preventDefault();
+    clearTimeout(scrollTimeoutRef.current);
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     setActive(href);
+    scrollTimeoutRef.current = setTimeout(() => {
+      scrollTimeoutRef.current = null;
+    }, 800);
 
-    if (href === "#home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      scrollTimeoutRef.current = setTimeout(() => { isManualRef.current = false; }, 800);
-      return;
-    }
-    const el = document.querySelector(href);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      scrollTimeoutRef.current = setTimeout(() => { isManualRef.current = false; }, 1200);
-    }
+    if (href === "#home") scrollRef.current.scrollTo({ top: 0, behavior });
+    else section.scrollIntoView({ behavior, block: "start" });
   };
 
   return (
     <>
       {/* Desktop sidebar */}
-      <div className={cn("hidden md:flex fixed inset-y-0 left-4 z-40 items-center", className)}>
+      <div className={cn("portfolio-sidebar hidden md:flex z-40 items-center justify-center", className)}>
         <motion.aside
           className="flex flex-col items-center bg-[var(--glass-bg)] rounded-2xl py-4 px-2 shadow-xl border border-white/10 backdrop-blur-xl"
           initial={{ opacity: 0, x: -20 }}
@@ -102,6 +101,7 @@ export default function Sidebar({ className = "" }) {
                     onMouseLeave={() => setHoveredIdx(null)}
                     onClick={(e) => handleNavClick(e, link.href)}
                     aria-label={link.label}
+                    aria-current={isActive ? "location" : undefined}
                     data-cuelume-press
                     data-cuelume-release
                   >
@@ -138,22 +138,22 @@ export default function Sidebar({ className = "" }) {
         </motion.aside>
       </div>
       {/* Mobile dock */}
-      <div className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[95vw] max-w-md">
+      <div className="portfolio-dock md:hidden z-40 mx-auto w-[95vw] max-w-md">
         <motion.nav
           className="flex flex-row items-center justify-between bg-[var(--glass-bg-20)] rounded-2xl py-2 px-4 shadow-xl border border-white/10 backdrop-blur-xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          {navLinks
-            .map((link, idx) => {
+          {navLinks.map((link) => {
              const isActive = active === link.href;
              return (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="flex flex-col items-center justify-center w-10 h-10 rounded-lg group transition-colors"
+                  className="flex min-w-0 flex-1 flex-col items-center justify-center h-10 rounded-lg transition-colors aria-[current=location]:bg-white/15"
                   onClick={(e) => handleNavClick(e, link.href)}
                   aria-label={link.label}
+                  aria-current={isActive ? "location" : undefined}
                   data-cuelume-press
                   data-cuelume-release
                 >

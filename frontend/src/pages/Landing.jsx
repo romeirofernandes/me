@@ -53,6 +53,7 @@ export default function Landing() {
   const [period, setPeriod] = useState(detectPeriod);
   const [overlay, setOverlay] = useState(null);
   const overlayRef = useRef(null);
+  const scrollRef = useRef(null);
   const nextPeriodRef = useRef(null);
   const periodRef = useRef(period);
   const [manualOverride, setManualOverride] = useState(() => {
@@ -62,6 +63,11 @@ export default function Landing() {
   useEffect(() => {
     periodRef.current = period;
   }, [period]);
+
+  useEffect(() => {
+    if (showLogo || !window.location.hash) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }, [showLogo]);
 
   const [githubData, setGithubData] = useState(null);
 
@@ -145,28 +151,24 @@ export default function Landing() {
         {showLogo && <AnimatedLogo fadeOut={fadeOut} onAnimationEnd={prewarm} />}
       </AnimatePresence>
       {!showLogo && (
-        <DiagonalBackground className="min-h-screen">
-          <div className="flex flex-col md:flex-row min-h-screen text-[#f5f5f7] overflow-x-hidden">
-            <Sidebar />
-            <main className="relative z-10 flex-1 flex flex-col items-center px-0 pb-2 md:pb-4 mt-0 md:mt-0 w-full">
-              <div className="fixed top-0 left-0 right-0 z-50 flex justify-center">
-                <div className="w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 flex h-14 md:h-[4.5rem] justify-between items-center gap-1 md:gap-3">
-                  <Avatar className="size-8 md:size-10">
-                    <AvatarImage
-                      src="https://github.com/romeirofernandes.png"
-                      alt="Romeiro Fernandes"
-                    />
-                    <AvatarFallback>RF</AvatarFallback>
-                  </Avatar>
-                  <div className="flex items-center gap-1.5 md:gap-3">
-                    <ThemeToggle period={period} onPeriodChange={handlePeriodChange} />
-                    <Clock />
-                  </div>
-                </div>
-              </div>
-              <div aria-hidden="true" className="h-20 w-full shrink-0" />
-
-              <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
+        <DiagonalBackground className="portfolio-shell text-[#f5f5f7]">
+          <header className="portfolio-header flex items-center justify-between gap-3">
+            <Avatar className="size-8 md:size-10">
+              <AvatarImage
+                src="https://github.com/romeirofernandes.png"
+                alt="Romeiro Fernandes"
+              />
+              <AvatarFallback>RF</AvatarFallback>
+            </Avatar>
+            <div className="flex items-center gap-1.5 md:gap-3">
+              <ThemeToggle period={period} onPeriodChange={handlePeriodChange} />
+              <Clock />
+            </div>
+          </header>
+          <Sidebar scrollRef={scrollRef} />
+          <main id="portfolio-content" ref={scrollRef} className="portfolio-scroll" tabIndex={0}>
+            <div className="portfolio-content flex flex-col items-center">
+              <div id="home" className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-10 md:mb-20">
                 <ProfileCard />
               </div>
 
@@ -204,9 +206,9 @@ export default function Landing() {
                 <Signature text="Romeiro Fernandes" fontSize={signatureSize} color="rgba(255,255,255,0.92)" duration={1.8} />
               </div>
 
-              <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0 mb-16 md:mb-0"><Footer /></div>
-            </main>
-          </div>
+              <div className="relative z-10 w-full max-w-[98vw] md:max-w-2xl px-2 md:px-0"><Footer /></div>
+            </div>
+          </main>
         </DiagonalBackground>
       )}
 
