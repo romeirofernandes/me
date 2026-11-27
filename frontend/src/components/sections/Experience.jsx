@@ -4,9 +4,9 @@ import { Section } from "@/components/layout/Section";
 import { ExpandableRow } from "@/components/ui/ExpandableRow";
 import { Reveal } from "@/components/ui/Reveal";
 import { RowList } from "@/components/ui/RowList";
-import { TechLogo } from "@/components/ui/TechLogo";
+import { TechChip } from "@/components/ui/TechChip";
+import { LogoBox } from "@/components/ui/LogoBox";
 import { stackByName } from "@/content/stack";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ApiIcon, CloudServerIcon } from "@hugeicons/core-free-icons";
 
 // Skills with no brand behind them get a plain icon instead.
@@ -24,15 +24,7 @@ export function Experience() {
               open={open === job.id}
               onToggle={() => setOpen((current) => (current === job.id ? null : job.id))}
               leading={
-                <img
-                  src={job.logo}
-                  alt=""
-                  width={32}
-                  height={32}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-8 shrink-0 rounded-md bg-white object-contain shadow-sm ring-1 ring-black/10 dark:ring-white/10"
-                />
+                <LogoBox src={job.logo} />
               }
               title={job.company}
               meta={job.position}
@@ -52,23 +44,12 @@ export function Experience() {
                   </li>
                 ))}
               </ul>
-              <ul className="mt-4 flex flex-wrap gap-1.5">
-                {job.skills.map((skill) => {
-                  const tech = stackByName.get(skill.toLowerCase());
-                  return (
-                    <li
-                      key={skill}
-                      className="flex h-7 items-center gap-1.5 rounded-md bg-surface pr-2.5 pl-2 text-xs font-medium text-foreground shadow-card"
-                    >
-                      {tech ? (
-                        <TechLogo tech={tech} className="size-3.5" />
-                      ) : (
-                        <HugeiconsIcon icon={SKILL_ICONS[skill]} size={14} className="text-muted-foreground" />
-                      )}
-                      {skill}
-                    </li>
-                  );
-                })}
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {job.skills.map((skill) => (
+                  <li key={skill}>
+                    <TechChip size="sm" tech={stackByName.get(skill.toLowerCase())} icon={SKILL_ICONS[skill]} label={skill} />
+                  </li>
+                ))}
               </ul>
             </ExpandableRow>
           </Reveal.Item>

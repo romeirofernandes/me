@@ -1,5 +1,6 @@
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { GLOSSY } from "@/lib/surfaces";
 
 // The gradient + inset ring button is lifted from manuarora.in.
 export const buttonVariants = cva(
@@ -12,7 +13,7 @@ export const buttonVariants = cva(
         primary:
           "bg-linear-to-b from-primary-soft to-primary-strong text-primary-foreground shadow-md shadow-primary/25 ring-1 ring-inset ring-white/30 ring-offset-2 ring-offset-primary [text-shadow:0_1px_1px_rgb(0_0_0/0.2)] hover:brightness-[1.06]",
         secondary:
-          "bg-linear-to-b from-(--btn-from) to-(--btn-to) text-foreground shadow-sm shadow-black/10 ring-1 ring-inset ring-(--btn-ring) ring-offset-2 ring-offset-(--btn-offset) hover:brightness-[1.03] dark:hover:brightness-110",
+          `${GLOSSY} text-foreground hover:brightness-[1.03] dark:hover:brightness-110`,
         ghost:
           "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
       },
