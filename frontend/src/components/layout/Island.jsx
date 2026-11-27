@@ -9,6 +9,7 @@ import {
   VolumeOffIcon,
 } from "@hugeicons/core-free-icons";
 import { TextMorph } from "torph/react";
+import { AnimatePresence, motion as Motion } from "motion/react";
 import { DynamicIsland, DynamicIslandView } from "@/vendor/beui/dynamic-island";
 import { SharedLayoutBg } from "@/vendor/beui/shared-layout-bg";
 import { profile } from "@/content/profile";
@@ -90,6 +91,7 @@ export function Island() {
   const closeTimer = useRef(0);
 
   const view = notice ? "notice" : open ? "menu" : null;
+  const atHome = section.id === "about";
 
   // Confirm with a click once sound comes back on.
   const soundWasOn = useRef(soundOn);
@@ -162,8 +164,31 @@ export function Island() {
               data-sound={open ? "overlay.close" : "overlay.open"}
               className="flex cursor-pointer items-center gap-2"
             >
-              <img src={profile.avatar} alt="" width={24} height={24} className="size-6 rounded-full ring-1 ring-white/15" />
-              <Morph className="text-[13px] font-medium text-white">{section.label}</Morph>
+              {/* No avatar on Home; it slides in once you scroll into a section. */}
+              <AnimatePresence initial={false}>
+                {!atHome && (
+                  <Motion.img
+                    key="avatar"
+                    src={profile.avatar}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="size-6 shrink-0 rounded-full ring-1 ring-white/15"
+                    initial={{ width: 0, marginRight: -8, opacity: 0, scale: 0.6, filter: "blur(4px)" }}
+                    animate={{ width: 24, marginRight: 0, opacity: 1, scale: 1, filter: "blur(0px)" }}
+                    exit={{ width: 0, marginRight: -8, opacity: 0, scale: 0.6, filter: "blur(4px)" }}
+                    transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
+                  />
+                )}
+              </AnimatePresence>
+              <Motion.span
+                className="flex"
+                initial={false}
+                animate={{ marginLeft: atHome ? 7 : 0 }}
+                transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
+              >
+                <Morph className="text-[13px] font-medium text-white">{section.label}</Morph>
+              </Motion.span>
               <span aria-hidden="true" className="ml-1 flex gap-0.5">
                 <span className="size-1 rounded-full bg-white/40" />
                 <span className="size-1 rounded-full bg-white/40" />
