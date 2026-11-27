@@ -55,7 +55,7 @@ export function setTheme(next, origin) {
     document.documentElement.animate(
       {
         clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
-        filter: ["blur(6px)", "blur(0px)"],
+        filter: ["blur(3px)", "blur(0px)"],
       },
       {
         duration: 620,
