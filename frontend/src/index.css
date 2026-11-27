@@ -409,53 +409,18 @@ body:has(.resume-scroll, [data-portfolio-overlay]) .portfolio-scroll {
 
 :root {
   --ui-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-.theme-picker-panel {
-  display: none;
-  opacity: 0;
-  transform: translateY(-4px) scale(0.97);
-  transform-origin: top right;
-  transition:
-    opacity 180ms var(--ui-ease-out),
-    transform 180ms var(--ui-ease-out),
-    display 180ms allow-discrete;
+.portfolio-theme-select :is(.glide-select__trigger, .glide-select__menu) {
+  backdrop-filter: blur(24px);
 }
 
-.theme-picker-panel[data-open] {
-  display: block;
-  opacity: 1;
-  transform: none;
+.portfolio-theme-select .glide-select__trigger {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
 }
 
-@starting-style {
-  .theme-picker-panel[data-open] {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-  }
-}
-
-.theme-picker-icon,
-.theme-picker-disc,
-.theme-picker-ring {
-  transform-origin: center;
-  transition: transform 200ms var(--ui-ease-in-out);
-}
-
-.theme-picker-trigger[aria-expanded="true"] :is(.theme-picker-icon, .theme-picker-disc) {
-  transform: rotate(-180deg);
-}
-
-.theme-picker-trigger[aria-expanded="true"] .theme-picker-ring {
-  transform: rotate(180deg);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .theme-picker-option:hover {
-    background-color: rgb(255 255 255 / 8%);
-    color: white;
-  }
+.portfolio-theme-select .glide-select__menu {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%), 0 8px 24px rgb(0 0 0 / 24%);
 }
 
 .experience-card summary::-webkit-details-marker {
@@ -497,14 +462,6 @@ body:has(.resume-scroll, [data-portfolio-overlay]) .portfolio-scroll {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-picker-panel,
-  .theme-picker-panel[data-open] {
-    transform: none;
-  }
-
-  .theme-picker-icon,
-  .theme-picker-disc,
-  .theme-picker-ring,
   .experience-chevron {
     transition: none;
   }
