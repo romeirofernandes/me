@@ -5,14 +5,16 @@ import { Copy01Icon, Mail01Icon, SentIcon, Tick02Icon } from "@hugeicons/core-fr
 import { profile } from "@/content/profile";
 import { Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/Button";
-import { Input, Label, Textarea } from "@/components/ui/Field";
 import { Reveal } from "@/components/ui/Reveal";
-import { Toast } from "@/components/ui/Toast";
+import { notify } from "@/lib/island";
 import { useSound } from "@/components/sound/SoundProvider";
 import { sendMessage } from "@/lib/contact";
 import { EASE_OUT } from "@/lib/motion";
 
-const LABELS = { idle: "Send message", loading: "Sending…", sent: "Sent", error: "Try again" };
+const LABELS = { idle: "Send", loading: "Sending…", sent: "Sent", error: "Retry" };
+
+const FIELD =
+  "w-full rounded-[14px] bg-background px-3.5 text-sm text-foreground ring-1 ring-inset ring-line outline-none transition-[box-shadow,background-color] duration-150 ease-out placeholder:text-faint-foreground hover:ring-line-strong focus-visible:bg-surface focus-visible:ring-primary focus-visible:shadow-[0_0_0_4px_var(--primary-tint)] read-only:opacity-70 [&:not(textarea)]:h-11";
 
 export function Contact() {
   const id = useId();
@@ -31,6 +33,7 @@ export function Contact() {
       return;
     }
     play("notification.success");
+    notify({ icon: Mail01Icon, text: "Email copied to clipboard" });
     setCopied(true);
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopied(false), 2400);
@@ -66,6 +69,7 @@ export function Contact() {
     form.reset();
     setStatus("sent");
     play("hero.complete");
+    notify({ icon: Tick02Icon, text: "Message sent" });
   };
 
   return (
@@ -85,63 +89,76 @@ export function Contact() {
         </Reveal>
 
         <Reveal delay={0.12}>
-          <form aria-busy={isSending || undefined} className="flex flex-col gap-4 rounded-2xl bg-surface p-4 shadow-card sm:p-5" onSubmit={handleSubmit}>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${id}-email`}>Email</Label>
-              <Input
-                id={`${id}-email`}
-                type="email"
-                name="email"
-                autoComplete="email"
-                spellCheck={false}
-                placeholder="you@domain.com"
-                readOnly={isSending}
-                required
-              />
+          {/* Radii are concentric: 20px shell, 6px padding, 14px fields. */}
+          <form
+            aria-busy={isSending || undefined}
+            onSubmit={handleSubmit}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.requestSubmit();
+            }}
+            className="flex flex-col gap-1.5 rounded-[20px] bg-surface p-1.5 shadow-card"
+          >
+            <label htmlFor={`${id}-email`} className="sr-only">Email</label>
+            <input
+              id={`${id}-email`}
+              type="email"
+              name="email"
+              autoComplete="email"
+              spellCheck={false}
+              placeholder="Your email"
+              readOnly={isSending}
+              required
+              className={FIELD}
+            />
+            <label htmlFor={`${id}-message`} className="sr-only">Message</label>
+            <textarea
+              id={`${id}-message`}
+              name="message"
+              rows={5}
+              placeholder="Your message"
+              readOnly={isSending}
+              onInput={(event) => {
+                event.currentTarget.setCustomValidity("");
+                if (status !== "idle" && status !== "loading") setStatus("idle");
+              }}
+              required
+              className={`${FIELD} min-h-32 resize-none py-3 leading-relaxed`}
+            />
+            <div className="flex items-center justify-between gap-3 pl-3">
+              <p className="font-mono text-[11px] text-faint-foreground">
+                {status === "error" ? (
+                  <span className="text-rose-500">Couldn't send. Try again.</span>
+                ) : (
+                  <>
+                    <kbd className="font-mono">⌘</kbd> + <kbd className="font-mono">Enter</kbd> to send
+                  </>
+                )}
+              </p>
+              <Button type="submit" aria-disabled={isSending || undefined} sound={null} className="h-10 overflow-hidden rounded-[14px] px-4">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <Motion.span
+                    key={status}
+                    className="inline-flex items-center gap-1.5"
+                    initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -10, filter: "blur(4px)" }}
+                    transition={{ duration: 0.22, ease: EASE_OUT }}
+                  >
+                    {status === "sent" ? <HugeiconsIcon icon={Tick02Icon} size={16} /> : status === "loading" ? <span className="load-spinner size-3.5" /> : <HugeiconsIcon icon={SentIcon} size={16} />}
+                    {LABELS[status]}
+                  </Motion.span>
+                </AnimatePresence>
+              </Button>
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${id}-message`}>Message</Label>
-              <Textarea
-                id={`${id}-message`}
-                name="message"
-                rows={4}
-                placeholder="What's on your mind?"
-                readOnly={isSending}
-                onInput={(event) => {
-                  event.currentTarget.setCustomValidity("");
-                  if (status !== "idle" && status !== "loading") setStatus("idle");
-                }}
-                required
-              />
-            </div>
-            <Button type="submit" aria-disabled={isSending || undefined} sound={null} className="h-10 overflow-hidden">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <Motion.span
-                  key={status}
-                  className="inline-flex items-center gap-1.5"
-                  initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -10, filter: "blur(4px)" }}
-                  transition={{ duration: 0.22, ease: EASE_OUT }}
-                >
-                  {status === "sent" ? <HugeiconsIcon icon={Tick02Icon} size={16} /> : status === "loading" ? <span className="load-spinner size-3.5" /> : <HugeiconsIcon icon={SentIcon} size={16} />}
-                  {LABELS[status]}
-                </Motion.span>
-              </AnimatePresence>
-            </Button>
             <p role="status" className="sr-only">
               {status === "sent" && "Message sent."}
               {status === "error" && "Couldn't send your message. Try again."}
               {isSending && "Sending your message."}
             </p>
-            {status === "error" && <p className="-mt-1 text-[13px] text-rose-500">Couldn't send your message. Try again.</p>}
           </form>
         </Reveal>
       </div>
 
-      <Toast show={copied} icon={<HugeiconsIcon icon={Mail01Icon} size={16} />}>
-        Email copied to clipboard
-      </Toast>
     </Section>
   );
 }
