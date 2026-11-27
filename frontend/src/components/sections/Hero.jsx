@@ -52,9 +52,9 @@ export function Hero() {
   return (
     <section id="about" className="px-4 pt-[calc(var(--sky-hero)-2.5rem)] pb-12">
       <Motion.div
-        // Same glossy recipe as the icon boxes, in the theme's primary colour:
-        // blue by day and night, coral at sunset.
-        className="relative w-fit rounded-[14px] bg-linear-to-b from-primary-soft to-primary-strong p-1.5 shadow-lg shadow-primary/30 ring-1 ring-inset ring-white/35 ring-offset-2 ring-offset-primary transition-[background-color,box-shadow] duration-500 [perspective:800px]"
+        // Same glossy recipe as the icon boxes: whitish on the light themes,
+        // near-black at night.
+        className="relative w-fit rounded-[14px] bg-linear-to-b from-white to-neutral-200 p-1.5 shadow-lg shadow-black/15 ring-1 ring-inset ring-white ring-offset-2 ring-offset-neutral-200 [perspective:800px] dark:from-neutral-700 dark:to-neutral-950 dark:shadow-black/50 dark:ring-white/15 dark:ring-offset-neutral-900"
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.7, rotateX: 40, rotateY: 30, filter: "blur(8px)" }}
         animate={{ opacity: 1, scale: 1, rotateX: 0, rotateY: 0, filter: "blur(0px)" }}
         transition={{ ...SPRING_SOFT, delay: 0.1 }}
