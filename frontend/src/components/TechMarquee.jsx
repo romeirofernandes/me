@@ -14,7 +14,7 @@ function TechList({ items, duplicate = false }) {
           key={name}
           className="mx-2 flex items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-black/30 px-6 py-2 text-sm font-medium leading-relaxed text-white"
         >
-          <img src={logo} alt="" className="size-5 shrink-0" width={20} height={20} loading="lazy" decoding="async" />
+          <img src={logo} alt="" className="size-5 shrink-0 object-contain" width={20} height={20} loading="lazy" decoding="async" />
           {name}
         </li>
       ))}
