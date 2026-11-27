@@ -3,7 +3,6 @@ import { MotionConfig } from "motion/react";
 import { SoundProvider } from "@/components/sound/SoundProvider";
 import { Sky } from "@/components/layout/Sky";
 import { Island } from "@/components/layout/Island";
-import { GutterArt } from "@/components/art/GutterArt";
 import { Footer } from "@/components/layout/Footer";
 import { SectionDivider } from "@/components/layout/SectionDivider";
 import { Hero } from "@/components/sections/Hero";
@@ -32,7 +31,6 @@ export default function App() {
         <div id="top" className="relative isolate min-h-dvh overflow-x-clip">
           <Sky />
           <div aria-hidden="true" className="page-rails" />
-          <GutterArt />
           <Island />
           <main className="relative mx-auto max-w-2xl">
             <Hero />
