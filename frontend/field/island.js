@@ -1,0 +1,24 @@
+export const pond = {x:18,z:13}
+export function ground(x,z){
+  const r=Math.hypot(x,z*.88)
+  const meadow=6+2*Math.sin(x*.095)+2*Math.cos(z*.11)+1.5*Math.sin((x+z)*.15)
+  const basin=Math.hypot(x-pond.x,(z-pond.z)*1.3)
+  return Math.max(-22,Math.min(meadow,(64-r)*.65,basin*.85-4))
+}
+export const launch={x:-10,z:11}
+export function wind(y,t){
+  return [1.5*Math.cos(y*.085+t*.012),1.4*Math.sin(y*.085+t*.012)]
+}
+export function balloonStep(b,heat,vent,dt,t){
+  const ambient=290, volume=2200, mass=480
+  b.temp+=((heat?4:0)-(b.temp-ambient)*(vent?.06:.009))*dt
+  b.temp=Math.min(405,b.temp)
+  const lift=1.21*volume*(1-ambient/b.temp)
+  b.vy+=((lift-mass)*9.81-40*b.vy*Math.abs(b.vy))/(mass+1.21*volume*ambient/b.temp)*dt
+  const [wx,wz]=wind(b.y,t)
+  b.x+=wx*dt*Math.min(1,Math.max(0,b.y-ground(b.x,b.z)))
+  b.z+=wz*dt*Math.min(1,Math.max(0,b.y-ground(b.x,b.z)))
+  b.y+=b.vy*dt
+  const floor=Math.max(0,ground(b.x,b.z))
+  if(b.y<floor){b.y=floor;b.vy=0}
+}

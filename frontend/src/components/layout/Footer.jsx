@@ -15,6 +15,7 @@ export function Footer() {
     <footer className="screen-line-top px-4 py-6">
       <div className="flex flex-col items-center justify-between gap-2 font-mono text-xs text-faint-foreground sm:flex-row">
         <p>© {year} {profile.name}</p>
+        <a href="/field/" className="hover:underline">Explore Field Station ↗</a>
         <p>
           crafted by{" "}
           <a
