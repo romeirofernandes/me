@@ -40,6 +40,11 @@ const art = {
   ],
   koi: ["  a   w", "waaaaww", " aaaaw", "  w"],
   jelly: ["  iii", " ijjji", "ijjjjji", " iiiii", " i i i", "i  i  i"],
+  planter: ["  w   a", "  g g g", " ggggggg", "hhhhhhhhh", " hHHHHHh"],
+  cairn: ["   B", "  lBB", "  lllB", " BBlll", "lBBllll"],
+  pennant: [" hrrrrr", " hrrr", " hr", " h", " h", " h", "lll"],
+  mailbox: ["  rrrr", " rrrrrr", " kkrrrr", " rrrrrr", "   hh", "   hh"],
+  dial: ["   A", "  AAk", " lBBBB", "   ll", "  llll"],
   board: [" hhhhhhh", " hHHHHHh", " hhhhhhh", "    h", "    h"],
   bird: ["kk   kk", "  k k", "   k"],
 };
@@ -157,10 +162,19 @@ export function render(canvas, s, sites, t, hour) {
   g.fillRect(0, 0, w, h);
   if (!underwater) {
     const gradient = g.createLinearGradient(0, 0, 0, Math.max(1, horizon));
-    gradient.addColorStop(0, "#709bb8");
-    gradient.addColorStop(1, "#f7e4bc");
+    gradient.addColorStop(0, day < 0.3 ? "#233458" : "#709bb8");
+    gradient.addColorStop(1, day < 0.3 ? "#586186" : "#f7e4bc");
     g.fillStyle = gradient;
     g.fillRect(0, 0, w, Math.max(0, horizon));
+    if (day < 0.35) {
+      g.fillStyle = "#eaeace";
+      for (let i = 0; i < 150; i++) {
+        const angle = i * 2.39996 - s.yaw;
+        if (Math.cos(angle) < 0) continue;
+        const y = horizon - f * (0.05 + (i % 23) * 0.042);
+        g.fillRect(w / 2 + f * Math.tan(angle), y, i % 8 === 0 ? 2 : 1, 1);
+      }
+    }
     for (let i = 0; i < clouds.length; i++) {
       const period = f * 7,
         offset =
@@ -269,7 +283,14 @@ export function render(canvas, s, sites, t, hour) {
   }
   for (const p of plants) add(p.x, p.y, p.z, p.img, p.size);
   sites.forEach((p) =>
-    add(p.x, ground(p.x, p.z), p.z, sprites.board, 1.5, p.name),
+    add(
+      p.x,
+      ground(p.x, p.z),
+      p.z,
+      sprites[p.kind ?? "board"],
+      1.5,
+      p.kind === "dial" ? "" : p.name,
+    ),
   );
   add(s.balloon.x, s.balloon.y, s.balloon.z, sprites.balloon, 12);
   add(-28, 0.3, 94, sprites.boat, 10);

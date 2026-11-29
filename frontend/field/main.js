@@ -18,6 +18,7 @@ const sites = [
   ...projects.map((p, i) => ({
     x: -2 + (i % 2) * 7,
     z: 4 + Math.floor(i / 2) * 8,
+    kind: "planter",
     name: p.name,
     text: p.description + " · " + p.tech.join(", "),
     url: p.live,
@@ -25,18 +26,21 @@ const sites = [
   ...experience.map((p, i) => ({
     x: -25,
     z: -10 + i * 10,
+    kind: "cairn",
     name: p.company,
     text: p.position + " · " + p.period + ". " + p.description[0],
   })),
   ...achievements.map((p, i) => ({
     x: 31,
     z: -18 + i * 8,
+    kind: "pennant",
     name: p.project,
     text: p.place + " · " + p.name + ". " + p.summary,
   })),
   {
     x: 6,
     z: 61,
+    kind: "mailbox",
     name: "Shore post",
     text: "Write to " + profile.name + " in " + profile.location + ".",
     url: "mailto:" + profile.email,
@@ -44,6 +48,7 @@ const sites = [
   {
     x: -43,
     z: 26,
+    kind: "dial",
     name: "Sundial",
     text: "A little brass dial set into the stone.",
   },
@@ -67,10 +72,14 @@ const view = $("#view"),
   act = $("#action"),
   visit = $("#visit");
 view.onclick = () => {
+  view.blur();
   s.first = !s.first;
   view.textContent = (s.first ? "Third" : "First") + " person · V";
 };
-act.onclick = () => action?.();
+act.onclick = () => {
+  action?.();
+  act.blur();
+};
 visit.target = "_blank";
 visit.rel = "noopener";
 function clear() {
