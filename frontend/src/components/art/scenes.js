@@ -1,3 +1,4 @@
+import { paintBlossom } from "./blossoms.js";
 // The gutter scenes. Each one fills a single square beside a section and has a
 // palette per theme (day, sunset, night). Palette slot 0 is always "nothing".
 import { hash, makeRipples, ramp, spawn, swimmer, wander } from "./engine";
@@ -499,38 +500,7 @@ export const garden = {
       const leafX = Math.round(f.x + bendAt(Math.round(f.h * 0.45)));
       g.put(leafX - 1, leafY, "(", GD.ink, GD.leaf);
       g.put(leafX + 1, leafY - 1, ")", GD.ink, GD.leaf);
-      if (f.kind === 0) {
-        // Daisy: a round ring of petals around a yellow centre.
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            const d = Math.hypot(dx, dy * 1.1);
-            if (d > 2.4 || d < 0.5) continue;
-            g.put(hx + dx, hy - 2 + dy, d > 1.6 ? "o" : "*", GD.ink, GD.white);
-          }
-        }
-        g.put(hx, hy - 2, "@", GD.ink, GD.centre);
-      } else if (f.kind === 1) {
-        // Tulip: an oval cup with pointed tips.
-        g.put(hx - 1, hy - 2, "/", GD.ink, GD.petalA);
-        g.put(hx, hy - 2, "V", GD.ink, GD.petalA);
-        g.put(hx + 1, hy - 2, "\\", GD.ink, GD.petalA);
-        g.put(hx - 1, hy - 1, "(", GD.ink, GD.petalA);
-        g.put(hx, hy - 1, "|", GD.ink, GD.petalA);
-        g.put(hx + 1, hy - 1, ")", GD.ink, GD.petalA);
-        g.put(hx - 1, hy, "\\", GD.ink, GD.petalA);
-        g.put(hx, hy, "_", GD.ink, GD.petalA);
-        g.put(hx + 1, hy, "/", GD.ink, GD.petalA);
-      } else {
-        // Sunflower: a ring of petals around a dark, seeded centre.
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            const d = Math.hypot(dx, dy * 1.1);
-            if (d > 2.5) continue;
-            if (d < 1.3) g.put(hx + dx, hy - 2 + dy, "#", GD.white, GD.ink);
-            else g.put(hx + dx, hy - 2 + dy, "*", GD.ink, GD.petalB);
-          }
-        }
-      }
+      paintBlossom((...cell) => g.put(...cell), hx, hy, f.kind, GD);
     }
     for (const b of s.butterflies) {
       const dx = b.x - g.px;

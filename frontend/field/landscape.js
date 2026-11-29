@@ -1,3 +1,4 @@
+import { paintBlossom } from "../src/components/art/blossoms.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
@@ -103,54 +104,71 @@ export function terrain() {
   return new T.Mesh(geo, paint);
 }
 export function meadow() {
-  const positions = [],
-    colors = [];
-  const c = new T.Color();
-  function tri(a, b, d, ink) {
-    positions.push(...a, ...b, ...d);
-    c.set(ink);
-    for (let i = 0; i < 3; i++) colors.push(c.r, c.g, c.b);
-  }
-  for (let i = 0; i < 54000; i++) {
-    const x = random() * 132 - 66,
-      z = random() * 144 - 72,
-      y = ground(x, z);
-    if (y < 1.2 || winterGround(x,z) || insideHouse(x,z) || (path(x, z) < 1.45 && Math.abs(z) < 43)) continue;
-    const height = 0.075 + random() * 0.22;
-    tri(
-      [x - 0.035, y - 0.04, z],
-      [x + 0.05, y - 0.04, z + 0.02],
-      [x + Math.sin(x * 0.35 + z) * 0.1, y + height, z + 0.08],
-      i % 4 ? "#819951" : "#c2c580",
-    );
-    if(i%3===0)for(let j=1;j<=3;j++){
-      const a=j*2.4+x,dx=Math.cos(a)*.09,dz=Math.sin(a)*.09;
-      tri([x+dx-.018,y-.018,z+dz],[x+dx+.018,y-.018,z+dz],[x+2.1*dx,y+height*(.7+j*.16),z+2.1*dz],j%2?"#879e60":"#a5b76b")
-    }
-    const drift =
-      Math.sin(x * 0.38 + Math.sin(z * 0.18) * 1.6) + Math.cos(z * 0.4);
-    if (drift < 0.75 || i % 3) continue;
-    const ink = drift > 1.52 ? "#c4a6dd" : drift > 1.1 ? "#fff0bc" : "#f7bb72",
-      r = 0.065 + random() * 0.055;
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.2566,
-        b = a + 0.95;
-      tri(
-        [x, y + height - 0.035, z],
-        [x + Math.cos(a) * r, y + height + r * 0.65, z + Math.sin(a) * r],
-        [x + Math.cos(b) * r, y + height + r * 0.75, z + Math.sin(b) * r],
-        ink,
-      );
+  const canvas=document.createElement("canvas");
+  canvas.width=512;canvas.height=128;
+  const ctx=canvas.getContext("2d");
+  const inks=["#41573e","#fff2ca","#85a9dc","#e7ad50","#d1a14c"];
+  ctx.font="12px monospace";ctx.textAlign="center";
+  for(let type=0;type<4;type++){
+    const ox=type*128+64;
+    if(type<3){
+      ctx.strokeStyle="#668251";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(ox,126);ctx.quadraticCurveTo(ox-6,95,ox,46);ctx.stroke();
+      ctx.fillStyle="#77935e";
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.ellipse(ox+side*7,92-side*8,12,4,side*-.6,0,Math.PI*2);ctx.fill();
+      }
+      paintBlossom((x,y,char,fg,bg)=>{
+        ctx.fillStyle=inks[bg];ctx.fillRect(ox+x*12-6,42+y*12,12,12);
+        ctx.fillStyle=inks[fg];ctx.fillText(char,ox+x*12,52+y*12);
+      },0,1,type,{ink:0,white:1,petalA:2,petalB:3,centre:4});
+    } else {
+      for(let k=0;k<23;k++){
+        const x=ox+Math.sin(k*2.4)*36,y=35+((k*17)%53),lean=Math.sin(k*3.1+1)*19;
+        ctx.fillStyle=["#94a97a","#849d68","#a4b486"][k%3];
+        ctx.beginPath();ctx.moveTo(x-3,128);ctx.quadraticCurveTo(x-3,89,x+lean,y);
+        ctx.quadraticCurveTo(x+4,92,x+4,128);ctx.fill();
+      }
     }
   }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  return new T.Mesh(
-    geo,
-    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
-  );
+  const positions=[],uv=[],texture=new T.CanvasTexture(canvas);
+  texture.colorSpace=T.SRGBColorSpace;
+  for(let i=0;i<19000;i++){
+    const x=random()*132-66,z=random()*144-72,y=ground(x,z);
+    if(y<1.2||winterGround(x,z)||insideHouse(x,z)||path(x,z)<1.4)continue;
+    const drift=Math.sin(x*.38+Math.sin(z*.18)*1.6)+Math.cos(z*.4);
+    const kind=drift>.85&&i%3===0 ? Math.min(2,Math.floor((drift-.85)*3)) : 3;
+    const h=kind===3?.12+random()*.19:.40+random()*.29;
+    for(let j=0;j<2;j++){
+      const a=i*2.4+j*Math.PI/2,dx=Math.cos(a)*h*.46,dz=Math.sin(a)*h*.46;
+      for(const [side,up] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){
+        positions.push(x+side*dx,y-.035+up*h,z+side*dz);
+        uv.push((kind+(side<0?.003:.997))/4,up);
+      }
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  return new T.Mesh(geo,new T.MeshBasicMaterial({map:texture,alphaTest:.45,side:T.DoubleSide}));
 }
+
+// A spray of folded leaves with open space between the tips.
+function leafSpray(){
+  const vertices=[];
+  for(let i=0;i<48;i++){
+    const a=i*2.39996,v=(i+.5)/48*2-1,r=Math.sqrt(1-v*v);
+    const x=r*Math.cos(a),z=r*Math.sin(a);
+    const tip=[x*1.17,v+.09,z*1.17],base=[x*.64,v-.18,z*.64];
+    const l=[x*.9+.20*Math.sin(a),v-.03,z*.9-.20*Math.cos(a)];
+    const right=[x*.9-.20*Math.sin(a),v+.02,z*.9+.20*Math.cos(a)];
+    for(const point of [base,l,tip,tip,right,base,base,tip,l,tip,base,right])vertices.push(...point);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
+  return geo;
+}
+shapes.foliage=leafSpray();
 export function grove() {
   return model((part) => {
     for (let i = 0; i < 68; i++) {
@@ -162,11 +180,12 @@ export function grove() {
       if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
       const h = 2 + random() * 3;
  obstacle(x,z,y,.6,.6,h);
+ obstacle(x,z,y+h*.60,h*.88,h*.88,h*.7);
  if(i%4===0)for(let j=0;j<3;j++){const bx=x+Math.cos(j*2)*3,bz=z+Math.sin(j*2)*3,by=ground(bx,bz);
- if(by<1)continue;part("rod",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");obstacle(bx,bz,by,.32,.32,3);
- for(let k=0;k<6;k++)part("rock",bx+.57*Math.cos(k),by+2.55+.34*Math.sin(k),bz+.64*Math.sin(k),.92,.72,.89,k%2?"#749468":"#567c5b",0,k);
+ if(by<1)continue;part("rod",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");obstacle(bx,bz,by,.32,.32,3);obstacle(bx,bz,by+1.95,2.4,2.4,1.3);
+ for(let k=0;k<6;k++)part("foliage",bx+.57*Math.cos(k),by+2.55+.34*Math.sin(k),bz+.64*Math.sin(k),.92,.72,.89,k%2?"#749468":"#567c5b",0,k);
  }
- for(let j=0;j<5;j++){const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;part("rock",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j)}
+ for(let j=0;j<5;j++){const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;part("foliage",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j)}
 
       part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
       for (let j = 0; j < 9; j++) {
@@ -189,7 +208,7 @@ export function grove() {
           -Math.cos(a) * 0.6,
         );
         part(
-          "rock",
+          "foliage",
           bx,
           by,
           bz,
@@ -201,9 +220,9 @@ export function grove() {
           a,
           0.2,
         );
-        for (let k = 0; k < 4; k++)
+        for (let k = 0; k < 2; k++)
           part(
-            "rock",
+            "foliage",
             bx + Math.sin(k * 2) * h * 0.19,
             by + 0.35,
             bz + Math.cos(k * 2) * h * 0.19,
@@ -267,6 +286,7 @@ export function grove() {
         0.13,
       );
       if (i % 4 === 0 && y > 2) {
+        obstacle(x,z,y,.5,.5,3.3);
         part(
           "rod",
           x + 0.2,
@@ -282,7 +302,7 @@ export function grove() {
         );
         for (let j = 0; j < 6; j++)
           part(
-            "rock",
+            "foliage",
             x + 0.52 + Math.cos(j) * 0.85,
             y + 2.38 + 0.25 * Math.sin(j),
             z + 0.62 * Math.sin(j),

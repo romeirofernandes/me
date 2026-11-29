@@ -4,7 +4,7 @@ import { model } from "./landscape.js";
 export function balloon() {
   const group = new T.Group(),
     verts = [],
-    colors = [];
+    colors = [], uvs=[];
   const profile=envelopeProfile;
   for (let k = 0; k < 64; k++)
     for (let j = 0; j < profile.length - 1; j++) {
@@ -31,6 +31,9 @@ export function balloon() {
         point(k, j + 1),
         point(k + 1, j + 1),
       ]) {
+        const a=Math.atan2(v[2],v[0]);
+        const u=(a<-.00001?a+Math.PI*2:a)/(Math.PI*2);
+        uvs.push(k===63 && u<.1?1:u,(v[1]-3.65)/9.0);
         verts.push(...v);
         colors.push(color.r, color.g, color.b);
       }
@@ -38,11 +41,21 @@ export function balloon() {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
+  const fabric=document.createElement("canvas");fabric.width=1024;fabric.height=512;
+  const ctx=fabric.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,1024,512);
+  ctx.font="17px monospace";ctx.textAlign="center";
+  for(let row=0;row<24;row++)for(let col=0;col<64;col++){
+    ctx.fillStyle=row%8===0?"#b89c85":"#e0ccba";
+    const glyph=row%8===0?String((col+row)%10):["|","(", ".",")","^"][col%5];
+    ctx.fillText(glyph,col*16+8,row*22+14);
+  }
+  const weave=new T.CanvasTexture(fabric);weave.colorSpace=T.SRGBColorSpace;
   geo.computeVertexNormals();
   group.add(
     new T.Mesh(
       geo,
-      new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+      new T.MeshLambertMaterial({ vertexColors: true, map:weave, side: T.DoubleSide }),
     ),
   );
   group.add(

@@ -53,6 +53,7 @@ export function flightFloor(x, z) {
   for (const h of houses) {
     const [east, north] = roomPoint(h, x, z);
     const gap = Math.hypot(Math.max(0, Math.abs(east)-4.9), Math.max(0, Math.abs(north)-5));
+    if(gap >= 3.85)continue;
     const roof = ground(h.x,h.z) + 8.4;
     if (gap < .95) floor = Math.max(floor, roof);
     else if (gap < 3.85) floor = Math.max(floor, roof - 4.1);
@@ -82,7 +83,7 @@ export function balloonStep(b, heat, vent, dt, t) {
   b.temp = Math.min(405, b.temp);
   const lift = 1.21 * volume * (1 - ambient / b.temp);
   b.vy +=
-    (((lift - mass) * 9.81 - 40 * b.vy * Math.abs(b.vy)) /
+    (((lift - mass) * 9.81 - 280 * b.vy - 40 * b.vy * Math.abs(b.vy)) /
       (mass + (1.21 * volume * ambient) / b.temp)) *
     dt;
   const [wx, wz] = wind(b.y, t);

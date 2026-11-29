@@ -38,6 +38,7 @@ export function cottage(h) {
       for(let step=0;step<16;step+=2){
         const rise=(step+1)*3.26/16;
         box(-2.99,rise,-2.8+step*.36,.07,.83,.07,trim);
+        solid(-2.99,-2.8+step*.36,.07,.68,.83,rise);
       }
       p("box",-2.99,2.56,-.10,.12,.11,6.35,wood,-Math.atan2(3.26,5.76));
       for(let course=0;course<23;course++){
@@ -179,6 +180,20 @@ export function cottage(h) {
       box(0, 0.07, -1.1, 3.15, 0.035, 2.22, "#587772");
       for (const z of [-2.08, -1.96, -0.23, -0.13])
         box(0, 0.11, z, 3.1, 0.014, 0.035, trim);
+      // A linen runner and a book within reach of the pillow.
+      for(let band=0;band<5;band++)box(.8,4.10,1.05+band*.055,2.08,.012,.048,band%2?trim:"#687a73");
+      box(2.58,3.87,2.94,.26,.046,.33,"#ad8256");
+      box(2.58,3.917,2.94,.24,.018,.31,"#deceb3");
+      box(2.58,3.935,2.94,.26,.012,.33,"#94694c");
+      for(const side of [-1,1]){
+        const z=side*.91;
+        box(4.27,1.13,z,.48,.09,.69,trim);
+        p("rod",4.22,1.31,z,.13,.27,.13,"#af7559");
+        for(let sprig=0;sprig<6;sprig++){
+          const a=sprig*Math.PI/3;
+          p("oval",4.22+.10*Math.cos(a),1.51+.035*Math.sin(2*a),z+.10*Math.sin(a),.065,.12,.045,"#819065",.55,a);
+        }
+      }
       // Mooring: a flush gravel circle, painted landing ring and low marker lamps.
       p(
         "rod",
@@ -481,15 +496,32 @@ export function pageDisplay(h, items) {
   );
   panel.scale.x = -1;
   panel.rotation.y = Math.PI;
-  panel.position.set(0, 1.88, 2.72);
   const isStudio=h.collection==="projects";
-  root.add(model(p=>{
-    const wood=isStudio?"#394749":"#826347";
-    p("box",0,1.88,2.79,2.96,1.65,.1,wood);
-    p("box",0,1.06,2.8,2.92,.09,.33,wood);
-    for(const side of [-1,1])p("box",side*1.1,1.24,2.9,.10,.55,.19,wood,-.25);
+  const isAward=h.collection==="achievements";
+  const display=new T.Group();
+  display.position.set(0,isStudio||isAward?1.88:1.43,2.65);
+  if(!isStudio&&!isAward){
+    display.scale.setScalar(.76);
+    display.rotation.x=.84;
+  }
+  display.add(panel,model(p=>{
+    const material=isStudio?"#394749":isAward?"#795538":"#6d4435";
+    p("box",0,0,.082,2.98,1.65,.09,material);
+    if(!isStudio&&!isAward){
+      for(let i=0;i<5;i++)p("box",0,0,.012+i*.013,2.88,1.54,.009,i%2?"#cbbda2":"#e2d3ae");
+      p("box",-1.4,0,-.014,.055,1.53,.02,"#9b7152");
+    } else if(isAward){
+      for(const x of [-1.37,1.37])for(const y of [-.70,.70])p("oval",x,y,-.022,.026,.026,.016,"#c99c59");
+    }
   }));
-  root.add(panel);
+  root.add(display,model(p=>{
+    if(isStudio){
+      p("box",0,1.25,2.84,.18,.55,.14,"#3b494c");
+      p("box",0,1.04,2.71,.78,.055,.45,"#394749");
+    } else {
+      for(const side of [-1,1])p("box",side*.82,1.23,2.84,.09,.63,.11,"#79583e",-.27);
+    }
+  }));
   root.position.set(h.x, ground(h.x, h.z), h.z);
   const photos = new Map();
   let last = -1, dark=false;

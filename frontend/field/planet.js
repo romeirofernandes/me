@@ -54,3 +54,10 @@ export function rotateVelocity(s, angle) {
   s.vx = east * cs + s.vz * sn;
   s.vz = s.vz * cs - east * sn;
 }
+
+// Parallel transport between positions after a collision pushes a body sideways.
+export function bearingChange(fromX,fromZ,toX,toZ){
+  const longitude=wrap(toX-fromX)/(2*radius);
+  return 2*Math.atan2(Math.sin(longitude)*Math.sin((toZ+fromZ)/(2*radius)),
+    Math.cos(longitude)*Math.cos((toZ-fromZ)/(2*radius)));
+}

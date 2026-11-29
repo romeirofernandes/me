@@ -56,7 +56,7 @@ export function createWorld(canvas, sites, collections) {
     player = traveler(),
     { fish, jelly, sail } = wildlife();
   const boat = skiff();
-  const grip = new T.Vector3(), shaftAxis=new T.Vector3();
+  const grip = new T.Vector3(), shaftAxis=new T.Vector3(), localAxis=new T.Vector3();
   const sock=windsock();world.add(sock.mesh);
   const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
@@ -96,7 +96,7 @@ export function createWorld(canvas, sites, collections) {
       z=i<16?67-i*.8:68*Math.cos(angle);
       bottom=ground(x,z);
       if(bottom < -3.8)break;
-      if(i<16) x+=j;
+      if(i<16 && bottom>=-3.8)break;
     }
     if(bottom>=-3.8)continue;
     obj.userData.depth=Math.max(bottom+1.1,-3.2-(i%9));
@@ -220,18 +220,22 @@ export function createWorld(canvas, sites, collections) {
   }
   world.add(sea,flies.group);
   // Store impacts in the sea's own coordinates so a wake stays behind the mover.
-  let nextImpact=0, previousPhase=-1, previousActivity="";
+  let nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
   function disturbWater(s,t,speed){
     const activity=s.rowing?"oars":s.swimming&&s.y>-1.85?"hands":"";
     const phase=activity==="oars"?(s.boat.phase/(Math.PI*2))%1:player.stroke()%1;
     const struck=previousActivity===activity && previousPhase<.32 && phase>=.32;
     previousPhase=phase;previousActivity=activity;
-    if(!activity||!struck)return;
+    const wakeSpeed=s.rowing?Math.abs(s.boat.speed):speed;
+    const wake=activity && wakeSpeed>.7 && t>=nextWake;
+    if(wake)nextWake=t+1.4/Math.min(4,wakeSpeed);
+    if(!activity||(!struck&&!wake))return;
     for(const side of [-1,1]){
-      const effort=s.rowing?Math.abs(side<0?s.boat.left:s.boat.right):Math.min(1,.18+speed*.32);
+      const effort=!struck?Math.min(.46,wakeSpeed*.13):s.rowing?Math.abs(side<0?s.boat.left:s.boat.right):Math.min(1,.18+speed*.32);
       if(!effort)continue;
-      const heading=s.rowing?s.boat.heading:s.facing,reach=side*(s.rowing?1.48:.43);
-      const contact=plotPoint(s,reach*Math.cos(heading)+.3*Math.sin(heading),-reach*Math.sin(heading)+.3*Math.cos(heading));
+      const heading=s.rowing?s.boat.heading:s.facing,reach=side*(struck?(s.rowing?1.48:.43):.25);
+      const along=struck?.3:s.rowing?-1.6:-.65;
+      const contact=plotPoint(s,reach*Math.cos(heading)+along*Math.sin(heading),-reach*Math.sin(heading)+along*Math.cos(heading));
       const lat=contact.z/radius,lon=contact.x/radius;
       uniforms.impacts.value[nextImpact].set(radius*Math.sin(lon)*Math.cos(lat),radius*Math.cos(lon)*Math.cos(lat),radius*Math.sin(lat),t);
       uniforms.strength.value[nextImpact]=effort;
@@ -270,6 +274,9 @@ export function createWorld(canvas, sites, collections) {
     uniforms.light.value = day;
     uniforms.time.value = t;
     uniforms.sun.value.set(Math.cos(theta), Math.sin(theta), -0.48).normalize();
+    sky.material.uniforms.sun.value.copy(uniforms.sun.value);
+    // Keep illumination and the visible sky in the same transported frame.
+    uniforms.sun.value.applyAxisAngle(sun.up,-(s.frameTurn||0));
     sun.position.copy(uniforms.sun.value);
     sun.position.y = Math.max(0.38, Math.abs(sun.position.y));
     sun.target.position.y=Math.max(0,s.y);
@@ -388,6 +395,7 @@ export function createWorld(canvas, sites, collections) {
     );
     boat.oars.forEach((o, i) => {
       const side = i ? 1 : -1;
+      o.position.set(side*.65,.43,0);
       o.rotation.set(
         0,
         side *
@@ -435,11 +443,12 @@ export function createWorld(canvas, sites, collections) {
         shaftAxis.subVectors(oar.position,grip);
         const length=shaftAxis.length();
         if(length>.001){
-          oar.scale.x=length/.45;
-          oar.quaternion.setFromUnitVectors(new T.Vector3(side,0,0),shaftAxis.divideScalar(length));
+          shaftAxis.divideScalar(length);
+          oar.position.copy(grip).addScaledVector(shaftAxis,.45);
+          oar.quaternion.setFromUnitVectors(localAxis.set(side,0,0),shaftAxis);
         }
       }
-    } else for(const oar of boat.oars)oar.scale.x=1;
+    }
     boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);
   };
 }

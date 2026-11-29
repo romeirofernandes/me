@@ -165,7 +165,7 @@ export function traveler() {
     actions,
     extension = 0,
     water = 0,
-    clock = 0;
+    clock = 0, divePitch=0;
   const accents = [], grips=[];
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
@@ -239,8 +239,10 @@ export function traveler() {
             (i === 1 ? 1 : -1) * 0.45 * Math.sin(s.boat.phase),
           );
     }
+    const inclination=Math.atan2(-s.vy,Math.max(.8,speed));
+    divePitch+=(T.MathUtils.clamp(inclination,-.55,.8)-divePitch)*gain;
     const pitch =
-      water * (0.12 + 1.18 * extension + 0.045 * Math.sin(clock * 3.65)) +
+      water * (0.12 + (1.32+divePitch) * extension + 0.045 * Math.sin(clock * 3.65)) +
       (seat ? 0.08 * Math.sin(s.boat.phase) : 0);
     const altitude =
       water * (0.03 + 1.03 * extension + 0.035 * Math.sin(clock * 3.65)) +
@@ -249,7 +251,7 @@ export function traveler() {
     root.rotation.set(
       pitch,
       seat ? s.boat.heading : s.riding ? s.yaw : s.facing,
-      0,
+      water*extension*.095*Math.sin(2*Math.PI*stroke()),
       "YXZ",
     );
   }

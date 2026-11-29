@@ -99,3 +99,32 @@ test("snow supports the full landing circle and stepping stones at both lodges",
     }
   }
 });
+
+import {balloonStep,flightFloor,moveBalloon,launch} from "./island.js";
+import {resolveHull} from "./rowing.js";
+test("the burner lifts the loaded basket and venting brings it back to ground",()=>{
+  const b={...launch,y:ground(launch.x,launch.z),temp:354,vx:0,vz:0,vy:0};
+  const initial=b.y;
+  for(let i=0;i<300;i++)balloonStep(b,true,false,1/60,i/60);
+  assert.ok(b.y>initial+2 && b.vy>0);
+  for(let i=0;i<1800;i++)balloonStep(b,false,true,1/60,(i+300)/60);
+  assert.equal(b.y,flightFloor(b.x,b.z));assert.equal(b.vy,0);
+});
+test("a basket cannot enter a tower from its side or descend through its top",()=>{
+  const count=solids.length;
+  try{
+    obstacle(32,-30,18,2,2,9);
+    const b={x:29.3,z:-30,y:24,vx:2,vz:0,vy:0,temp:290};
+    const before=b.x;moveBalloon(b,1,0);assert.equal(b.x,before);
+    Object.assign(b,{x:32,y:27.001,vx:0,vy:-1});
+    balloonStep(b,false,true,1/60,0);assert.equal(b.y,27);
+  }finally{solids.length=count}
+});
+test("the hull pushes a swimmer outside its beam at any heading",()=>{
+  for(const heading of [0,Math.PI/2,2.3]){
+    const b={...mooring,heading},s={...b,y:-1,vx:1,vz:1};
+    resolveHull(s,b);
+    assert.ok(course(s,b).distance>.9);
+    assert.equal(s.vx,0);
+  }
+});

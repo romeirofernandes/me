@@ -18,7 +18,7 @@ export function atmosphere() {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms,
+      uniforms: {...uniforms,sun:{value:new T.Vector3()}},
       vertexShader:
         "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec3 dir;uniform vec3 sun;uniform float time,light;${noise}

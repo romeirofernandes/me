@@ -2,7 +2,7 @@ import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
 import {plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
-import { travel,advanceWalker,transportView } from "./planet.js";
+import { travel,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { mooring, row, resolveHull } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
@@ -122,6 +122,14 @@ const help=$("#help-dialog");
 $("#instructions").onclick=()=>{
   clear();document.exitPointerLock?.();help.showModal();
 };
+$("#return-home").onclick=()=>{
+  clear();
+  Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
+    riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
+  Object.assign(s.balloon,launch,{y:ground(launch.x,launch.z),vx:0,vz:0,vy:0,temp:354});
+  Object.assign(s.boat,mooring,{speed:0,spin:0,phase:0,heave:0,heaveRate:0,roll:0,rollRate:0,left:0,right:0});
+  view.textContent="First person · V";help.close();updateHud(new Date().getHours());
+};
 help.onclick=e=>{
  if(e.target===help){const b=help.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)help.close()}
 };
@@ -221,6 +229,7 @@ function step(dt, t) {
         (b.vz || 0)) *
         blend;
     s.burner = keys.has("Space") && b.y < 78;
+    if(keys.has("ShiftLeft") || keys.has("ShiftRight"))s.burner=false;
     const turn = balloonStep(
       b,
       s.burner,
@@ -243,9 +252,14 @@ function step(dt, t) {
     ((forward * Math.cos(s.yaw) - side * Math.sin(s.yaw)) * speed - s.vz) *
     blend;
   advanceWalker(s,dt);
+  const preX=s.x,preZ=s.z;
   resolveBody(s);
   resolveHull(s,s.boat);
   resolveBalloon(s,s.balloon);
+  if(preX!==s.x||preZ!==s.z){
+    const angle=bearingChange(preX,preZ,s.x,s.z);
+    transportView(s,angle);rotateVelocity(s,angle);
+  }
   const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
   let floor = onDock ? Math.max(.64,ground(s.x,s.z)) : ground(s.x, s.z);
   const room=insideHouse(s.x,s.z);
@@ -258,7 +272,7 @@ function step(dt, t) {
       if(Math.abs(x-.8)<1.06 && Math.abs(z-2.2)<1.49 && s.y>=floor+.72)floor+=.82;
     }
   }
-  s.swimming = floor < -0.72 && s.y < -0.34;
+  s.swimming = floor < -.72 && (s.swimming || s.y < -.34);
   if (s.swimming) {
     s.grounded = false;
     const submerged = Math.min(1, Math.max(0, -s.y / 1.7));
@@ -272,7 +286,9 @@ function step(dt, t) {
         1.4 * s.vy -
         0.7 * s.vy * Math.abs(s.vy)) *
       dt;
-    s.y = Math.max(floor, s.y + s.vy * dt);
+    // At the surface the head clears the water; keep buoyancy active under it.
+    s.y = Math.max(floor, Math.min(-.72, s.y + s.vy * dt));
+    if(s.y>=-.72)s.vy=Math.min(0,s.vy);
     if (s.y === floor) s.vy = Math.max(0, s.vy);
   } else {
     if (s.grounded && s.vy <= 0 && floor >= s.y - .28) s.y = floor;
@@ -342,7 +358,7 @@ function updateHud(hour) {
       action = () => {
         s.riding = false;
         travel(s,-1.8,.35);
-        s.y=ground(s.x,s.z);
+        s.y=Math.max(-.8,ground(s.x,s.z));
         if(s.landingHouse)s.yaw=course(s,s.landingHouse).bearing;
         s.vy = 0;
       };
@@ -351,6 +367,7 @@ function updateHud(hour) {
     place = "Balloon meadow";
     prompt = "Climb aboard · E";
     action = () => {
+      document.activeElement?.blur();
       s.riding = true;
       s.swimming = false;
       s.vx = s.vz = 0;
