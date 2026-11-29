@@ -168,14 +168,14 @@ function axisResponse(value) {
   return Math.sign(value) * amount ** 1.65;
 }
 canvas.onpointerdown = (e) => {
-  if (drag || e.button !== 0) return;
+  if (drag || e.button !== 0 || document.pointerLockElement === canvas) return;
+  canvas.setPointerCapture(e.pointerId);
   if (e.pointerType === "mouse" && canvas.requestPointerLock) {
     const lock = canvas.requestPointerLock();
     lock?.catch(() => {});
   }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
   steerX = steerY = turnRate = tiltRate = 0;
-  canvas.setPointerCapture(e.pointerId);
   document.activeElement?.blur();
 };
 canvas.onpointermove = (e) => {
