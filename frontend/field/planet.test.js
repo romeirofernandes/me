@@ -31,7 +31,7 @@ import {destinations,course,obstacle,resolveBody,solids} from "./places.js";
 import {flyRoute} from "./navigation.js";
 test("autopilot departs, crosses the seam and lands at every marked destination",()=>{
  const b={x:-10,z:11,y:ground(-10,11),vx:0,vz:0,vy:0};
- for(const route of destinations.slice(1)){const s={balloon:b,route,cruise:12};for(let i=0;s.route&&i<18000;i++)flyRoute(s,1/60);
+ for(const route of destinations.slice(1)){assert.ok(ground(route.x,route.z)>0,route.name+" landing must be on land");const s={balloon:b,route,cruise:12};for(let i=0;s.route&&i<18000;i++)flyRoute(s,1/60);
  assert.equal(s.route,null,route.name);assert.ok(course(b,route).distance<.02);
  assert.equal(b.y,Math.max(0,ground(route.x,route.z)))}
 });

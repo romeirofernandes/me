@@ -6,7 +6,7 @@ export const houses=[
  {name:"North lodge",x:88,z:80,tone:"#9b4b42",winter:true},
  {name:"South lodge",x:-65,z:-80,tone:"#4d766a",winter:true}
 ];
-export const destinations=[{name:"Balloon meadow",x:-10,z:11},{name:"Koi pond",x:18,z:5},...houses.map(h=>({...h,z:h.z-5.8})),{name:"Lighthouse",x:24,z:55},{name:"Jetty",x:6,z:69}];
+export const destinations=[{name:"Balloon meadow",x:-10,z:11},{name:"Koi pond",x:18,z:5},...houses.map(h=>({...h,z:h.z-4.2})),{name:"Lighthouse",x:24,z:55},{name:"Jetty",x:6,z:69}];
 export function course(from,to){
  const a=from.z/radius,b=to.z/radius,dl=wrap(to.x-from.x)/radius;
  const e=Math.cos(b)*Math.sin(dl),n=Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl);

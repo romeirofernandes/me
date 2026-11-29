@@ -24,9 +24,14 @@ export function chart(s){
  const set=()=>{s.route=destinations[Number(sel.value)];s.balloon.vx??=0;s.balloon.vz??=0;document.querySelector("#atlas").open=false};
  document.querySelector("#plot").onclick=set;document.querySelector("#cancel-route").onclick=()=>{s.route=null};speed.oninput=()=>{s.cruise=Number(speed.value);document.querySelector("#knots").textContent=s.cruise+" m/s"};
  c.onclick=e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*w,y=(e.clientY-b.top)/b.height*h;let best=0;destinations.forEach((d,i)=>{if(Math.hypot(px(d.x)-x,py(d.z)-y)<Math.hypot(px(destinations[best].x)-x,py(destinations[best].z)-y))best=i});sel.value=best;document.querySelector("#atlas").open=true};
- return ()=>{g.drawImage(base,0,0);if(s.route){const p={...s};g.strokeStyle="#f8cf83";g.setLineDash([4,3]);g.beginPath();g.moveTo(px(p.x),py(p.z));for(let i=0;i<100;i++){const {distance,bearing}=course(p,s.route);if(distance<1)break;const prev=p.x;travel(p,Math.sin(bearing)*Math.min(distance,2.8),Math.cos(bearing)*Math.min(distance,2.8));g[Math.abs(prev-p.x)>circuit/2?"moveTo":"lineTo"](px(p.x),py(p.z))}g.stroke();g.setLineDash([])}
+ return ()=>{g.drawImage(base,0,0);if(s.route){const p={...s.balloon};g.strokeStyle="#f8cf83";g.setLineDash([4,3]);g.beginPath();g.moveTo(px(p.x),py(p.z));for(let i=0;i<100;i++){const {distance,bearing}=course(p,s.route);if(distance<1)break;const prev=p.x;travel(p,Math.sin(bearing)*Math.min(distance,2.8),Math.cos(bearing)*Math.min(distance,2.8));g[Math.abs(prev-p.x)>circuit/2?"moveTo":"lineTo"](px(p.x),py(p.z))}g.stroke();g.setLineDash([])}
  for(const d of destinations){g.fillStyle=d===s.route?"#ffbc68":"#f1ebca";g.fillRect(px(d.x)-2,py(d.z)-2,4,4)}
+ if(!s.riding){
+   const x=px(s.balloon.x),y=py(s.balloon.z);
+   g.fillStyle="#ffc477";g.strokeStyle="#60412e";g.beginPath();g.arc(x,y-3,3.5,0,Math.PI*2);g.fill();g.stroke();
+   g.fillRect(x-1.5,y+.5,3,2);
+ }
  g.save();g.translate(px(s.x),py(s.z));g.rotate(s.yaw);g.beginPath();g.moveTo(0,-6);g.lineTo(4,5);g.lineTo(0,3);g.lineTo(-4,5);g.closePath();g.fillStyle="white";g.fill();g.strokeStyle="#293f44";g.stroke();g.restore();
- status.textContent=s.route?s.route.name+" · "+Math.ceil(course(s,s.route).distance)+" m"+(s.riding?"":" · Board balloon"):"";
+ status.textContent=s.route?s.route.name+" · "+Math.ceil(course(s.balloon,s.route).distance)+" m"+(s.riding?"":" · Balloon "+Math.ceil(course(s,s.balloon).distance)+" m away"):"";
  }
 }

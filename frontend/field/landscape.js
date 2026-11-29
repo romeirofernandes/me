@@ -1,7 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
-import {obstacle} from "./places.js";
+import {insideHouse,obstacle} from "./places.js";
 import { ground } from "./island.js";
 
 let seed = 39182;
@@ -94,7 +94,7 @@ export function meadow() {
     const x = random() * 132 - 66,
       z = random() * 144 - 72,
       y = ground(x, z);
-    if (y < 1.2 || (path(x, z) < 1.45 && Math.abs(z) < 43)) continue;
+    if (y < 1.2 || insideHouse(x,z) || (path(x, z) < 1.45 && Math.abs(z) < 43)) continue;
     const height = 0.075 + random() * 0.22;
     tri(
       [x - 0.035, y - 0.04, z],

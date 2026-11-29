@@ -151,6 +151,8 @@ export function createWorld(canvas, sites, collections) {
     const texture = new T.CanvasTexture(sign);
     texture.colorSpace = T.SRGBColorSpace;
     texture.magFilter = T.NearestFilter;
+    texture.repeat.x = -1;
+    texture.offset.x = 1;
     const mesh = new T.Mesh(
       new T.BoxGeometry(2.05, 0.38, 0.06),
       new T.MeshLambertMaterial({ map: texture }),
@@ -160,8 +162,6 @@ export function createWorld(canvas, sites, collections) {
       ground(site.x, site.z) + (site.kind === "planter" ? 0.75 : 1.42),
       site.z - 0.78,
     );
-    // The outward face of a box at negative Z reverses its U axis.
-    mesh.scale.x = 1;
     world.add(mesh);
   }
   world.traverse((o) => {
@@ -224,6 +224,8 @@ export function createWorld(canvas, sites, collections) {
     eye = new T.Vector3();
   let prev = -1,
     walk = 0,
+    swimPhase = 0,
+    swimExtension = 0,
     view = null;
   return function draw(s, t, hour) {
     const w = canvas.clientWidth,
@@ -366,10 +368,12 @@ export function createWorld(canvas, sites, collections) {
       );
     });
     player.root.visible = !first;
-    const phase = t*(speed>1?4.5:2.35);
+    swimExtension = T.MathUtils.damp(swimExtension, T.MathUtils.smoothstep(speed, .15, 1.7), 4, dt);
+    swimPhase += dt * (2.35 + 2.15 * swimExtension);
+    const phase = swimPhase;
     player.root.position.set(
       s.x,
-      s.y + (s.swimming ? (speed>.45?1.25:.16)+.06*Math.sin(phase) : s.rowing ? -0.42 : 0),
+      s.y + (s.swimming ? (.16 + 1.09 * swimExtension)+.06*Math.sin(phase) : s.rowing ? -0.42 : 0),
       s.z,
     );
     if (speed > 0.25 && !s.riding && !s.rowing) {
@@ -379,7 +383,7 @@ export function createWorld(canvas, sites, collections) {
         (1 - Math.exp(-dt * 16));
     }
     player.root.rotation.set(
-      s.swimming ? (speed>.45?1.40:.39)+.06*Math.cos(phase) : 0,
+      s.swimming ? (.39 + 1.01 * swimExtension)+.06*Math.cos(phase) : 0,
       s.rowing ? s.boat.heading : s.riding ? s.yaw : s.facing,
       0,
       "YXZ",
@@ -405,13 +409,8 @@ export function createWorld(canvas, sites, collections) {
        else{pivot.rotation.x=.36*Math.sin(phase*1.8+side*1.57);joint.rotation.x=.15+.43*Math.max(0,-Math.sin(phase*1.8+side*1.57))}
        return;
       }
-      pivot.rotation.z =
-        s.swimming && arm ? side * (0.7 + 0.36 * Math.cos(phase)) : 0;
-      pivot.rotation.x = s.swimming
-        ? arm
-          ? -0.82 + 0.89 * Math.sin(phase + side * 1.57)
-          : 0.33 * Math.sin(phase * 1.8) * sign
-        : s.rowing
+      pivot.rotation.z = 0;
+      pivot.rotation.x = s.rowing
           ? arm
             ? -0.92 + 0.47 * Math.sin(s.boat.phase)
             : -1.18

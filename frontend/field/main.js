@@ -312,7 +312,7 @@ function updateHud(hour) {
   }
   let prompt = "",
     message = near?.text || "",
-    place = near?.name || "Wildflower meadow";
+    place = near?.name || (Math.abs(s.z) > 74 ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
   action = null;
   visit.hidden = true;
   if (near?.url && !s.riding && !s.rowing) {
@@ -367,7 +367,7 @@ function updateHud(hour) {
       timeOverride =
         timeOverride === null
           ? 6
-          : timeOverride === 18
+          : timeOverride === 24
             ? null
             : timeOverride + 6;
     };
@@ -420,7 +420,7 @@ function frame(ms) {
     acc -= 1 / 60;
   }
   const now = new Date(),
-    hour = timeOverride ?? now.getHours() + now.getMinutes() / 60;
+    hour = (timeOverride ?? now.getHours() + now.getMinutes() / 60) % 24;
   if (t - lastHud > 0.12) {
     updateHud(hour);
     lastHud = t;
