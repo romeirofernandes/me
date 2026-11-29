@@ -130,10 +130,10 @@ export function grove() {
     for (let i = 0; i < 68; i++) {
       const angle = random() * Math.PI * 2,
         r = 33 + random() * 25,
-        x = Math.cos(angle) * r,
-        z = Math.sin(angle) * r,
+        x = i===0?8:i===1?-12:Math.cos(angle) * r,
+        z = i===0?-4:i===1?-1:Math.sin(angle) * r,
         y = ground(x, z);
-      if (y < 2 || Math.abs(x) < 13) continue;
+      if (y < 2 || (i>1&&Math.abs(x) < 13)) continue;
       const h = 2 + random() * 3;
       part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
       for(let j=0;j<9;j++){

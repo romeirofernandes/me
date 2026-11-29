@@ -21,7 +21,7 @@ export function balloon() {
         const [y, r] = profile[row],
           a = (i * Math.PI) / 32,
           rib = r * (1 + 0.038 * Math.sin((i * Math.PI) / 4) ** 2);
-        return [rib * Math.cos(a), y, rib * Math.sin(a)];
+        return [rib * Math.cos(a), y + 1.05, rib * Math.sin(a)];
       }
       const shade =
         Math.floor(k / 4) % 3 === 0
@@ -63,10 +63,10 @@ export function balloon() {
           p(
             "rod",
             side * 0.62,
-            1.95,
+            2.35,
             z,
             0.031,
-            2.15,
+            3.15,
             0.031,
             "#4a453d",
             z * 0.11,
@@ -92,10 +92,10 @@ export function balloon() {
   return group;
 }
 export function traveler() {
+ const skin="#c89169";
   const root = new T.Group(),
     limbs = [];
   root.add(model(p=>{
- const skin="#c89169";
  p("oval",0,1.11,0,.275,.36,.185,"#4e7d7b");p("oval",0,.85,0,.239,.15,.172,"#414c5a");
  p("oval",0,1.42,0,.183,.08,.154,"#b76844");p("oval",.125,1.33,-.12,.068,.19,.035,"#cc8056",0,0,.33);
  p("oval",0,1.65,.013,.181,.237,.165,skin);p("oval",0,1.64,.175,.049,.063,.06,skin);

@@ -1,3 +1,5 @@
+import {travel} from "./planet.js";
+import {mooring,row} from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
@@ -13,7 +15,7 @@ const sites = [
     x: 4,
     z: -13,
     name: "Trailhead",
-    text: "West to the balloon meadow. East to the koi pond. Follow the flower beds north for projects.",
+    text: "West to the balloon meadow. East to the koi pond. Follow the flower beds north to the shore post and rowboat.",
   },
   ...projects.map((p, i) => ({
     x: -2 + (i % 2) * 7,
@@ -60,7 +62,8 @@ const s = {
   yaw: 0,
   pitch: 0,
   first: false,
-  riding: false,
+  zoom:0,facing:0,riding: false, rowing:false,swimming:false,grounded:true,
+ boat:{...mooring,heading:0,speed:0,spin:0,phase:0},
   vx: 0,
   vy: 0,
   vz: 0,
@@ -95,6 +98,9 @@ view.onclick = () => {
   s.first = !s.first;
   view.textContent = (s.first ? "Third" : "First") + " person · V";
 };
+function globeView(){s.first=false;view.textContent="First person · V";s.zoom=s.zoom>12?0:85}
+$("#globe").onclick=globeView;
+canvas.addEventListener("wheel",e=>{if(!s.first){e.preventDefault();s.zoom=limit(s.zoom+e.deltaY*.045,0,95)}},{passive:false});
 act.onclick = () => {
   action?.();
   act.blur();
@@ -119,7 +125,9 @@ window.addEventListener("keydown", (e) => {
     )
   )
     e.preventDefault();
+  if(e.code==="Space"&&!e.repeat)jump();
   keys.add(e.code);
+  if(!e.repeat&&e.code==="KeyG")globeView();
   if (!e.repeat && e.code === "KeyV") view.click();
   if (!e.repeat && e.code === "KeyE") action?.();
 });
@@ -131,18 +139,23 @@ let goalYaw = s.yaw,
   turnRate = 0,
   tiltRate = 0;
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function jump(){if(s.grounded&&!s.swimming&&!s.riding&&!s.rowing){s.vy=8.1;s.grounded=false}}
 function axisResponse(value) {
   const amount = Math.max(0, (Math.abs(value) - 0.16) / 0.84);
   return Math.sign(value) * amount ** 1.65;
 }
 canvas.onpointerdown = (e) => {
   if (drag || e.button !== 0) return;
+  if(e.pointerType==="mouse"&&canvas.requestPointerLock){
+   const lock=canvas.requestPointerLock();lock?.catch(()=>{});
+  }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
   steerX = steerY = turnRate = tiltRate = 0;
   canvas.setPointerCapture(e.pointerId);
   document.activeElement?.blur();
 };
 canvas.onpointermove = (e) => {
+  if(document.pointerLockElement===canvas){goalYaw+=e.movementX*.0045;goalPitch=limit(goalPitch-e.movementY*.0045,-1.35,1.35);s.yaw=goalYaw;s.pitch=goalPitch;return}
   if (drag) {
     if (e.pointerId !== drag.id) return;
     const sensitivity =
@@ -175,6 +188,7 @@ document.querySelectorAll("[data-key]").forEach((b) => {
   b.onpointerdown = (e) => {
     e.preventDefault();
     b.setPointerCapture(e.pointerId);
+    if(b.dataset.key==="Space")jump();
     keys.add(b.dataset.key);
   };
   b.onlostpointercapture = () => keys.delete(b.dataset.key);
@@ -183,35 +197,33 @@ const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
   const arrowX = axis("ArrowRight", "ArrowLeft"),
     arrowY = axis("ArrowUp", "ArrowDown");
-  turnRate += ((arrowX || steerX) * 1.8 - turnRate) * (1 - Math.exp(-dt * 12));
-  tiltRate += ((arrowY || steerY) * 1.1 - tiltRate) * (1 - Math.exp(-dt * 12));
+  turnRate += ((arrowX || steerX) * 3.9 - turnRate) * (1 - Math.exp(-dt * 12));
+  tiltRate += ((arrowY || steerY) * 2.1 - tiltRate) * (1 - Math.exp(-dt * 12));
   goalYaw += turnRate * dt;
-  goalPitch = limit(goalPitch + tiltRate * dt, -1.16, 1.08);
-  const ease = 1 - Math.exp(-dt * 23);
+  goalPitch = limit(goalPitch + tiltRate * dt, -1.35, 1.35);
+  const ease = 1 - Math.exp(-dt * 49);
   s.yaw += (goalYaw - s.yaw) * ease;
   s.pitch += (goalPitch - s.pitch) * ease;
+  const forward=axis("KeyW","KeyS"),side=axis("KeyD","KeyA");
+  if(s.rowing){row(s.boat,forward,side,dt);Object.assign(s,{x:s.boat.x,z:s.boat.z,y:.05*Math.sin(t*2),swimming:false});return}
   if (s.riding) {
     const b = s.balloon;
+    const blend=1-Math.exp(-dt*1.5),mag=6/Math.max(1,Math.hypot(side,forward));
+    b.vx=(b.vx||0)+((forward*Math.sin(s.yaw)+side*Math.cos(s.yaw))*mag-(b.vx||0))*blend;
+    b.vz=(b.vz||0)+((forward*Math.cos(s.yaw)-side*Math.sin(s.yaw))*mag-(b.vz||0))*blend;
+    s.burner=keys.has("Space")&&b.y<78;
     balloonStep(
       b,
-      keys.has("Space"),
+      s.burner,
       keys.has("ShiftLeft") || keys.has("ShiftRight"),
       dt,
       t,
     );
-    // Offshore winds turn back toward the island.
-    const r = Math.hypot(b.x, b.z);
-    if (r > 82) {
-      b.x -= (b.x / r) * 2 * dt;
-      b.z -= (b.z / r) * 2 * dt;
-    }
-    if (b.y > 85) b.temp = Math.min(b.temp, 350);
+    if(b.y>68)b.temp=Math.min(b.temp,353-(b.y-68)*1.2);
     Object.assign(s, { x: b.x, z: b.z, y: b.y + 0.3 });
     return;
   }
-  const swim = ground(s.x, s.z) < -1,
-    forward = axis("KeyW", "KeyS"),
-    side = axis("KeyD", "KeyA");
+  const swim=s.swimming;
   const speed = (swim ? 3.4 : 6) / Math.max(1, Math.hypot(forward, side));
   const blend = 1 - Math.exp(-dt * (swim ? 1.3 : 10));
   s.vx +=
@@ -220,15 +232,11 @@ function step(dt, t) {
   s.vz +=
     ((forward * Math.cos(s.yaw) - side * Math.sin(s.yaw)) * speed - s.vz) *
     blend;
-  s.x += s.vx * dt;
-  s.z += s.vz * dt;
-  const radius = Math.hypot(s.x, s.z);
-  if (radius > 120) {
-    s.x *= 120 / radius;
-    s.z *= 120 / radius;
-  }
-  const floor = ground(s.x, s.z);
-  if (floor < -0.7) {
+  const correction=travel(s,s.vx*dt,s.vz*dt);s.yaw+=correction;goalYaw+=correction;
+  const floor=ground(s.x,s.z);
+  s.swimming=floor<-.72 && s.y<-.34;
+  if(s.swimming){
+    s.grounded=false;
     const submerged = Math.min(1, Math.max(0, -s.y / 1.7));
     const thrust =
       Number(keys.has("Space")) -
@@ -243,8 +251,8 @@ function step(dt, t) {
     s.y = Math.max(floor, s.y + s.vy * dt);
     if (s.y === floor) s.vy = Math.max(0, s.vy);
   } else {
-    s.y = floor;
-    s.vy = 0;
+    s.vy-=26*dt;s.y+=s.vy*dt;s.grounded=s.y<=floor;
+    if(s.grounded){s.y=floor;s.vy=0}
   }
 }
 function updateHud(hour) {
@@ -269,9 +277,11 @@ function updateHud(hour) {
       ? "Write a letter ↗"
       : "Open " + near.name + " ↗";
   }
-  if (s.riding) {
+  if(s.rowing){place="Rowboat";message="W / S to row ahead or back. A / D to pull on one oar.";prompt="Leave boat · E";action=()=>{s.rowing=false;s.x+=1.4;s.boat.speed=s.boat.spin=0;s.grounded=false;s.vy=0}}
+  else if(!s.riding&&Math.hypot(s.x-s.boat.x,s.z-s.boat.z)<4){place="Rowboat landing";prompt="Take the oars · E";action=()=>{s.rowing=true;s.swimming=false;s.vx=s.vy=s.vz=0}}
+  else if (s.riding) {
     place = "Balloon meadow / airborne";
-    message = "Hold Space to fire the burner. Hold Shift to vent.";
+    message = "WASD to steer. Space to fire the burner. Shift to vent.";
     if (s.balloon.y - Math.max(0, ground(s.x, s.z)) < 1) {
       prompt = "Step out · E";
       action = () => {
@@ -284,7 +294,7 @@ function updateHud(hour) {
     place = "Balloon meadow";
     prompt = "Climb aboard · E";
     action = () => {
-      s.riding = true;
+      s.riding = true;s.swimming=false;s.vx=s.vz=0;
       s.balloon.temp = Math.max(354, s.balloon.temp);
     };
   } else if (near?.name === "Sundial") {
@@ -312,6 +322,7 @@ function updateHud(hour) {
     "°";
   $("#altitude").textContent =
     (s.y < 0 ? "DEPTH " : "ALT ") + Math.round(Math.abs(s.y)) + " M";
+  document.querySelector('[data-key="Space"]').textContent=s.swimming?"Rise":s.riding?"Heat":"Jump";
   act.hidden = !prompt;
   act.textContent = prompt;
   if ($("#caption").textContent !== message)

@@ -1,3 +1,5 @@
+import {bend,mobileAnchor,centerGlobe} from "./globe.js";
+import {skiff} from "./rowing.js";
 import * as T from "three";
 import { terrain, meadow, grove, model } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
@@ -12,8 +14,7 @@ export function createWorld(canvas, sites) {
   });
   const scene = new T.Scene(),
     world = new T.Group();
-  world.scale.z = -1;
-  scene.add(world);
+  const axes=new T.Group();axes.scale.z=-1;axes.add(world);scene.add(axes);
   scene.fog = new T.FogExp2(0xc8dbd9, 0.006);
   const light = new T.HemisphereLight(0xffefd3, 0x9aa68b, 1.65),
     sun = new T.DirectionalLight(0xffebc1, 1.45);
@@ -36,7 +37,7 @@ export function createWorld(canvas, sites) {
   renderer.shadowMap.autoUpdate = false;
   let lastShadow = -Infinity;
   const { sky, sea, uniforms } = atmosphere();
-  scene.add(sky, sea);
+  scene.add(sky);
   const grass = meadow(),
     land = terrain();
   land.receiveShadow = true;
@@ -44,7 +45,12 @@ export function createWorld(canvas, sites) {
   const craft = balloon(),
     player = traveler(),
     { fish, jelly, sail } = wildlife();
-  world.add(craft, player.root, sail);
+  const boat=skiff();
+ const flame=new T.Group();
+ for(const [r,h,color] of [[.145,.81,0xff9339],[.086,.55,0xffdf86],[.055,.21,0x9ad7ff]]){
+ const tongue=new T.Mesh(new T.SphereGeometry(1,12,9),new T.MeshBasicMaterial({color}));tongue.scale.set(r,h*.5,r);tongue.position.set((.15-r)*.55,h*.48,0);flame.add(tongue)}
+ flame.position.set(0,2.67,0);craft.add(flame);
+ world.add(boat.root,craft,player.root,sail);
   sail.position.set(-28, 0, 94);
   const school = [],
     reef = [],
@@ -177,7 +183,7 @@ export function createWorld(canvas, sites) {
       site.z - 0.78,
     );
     // The outward face of a box at negative Z reverses its U axis.
-    mesh.scale.x = -1;
+    mesh.scale.x = 1;
     world.add(mesh);
   }
   world.traverse((o) => {
@@ -202,6 +208,10 @@ export function createWorld(canvas, sites) {
     }),
   );
   world.add(shadow);
+  const moving=new Set([craft,boat.root,player.root,sail,shadow,...school,...birds,...reef]);
+ const anchors=[];
+ for(const obj of [...world.children]){if(moving.has(obj))anchors.push(mobileAnchor(world,obj));else bend(obj)}
+ world.add(sea); 
   const camera = new T.PerspectiveCamera(60, 1, 0.055, 450),
     desired = new T.Vector3(),
     target = new T.Vector3(),
@@ -212,7 +222,7 @@ export function createWorld(canvas, sites) {
   return function draw(s, t, hour) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
-      px = Math.max(2, Math.ceil(Math.max(w / 780, h / 480))),
+      px = Math.max(1.4, Math.max(w / 1080, h / 720)),
       rw = Math.ceil(w / px),
       rh = Math.ceil(h / px);
     if (canvas.width !== rw || canvas.height !== rh) {
@@ -241,15 +251,15 @@ export function createWorld(canvas, sites) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = s.first ? 0 : s.riding ? 14 : 5.8;
-    const pitch = s.pitch + (s.first ? 0 : -0.115);
-    eye.set(s.x, s.y + (s.first ? 1.68 : s.riding ? 4.3 : 1.65), -s.z);
+      back = s.first ? 0 : (s.riding ? 17 : s.rowing?7:5.1) + s.zoom;
+    const pitch = (s.first?s.pitch:T.MathUtils.lerp(s.pitch,-1.24,Math.min(1,s.zoom/65))) + (s.first ? 0 : s.riding?-.22-Math.min(.65,s.y*.009):-.18);
+    eye.set(0,s.y+(s.swimming?1.53:s.rowing?1.18:s.first?1.68:s.riding?4.3:1.55),0);
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
       eye.y - back * Math.sin(pitch),
       eye.z + cz * back * Math.cos(pitch),
     );
-    desired.y = Math.max(desired.y, ground(desired.x, -desired.z) + 0.2);
+    desired.y = Math.max(desired.y, ground(s.x+desired.x, s.z-desired.z) + 0.2);
     if (view !== s.first || dt === 0) camera.position.copy(desired);
     else camera.position.lerp(desired, 1 - Math.exp(-dt * (s.first ? 35 : 20)));
     view = s.first;
@@ -257,7 +267,7 @@ export function createWorld(canvas, sites) {
       .set(cx * Math.cos(pitch), Math.sin(pitch), -cz * Math.cos(pitch))
       .add(camera.position);
     camera.lookAt(target);
-    const under = camera.position.y < 0;
+    const under = Math.hypot(camera.position.x,58+camera.position.y,camera.position.z)<58;sea.material.side=under?T.BackSide:T.FrontSide;
     sky.visible = !under;
     sky.position.copy(camera.position);
     scene.background ??= new T.Color(0x276071);
@@ -275,15 +285,20 @@ export function createWorld(canvas, sites) {
         ground(s.x, s.z - 0.1) - ground(s.x, s.z + 0.1),
       ).normalize(),
     );
-    player.root.visible = !s.first && !s.riding;
-    player.root.position.set(s.x, s.y, s.z);
-    player.root.rotation.y = s.yaw;
-    walk += dt * speed * 1.9;
-    player.limbs.forEach(
-      ({ pivot, sign }) =>
-        (pivot.rotation.x =
-          Math.sin(walk) * sign * Math.min(0.58, speed * 0.11)),
-    );
+    flame.scale.setScalar(s.burner?.92+.16*Math.sin(t*24):.18+.05*Math.sin(t*9));
+    boat.root.position.set(s.boat.x,.04*Math.sin(t*2),s.boat.z);boat.root.rotation.set(.035*Math.sin(t*1.7),s.boat.heading,.04*Math.cos(t*1.3),"YXZ");
+    boat.oars.forEach((o,i)=>{const side=i?1:-1;o.rotation.set(0,side*.68*Math.sin(s.boat.phase),side*(-.14+.19*Math.cos(s.boat.phase)))});
+    player.root.visible = !s.first;
+    const phase=t*(speed>1?4.2:2.4);
+ player.root.position.set(s.x,s.y+(s.swimming?1.16:s.rowing?-.42:0),s.z);
+ if(speed>.25&&!s.riding&&!s.rowing){const facing=Math.atan2(s.vx,s.vz);s.facing+=Math.atan2(Math.sin(facing-s.facing),Math.cos(facing-s.facing))*(1-Math.exp(-dt*16))}
+ player.root.rotation.set(s.swimming?1.27:0,s.rowing?s.boat.heading+Math.PI:s.riding?s.yaw:s.facing,0,"YXZ");
+ walk+=dt*speed*1.9;
+ player.limbs.forEach(({pivot,sign,side,arm})=>{
+ pivot.rotation.z=s.swimming&&arm?side*(.7+.36*Math.cos(phase)):0;
+ pivot.rotation.x=s.swimming?(arm?-.82+.89*Math.sin(phase+side*1.57):.33*Math.sin(phase*1.8)*sign):
+ s.rowing?(arm?-.92+.47*Math.sin(s.boat.phase):-1.18):s.riding?(arm?-.36:0):Math.sin(walk)*sign*Math.min(.63,speed*.12);
+ });
     school.forEach((obj, i) => {
       const a = t * 0.33 + i;
       obj.position.set(
@@ -311,6 +326,6 @@ export function createWorld(canvas, sites) {
       );
     });
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
-    renderer.render(scene, camera);
+    anchors.forEach(update=>update());centerGlobe(world,s);renderer.render(scene,camera);
   };
 }
