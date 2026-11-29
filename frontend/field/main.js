@@ -110,9 +110,6 @@ visit.rel = "noopener";
 function clear() {
   keys.clear();
   drag = null;
-  steerX = steerY = turnRate = tiltRate = 0;
-  goalYaw = s.yaw;
-  goalPitch = s.pitch;
 }
 let drag = null;
 window.addEventListener("blur", clear);
@@ -133,22 +130,12 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat && e.code === "KeyE") action?.();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
-let goalYaw = s.yaw,
-  goalPitch = s.pitch,
-  steerX = 0,
-  steerY = 0,
-  turnRate = 0,
-  tiltRate = 0;
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
   if (s.grounded && !s.swimming && !s.riding && !s.rowing) {
     s.vy = 8.1;
     s.grounded = false;
   }
-}
-function axisResponse(value) {
-  const amount = Math.max(0, (Math.abs(value) - 0.16) / 0.84);
-  return Math.sign(value) * amount ** 1.65;
 }
 canvas.onpointerdown = (e) => {
   if (drag || e.button !== 0 || document.pointerLockElement === canvas) return;
@@ -158,42 +145,18 @@ canvas.onpointerdown = (e) => {
     lock?.catch(() => {});
   }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  steerX = steerY = turnRate = tiltRate = 0;
   document.activeElement?.blur();
 };
 canvas.onpointermove = (e) => {
-  if (document.pointerLockElement === canvas) {
-    goalYaw += e.movementX * 0.0045;
-    goalPitch = limit(goalPitch - e.movementY * 0.0045, -1.35, 1.35);
-    s.yaw = goalYaw;
-    s.pitch = goalPitch;
-    return;
-  }
-  if (drag) {
-    if (e.pointerId !== drag.id) return;
-    const sensitivity =
-      Math.PI / Math.max(460, Math.min(canvas.clientWidth, 950));
-    goalYaw += (e.clientX - drag.x) * sensitivity;
-    goalPitch = limit(
-      goalPitch - (e.clientY - drag.y) * sensitivity,
-      -1.16,
-      1.08,
-    );
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-  } else if (e.pointerType === "mouse") {
-    const r = canvas.getBoundingClientRect();
-    steerX = axisResponse(((e.clientX - r.left) / r.width) * 2 - 1);
-    steerY = -axisResponse(((e.clientY - r.top) / r.height) * 2 - 1);
-  }
+  const locked = document.pointerLockElement === canvas;
+  if (!locked && drag?.id !== e.pointerId) return;
+  const dx = locked ? e.movementX : e.clientX - drag.x;
+  const dy = locked ? e.movementY : e.clientY - drag.y;
+  if (drag) { drag.x = e.clientX; drag.y = e.clientY; }
+  s.yaw += dx * .0035;
+  s.pitch = limit(s.pitch - dy * .0035, -1.35, 1.35);
 };
-canvas.onpointerleave = () => {
-  steerX = steerY = 0;
-};
-canvas.onlostpointercapture = canvas.onpointercancel = () => {
-  drag = null;
-  steerX = steerY = 0;
-};
+canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () => { drag = null; };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) clear();
 });
@@ -210,13 +173,8 @@ const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
   const arrowX = axis("ArrowRight", "ArrowLeft"),
     arrowY = axis("ArrowUp", "ArrowDown");
-  turnRate += ((arrowX || steerX) * 3.9 - turnRate) * (1 - Math.exp(-dt * 12));
-  tiltRate += ((arrowY || steerY) * 2.1 - tiltRate) * (1 - Math.exp(-dt * 12));
-  goalYaw += turnRate * dt;
-  goalPitch = limit(goalPitch + tiltRate * dt, -1.35, 1.35);
-  const ease = 1 - Math.exp(-dt * 49);
-  s.yaw += (goalYaw - s.yaw) * ease;
-  s.pitch += (goalPitch - s.pitch) * ease;
+  s.yaw += arrowX * 3.9 * dt;
+  s.pitch = limit(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
   const forward = axis("KeyW", "KeyS"),
     side = axis("KeyD", "KeyA");
   if (s.rowing) {
@@ -266,8 +224,7 @@ function step(dt, t) {
     ((forward * Math.cos(s.yaw) - side * Math.sin(s.yaw)) * speed - s.vz) *
     blend;
   const correction = travel(s, s.vx * dt, s.vz * dt);
-  s.yaw += correction;
-  goalYaw += correction;
+  if (Math.abs(correction) > Math.PI / 2) s.yaw += correction;
   const oldEast = s.vx;
   s.vx = oldEast * Math.cos(correction) + s.vz * Math.sin(correction);
   s.vz = s.vz * Math.cos(correction) - oldEast * Math.sin(correction);

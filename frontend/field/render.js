@@ -225,8 +225,7 @@ export function createWorld(canvas, sites, collections) {
   let prev = -1,
     walk = 0,
     swimPhase = 0,
-    swimExtension = 0,
-    view = null;
+    swimExtension = 0;
   return function draw(s, t, hour) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
@@ -295,9 +294,7 @@ export function createWorld(canvas, sites, collections) {
     if(!first&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,x=s.x+desired.x*f/Math.max(.08,Math.cos(s.z/radius)),z=s.z-desired.z*f,h=eye.y+(desired.y-eye.y)*f;
       if(solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
     }}
-    if (view !== first || dt === 0) camera.position.copy(desired);
-    else camera.position.lerp(desired, 1 - Math.exp(-dt * (first ? 35 : 20)));
-    view = first;
+    camera.position.copy(desired);
     target
       .set(cx * Math.cos(pitch), Math.sin(pitch), -cz * Math.cos(pitch))
       .add(camera.position);
