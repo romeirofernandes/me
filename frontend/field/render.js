@@ -1,322 +1,57 @@
-import { ground, pond } from "./island.js";
-
-const art = {
-  balloon: [
-    "    aaabbbaaa",
-    "  aaccbbbbbccaa",
-    " aacccbbbbbcccaa",
-    "aaccccbbbbbccccaa",
-    "aaccccbbbbbccccaa",
-    " aacccbbbbbcccaa",
-    "  aaccbbbbbccaa",
-    "   aacbbbbbcaa",
-    "     accbcca",
-    "      k   k",
-    "      k   k",
-    "      hhhhh",
-    "      hHhHh",
-  ],
-  explorer: [
-    "   hhh",
-    "  hhhhh",
-    "   ppm",
-    "   rrrr",
-    "  lbbbl",
-    "  pbBb p",
-    "   bbb",
-    "   k k",
-    "  kk kk",
-  ],
-  flower: [" a a", " aAa", "  a", "  g g", " ggg", "  g"],
-  boat: [
-    "     k",
-    "    wk",
-    "   wwk",
-    "  wwwk",
-    " wwwwk",
-    "     k",
-    "hhhhhhhhhh",
-    " HHHHHHHH",
-  ],
-  koi: ["  a   w", "waaaaww", " aaaaw", "  w"],
-  jelly: ["  iii", " ijjji", "ijjjjji", " iiiii", " i i i", "i  i  i"],
-  planter: ["  w   a", "  g g g", " ggggggg", "hhhhhhhhh", " hHHHHHh"],
-  cairn: ["   B", "  lBB", "  lllB", " BBlll", "lBBllll"],
-  pennant: [" hrrrrr", " hrrr", " hr", " h", " h", " h", "lll"],
-  mailbox: ["  rrrr", " rrrrrr", " kkrrrr", " rrrrrr", "   hh", "   hh"],
-  dial: ["   A", "  AAk", " lBBBB", "   ll", "  llll"],
-  board: [" hhhhhhh", " hHHHHHh", " hhhhhhh", "    h", "    h"],
-  bird: ["kk   kk", "  k k", "   k"],
-};
-const colors = {
-  a: "#db8061",
-  b: "#bf513f",
-  c: "#f3c18d",
-  k: "#343849",
-  h: "#94654a",
-  H: "#573f3c",
-  p: "#e9bc8f",
-  m: "#463531",
-  r: "#e5834c",
-  l: "#65858a",
-  B: "#a9c6c0",
-  g: "#537748",
-  A: "#ffdf84",
-  w: "#fcf2cf",
-  i: "#8ae1db",
-  j: "#bfa5e0",
-};
-function sprite(type, petal) {
-  const rows = art[type],
-    c = document.createElement("canvas");
-  const scale = 4;
-  c.width = Math.max(...rows.map((s) => s.length)) * scale;
-  c.height = rows.length * scale;
-  const g = c.getContext("2d");
-  rows.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
-      if (ch !== " ") {
-        g.fillStyle = ch === "a" && petal ? petal : colors[ch];
-        g.fillRect(x * scale, y * scale, scale, scale);
-        g.fillStyle = "rgba(34,40,53,.16)";
-        g.fillRect(x * scale + 1, y * scale + 2, 2, 1);
-      }
-    }),
-  );
-  return c;
-}
-const sprites = Object.fromEntries(Object.keys(art).map((k) => [k, sprite(k)]));
-const flowers = ["#edd3c4", "#eab55c", "#a79cc9", "#f6e6a0"].map((c) =>
-  sprite("flower", c),
-);
-let seed = 917;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-const plants = [];
-for (let i = 0; i < 180; i++) {
-  const x = rand() * 120 - 60,
-    z = rand() * 130 - 65,
-    flower = flowers[i % 4];
-  for (let j = 0; j < 12; j++) {
-    const a = x + rand() * 7,
-      b = z + rand() * 7,
-      y = ground(a, b);
-    if (y > 1)
-      plants.push({ x: a, y, z: b, img: flower, size: 0.35 + rand() * 0.55 });
-  }
-}
-const tiles = [];
-for (let x = -220; x < 220; x += 4)
-  for (let z = -220; z < 220; z += 4) {
-    const corners = [
-      [x, z],
-      [x + 4, z],
-      [x + 4, z + 4],
-      [x, z + 4],
-    ].map(([a, b]) => [a, ground(a, b), b]);
-    const h = ground(x + 2, z + 2),
-      shade = Math.round(46 + (corners[1][1] - corners[3][1]) * 2 + rand() * 2);
-    tiles.push({
-      x: x + 2,
-      z: z + 2,
-      corners,
-      h,
-      color: h < 0 ? "#275861" : h < 1.7 ? "#c4b485" : `hsl(82 24% ${shade}%)`,
-    });
-  }
-const clouds = Array.from({ length: 14 }, (_, i) => {
-  const c = document.createElement("canvas");
-  c.width = 150;
-  c.height = 42;
-  const g = c.getContext("2d");
-  g.font = "7px monospace";
-  for (let y = 0; y < 42; y += 5)
-    for (let x = 0; x < 150; x += 4) {
-      const edge =
-        Math.sin((x / 150) * Math.PI) ** 0.7 *
-        (12 + 6 * Math.sin(x * 0.09 + i));
-      if (Math.abs(y - 23) > edge || rand() < 0.09) continue;
-      g.fillStyle = y < 24 ? "#fff3d9" : "#c4d8db";
-      g.fillText(y < 24 ? "░" : "▒", x, y);
-    }
-  return c;
-});
-export function render(canvas, s, sites, t, hour) {
-  const g = canvas.getContext("2d"),
-    w = canvas.width,
-    h = canvas.height,
-    f = Math.min(w * 0.88, h * 1.15);
-  const sn = Math.sin(s.yaw),
-    cs = Math.cos(s.yaw),
-    back = s.first ? 0 : s.riding ? 19 : 7;
-  const cx = s.x - sn * back,
-    cz = s.z - cs * back,
-    cy = Math.max(ground(cx, cz) + 0.5, s.y + (s.first ? 1.55 : 3.3));
-  const underwater = cy < 0,
-    horizon = h * ((s.first ? 0.46 : 0.32) + s.pitch),
-    day = (1 + Math.cos(((hour - 13) * Math.PI) / 12)) / 2;
-  g.imageSmoothingEnabled = false;
-  g.fillStyle = underwater ? "#224956" : "#9fc7d7";
-  g.fillRect(0, 0, w, h);
-  if (!underwater) {
-    const gradient = g.createLinearGradient(0, 0, 0, Math.max(1, horizon));
-    gradient.addColorStop(0, day < 0.3 ? "#233458" : "#709bb8");
-    gradient.addColorStop(1, day < 0.3 ? "#586186" : "#f7e4bc");
-    g.fillStyle = gradient;
-    g.fillRect(0, 0, w, Math.max(0, horizon));
-    if (day < 0.35) {
-      g.fillStyle = "#eaeace";
-      for (let i = 0; i < 150; i++) {
-        const angle = i * 2.39996 - s.yaw;
-        if (Math.cos(angle) < 0) continue;
-        const y = horizon - f * (0.05 + (i % 23) * 0.042);
-        g.fillRect(w / 2 + f * Math.tan(angle), y, i % 8 === 0 ? 2 : 1, 1);
-      }
-    }
-    for (let i = 0; i < clouds.length; i++) {
-      const period = f * 7,
-        offset =
-          ((i * period) / 14 - (s.yaw * f * 7) / (2 * Math.PI) + t * 0.6) %
-          period;
-      const x = ((offset + period * 1.5) % period) - period / 2 + w / 2;
-      g.drawImage(
-        clouds[i],
-        x,
-        horizon - f * (0.24 + 0.19 * Math.sin(i * 8)),
-        f * 0.42,
-        f * 0.11,
-      );
-    }
-  }
-  function camera(x, y, z) {
-    return [
-      (x - cx) * cs - (z - cz) * sn,
-      y - cy,
-      (x - cx) * sn + (z - cz) * cs,
-    ];
-  }
-  function project(p) {
-    return [w / 2 + (p[0] * f) / p[2], horizon - (p[1] * f) / p[2]];
-  }
-  const queue = [];
-  for (const tile of tiles) {
-    const p = camera(tile.x, 0, tile.z);
-    if (
-      p[2] < -3 ||
-      p[2] > 150 ||
-      Math.abs(p[0]) > (Math.max(0, p[2]) * w) / (2 * f) + 5
-    )
-      continue;
-    let pts = tile.corners.map(([x, y, z]) =>
-      camera(x, underwater ? y : Math.max(0, y), z),
-    );
-    if (pts.some((v) => v[2] < 0.2)) {
-      const out = [];
-      pts.forEach((v, i) => {
-        const b = pts[(i + 1) % 4];
-        if (v[2] >= 0.2) out.push(v);
-        if (v[2] >= 0.2 !== b[2] >= 0.2) {
-          const k = (0.2 - v[2]) / (b[2] - v[2]);
-          out.push([v[0] + k * (b[0] - v[0]), v[1] + k * (b[1] - v[1]), 0.2]);
-        }
-      });
-      pts = out;
-    }
-    if (pts.length < 3) continue;
-    queue.push([
-      p[2],
-      () => {
-        g.fillStyle = tile.h < 0 && !underwater ? "#669fa6" : tile.color;
-        g.beginPath();
-        pts.forEach((v, i) => g[i ? "lineTo" : "moveTo"](...project(v)));
-        g.closePath();
-        g.fill();
-        g.strokeStyle = g.fillStyle;
-        g.lineWidth = 0.65;
-        g.stroke();
-        if (p[2] > 1) {
-          const [x, y] = project(
-            camera(
-              tile.x,
-              underwater ? tile.h : Math.max(0, tile.h) + 0.02,
-              tile.z,
-            ),
-          );
-          g.fillStyle = tile.h < 0 ? "#9fc2bf" : "#788e58";
-          g.fillRect(
-            x + (tile.h < 0 ? Math.sin(t + tile.x) : 0),
-            y,
-            Math.min(9, f / p[2]) * (tile.h < 0 ? 1 : 0.25),
-            1,
-          );
-        }
-      },
-    ]);
-  }
-  function add(x, y, z, img, size, label) {
-    const p = camera(x, y, z);
-    if (p[2] < 0.35 || Math.abs(p[0]) > (p[2] * w) / (2 * f) + size) return;
-    const [a, b] = project(p),
-      height = (f * size) / p[2],
-      width = (height * img.width) / img.height;
-    queue.push([
-      p[2] - 0.12,
-      () => {
-        g.drawImage(img, a - width / 2, b - height, width, height);
-        if (label && p[2] < 26) {
-          g.font = "10px monospace";
-          g.textAlign = "center";
-          g.fillStyle = "#263e39";
-          g.fillRect(
-            a - g.measureText(label).width / 2 - 3,
-            b - height - 13,
-            g.measureText(label).width + 6,
-            13,
-          );
-          g.fillStyle = "#fff3cf";
-          g.fillText(label, a, b - height - 3);
-        }
-      },
-    ]);
-  }
-  for (const p of plants) add(p.x, p.y, p.z, p.img, p.size);
-  sites.forEach((p) =>
-    add(
-      p.x,
-      ground(p.x, p.z),
-      p.z,
-      sprites[p.kind ?? "board"],
-      1.5,
-      p.kind === "dial" ? "" : p.name,
-    ),
-  );
-  add(s.balloon.x, s.balloon.y, s.balloon.z, sprites.balloon, 12);
-  add(-28, 0.3, 94, sprites.boat, 10);
-  for (let i = 0; i < 7; i++) {
-    add(
-      pond.x + Math.sin(t * 0.32 + i) * 3,
-      underwater ? -1 : 0.13,
-      pond.z + Math.cos(t * 0.3 + i) * 2,
-      sprites.koi,
-      0.38,
-    );
-    add(Math.sin(t * 0.14 + i) * 30, 22 + i, 30 + i * 3, sprites.bird, 0.6);
-  }
-  if (underwater)
-    for (let i = 0; i < 70; i++) {
-      const angle = i * 2.4;
-      add(
-        Math.cos(angle) * (71 + (i % 9)),
-        -5 - (i % 9) + Math.sin(t + i) * 0.4,
-        Math.sin(angle) * (83 + (i % 9)),
-        sprites.jelly,
-        1.4,
-      );
-    }
-  if (!s.first && !s.riding) add(s.x, s.y, s.z, sprites.explorer, 1.7);
-  queue.sort((a, b) => b[0] - a[0]).forEach((entry) => entry[1]());
-  g.fillStyle = `rgba(18,23,61,${(1 - day) * 0.62})`;
-  g.fillRect(0, 0, w, h);
+import * as T from 'three'
+import {terrain,meadow,grove,model} from './landscape.js'
+import {atmosphere} from './atmosphere.js'
+import {balloon,traveler,wildlife} from './residents.js'
+import {ground,pond} from './island.js'
+export function createWorld(canvas,sites){
+ const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
+ const scene=new T.Scene(),world=new T.Group();world.scale.z=-1;scene.add(world)
+ scene.fog=new T.FogExp2(0xc8dbd9,.006)
+ const light=new T.HemisphereLight(0xffefd3,0x9aa68b,1.65),sun=new T.DirectionalLight(0xffebc1,1.45)
+ scene.add(light,sun)
+ const {sky,sea,uniforms}=atmosphere();scene.add(sky,sea);world.add(terrain(),meadow(),grove())
+ const craft=balloon(),player=traveler(),{fish,jelly,sail}=wildlife()
+ world.add(craft,player.root,sail);sail.position.set(-28,0,94)
+ const school=[],reef=[],birds=[]
+ for(let i=0;i<10;i++){const obj=fish.clone();school.push(obj);world.add(obj)}
+ for(let i=0;i<55;i++){const obj=jelly.clone();obj.position.set(Math.sin(i*2.4)*(72+i%10),-6-i%10,Math.cos(i*2.4)*(84+i%11));reef.push(obj);world.add(obj)}
+ const wing=new T.ConeGeometry(.19,.73,3);wing.rotateZ(Math.PI/2);const plumage=new T.MeshLambertMaterial({color:0x514f59})
+ for(let i=0;i<8;i++){const bird=new T.Group();for(const side of [-1,1]){const mesh=new T.Mesh(wing,plumage);mesh.position.x=side*.28;mesh.scale.set(side,.32,.88);bird.add(mesh)}world.add(bird);birds.push(bird)}
+ world.add(model(p=>{for(const site of sites){
+ const {x,z,kind}=site,y=ground(x,z)
+ if(kind==='planter'){for(const side of [-1,1]){p('box',x+side*.7,y+.18,z,.1,.35,1.5,'#926e54');p('box',x,y+.18,z+side*.7,1.5,.35,.1,'#ad8962')}
+ for(let j=0;j<10;j++){const a=j*2.4;p('rod',x+.4*Math.cos(a),y+.4,z+.4*Math.sin(a),.025,.8,.025,'#587753');p('rock',x+.4*Math.cos(a),y+.83,z+.4*Math.sin(a),.14,.09,.14,'#e5bb72')}}
+ else if(kind==='cairn'||kind==='dial'){for(let j=0;j<3;j++)p('rock',x,y+j*.33,z,.7-j*.12,.34,.69-j*.11,'#9c9e87',0,j);if(kind==='dial')p('tetra',x,y+1,z,.2,.4,.1,'#bb955c')}
+ else {p('box',x,y+.85,z,.13,1.7,.13,'#80644e');if(kind==='pennant')p('tetra',x+.32,y+1.56,z,.55,.22,.04,'#df9758');else p('box',x,y+1.4,z,1.02,.48,kind==='mailbox'?.52:.11,kind==='mailbox'?'#ba654b':'#ac8967')}
+ }}))
+ const camera=new T.PerspectiveCamera(60,1,.055,450),desired=new T.Vector3(),target=new T.Vector3(),eye=new T.Vector3()
+ let prev=-1,walk=0,view=null
+ return function draw(s,t,hour){
+ const w=canvas.clientWidth,h=canvas.clientHeight,px=Math.max(2,Math.ceil(Math.max(w/780,h/480))),rw=Math.ceil(w/px),rh=Math.ceil(h/px)
+ if(canvas.width!==rw||canvas.height!==rh){renderer.setSize(rw,rh,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ const dt=prev<0?0:Math.min(.1,t-prev);prev=t
+ const theta=(hour-6)*Math.PI/12,day=T.MathUtils.smoothstep(Math.sin(theta),-.2,.29)
+ uniforms.light.value=day;uniforms.time.value=t;uniforms.sun.value.set(Math.cos(theta),Math.sin(theta),-.48).normalize()
+ sun.position.copy(uniforms.sun.value);sun.position.y=Math.max(.28,Math.abs(sun.position.y));light.intensity=.55+day*1.05;sun.intensity=.42+day*.94;light.color.set(day>.5?0xffeedb:0xa7bee8)
+ const cx=Math.sin(s.yaw),cz=Math.cos(s.yaw),speed=Math.hypot(s.vx,s.vz),back=s.first?0:s.riding?14:5.8
+ const pitch=s.pitch+(s.first?0:-.14)
+ eye.set(s.x,s.y+(s.first?1.68:s.riding?4.3:1.65),-s.z)
+ desired.set(eye.x-cx*back*Math.cos(pitch),eye.y-back*Math.sin(pitch),eye.z+cz*back*Math.cos(pitch))
+ desired.y=Math.max(desired.y,ground(desired.x,-desired.z)+.2)
+ if(view!==s.first||dt===0)camera.position.copy(desired)
+ else camera.position.lerp(desired,1-Math.exp(-dt*(s.first?35:20)))
+ view=s.first
+ target.set(cx*Math.cos(pitch),Math.sin(pitch),-cz*Math.cos(pitch)).add(camera.position);camera.lookAt(target)
+ const under=camera.position.y<0;sky.visible=!under;sky.position.copy(camera.position);scene.background ??= new T.Color(0x276071)
+ scene.fog.color.set(under?0x306b78:day>.5?0xbacfd2:0x505a79);scene.fog.density=under?.067:.006
+ craft.position.set(s.balloon.x,s.balloon.y,s.balloon.z);craft.rotation.z=.016*Math.sin(t*.7)
+ player.root.visible=!s.first&&!s.riding
+ player.root.position.set(s.x,s.y,s.z);player.root.rotation.y=s.yaw;walk+=dt*speed*1.9
+ player.limbs.forEach(({pivot,sign})=>pivot.rotation.x=Math.sin(walk)*sign*Math.min(.58,speed*.11))
+ school.forEach((obj,i)=>{const a=t*.33+i;obj.position.set(pond.x+Math.sin(a)*2.8,-.4-i%3*.18,pond.z+Math.cos(a)*2);obj.rotation.y=Math.atan2(2.8*Math.cos(a),-2*Math.sin(a))})
+ reef.forEach((obj,i)=>{obj.visible=under;obj.position.y=-6-i%10+.35*Math.sin(t+i);obj.scale.y=1+.1*Math.sin(t*2+i)})
+ birds.forEach((b,i)=>{const a=t*.11+i;b.position.set(18*Math.sin(a),12+i*.65+Math.sin(a),27+12*Math.cos(a));b.rotation.y=a+1.57;b.children.forEach((m,j)=>m.rotation.z=(j?1:-1)*Math.sin(t*4+i)*.44)})
+ sail.rotation.z=.035*Math.sin(t*.7)
+ renderer.render(scene,camera)
+ }
 }
