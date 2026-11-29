@@ -1,7 +1,7 @@
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
-import {insideHouse,resolveBasket,resolveBody,roomPoint,course,winterGround} from "./places.js";
+import {insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
 import { travel,advanceWalker } from "./planet.js";
 import { mooring, row } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
@@ -232,7 +232,7 @@ function step(dt, t) {
     blend;
   advanceWalker(s,dt);
   resolveBody(s);
-  resolveBasket(s,s.balloon);
+  resolveBalloon(s,s.balloon);
   const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
   let floor = onDock ? Math.max(.64,ground(s.x,s.z)) : ground(s.x, s.z);
   const room=insideHouse(s.x,s.z);
@@ -273,8 +273,9 @@ function updateHud(hour) {
   const html=document.documentElement;
   if(html.dataset.theme!==theme){
     html.dataset.theme=theme;
-    html.classList.toggle("dark",theme==="night");
+    html.classList.add("dark");
   }
+  html.dataset.surroundings=s.swimming?"water":winterGround(s.x,s.z)?"ice":insideHouse(s.x,s.z)?"inside":"meadow";
   let near = null,
     distance = 6;
   for (const site of sites) {

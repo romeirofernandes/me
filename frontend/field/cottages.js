@@ -456,10 +456,13 @@ export function cottage(h) {
 export function pageDisplay(h, items) {
   const root = new T.Group(),
     c = document.createElement("canvas");
-  c.width = 768;
-  c.height = 410;
+  const density=3;
+  c.width = 768*density;
+  c.height = 410*density;
   const g = c.getContext("2d"),
     texture = new T.CanvasTexture(c);
+  g.scale(density,density);
+  texture.anisotropy=8;
   texture.colorSpace = T.SRGBColorSpace;
   const panel = new T.Mesh(
     new T.PlaneGeometry(2.85, 1.52),
@@ -471,16 +474,16 @@ export function pageDisplay(h, items) {
   root.add(panel);
   root.position.set(h.x, ground(h.x, h.z), h.z);
   const photos = new Map();
-  let last = -1;
+  let last = -1, dark=false;
   function paint() {
     const item = items[last],
       photo = photos.get(last);
-    g.fillStyle = "#f8f9fa";
+    g.fillStyle = dark?"#252b2d":"#e7e8e5";
     g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = "#57616d";
+    g.fillStyle = dark?"#bec8c3":"#57616d";
     g.font = '23px "Geist Variable",sans-serif';
     g.fillText(h.name + "  /  " + (last + 1) + " of " + items.length, 28, 43);
-    g.fillStyle = "#202731";
+    g.fillStyle = dark?"#f2f3ed":"#202731";
     g.font = '600 39px "Schibsted Grotesk Variable",sans-serif';
     g.fillText(item.name, 28, 102, 700);
     const width = photo?.naturalWidth ? 382 : 704;
@@ -502,10 +505,12 @@ export function pageDisplay(h, items) {
     g.fillText(line, 28, y);
     texture.needsUpdate = true;
   }
+  document.fonts.ready.then(()=>{if(last>=0)paint()});
   return {
     root,
-    update(index) {
-      if (index === last) return;
+    update(index,night) {
+      if (index === last && dark===night) return;
+      dark=night;
       last = index;
       const src = items[index].image;
       if (src && !photos.has(index)) {

@@ -23,28 +23,33 @@ export function mountControls(s, guide, close) {
       target = options.find((d) => d.name === name) || selected;
     return (
       <>
-        <GlideSelect
-          options={options.map((d) => d.name)}
-          value={name}
-          onChange={select}
-          ariaLabel="Destination"
-          surfaceColor="var(--surface)"
-          highlightColor="var(--primary-tint)"
-          textColor="var(--foreground)"
-          accentColor="var(--primary)"
-        />
-        <div className="journey-speed">Journey speed</div>
-        <SlingSlider
-          formatValue={(v) => Math.round(2 + v * 0.12) + " m/s"}
-          label="Journey speed"
-          theme="light"
-          hint={false}
-          defaultValue={((speed - 2) * 100) / 12}
-          onChange={(v) => {
-            s.cruise = Math.round(2 + v * 0.12);
-            setSpeed(s.cruise);
-          }}
-        />
+        <div className="map-field">
+          <span>Destination</span>
+          <GlideSelect
+            options={options.map((d) => d.name)}
+            value={name}
+            onChange={select}
+            ariaLabel="Destination"
+            surfaceColor="var(--surface)"
+            highlightColor="var(--primary-tint)"
+            textColor="var(--foreground)"
+            accentColor="var(--primary)"
+          />
+        </div>
+        <div className="map-field">
+          <span>Journey speed</span>
+          <SlingSlider
+            formatValue={(v) => Math.round(2 + v * 0.12) + " m/s"}
+            label="Journey speed"
+            theme="dark"
+            hint={false}
+            defaultValue={((speed - 2) * 100) / 12}
+            onChange={(v) => {
+              s.cruise = Math.round(2 + v * 0.12);
+              setSpeed(s.cruise);
+            }}
+          />
+        </div>
         <div className="map-actions">
           <Button
             size="sm"

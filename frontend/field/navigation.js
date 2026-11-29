@@ -46,9 +46,11 @@ export function flyRoute(s, dt) {
 export function chart(s, mountControls, walkingTrail) {
   const c = document.querySelector("#chart"),
     g = c.getContext("2d"),
-    w = c.width,
-    h = c.height,
+    w = 720,
+    h = 360,
     base = document.createElement("canvas");
+  const density=Math.min(2,devicePixelRatio||1);
+  c.width=w*density;c.height=h*density;g.scale(density,density);
   base.width = w;
   base.height = h;
   const bg = base.getContext("2d"),
@@ -73,12 +75,18 @@ export function chart(s, mountControls, walkingTrail) {
   const status = document.querySelector("#route-status"),
     atlas = document.querySelector("#atlas"),
     toggle = document.querySelector("#expand");
+  const panel=toggle.closest(".map-panel"),dialog=document.querySelector("#map-dialog");
   function expanded(on) {
+    if(on&&!dialog.open){dialog.append(panel);dialog.showModal()}
+    else if(!on&&dialog.open){dialog.close();dialog.before(panel);toggle.focus()}
+
     atlas.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
-    toggle.textContent = on ? "Close map · M" : "World map · M";
+    toggle.textContent = on ? "Close · Esc" : "World map · M";
     if (on) document.exitPointerLock?.();
   }
+  dialog.oncancel=e=>{e.preventDefault();expanded(false)};
+  dialog.onclick=e=>{if(e.target===dialog)expanded(false)};
   toggle.onclick = () => expanded(atlas.hidden);
   const controls = mountControls(
     s,
@@ -118,7 +126,8 @@ export function chart(s, mountControls, walkingTrail) {
         (!s.trail?.length && course(s, s.marker).distance > 3))
     )
       s.trail = walkingTrail(s, s.marker);
-    g.drawImage(base, 0, 0);
+    g.filter=document.documentElement.dataset.theme==="day"?"saturate(.85)":"brightness(.68) saturate(.78)";
+    g.drawImage(base, 0, 0);g.filter="none";
     if (s.route) {
       const p = { ...s.balloon };
       g.strokeStyle = "#f8cf83";
@@ -157,18 +166,17 @@ export function chart(s, mountControls, walkingTrail) {
       }
       g.stroke();
     }
+    const labels=[], labelScale=atlas.hidden?1:Math.max(1, .85*w/Math.max(1,c.clientWidth));
     for (const d of [...destinations, ...controls.pins]) {
       if (!atlas.hidden) {
-        g.font = '13px "Geist Variable",sans-serif';
-        g.lineWidth = 3;
-        g.strokeStyle = "#32464e";
-        const labelX = Math.min(
-          px(d.x) + 4,
-          w - g.measureText(d.name).width - 3,
-        );
-        g.strokeText(d.name, labelX, py(d.z) - 4);
-        g.fillStyle = "white";
-        g.fillText(d.name, labelX, py(d.z) - 4);
+        g.font='500 '+(13*labelScale)+'px "Geist Variable",sans-serif';
+        const width=g.measureText(d.name).width+8*labelScale, x=px(d.x),y=py(d.z);
+        for(const [dx,dy] of [[5,-18*labelScale],[-width-5,-18*labelScale],[5,3],[-width-5,3],[5,20*labelScale],[-width-5,-38*labelScale]]){
+          const l=Math.max(1,Math.min(w-width-1,x+dx)),top=Math.max(1,Math.min(h-19*labelScale,y+dy));
+          if(labels.some(r=>l<r.l+r.width+2&&l+width+2>r.l&&top<r.top+19*labelScale&&top+19*labelScale>r.top))continue;
+          labels.push({l,top,width});g.fillStyle="#1a272be8";g.beginPath();g.roundRect(l,top,width,17*labelScale,3);g.fill();
+          g.fillStyle="#f0f3ef";g.fillText(d.name,l+4*labelScale,top+13*labelScale);break;
+        }
       }
       g.fillStyle = d === s.route ? "#ffbc68" : "#f1ebca";
       g.fillRect(px(d.x) - 2, py(d.z) - 2, 4, 4);

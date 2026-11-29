@@ -116,12 +116,6 @@ a {
   border-radius: 7px;
   cursor: zoom-in;
 }
-.map-panel:has(#atlas:not([hidden])) {
-  width: min(720px, calc(100vw - 24px));
-  max-height: calc(100dvh - 96px);
-  overflow: auto;
-  padding: 14px;
-}
 .map-panel:has(#atlas:not([hidden])) #chart {
   cursor: crosshair;
 }
@@ -211,7 +205,124 @@ nav {
   .map-panel {
     top: 64px;
   }
-  .map-panel:has(#atlas:not([hidden])) {
-    max-height: calc(100dvh - 75px);
+}
+
+/* The instruments pick up the local light while retaining a dark reading surface. */
+html.dark {
+  --field-tone: #24312d;
+  --surface: var(--field-tone);
+  --btn-from: color-mix(in srgb, var(--field-tone), white 12%);
+  --btn-to: color-mix(in srgb, var(--field-tone), white 4%);
+  --btn-offset: color-mix(in srgb, var(--field-tone), black 9%);
+  --foreground: #f1f3ef;
+  --muted-foreground: #c0c9c5;
+}
+html.dark[data-theme="sunset"] {
+  --field-tone: #302b30;
+  --primary: #f1ad87;
+  --primary-soft: #a75742;
+  --primary-strong: #7b3e35;
+}
+html.dark[data-theme="night"] {
+  --field-tone: #191f2d;
+}
+html.dark[data-surroundings="ice"] {
+  --surface: color-mix(in srgb, var(--field-tone), #5589a4 12%);
+}
+html.dark[data-surroundings="water"] {
+  --surface: color-mix(in srgb, var(--field-tone), #267984 20%);
+}
+html.dark[data-surroundings="inside"] {
+  --surface: color-mix(in srgb, var(--field-tone), #936c48 15%);
+}
+.map-heading h2 {
+  display: none;
+}
+#map-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(720px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 20px 70px #0006;
+}
+#map-dialog::backdrop {
+  background: #0c101974;
+}
+#map-dialog .map-panel {
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  padding: 18px;
+  box-shadow: none;
+}
+#map-dialog .map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#map-dialog h2 {
+  display: block;
+  font: 600 21px/1.2 var(--font-display);
+  letter-spacing: -0.04em;
+}
+#map-dialog #expand {
+  width: auto;
+  margin: 0;
+}
+#map-dialog #chart {
+  max-height: 38dvh;
+  object-fit: fill;
+}
+#atlas p {
+  color: var(--muted-foreground);
+  margin: 9px 0 16px;
+}
+#map-controls {
+  align-items: start;
+  gap: 16px 24px;
+}
+.map-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.map-field > span {
+  font-weight: 550;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.map-field .glide-select,
+.map-field .psling {
+  grid-column: auto;
+  grid-row: auto;
+  align-self: center;
+}
+.map-field .psling__body {
+  padding: 0;
+}
+.map-field .psling {
+  align-items: flex-start;
+}
+.map-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+@media (max-width: 480px) {
+  #map-dialog .map-panel {
+    padding: 12px;
+  }
+  #map-controls {
+    gap: 10px;
+  }
+  .map-actions {
+    justify-content: flex-start;
   }
 }

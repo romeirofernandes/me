@@ -44,11 +44,12 @@ export function plotPoint(h, east, north) {
       h.x +
         radius *
           Math.atan2(
-            Math.sin(bearing) * Math.sin(angle) * Math.cos(lat),
-            Math.cos(angle) - Math.sin(lat) * sin,
+            Math.sin(bearing) * Math.sin(angle),
+            Math.cos(lat) * Math.cos(angle) -
+              Math.sin(lat) * Math.cos(bearing) * Math.sin(angle),
           ),
     ),
-    z: radius * Math.asin(sin),
+    z: radius * Math.asin(Math.max(-1, Math.min(1, sin))),
   };
 }
 export function roomPoint(h, x, z) {
@@ -145,13 +146,63 @@ export function winterGround(x, z) {
   });
 }
 
-export function resolveBasket(s, balloon){
-  if(s.y>balloon.y+1.1||s.y+1.78<balloon.y)return;
-  const [x,z]=roomPoint(balloon,s.x,s.z);
-  const scale=1+balloon.y/radius;
-  const halfX=.76/scale+.28, halfZ=.72/scale+.28;
-  const px=halfX-Math.abs(x),pz=halfZ-Math.abs(z);
-  if(px<=0||pz<=0)return;
-  if(px<pz){Object.assign(s,plotPoint(balloon,(Math.sign(x)||1)*halfX,z));s.vx=0}
-  else{Object.assign(s,plotPoint(balloon,x,(Math.sign(z)||1)*halfZ));s.vz=0}
+// Envelope radii follow the same gores as the balloon mesh.
+export const envelopeProfile = [
+  [2.6, 0.44],
+  [3.25, 0.82],
+  [4.4, 1.88],
+  [6, 3.05],
+  [7.7, 3.62],
+  [9.25, 3.44],
+  [10.55, 2.65],
+  [11.3, 1.45],
+  [11.55, 0.12],
+];
+export function resolveBalloon(s, balloon) {
+  const foot = s.y - balloon.y,
+    head = foot + 1.78;
+  if (head < 0 || foot > 12.6) return;
+  const [x, z] = roomPoint(balloon, s.x, s.z);
+  const scale = 1 + balloon.y / radius;
+  if (foot < 1.1) {
+    const halfX = 1.04 / scale,
+      halfZ = 1 / scale;
+    const px = halfX - Math.abs(x),
+      pz = halfZ - Math.abs(z);
+    if (px > 0 && pz > 0) {
+      if (px < pz) {
+        Object.assign(s, plotPoint(balloon, (Math.sign(x) || 1) * halfX, z));
+        s.vx = 0;
+      } else {
+        Object.assign(s, plotPoint(balloon, x, (Math.sign(z) || 1) * halfZ));
+        s.vz = 0;
+      }
+    }
+    return;
+  }
+  let reach = 0;
+  for (let i = 1; i < envelopeProfile.length; i++) {
+    const [a, ra] = envelopeProfile[i - 1],
+      [b, rb] = envelopeProfile[i];
+    const lo = Math.max(a, foot - 1.05),
+      hi = Math.min(b, head - 1.05);
+    if (hi < lo) continue;
+    const y = rb > ra ? hi : lo;
+    reach = Math.max(reach, ra + ((rb - ra) * (y - a)) / (b - a));
+  }
+  const distance = Math.hypot(x, z);
+  if (!reach || distance > (reach + 0.28) / scale) return;
+  const nx = distance ? x / distance : 1,
+    nz = distance ? z / distance : 0;
+  Object.assign(
+    s,
+    plotPoint(
+      balloon,
+      (nx * (reach + 0.28)) / scale,
+      (nz * (reach + 0.28)) / scale,
+    ),
+  );
+  const inward = Math.min(0, s.vx * nx + s.vz * nz);
+  s.vx -= inward * nx;
+  s.vz -= inward * nz;
 }

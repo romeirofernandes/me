@@ -1,5 +1,6 @@
+import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
-import {course} from './places.js';
+import {course,plotPoint} from './places.js';
 import {cottage,pageDisplay} from "./cottages.js";
 import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies} from "./ecology.js";
@@ -9,12 +10,12 @@ import { skiff } from "./rowing.js";
 import * as T from "three";
 import { terrain, meadow, grove, model } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
-import { balloon, traveler, wildlife } from "./residents.js";
+import { balloon, wildlife } from "./residents.js";
 import { ground, pond } from "./island.js";
 export function createWorld(canvas, sites, collections) {
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: true,
     alpha: false,
     powerPreference: "high-performance",
   });
@@ -139,9 +140,10 @@ export function createWorld(canvas, sites, collections) {
   // Lettering is painted on each trail marker and occluded by the landscape.
   for (const site of sites.filter((site) => site.kind !== "dial")) {
     const sign = document.createElement("canvas");
-    sign.width = 256;
-    sign.height = 48;
+    sign.width = 1024;
+    sign.height = 192;
     const ctx = sign.getContext("2d");
+    ctx.scale(4,4);
     ctx.fillStyle = "#705c48";
     ctx.fillRect(0, 0, 256, 48);
     ctx.fillStyle = "#f3e6be";
@@ -156,7 +158,7 @@ export function createWorld(canvas, sites, collections) {
     );
     const texture = new T.CanvasTexture(sign);
     texture.colorSpace = T.SRGBColorSpace;
-    texture.magFilter = T.NearestFilter;
+    texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
     texture.repeat.x = -1;
     texture.offset.x = 1;
     const mesh = new T.Mesh(
@@ -228,14 +230,11 @@ export function createWorld(canvas, sites, collections) {
     desired = new T.Vector3(),
     target = new T.Vector3(),
     eye = new T.Vector3();
-  let prev = -1,
-    walk = 0,
-    swimPhase = 0,
-    swimExtension = 0;
+  let prev = -1;
   return function draw(s, t, hour) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
-      px = Math.max(1.4, Math.max(w / 1080, h / 720)),
+      px = insideHouse(s.x,s.z) ? Math.max(1/Math.min(devicePixelRatio,2),w/3200,h/2100) : Math.max(.85,w/1720,h/1080),
       rw = Math.ceil(w / px),
       rh = Math.ceil(h / px);
     if (canvas.width !== rw || canvas.height !== rh) {
@@ -273,7 +272,7 @@ export function createWorld(canvas, sites, collections) {
     grass.material.color.setScalar(0.17 + 0.68 * day);
     light.color.set(day > 0.5 ? 0xffeedb : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
- displays.forEach(([key,page])=>page.update(s.pages[key]));
+ displays.forEach(([key,page])=>page.update(s.pages[key],day<.55));
  const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=insideHouse(s.x,s.z);
  if(cabin){readingLight.position.set(cabin.x,ground(cabin.x,cabin.z)+2.56,cabin.z);readingLight.intensity=5-day*2}
@@ -307,11 +306,12 @@ export function createWorld(canvas, sites, collections) {
       eye.y - back * Math.sin(pitch),
       eye.z + cz * back * Math.cos(pitch),
     );
+    function groundAtCamera(east,north){const p=plotPoint(s,east,north);return ground(p.x,p.z)}
     desired.y = Math.max(
       desired.y,
-      ground(s.x + desired.x, s.z - desired.z) + 0.2,
+      groundAtCamera(desired.x,-desired.z) + 0.2,
     );
-    if(!first&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,x=s.x+desired.x*f/Math.max(.08,Math.cos(s.z/radius)),z=s.z-desired.z*f,h=eye.y+(desired.y-eye.y)*f;
+    if(!first&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,{x,z}=plotPoint(s,desired.x*f,-desired.z*f),h=eye.y+(desired.y-eye.y)*f;
       if(solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
     }}
     camera.position.copy(desired);
@@ -386,58 +386,13 @@ export function createWorld(canvas, sites, collections) {
       );
     });
     player.root.visible = !first;
-    swimExtension = T.MathUtils.damp(swimExtension, T.MathUtils.smoothstep(speed, .15, 1.7), 4, dt);
-    swimPhase += dt * (2.35 + 2.15 * swimExtension);
-    const phase = swimPhase;
-    player.root.position.set(
-      s.x,
-      s.y + (s.swimming ? (.16 + 1.09 * swimExtension)+.06*Math.sin(phase) : s.rowing ? -0.42 : 0),
-      s.z,
-    );
     if (speed > 0.25 && !s.riding && !s.rowing) {
       const facing = Math.atan2(s.vx, s.vz);
       s.facing +=
         Math.atan2(Math.sin(facing - s.facing), Math.cos(facing - s.facing)) *
         (1 - Math.exp(-dt * 16));
     }
-    player.root.rotation.set(
-      s.swimming ? (.39 + 1.01 * swimExtension)+.06*Math.cos(phase) : 0,
-      s.rowing ? s.boat.heading : s.riding ? s.yaw : s.facing,
-      0,
-      "YXZ",
-    );
-    walk += dt * speed * 1.9;
-    player.limbs.forEach(({ pivot, joint, sign, side, arm }) => {
-      joint.rotation.x = s.rowing
-        ? arm
-          ? -0.64
-          : 1.4
-        : s.swimming
-          ? arm
-            ? -0.63
-            : 0.37
-          : arm
-            ? -0.19
-            : 0.16 +
-              0.29 * Math.max(0, Math.sin(walk) * sign) * Math.min(1, speed);
-      if(s.swimming){
-       const p=phase+(side>0?Math.PI:0),moving=speed>.45;
-       pivot.rotation.order="YXZ";
-       if(arm){pivot.rotation.x=moving?p%(Math.PI*2):-.7+.34*Math.sin(p);pivot.rotation.z=side*(moving?.35+.34*(1+Math.cos(p)):.83+.22*Math.cos(p));joint.rotation.x=-.32-.95*Math.max(0,Math.sin(p));}
-       else{pivot.rotation.x=.36*Math.sin(phase*1.8+side*1.57);joint.rotation.x=.15+.43*Math.max(0,-Math.sin(phase*1.8+side*1.57))}
-       return;
-      }
-      pivot.rotation.z = 0;
-      pivot.rotation.x = s.rowing
-          ? arm
-            ? -0.92 + 0.47 * Math.sin(s.boat.phase)
-            : -1.18
-          : s.riding
-            ? arm
-              ? -0.36
-              : 0
-            : Math.sin(walk) * sign * Math.min(0.63, speed * 0.12);
-    });
+    player.update(s,speed,dt);
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under;
@@ -458,16 +413,17 @@ export function createWorld(canvas, sites, collections) {
     });
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
     ripples.forEach((ring, i) => {
-      const frac = (t * 0.75 + i / 5) % 1;
-      ring.visible = (s.rowing || (s.swimming && s.y > -1.9)) && !under;
-      const spread = s.rowing ? 1.8 : 0.68;
-      ring.position.set(
-        -cx * frac * speed * 0.48,
-        0.026,
-        cz * frac * speed * 0.48,
-      );
-      ring.scale.set(spread + 0.9 * frac, spread * 1.45 + frac, 1);
-      ring.material.opacity = 0.24 * (1 - frac);
+      const stride=s.rowing?s.boat.phase/(Math.PI*2):player.stroke();
+      const pair=Math.floor(i/2),side=i%2?1:-1;
+      const frac=(stride+.68+pair*.42)%1;
+      const reach=(s.rowing?1.12:.36)*(1+.35*frac),heading=s.rowing?s.boat.heading:s.facing;
+      const back=frac*(s.rowing?Math.abs(s.boat.speed):speed)*.76;
+      ring.visible=i<4&&(s.rowing||(s.swimming&&s.y>-1.9))&&!under;
+      ring.position.set(side*Math.cos(heading)*reach-Math.sin(heading)*back,.025,
+        side*Math.sin(heading)*reach+Math.cos(heading)*back);
+      const spread=.08+frac*(s.rowing?.84:.47);
+      ring.scale.set(spread,spread*(1.12+frac*.25),1);
+      ring.material.opacity=.23*Math.sin(Math.PI*frac)*(1-frac);
     });
     anchors.forEach((update) => update());
     centerGlobe(world, s);

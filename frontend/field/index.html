@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,8 +21,11 @@
       <a href="/">Portfolio ↗</a>
     </header>
     <section class="map-panel" aria-label="Navigation">
-      <button id="expand" aria-expanded="false">World map · M</button
-      ><canvas
+      <div class="map-heading">
+        <h2 id="map-title">World map</h2>
+        <button id="expand" aria-expanded="false">World map · M</button>
+      </div>
+      <canvas
         id="chart"
         width="720"
         height="360"
@@ -34,6 +37,7 @@
       </div>
       <span id="route-status"></span>
     </section>
+    <dialog id="map-dialog" aria-labelledby="map-title"></dialog>
     <footer>
       <small id="location"></small>
       <p id="caption" aria-live="polite"></p>
