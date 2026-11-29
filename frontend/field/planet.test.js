@@ -26,3 +26,17 @@ test("rowing builds momentum and water drag slows the released hull", () => {
   assert.ok(b.speed > 0 && b.speed < speed && ground(b.x, b.z) < 0);
   assert.ok(Number.isFinite(b.heave) && Number.isFinite(b.roll));
 });
+
+import {destinations,course,obstacle,resolveBody,solids} from "./places.js";
+import {flyRoute} from "./navigation.js";
+test("autopilot departs, crosses the seam and lands at every marked destination",()=>{
+ const b={x:-10,z:11,y:ground(-10,11),vx:0,vz:0,vy:0};
+ for(const route of destinations.slice(1)){const s={balloon:b,route,cruise:12};for(let i=0;s.route&&i<18000;i++)flyRoute(s,1/60);
+ assert.equal(s.route,null,route.name);assert.ok(course(b,route).distance<.02);
+ assert.equal(b.y,Math.max(0,ground(route.x,route.z)))}
+});
+test("walls stop grounded movement and allow passage above their tops",()=>{
+ const count=solids.length;obstacle(0,0,0,1,3,2);
+ const s={x:.6,z:.5,y:0,vx:-1,vz:.4};resolveBody(s);assert.ok(s.x>.7);assert.equal(s.vx,0);assert.equal(s.vz,.4);
+ s.x=.5;s.y=3;resolveBody(s);assert.equal(s.x,.5);solids.length=count;
+});

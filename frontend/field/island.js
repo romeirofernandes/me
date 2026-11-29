@@ -17,7 +17,7 @@ function relief(x, z) {
   return Math.max(
     -22,
     far, 14-.30*Math.hypot(wrap(x+92)*.88,z+22)+2*Math.sin(x*.14)*Math.cos(z*.13),
-    Math.min(3.8, (Math.abs(z)-74)*.85),
+    Math.min(3.8, (Math.abs(z)-74-6*Math.cos(x/58))*.85),
 
     Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4),
   );

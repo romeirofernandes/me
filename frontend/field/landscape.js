@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
+import {obstacle} from "./places.js";
 import { ground } from "./island.js";
 
 let seed = 39182;
@@ -61,7 +62,7 @@ export function terrain() {
     const stripe =
       Math.sin(z * 0.43 + x * 0.12) * 0.5 + Math.sin(x * 0.24 - z * 0.1) * 0.5;
     color.set(
-      h < -0.6
+      Math.abs(z)>74&&h>-.5 ? (h<.7?"#b9d8d8":"#e7eee3") : h < -0.6
         ? "#569087"
         : h < 1.15
           ? "#e6cf96"
@@ -135,6 +136,13 @@ export function grove() {
         y = ground(x, z);
       if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
       const h = 2 + random() * 3;
+ obstacle(x,z,y,.6,.6,h);
+ if(i%4===0)for(let j=0;j<3;j++){const bx=x+Math.cos(j*2)*3,bz=z+Math.sin(j*2)*3,by=ground(bx,bz);
+ if(by<1)continue;part("rod",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");obstacle(bx,bz,by,.32,.32,3);
+ for(let k=0;k<6;k++)part("rock",bx+.57*Math.cos(k),by+2.55+.34*Math.sin(k),bz+.64*Math.sin(k),.92,.72,.89,k%2?"#749468":"#567c5b",0,k);
+ }
+ for(let j=0;j<5;j++){const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;part("rock",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j)}
+
       part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
       for (let j = 0; j < 9; j++) {
         const a = j * 2.4 + i,
@@ -292,6 +300,7 @@ export function grove() {
         for (const side of [-1, 1])
           part("rod", 6 + side * 1.45, 0.03, z, 0.13, 1.45, 0.13, "#786653");
     }
+    obstacle(-16,10.4,ground(-16,10)-.6,.22,15.6,2.4);
     const pole = ground(-7, 14);
     part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e");
     for (let i = 0; i < 5; i++)
@@ -315,6 +324,11 @@ export function grove() {
     part("rod", x, y + 4.7, z, 1.18, 1.5, 1.18, "#b75c48");
     part("rod", x, y + 6, z, 1, 1.25, 1, "#eee3c7");
     part("rod", x, y + 7, z, 0.8, 0.9, 0.8, "#d4ad66");
+    obstacle(x,z,y,2.6,2.6,8);
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;part("rod",x+Math.cos(a)*1.08,y+6.87,z+Math.sin(a)*1.08,.035,.81,.035,"#535657");part("rod",x+Math.cos(a)*.82,y+7.13,z+Math.sin(a)*.82,.035,1,.035,"#5a594f")}
+ part("rod",x,y+6.48,z,1.36,.13,1.36,"#6e6c60");part("oval",x,y+7.1,z,.41,.47,.41,"#ffe19b");
+ for(let j=0;j<3;j++)part("box",x,y+1.4+j*1.7,z-1.17,.3,.49,.09,"#505f63");
+ part("box",x,y+.68,z-1.21,.68,1.35,.12,"#644f42");
     part("cone", x, y + 7.8, z, 1.1, 0.9, 1.1, "#644d47");
   });
 }

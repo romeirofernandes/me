@@ -7,7 +7,7 @@ float fbm(vec2 p){return noise(p)*.55+noise(p*2.07)*.28+noise(p*4.1)*.12+noise(p
 `;
 export function atmosphere() {
   const uniforms = {
-    time: { value: 0 },
+    time: { value: 0 }, hullInverse:{value:new T.Matrix4()},
     sun: { value: new T.Vector3() },
     light: { value: 1 },
   };
@@ -27,7 +27,7 @@ export function atmosphere() {
  float stars=step(.998,hash(floor(d.xz/(.7+h)*480.)))*(1.-light)*smoothstep(.04,.3,h);
  col+=stars;vec3 orb=sun.y<-.08?-sun:sun;float dist=length(d-orb);
  col+=vec3(.98,.76,.44)*exp(-dist*13.)*.25;col=mix(col,vec3(1.,.94,.79),1.-smoothstep(.032,.037,dist));
- vec2 p=d.xz/(.06+h)*2.+vec2(time*.007,0.);float n=fbm(p);
+ vec2 p=d.xz/(.06+h)*2.+vec2(time*.051,0.);float n=fbm(p+vec2(.06*sin(time*.09+p.y),time*.011));
  float cover=smoothstep(.50,.55,n)*smoothstep(.015,.13,h);
  vec3 cloud=mix(vec3(.64,.73,.81),vec3(1.,.97,.89),floor(clamp((n-.50)*5.,0.,1.)*5.)/5.);
  col=mix(col,cloud*mix(.28,1.,light),cover*.91);gl_FragColor=vec4(col,1.);}`,
@@ -43,8 +43,8 @@ export function atmosphere() {
       vertexShader:
         "varying vec3 local;varying vec3 p;void main(){local=position;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
       fragmentShader: `varying vec3 local;varying vec3 p;uniform float time,light;${noise}
- void main(){vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.13,time*.42));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
- float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);c+=smoothstep(.63,.69,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
+ uniform mat4 hullInverse;void main(){vec3 hull=(hullInverse*vec4(p,1.)).xyz;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.37,time*.92));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
+ float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);c+=.055*sin(q.y*2.4+q.x*.43+time*2.7+n*5.);c+=smoothstep(.59,.68,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
     }),
   );
   sea.material.forceSinglePass = true;

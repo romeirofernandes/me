@@ -72,6 +72,10 @@ export function skiff() {
           colors.push(col.r, col.g, col.b);
         }
       }
+  for(let i=0;i<sections;i++){
+ const a=vertex(i,0,-1),b=vertex(i,0,1),c=vertex(i+1,0,-1),d=vertex(i+1,0,1);
+ const col=new T.Color("#8c664c");for(const v of [a,c,b,b,c,d]){verts.push(...v);colors.push(col.r,col.g,col.b)}
+ }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));

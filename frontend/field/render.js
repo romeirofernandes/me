@@ -1,3 +1,7 @@
+import {cottage,pageDisplay} from "./cottages.js";
+import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
+import {gull,pondLife,fireflies} from "./ecology.js";
+import {radius} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { skiff } from "./rowing.js";
 import * as T from "three";
@@ -5,7 +9,7 @@ import { terrain, meadow, grove, model } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
 import { balloon, traveler, wildlife } from "./residents.js";
 import { ground, pond } from "./island.js";
-export function createWorld(canvas, sites) {
+export function createWorld(canvas, sites, collections) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: false,
@@ -25,12 +29,12 @@ export function createWorld(canvas, sites) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(1536, 1536);
   Object.assign(sun.shadow.camera, {
-    left: -68,
-    right: 68,
-    top: 68,
-    bottom: -68,
+    left: -29,
+    right: 29,
+    top: 29,
+    bottom: -29,
     near: 1,
     far: 220,
   });
@@ -49,20 +53,19 @@ export function createWorld(canvas, sites) {
     player = traveler(),
     { fish, jelly, sail } = wildlife();
   const boat = skiff();
-  const flame = new T.Group();
-  for (const [r, h, color] of [
-    [0.145, 0.81, 0xff9339],
-    [0.086, 0.55, 0xffdf86],
-    [0.055, 0.21, 0x9ad7ff],
-  ]) {
-    const tongue = new T.Mesh(
-      new T.SphereGeometry(1, 12, 9),
-      new T.MeshBasicMaterial({ color }),
-    );
-    tongue.scale.set(r, h * 0.5, r);
-    tongue.position.set((0.15 - r) * 0.55, h * 0.48, 0);
-    flame.add(tongue);
-  }
+  const interior=[],displays=[];
+ for(const h of houses){const cabin=cottage(h);interior.push(cabin);world.add(cabin);
+ if(h.collection){const page=pageDisplay(h,collections[h.collection]);displays.push([h.collection,page]);interior.push(page.root);world.add(page.root)}
+ }
+ const flies=fireflies();
+ for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
+ const rr=radius+Math.max(0,ground(x,z))+1+(i%5)*.21;flies.positions.set([rr*Math.sin(x/radius)*Math.cos(z/radius),rr*Math.cos(x/radius)*Math.cos(z/radius),rr*Math.sin(z/radius)],i*3)}
+ const crumbs=Array.from({length:12},()=>new T.Mesh(new T.IcosahedronGeometry(.085,0),new T.MeshLambertMaterial({color:0xe8b463})));world.add(...crumbs);
+ const flame = new T.Group();
+  for(let i=0;i<13;i++){const a=i*2.4,outer=i<8;
+ const tongue=new T.Mesh(new T.SphereGeometry(1,14,12),new T.MeshBasicMaterial({color:outer?0xff8c32:i===12?0x9bdcff:0xffdf79,transparent:true,opacity:outer?.72:.94,depthWrite:false}));
+ const radius=outer?.085:.054;tongue.scale.set(radius,.38,radius);tongue.position.set(Math.cos(a)*(outer?.075:.03),.36,Math.sin(a)*(outer?.075:.03));flame.add(tongue)}
+ const firelight=new T.PointLight(0xffb365,1.5,5);firelight.position.y=2.85;craft.add(firelight);
   flame.position.set(0, 2.67, 0);
   craft.add(flame);
   world.add(boat.root, craft, player.root, sail);
@@ -85,54 +88,14 @@ export function createWorld(canvas, sites) {
     reef.push(obj);
     world.add(obj);
   }
-  const wing = new T.ConeGeometry(0.19, 0.73, 3);
-  wing.rotateZ(Math.PI / 2);
-  const plumage = new T.MeshLambertMaterial({ color: 0x514f59 });
-  for (let i = 0; i < 8; i++) {
-    const bird = new T.Group();
-    for (const side of [-1, 1]) {
-      const mesh = new T.Mesh(wing, plumage);
-      mesh.position.x = side * 0.28;
-      mesh.scale.set(side, 0.32, 0.88);
-      bird.add(mesh);
-    }
-    world.add(bird);
-    birds.push(bird);
-  }
+  for(let i=0;i<8;i++){const bird=gull();world.add(bird);birds.push(bird)}
   world.add(
     model((p) => {
       for (const site of sites) {
         const { x, z, kind } = site,
           y = ground(x, z);
-        if (kind === "planter") {
-          for (const side of [-1, 1]) {
-            p("box", x + side * 0.7, y + 0.18, z, 0.1, 0.35, 1.5, "#926e54");
-            p("box", x, y + 0.18, z + side * 0.7, 1.5, 0.35, 0.1, "#ad8962");
-          }
-          for (let j = 0; j < 10; j++) {
-            const a = j * 2.4;
-            p(
-              "rod",
-              x + 0.4 * Math.cos(a),
-              y + 0.4,
-              z + 0.4 * Math.sin(a),
-              0.025,
-              0.8,
-              0.025,
-              "#587753",
-            );
-            p(
-              "rock",
-              x + 0.4 * Math.cos(a),
-              y + 0.83,
-              z + 0.4 * Math.sin(a),
-              0.14,
-              0.09,
-              0.14,
-              "#e5bb72",
-            );
-          }
-        } else if (kind === "cairn" || kind === "dial") {
+        obstacle(x,z,y,.6,.55,1.5);
+        if (kind === "dial") {
           for (let j = 0; j < 3; j++)
             p(
               "rock",
@@ -180,7 +143,7 @@ export function createWorld(canvas, sites) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
-      site.name === "Trailhead" ? "←  Balloon   Pond  →" : site.name,
+      site.name === "Trailhead" ? "← Balloon    Studio ↑" : site.name,
       128,
       24,
       246,
@@ -202,7 +165,7 @@ export function createWorld(canvas, sites) {
     world.add(mesh);
   }
   world.traverse((o) => {
-    if (o.isMesh && o !== grass && o !== land) o.castShadow = true;
+    if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land)o.castShadow=true}
   });
   const shadowCanvas = document.createElement("canvas");
   shadowCanvas.width = shadowCanvas.height = 64;
@@ -231,14 +194,14 @@ export function createWorld(canvas, sites) {
     shadow,
     ...school,
     ...birds,
-    ...reef,
+    ...reef,...crumbs,...interior,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
     if (moving.has(obj)) anchors.push(mobileAnchor(world, obj));
     else bend(obj);
   }
-  world.add(sea);
+  world.add(sea,flies.group);
   const ripples = [];
   for (let i = 0; i < 5; i++) {
     const ring = new T.Mesh(
@@ -283,7 +246,7 @@ export function createWorld(canvas, sites) {
     sun.position.copy(uniforms.sun.value);
     sun.position.y = Math.max(0.38, Math.abs(sun.position.y));
     sun.position.normalize().multiplyScalar(105);
-    if (t - lastShadow > (s.riding ? 0.18 : 1)) {
+    if (t - lastShadow > .04) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
@@ -291,15 +254,19 @@ export function createWorld(canvas, sites) {
     sun.intensity = 0.65 + day * 1.15;
     grass.material.color.setScalar(0.17 + 0.68 * day);
     light.color.set(day > 0.5 ? 0xffeedb : 0xa7bee8);
+    flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
+ displays.forEach(([key,page])=>page.update(s.pages[key]));
+ const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
+ const first=s.first||indoors;
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = s.first ? 0 : (s.riding ? 17 : s.rowing ? 7 : 5.1) + s.zoom;
+      back = first ? 0 : (s.riding ? 17 : s.rowing ? 7 : 5.1) + s.zoom;
     const pitch =
-      (s.first
+      (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.first ? 0 : s.riding ? -0.22 - Math.min(0.65, s.y * 0.009) : -0.18);
+      (first ? 0 : s.riding ? -0.22 - Math.min(0.65, s.y * 0.009) : -0.18);
     eye.set(
       0,
       s.y +
@@ -307,7 +274,7 @@ export function createWorld(canvas, sites) {
           ? 1.53
           : s.rowing
             ? 1.18
-            : s.first
+            : first
               ? 1.68
               : s.riding
                 ? 4.3
@@ -323,13 +290,16 @@ export function createWorld(canvas, sites) {
       desired.y,
       ground(s.x + desired.x, s.z - desired.z) + 0.2,
     );
-    if (view !== s.first || dt === 0) camera.position.copy(desired);
-    else camera.position.lerp(desired, 1 - Math.exp(-dt * (s.first ? 35 : 20)));
-    view = s.first;
+    if(!first&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,x=s.x+desired.x*f/Math.max(.08,Math.cos(s.z/radius)),z=s.z-desired.z*f,h=eye.y+(desired.y-eye.y)*f;
+      if(solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
+    }}
+    if (view !== first || dt === 0) camera.position.copy(desired);
+    else camera.position.lerp(desired, 1 - Math.exp(-dt * (first ? 35 : 20)));
+    view = first;
     target
       .set(cx * Math.cos(pitch), Math.sin(pitch), -cz * Math.cos(pitch))
       .add(camera.position);
-    const orbit = s.first ? 0 : T.MathUtils.smoothstep(s.zoom, 25, 80);
+    const orbit = first ? 0 : T.MathUtils.smoothstep(s.zoom, 25, 80);
     if (orbit) {
       const half = Math.atan(
           Math.tan(Math.PI / 6) * Math.min(1, camera.aspect),
@@ -369,8 +339,10 @@ export function createWorld(canvas, sites) {
       ).normalize(),
     );
     flame.scale.setScalar(
-      s.burner ? 0.92 + 0.16 * Math.sin(t * 24) : 0.18 + 0.05 * Math.sin(t * 9),
+      s.burner ? 0.92 + 0.16 * Math.sin(t * 24) : 0.40 + 0.05 * Math.sin(t * 9),
     );
+    flame.children.forEach((m,i)=>{const oscillation=.5+.5*Math.sin(t*17+i*2.3+Math.sin(t*9+i));m.scale.y=.22+oscillation*.42;m.position.y=m.scale.y;m.rotation.z=.13*Math.sin(t*11+i);m.rotation.x=.1*Math.cos(t*13+i)});
+    firelight.intensity=s.burner?5+.8*Math.sin(t*21):.65;
     boat.root.position.set(
       s.boat.x,
       s.rowing ? s.boat.heave : 0.04 * Math.sin(t * 2),
@@ -393,11 +365,11 @@ export function createWorld(canvas, sites) {
         side * (-0.14 + 0.19 * Math.cos(s.boat.phase)),
       );
     });
-    player.root.visible = !s.first;
-    const phase = t * (speed > 1 ? 4.2 : 2.4);
+    player.root.visible = !first;
+    const phase = t*(speed>1?4.5:2.35);
     player.root.position.set(
       s.x,
-      s.y + (s.swimming ? 1.16 : s.rowing ? -0.42 : 0),
+      s.y + (s.swimming ? (speed>.45?1.25:.16)+.06*Math.sin(phase) : s.rowing ? -0.42 : 0),
       s.z,
     );
     if (speed > 0.25 && !s.riding && !s.rowing) {
@@ -407,8 +379,8 @@ export function createWorld(canvas, sites) {
         (1 - Math.exp(-dt * 16));
     }
     player.root.rotation.set(
-      s.swimming ? 1.27 : 0,
-      s.rowing ? s.boat.heading + Math.PI : s.riding ? s.yaw : s.facing,
+      s.swimming ? (speed>.45?1.40:.39)+.06*Math.cos(phase) : 0,
+      s.rowing ? s.boat.heading : s.riding ? s.yaw : s.facing,
       0,
       "YXZ",
     );
@@ -426,6 +398,13 @@ export function createWorld(canvas, sites) {
             ? -0.19
             : 0.16 +
               0.29 * Math.max(0, Math.sin(walk) * sign) * Math.min(1, speed);
+      if(s.swimming){
+       const p=phase+(side>0?Math.PI:0),moving=speed>.45;
+       pivot.rotation.order="YXZ";
+       if(arm){pivot.rotation.x=moving?p%(Math.PI*2):-.7+.34*Math.sin(p);pivot.rotation.z=side*(moving?.35+.34*(1+Math.cos(p)):.83+.22*Math.cos(p));joint.rotation.x=-.32-.95*Math.max(0,Math.sin(p));}
+       else{pivot.rotation.x=.36*Math.sin(phase*1.8+side*1.57);joint.rotation.x=.15+.43*Math.max(0,-Math.sin(phase*1.8+side*1.57))}
+       return;
+      }
       pivot.rotation.z =
         s.swimming && arm ? side * (0.7 + 0.36 * Math.cos(phase)) : 0;
       pivot.rotation.x = s.swimming
@@ -442,16 +421,7 @@ export function createWorld(canvas, sites) {
               : 0
             : Math.sin(walk) * sign * Math.min(0.63, speed * 0.12);
     });
-    school.forEach((obj, i) => {
-      const a = t * (0.25 + (i % 3) * 0.045) + i;
-      obj.children[0].rotation.y = 0.48 * Math.sin(t * 5 + i);
-      obj.position.set(
-        pond.x + Math.sin(a) * (2.2 + (i % 3) * 0.7),
-        -0.4 - (i % 3) * 0.18,
-        pond.z + Math.cos(a) * (1.6 + (i % 4) * 0.52),
-      );
-      obj.rotation.y = Math.atan2(2.8 * Math.cos(a), -2 * Math.sin(a));
-    });
+    pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under;
       obj.position.y = -6 - (i % 10) + 0.35 * Math.sin(t + i);
@@ -465,7 +435,7 @@ export function createWorld(canvas, sites) {
         27 + 12 * Math.cos(a),
       );
       b.rotation.y = a + 1.57;
-      b.children.forEach(
+      b.children.slice(1).forEach(
         (m, j) => (m.rotation.z = (j ? 1 : -1) * Math.sin(t * 4 + i) * 0.44),
       );
     });
@@ -484,6 +454,6 @@ export function createWorld(canvas, sites) {
     });
     anchors.forEach((update) => update());
     centerGlobe(world, s);
-    renderer.render(scene, camera);
+    boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);
   };
 }

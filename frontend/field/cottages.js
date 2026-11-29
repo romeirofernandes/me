@@ -41,6 +41,11 @@ export function cottage(h){
  for(let i=0;i<22;i++){const f=i/22,a=i*2.4;p("oval",4.45+Math.sin(a)*(1-f),.7+2.3*f,-1.8+Math.cos(a)*(1-f),.08,.09,.08,i%2?"#d59446":"#c35c48")}
  }
  }));
+ if(h.winter){
+ const lamps=model(p=>{for(let i=0;i<25;i++){const x=(i-12)*.25;p("oval",x,4.58-Math.abs(x)*.39,-3.18,.077,.10,.074,["#ffc26c","#ef7772","#b4e7c4"][i%3])}
+ for(let k=0;k<22;k++){const f=k/22,a=k*2.4;p("oval",4.45+Math.sin(a)*(1-f),.72+2.3*f,-1.8+Math.cos(a)*(1-f),.085,.094,.086,k%2?"#ffd785":"#f17d73")}});
+ lamps.material=new T.MeshBasicMaterial({vertexColors:true});root.add(lamps)
+ }
  return root;
 }
 export function pageDisplay(h,items){
