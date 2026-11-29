@@ -1,0 +1,90 @@
+import {projects} from '../src/content/projects.js'
+import {experience} from '../src/content/experience.js'
+import {achievements} from '../src/content/achievements.js'
+import {profile} from '../src/content/profile.js'
+import {ground,launch,balloonStep} from './island.js'
+import {render} from './render.js'
+
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'), keys=new Set()
+const sites=[
+ {x:0,z:-12,name:'Trailhead',text:'West to the balloon meadow. East to the koi pond. Follow the flower beds north for projects.'},
+ ...projects.map((p,i)=>({x:-2+i%2*7,z:4+Math.floor(i/2)*8,name:p.name,text:p.description+' · '+p.tech.join(', '),url:p.live})),
+ ...experience.map((p,i)=>({x:-25,z:-10+i*10,name:p.company,text:p.position+' · '+p.period+'. '+p.description[0]})),
+ ...achievements.map((p,i)=>({x:31,z:-18+i*8,name:p.project,text:p.place+' · '+p.name+'. '+p.summary})),
+ {x:6,z:61,name:'Shore post',text:'Write to '+profile.name+' in '+profile.location+'.',url:'mailto:'+profile.email},
+ {x:-43,z:26,name:'Sundial',text:'A little brass dial set into the stone.'}
+]
+const s={x:0,z:-15,y:ground(0,-15),yaw:0,pitch:0,first:false,riding:false,vx:0,vy:0,vz:0,balloon:{...launch,y:ground(launch.x,launch.z),vy:0,temp:354}}
+let timeOverride=null,action=null
+const view=$('#view'),act=$('#action'),visit=$('#visit')
+view.onclick=()=>{s.first=!s.first;view.textContent=(s.first?'Third':'First')+' person · V'}
+act.onclick=()=>action?.()
+visit.target='_blank';visit.rel='noopener'
+function clear(){keys.clear();drag=null}
+let drag=null
+window.addEventListener('blur',clear)
+window.addEventListener('keydown',e=>{
+ if(e.target.closest('button,a')&&['Space','Enter'].includes(e.code))return
+ if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
+ keys.add(e.code)
+ if(!e.repeat&&e.code==='KeyV')view.click()
+ if(!e.repeat&&e.code==='KeyE')action?.()
+})
+window.addEventListener('keyup',e=>keys.delete(e.code))
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);document.activeElement?.blur()}
+canvas.onpointermove=e=>{if(drag){s.yaw+=(e.clientX-drag[0])*.006;s.pitch=Math.max(-.8,Math.min(.8,s.pitch+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY]}}
+canvas.onlostpointercapture=()=>drag=null
+document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)})
+function size(){canvas.width=Math.max(240,Math.min(880,innerWidth));canvas.height=Math.round(canvas.width*canvas.clientHeight/canvas.clientWidth)}
+size();window.addEventListener('resize',size)
+const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+function step(dt,t){
+ s.yaw+=axis('ArrowRight','ArrowLeft')*1.7*dt
+ s.pitch=Math.max(-.8,Math.min(.8,s.pitch+axis('ArrowUp','ArrowDown')*dt))
+ if(s.riding){
+ const b=s.balloon
+ balloonStep(b,keys.has('Space'),keys.has('ShiftLeft')||keys.has('ShiftRight'),dt,t)
+ // Offshore winds turn back toward the island.
+ const r=Math.hypot(b.x,b.z);if(r>82){b.x-=b.x/r*2*dt;b.z-=b.z/r*2*dt}
+ if(b.y>85)b.temp=Math.min(b.temp,350)
+ Object.assign(s,{x:b.x,z:b.z,y:b.y+.3});return
+ }
+ const swim=ground(s.x,s.z)<-1, forward=axis('KeyW','KeyS'),side=axis('KeyD','KeyA')
+ const speed=(swim?3.4:6)/Math.max(1,Math.hypot(forward,side))
+ const blend=1-Math.exp(-dt*(swim?1.3:10))
+ s.vx+=((forward*Math.sin(s.yaw)+side*Math.cos(s.yaw))*speed-s.vx)*blend
+ s.vz+=((forward*Math.cos(s.yaw)-side*Math.sin(s.yaw))*speed-s.vz)*blend
+ s.x+=s.vx*dt;s.z+=s.vz*dt
+ const radius=Math.hypot(s.x,s.z);if(radius>120){s.x*=120/radius;s.z*=120/radius}
+ const floor=ground(s.x,s.z)
+ if(floor<-.7){
+ const submerged=Math.min(1,Math.max(0,-s.y/1.7))
+ const thrust=Number(keys.has('Space'))-Number(keys.has('ShiftLeft')||keys.has('ShiftRight'))
+ s.vy+=(11.7*submerged-9.81+thrust*5.8-1.4*s.vy-.7*s.vy*Math.abs(s.vy))*dt
+ s.y=Math.max(floor,s.y+s.vy*dt);if(s.y===floor)s.vy=Math.max(0,s.vy)
+ }else{s.y=floor;s.vy=0}
+}
+function updateHud(hour){
+ let near=null,distance=6
+ for(const site of sites){const d=Math.hypot(site.x-s.x,site.z-s.z);if(d<distance){distance=d;near=site}}
+ let prompt='',message=near?.text||'',place=near?.name||'Wildflower meadow'
+ action=null;visit.hidden=true
+ if(near?.url&&!s.riding){visit.href=near.url;visit.hidden=false;visit.textContent=near.url.startsWith('mailto')?'Write a letter ↗':'Open '+near.name+' ↗'}
+ if(s.riding){place='Balloon meadow / airborne';message='Hold Space to fire the burner. Hold Shift to vent.';if(s.balloon.y-Math.max(0,ground(s.x,s.z))<1){prompt='Step out · E';action=()=>{s.riding=false;s.x+=2;s.vy=0}}}
+ else if(Math.hypot(s.x-s.balloon.x,s.z-s.balloon.z)<5){place='Balloon meadow';prompt='Climb aboard · E';action=()=>{s.riding=true;s.balloon.temp=Math.max(354,s.balloon.temp)}}
+ else if(near?.name==='Sundial'){prompt='Turn the dial · E';action=()=>{timeOverride=timeOverride===null?6:timeOverride===18?null:timeOverride+6}}
+ else if(ground(s.x,s.z)<0)place=Math.hypot(s.x-18,s.z-13)<8?'Koi pond':s.y<-3?'Jellyfish reef':'Open sea'
+ act.hidden=!prompt;act.textContent=prompt
+ $('#caption').textContent=message
+ $('#location').textContent=place.toUpperCase()+'  /  '+String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')
+}
+let last=0,acc=0,lastHud=-1
+function frame(ms){
+ const t=ms/1000;acc+=Math.min(.1,t-last);last=t
+ while(acc>=1/60){step(1/60,t);acc-=1/60}
+ const now=new Date(),hour=timeOverride??(now.getHours()+now.getMinutes()/60)
+ if(t-lastHud>.12){updateHud(hour);lastHud=t}
+ render(canvas,s,sites,t,hour);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
