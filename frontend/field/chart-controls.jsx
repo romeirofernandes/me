@@ -7,7 +7,7 @@ import { destinations } from "./places";
 
 export function mountControls(s, guide, close) {
   for (const el of document.querySelectorAll(
-    "header a,footer button,footer a,nav button,#expand",
+    "header a,footer button,footer a,nav button,#expand,#instructions,#help-dialog button",
   )) {
     el.className = buttonVariants({
       variant: el.id === "action" ? "primary" : "secondary",
@@ -29,7 +29,7 @@ export function mountControls(s, guide, close) {
             options={options.map((d) => d.name)}
             value={name}
             onChange={select}
-            ariaLabel="Destination"
+            ariaLabel="Destination" placement="top" size="sm"
             surfaceColor="var(--surface)"
             highlightColor="var(--primary-tint)"
             textColor="var(--foreground)"

@@ -180,7 +180,7 @@ export function traveler() {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
     }
-    scene.scale.setScalar(0.98);
+    scene.scale.set(.77,.98,.82);
     scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;

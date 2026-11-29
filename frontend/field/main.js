@@ -60,6 +60,7 @@ const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food
   vz: 0,
   balloon: { ...launch, y: ground(launch.x, launch.z), vy: 0, temp: 354 },
 };
+window.__fieldReview = {state:s,ground,setHour(value){timeOverride=value}};
 const updateMap=chart(s,mountControls,walkingTrail);
 let draw;
 try {
@@ -117,8 +118,16 @@ function clear() {
   drag = null;
 }
 let drag = null;
+const help=$("#help-dialog");
+$("#instructions").onclick=()=>{
+  clear();document.exitPointerLock?.();help.showModal();
+};
+help.onclick=e=>{
+ if(e.target===help){const b=help.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)help.close()}
+};
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
+  if(help.open||e.defaultPrevented)return;
   if(e.code==="KeyM"&&!e.repeat){$("#expand").click();clear();return}
   if(!$("#atlas").hidden){if(e.code==="Escape")$("#expand").click();return}
   if(e.target.closest?.("select,input,summary"))return;

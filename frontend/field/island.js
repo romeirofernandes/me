@@ -22,17 +22,24 @@ function relief(x, z) {
     Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4),
   );
 }
-const foundations=houses.map(h=>relief(h.x,h.z));
-export function ground(x,z){
- let y=relief(x,z);
- for(let i=0;i<houses.length;i++){const h=houses[i];if(Math.abs(z-h.z)>18)continue;
- const [a,b,up]=roomPoint(h,x,z);
- const footprint=Math.max(Math.abs(a)-(h.winter?7.6:5.4),Math.abs(b)-6.6);
- const pad=Math.hypot(a-10,b+6)-4;
- const blend=Math.min(1,Math.max(0,Math.min(footprint,pad)/3.5));
- if(blend<1){const flat=(radius+foundations[i])/up-radius;y=flat+(y-flat)*blend}
- }
- return y;
+const foundations = houses.map(h => relief(h.x, h.z));
+export function ground(x, z) {
+  let height = relief(x, z);
+  for (const [i, house] of houses.entries()) {
+    if (Math.abs(z - house.z) > 22) continue;
+    const [east, north, up] = roomPoint(house, x, z);
+    const yard = Math.max(
+      Math.abs(east) - (house.winter ? 7.6 : 5.4),
+      Math.abs(north) - (house.winter ? 9.3 : 6.6),
+    );
+    const pad = Math.hypot(east - 10, north + 6) - 5.1;
+    const edge = Math.max(0, Math.min(yard, pad)) / (house.winter ? 6 : 3.5);
+    if (edge >= 1) continue;
+    const terrace = (radius + foundations[i]) / up - radius;
+    const blend = edge * edge * (3 - 2 * edge);
+    height = terrace + (height - terrace) * blend;
+  }
+  return height;
 }
 export const launch = { x: -10, z: 11 };
 export function wind(y, t) {

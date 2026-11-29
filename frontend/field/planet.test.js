@@ -78,3 +78,24 @@ test("basket stops feet at its side and permits walking beneath it in flight",()
  resolveBalloon(p,b);assert.equal(p.vx,0);assert.ok(roomPoint(b,p.x,p.z)[0]>.95);
  const before={...p};resolveBalloon(p,{...b,y:9});assert.deepEqual(p,before);
 });
+
+test("snow supports the full landing circle and stepping stones at both lodges", () => {
+  for (const lodge of houses.filter(h => h.winter)) {
+    const terrace = radius + ground(lodge.x, lodge.z);
+    function checkSupport(east, north) {
+      const {x, z} = plotPoint(lodge, east, north);
+      const up = roomPoint(lodge, x, z)[2];
+      assert.ok(Math.abs((radius + ground(x, z)) * up - terrace) < 0.01);
+    }
+    for (let i = 0; i < 32; i++) {
+      const angle = 2 * Math.PI * i / 32;
+      checkSupport(10 + 3.25 * Math.cos(angle), -6 + 3.25 * Math.sin(angle));
+    }
+    for (let i = 0; i <= 12; i++) {
+      const f = i / 12;
+      for (const edge of [-0.38, 0.38]) {
+        checkSupport(8 - 8 * f, -6 - 1.3 * Math.sin(f * Math.PI) + edge);
+      }
+    }
+  }
+});

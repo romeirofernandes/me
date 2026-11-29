@@ -162,7 +162,14 @@ export default function GlideSelect({
     const go = i => {
       e.preventDefault();
       instant.current = true;
-      setActive(Math.min(n - 1, Math.max(0, i)));
+      const next = Math.min(n - 1, Math.max(0, i));
+      const menu = menuRef.current;
+      if (menu) {
+        const top = PAD + next * step;
+        if (top < menu.scrollTop) menu.scrollTop = top - PAD;
+        else if (top + step > menu.scrollTop + menu.clientHeight) menu.scrollTop = top + step - menu.clientHeight + PAD;
+      }
+      setActive(next);
     };
     if (k === 'ArrowDown' || k === 'ArrowUp') go(active === null ? cur : cur + (k === 'ArrowDown' ? 1 : -1));
     else if (k === 'Home' || k === 'End') go(k === 'Home' ? 0 : n - 1);

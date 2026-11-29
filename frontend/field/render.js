@@ -210,21 +210,24 @@ export function createWorld(canvas, sites, collections) {
     else bend(obj);
   }
   world.add(sea,flies.group);
-  const ripples = [];
-  for (let i = 0; i < 5; i++) {
-    const ring = new T.Mesh(
-      new T.RingGeometry(0.96, 1, 36),
-      new T.MeshBasicMaterial({
-        color: 0xd8f2e3,
-        transparent: true,
-        depthWrite: false,
-        side: T.DoubleSide,
-      }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.renderOrder = 3;
-    scene.add(ring);
-    ripples.push(ring);
+  // Store impacts in the sea's own coordinates so a wake stays behind the mover.
+  let nextImpact=0, previousPhase=-1, previousActivity="";
+  function disturbWater(s,t,speed){
+    const activity=s.rowing?"oars":s.swimming&&s.y>-1.85?"hands":"";
+    const phase=activity==="oars"?(s.boat.phase/(Math.PI*2))%1:player.stroke()%1;
+    const struck=previousActivity===activity && previousPhase<.32 && phase>=.32;
+    previousPhase=phase;previousActivity=activity;
+    if(!activity||!struck)return;
+    for(const side of [-1,1]){
+      const effort=s.rowing?Math.abs(side<0?s.boat.left:s.boat.right):Math.min(1,.18+speed*.32);
+      if(!effort)continue;
+      const heading=s.rowing?s.boat.heading:s.facing,reach=side*(s.rowing?1.48:.43);
+      const contact=plotPoint(s,reach*Math.cos(heading)+.3*Math.sin(heading),-reach*Math.sin(heading)+.3*Math.cos(heading));
+      const lat=contact.z/radius,lon=contact.x/radius;
+      uniforms.impacts.value[nextImpact].set(radius*Math.sin(lon)*Math.cos(lat),radius*Math.cos(lon)*Math.cos(lat),radius*Math.sin(lat),t);
+      uniforms.strength.value[nextImpact]=effort;
+      nextImpact=(nextImpact+1)%uniforms.impacts.value.length;
+    }
   }
   const camera = new T.PerspectiveCamera(60, 1, 0.055, 450),
     desired = new T.Vector3(),
@@ -412,19 +415,7 @@ export function createWorld(canvas, sites, collections) {
       );
     });
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
-    ripples.forEach((ring, i) => {
-      const stride=s.rowing?s.boat.phase/(Math.PI*2):player.stroke();
-      const pair=Math.floor(i/2),side=i%2?1:-1;
-      const frac=(stride+.68+pair*.42)%1;
-      const reach=(s.rowing?1.12:.36)*(1+.35*frac),heading=s.rowing?s.boat.heading:s.facing;
-      const back=frac*(s.rowing?Math.abs(s.boat.speed):speed)*.76;
-      ring.visible=i<4&&(s.rowing||(s.swimming&&s.y>-1.9))&&!under;
-      ring.position.set(side*Math.cos(heading)*reach-Math.sin(heading)*back,.025,
-        side*Math.sin(heading)*reach+Math.cos(heading)*back);
-      const spread=.08+frac*(s.rowing?.84:.47);
-      ring.scale.set(spread,spread*(1.12+frac*.25),1);
-      ring.material.opacity=.23*Math.sin(Math.PI*frac)*(1-frac);
-    });
+    disturbWater(s,t,speed);
     anchors.forEach((update) => update());
     centerGlobe(world, s);
     boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);

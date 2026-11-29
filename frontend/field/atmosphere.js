@@ -7,6 +7,8 @@ float fbm(vec2 p){return noise(p)*.55+noise(p*2.07)*.28+noise(p*4.1)*.12+noise(p
 `;
 export function atmosphere() {
   const uniforms = {
+    impacts:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,-20))},
+    strength:{value:new Float32Array(8)},
     time: { value: 0 }, hullInverse:{value:new T.Matrix4()},
     sun: { value: new T.Vector3() },
     light: { value: 1 },
@@ -62,13 +64,36 @@ export function atmosphere() {
         #include <shadowmap_pars_fragment>
         #include <shadowmask_pars_fragment>
         varying vec3 local;varying vec3 p;uniform float time,light;${noise}
+ uniform vec4 impacts[8];uniform float strength[8];uniform mat4 modelMatrix;
+ // The derivative of each travelling wave tilts the reflection on the sphere.
+ vec3 waveSlope(vec3 point, vec3 direction, float frequency, float amplitude, float phase){
+   vec3 axis=normalize(direction);
+   float angle=frequency*dot(point,axis)-sqrt(9.81*frequency)*time+phase;
+   return axis*(frequency*amplitude*cos(angle));
+ }
  uniform vec3 sun; uniform mat4 hullInverse;void main(){vec3 hull=(hullInverse*vec4(p,1.)).xyz;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.37,time*.92));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
- float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);float swell=sin(dot(q,vec2(.62,.38))+time*1.05+2.2*n);
- float chop=cos(dot(q,vec2(-.42,1.27))-time*1.53+n*3.);
- vec3 normal=normalize(normalize(p-vec3(0.,-58.,0.))+vec3(.12*swell,.0,.10*chop));
+ float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);vec3 radial=normalize(local);
+ vec3 slope=waveSlope(local,vec3(.8,.23,.4),.95,.082,1.2*n);
+ slope+=waveSlope(local,vec3(.74,-.48,.62),2.3,.031,2.1*n);
+ slope+=waveSlope(local,vec3(-.3,.7,.62),4.7,.012,n);
+ float detail=1.-smoothstep(.3,1.6,length(fwidth(local)));
+ slope+=detail*waveSlope(local,vec3(.56,.37,-.6),9.1,.005,1.7*n);
+ slope*=mix(1.,.28,pond);
+ for(int i=0;i<8;i++){
+   float age=time-impacts[i].w;
+   if(age<0.||age>3.8)continue;
+   vec3 delta=local-impacts[i].xyz;float r=length(delta);
+   float front=r-1.28*age;
+   float packet=exp(-front*front/(.032+.065*age)-.85*age);
+   slope+=delta/max(.025,r)*cos(16.*front+.4*n)*packet*strength[i]*.34;
+ }
+ vec3 tangentSlope=slope-radial*dot(radial,slope);
+ vec3 normal=normalize(mat3(modelMatrix)*(radial-tangentSlope));
  vec3 viewDir=normalize(cameraPosition-p);
+ float fresnel=pow(1.-clamp(dot(normal,viewDir),0.,1.),3.);
+ c=mix(c,vec3(.51,.66,.72),.28*fresnel);
  float shine=pow(max(0.,dot(normal,normalize(viewDir+normalize(vec3(sun.x,abs(sun.y),sun.z))))),52.);
- c+=.029*swell+.024*chop+vec3(.95,.83,.61)*shine*.85*getShadowMask();c+=smoothstep(.59,.68,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.65,1.,getShadowMask())*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
+ c+=vec3(.95,.83,.61)*shine*.85*getShadowMask();gl_FragColor=vec4(c*mix(.65,1.,getShadowMask())*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
     }),
   );
   sea.receiveShadow=true;

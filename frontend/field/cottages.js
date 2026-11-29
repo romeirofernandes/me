@@ -196,7 +196,7 @@ export function cottage(h) {
       }
       for (const dx of [-2.75, 2.75])
         for (const dz of [-1.85, 1.85]) {
-          p("rod", 10 + dx, 0.3, -6 + dz, 0.09, 0.58, 0.09, wood);
+          p("rod", 10 + dx, 0.17, -6 + dz, 0.09, 0.84, 0.09, wood);
           p("oval", 10 + dx, 0.63, -6 + dz, 0.13, 0.11, 0.13, "#ffd49a");
         }
       if (h.collection === "projects") {
@@ -247,10 +247,10 @@ export function cottage(h) {
           p(
             "oval",
             x,
-            0.055,
+            -0.035,
             z,
             0.38,
-            0.055,
+            0.105,
             0.25,
             k % 2 ? "#a3a59c" : "#bec0b6",
             0,

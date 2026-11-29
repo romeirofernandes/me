@@ -243,7 +243,7 @@ html.dark[data-surroundings="inside"] {
   padding: 0;
   width: min(720px, calc(100vw - 28px));
   max-height: calc(100dvh - 28px);
-  overflow: auto;
+  overflow: clip;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   background: var(--surface);
@@ -277,8 +277,8 @@ html.dark[data-surroundings="inside"] {
   margin: 0;
 }
 #map-dialog #chart {
-  max-height: 38dvh;
-  object-fit: fill;
+  width: min(100%, max(160px, calc(200dvh - 520px)));
+  margin-inline: auto;
 }
 #atlas p {
   color: var(--muted-foreground);
@@ -325,4 +325,44 @@ html.dark[data-surroundings="inside"] {
   .map-actions {
     justify-content: flex-start;
   }
+}
+
+header{justify-content:flex-start}
+header .instrument{position:absolute;left:50%;transform:translateX(-50%)}
+#instructions{position:fixed;bottom:18px;right:clamp(12px,2vw,32px);z-index:1}
+@media(pointer:coarse){#instructions{bottom:156px}}
+#help-dialog,#map-dialog{
+  --surface:color-mix(in srgb,var(--field-tone),#1d2024 68%);
+  --foreground:#f1f0eb;--muted-foreground:#b9bbb7;
+  --primary-tint:#ffffff13;--primary:#e3e3d8;
+  color:var(--foreground);background:var(--surface);
+  border:1px solid #ffffff21;border-radius:16px;box-shadow:0 16px 70px #0006;
+}
+#help-dialog{margin:auto;width:min(390px,calc(100vw - 24px));padding:20px}
+#help-dialog::backdrop{background:#0c101974}
+.help-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.help-heading h2{font:600 21px/1.2 var(--font-display);letter-spacing:-.04em}
+#help-dialog dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #ffffff12;padding:8px 0}
+#help-dialog dd{text-align:right;font-size:12px;color:var(--muted-foreground);max-width:55%}
+kbd{font:500 11px var(--font-mono,monospace);display:inline-block;border:1px solid #ffffff28;background:#ffffff09;border-radius:4px;padding:2px 5px}
+#map-dialog .map-panel{background:transparent;box-shadow:none}
+#map-dialog .map-actions{justify-content:flex-start;gap:8px}
+#map-dialog .map-actions button,#map-dialog #expand,#help-dialog button{
+  border:1px solid #ffffff20;background:#ffffff09;box-shadow:0 1px 2px #0002;
+  color:var(--foreground);text-shadow:none;border-radius:7px
+}
+#map-dialog .map-actions button:first-child{background:#dedfd4;color:#252a28;border-color:transparent}
+#map-dialog .map-actions button:last-child{margin-left:auto;background:transparent;color:var(--muted-foreground);border-color:transparent;box-shadow:none}
+#map-dialog .map-actions button:hover,#help-dialog button:hover{filter:brightness(1.12)}
+#map-dialog .glide-select__trigger{background:#ffffff09;border:1px solid #ffffff20;min-width:min(100%,145px);justify-content:space-between}
+#map-dialog .glide-select__menu{background:#2a3031;max-height:min(34dvh,300px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#map-dialog .glide-select__menu::-webkit-scrollbar{display:none}
+#map-dialog .glide-select__list{touch-action:pan-y}
+#map-dialog .psling{--psling-signal:#cad3ab!important}
+@media(max-height:520px){
+ #map-dialog .map-panel,#help-dialog{padding:10px 14px}
+ #map-dialog .map-heading,#atlas p{margin:0 0 4px}
+ #map-dialog #chart{width:min(100%,max(100px,calc(200dvh - 510px)))}
+ #map-controls{gap:6px 16px}.map-actions{padding-top:4px}
+ #help-dialog dl>div{padding:3px 0}
 }
