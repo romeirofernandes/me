@@ -1,9 +1,9 @@
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
-import {insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
-import { travel,advanceWalker } from "./planet.js";
-import { mooring, row } from "./rowing.js";
+import {plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
+import { travel,advanceWalker,transportView } from "./planet.js";
+import { mooring, row, resolveHull } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
@@ -54,13 +54,13 @@ const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food
   rowing: false,
   swimming: false,
   grounded: true,
-  boat: { ...mooring, heading: 0, speed: 0, spin: 0, phase: 0 },
+  boat: { ...mooring, speed: 0, spin: 0, phase: 0 },
   vx: 0,
   vy: 0,
   vz: 0,
   balloon: { ...launch, y: ground(launch.x, launch.z), vy: 0, temp: 354 },
 };
-window.__fieldReview = {state:s,ground,setHour(value){timeOverride=value}};
+
 const updateMap=chart(s,mountControls,walkingTrail);
 let draw;
 try {
@@ -187,6 +187,7 @@ document.querySelectorAll("[data-key]").forEach((b) => {
 });
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
+  if(s.sleeping)return;
   const arrowX = axis("ArrowRight", "ArrowLeft"),
     arrowY = axis("ArrowUp", "ArrowDown");
   s.yaw += arrowX * 3.9 * dt;
@@ -194,7 +195,7 @@ function step(dt, t) {
   const forward = axis("KeyW", "KeyS"),
     side = axis("KeyD", "KeyA");
   if (s.rowing) {
-    row(s.boat, forward, side, dt);
+    transportView(s,row(s.boat, forward, side, dt));
     Object.assign(s, {
       x: s.boat.x,
       z: s.boat.z,
@@ -205,6 +206,7 @@ function step(dt, t) {
   }
   if (s.riding) {
     const b = s.balloon;
+    if (keys.has("Space") || keys.has("ShiftLeft") || keys.has("ShiftRight")) s.route = null;
     if(s.route){flyRoute(s,dt);return}
     const blend = 1 - Math.exp(-dt * 1.5),
       mag = 6 / Math.max(1, Math.hypot(side, forward));
@@ -219,13 +221,14 @@ function step(dt, t) {
         (b.vz || 0)) *
         blend;
     s.burner = keys.has("Space") && b.y < 78;
-    balloonStep(
+    const turn = balloonStep(
       b,
       s.burner,
       keys.has("ShiftLeft") || keys.has("ShiftRight"),
       dt,
       t,
     );
+    transportView(s,turn);
     if (b.y > 68) b.temp = Math.min(b.temp, 353 - (b.y - 68) * 1.2);
     Object.assign(s, { x: b.x, z: b.z, y: b.y + 0.3 });
     return;
@@ -241,6 +244,7 @@ function step(dt, t) {
     blend;
   advanceWalker(s,dt);
   resolveBody(s);
+  resolveHull(s,s.boat);
   resolveBalloon(s,s.balloon);
   const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
   let floor = onDock ? Math.max(.64,ground(s.x,s.z)) : ground(s.x, s.z);
@@ -249,7 +253,10 @@ function step(dt, t) {
     const [x,z]=roomPoint(room,s.x,s.z);
     if(x< -2.88&&z>=-3.04&&z<2.82){
       floor+=Math.min(16,Math.max(0,Math.floor((z+2.98)/.36)+1))*3.26/16;
-    }else if(s.y>floor+2.86)floor+=3.26;
+    }else if(s.y>floor+2.86){
+      floor+=3.26;
+      if(Math.abs(x-.8)<1.06 && Math.abs(z-2.2)<1.49 && s.y>=floor+.72)floor+=.82;
+    }
   }
   s.swimming = floor < -0.72 && s.y < -0.34;
   if (s.swimming) {
@@ -268,6 +275,7 @@ function step(dt, t) {
     s.y = Math.max(floor, s.y + s.vy * dt);
     if (s.y === floor) s.vy = Math.max(0, s.vy);
   } else {
+    if (s.grounded && s.vy <= 0 && floor >= s.y - .28) s.y = floor;
     s.vy -= 26 * dt;
     s.y += s.vy * dt;
     s.grounded = s.y <= floor;
@@ -312,12 +320,12 @@ function updateHud(hour) {
     prompt = "Leave boat · E";
     action = () => {
       s.rowing = false;
-      s.x += 1.4;
+      Object.assign(s,plotPoint(s,1.55*Math.cos(s.boat.heading),-1.55*Math.sin(s.boat.heading)));
       s.boat.speed = s.boat.spin = 0;
       s.grounded = false;
       s.vy = 0;
     };
-  } else if (!s.riding && Math.hypot(s.x - s.boat.x, s.z - s.boat.z) < 4) {
+  } else if (!s.riding && course(s,s.boat).distance < 3.4 && Math.abs(s.y)<2.4) {
     place = "Rowboat landing";
     prompt = "Take the oars · E";
     action = () => {
@@ -328,6 +336,7 @@ function updateHud(hour) {
   } else if (s.riding) {
     place = "Balloon meadow / airborne";
     message = "WASD to steer. Space to fire the burner. Shift to vent.";
+    if(s.balloon.y - ground(s.x,s.z) > 1) message += " Steer clear of roofs to disembark.";
     if (s.balloon.y - Math.max(0, ground(s.x, s.z)) < 1) {
       prompt = "Step out · E";
       action = () => {
@@ -366,7 +375,12 @@ function updateHud(hour) {
           : "Open sea";
   const house=insideHouse(s.x,s.z);
  if(!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
- if(key){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
+ const [east,north]=roomPoint(house,s.x,s.z),upstairs=s.y-ground(s.x,s.z)>2.8;
+ if(s.sleeping){
+   prompt="Wake up · E";action=()=>{s.sleeping=false;s.first=s.beforeSleep;Object.assign(s,plotPoint(house,-.65,2.1));s.y=ground(s.x,s.z)+3.26;clear()};
+ } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
+   prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
+ } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
  if(!s.rowing&&!s.riding&&Math.hypot(s.x-18,(s.z-13)*1.3)<11){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(s.food.length>=12)return;const a=Math.atan2(s.x-18,s.z-13),r=1+Math.random()*3;s.food.push({x:18+Math.sin(a)*r+(Math.random()-.5),z:13+Math.cos(a)*r,fromX:s.x,fromZ:s.z,fromY:s.y+1.35,born:performance.now()/1000})}}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();

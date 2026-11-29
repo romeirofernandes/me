@@ -1,6 +1,6 @@
-import { radius, travel, wrap } from "./planet.js";
+import { radius, travel, wrap, rotateVelocity } from "./planet.js";
 export const pond = { x: 18, z: 13 };
-import {houses,roomPoint} from "./places.js";
+import {houses,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -47,11 +47,38 @@ export function wind(y, t) {
   const direction=y*.085+t*.012+.46*Math.sin(t*.32);
   return [speed*Math.cos(direction),speed*Math.sin(direction)];
 }
+// Lowest altitude at which the basket and the broad envelope both clear scenery.
+export function flightFloor(x, z) {
+  let floor = Math.max(0, ground(x, z));
+  for (const h of houses) {
+    const [east, north] = roomPoint(h, x, z);
+    const gap = Math.hypot(Math.max(0, Math.abs(east)-4.9), Math.max(0, Math.abs(north)-5));
+    const roof = ground(h.x,h.z) + 8.4;
+    if (gap < .95) floor = Math.max(floor, roof);
+    else if (gap < 3.85) floor = Math.max(floor, roof - 4.1);
+  }
+  for (const o of solids) {
+    if (o.frame) continue;
+    const [a,b] = offsets(o,x,z);
+    const gap = Math.hypot(Math.max(0,Math.abs(a)-o.w/2), Math.max(0,Math.abs(b)-o.d/2));
+    if (gap < 1) floor = Math.max(floor,o.y+o.h);
+    else if (gap < 3.85) floor = Math.max(floor,o.y+o.h-4.1);
+  }
+  return floor;
+}
+export function moveBalloon(b,east,north) {
+  const next = {x:b.x,z:b.z,y:b.y};
+  const angle = travel(next,east,north);
+  if (flightFloor(next.x,next.z) > Math.max(b.y,flightFloor(b.x,b.z))+.025) return 0;
+  Object.assign(b,next);
+  rotateVelocity(b,angle);
+  return angle;
+}
 export function balloonStep(b, heat, vent, dt, t) {
   const ambient = 290,
     volume = 2200,
     mass = 480;
-  b.temp += ((heat ? 4 : 0) - (b.temp - ambient) * (vent ? 0.06 : 0.009)) * dt;
+  b.temp += ((heat && !vent ? 16 : 0) - (b.temp - ambient) * (vent ? 0.32 : 0.014)) * dt;
   b.temp = Math.min(405, b.temp);
   const lift = 1.21 * volume * (1 - ambient / b.temp);
   b.vy +=
@@ -60,11 +87,16 @@ export function balloonStep(b, heat, vent, dt, t) {
     dt;
   const [wx, wz] = wind(b.y, t);
   const free = Math.min(1, Math.max(0, b.y - ground(b.x, b.z)));
-  travel(b, (wx * free + (b.vx || 0)) * dt, (wz * free + (b.vz || 0)) * dt);
+  // Project a continuous wind vector onto the local tangent at either pole.
+  const lon=b.x/radius, lat=b.z/radius;
+  const east=wx*Math.cos(lon)-wz*Math.sin(lon);
+  const north=wz*Math.cos(lat)-Math.sin(lat)*(wx*Math.sin(lon)+wz*Math.cos(lon));
+  const angle=moveBalloon(b,(east*free+(b.vx||0))*dt,(north*free+(b.vz||0))*dt);
   b.y += b.vy * dt;
-  const floor = Math.max(0, ground(b.x, b.z));
+  const floor = flightFloor(b.x,b.z);
   if (b.y < floor) {
     b.y = floor;
     b.vy = 0;
   }
+  return angle;
 }

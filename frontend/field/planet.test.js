@@ -18,10 +18,10 @@ test("great-circle routes close across the poles and longitude seam", () => {
   }
 });
 test("rowing builds momentum and water drag slows the released hull", () => {
-  const b = { ...mooring, speed: 0, spin: 0, heading: 0, phase: 0 };
+  const b = { ...mooring, speed: 0, spin: 0, phase: 0 };
   for (let i = 0; i < 120; i++) row(b, 1, 0, 1 / 60);
   const speed = b.speed;
-  assert.ok(speed > 1 && b.z > mooring.z);
+  assert.ok(speed > 1 && b.x > mooring.x);
   for (let i = 0; i < 60; i++) row(b, 0, 0, 1 / 60);
   assert.ok(b.speed > 0 && b.speed < speed && ground(b.x, b.z) < 0);
   assert.ok(Number.isFinite(b.heave) && Number.isFinite(b.roll));

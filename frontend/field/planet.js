@@ -5,7 +5,7 @@ export const wrap = (x) =>
   x - circuit * Math.floor((x + circuit / 2) / circuit);
 export function travel(body, east, north) {
   const length = Math.hypot(east, north);
-  if (!length) return 0;
+  if (length < 1e-10) return 0;
   const lat = body.z / radius,
     course = Math.atan2(east, north),
     arc = length / (radius + Math.max(-20, body.y || 0));
@@ -39,9 +39,15 @@ export function travel(body, east, north) {
 // East and north rotate continuously near the poles even on a straight course.
 export function advanceWalker(s, dt) {
   const angle = travel(s, s.vx * dt, s.vz * dt);
-  s.yaw += angle;
-  s.facing += angle;
+  transportView(s, angle);
+  rotateVelocity(s, angle);
+}
+export function transportView(s, angle) {
+  s.yaw = (s.yaw || 0) + angle;
+  s.facing = (s.facing || 0) + angle;
   s.frameTurn = (s.frameTurn || 0) + angle;
+}
+export function rotateVelocity(s, angle) {
   const east = s.vx,
     cs = Math.cos(angle),
     sn = Math.sin(angle);

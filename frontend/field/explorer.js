@@ -128,7 +128,7 @@ function waterClip(model, tread) {
 function outfit(scene) {
   const head = scene.getObjectByName("Rogue_Head").geometry,
     neck = 1.165;
-  head.translate(0, -neck, 0).scale(0.68, 0.72, 0.68).translate(0, neck, 0);
+  head.translate(0, -neck, 0).scale(0.70, 0.60, 0.70).translate(0, neck, 0);
   scene.getObjectByName("Rogue_Cape").visible = false;
   const pack = new T.Group();
   const panel = (w, h, d, r, color, x, y, z) => {
@@ -166,7 +166,7 @@ export function traveler() {
     extension = 0,
     water = 0,
     clock = 0;
-  const accents = [];
+  const accents = [], grips=[];
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
   new GLTFLoader().load(explorerUrl, ({ scene, animations }) => {
@@ -176,6 +176,7 @@ export function traveler() {
       waterClip(scene, true),
     ];
     outfit(scene);
+    for(const side of ["r","l"]) grips.push(scene.getObjectByName("handslot"+side));
     for (const name of ["head", "upperarml", "upperarmr"]) {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
@@ -243,7 +244,7 @@ export function traveler() {
       (seat ? 0.08 * Math.sin(s.boat.phase) : 0);
     const altitude =
       water * (0.03 + 1.03 * extension + 0.035 * Math.sin(clock * 3.65)) +
-      (seat ? 0.26 : 0);
+      (seat ? -.30 : 0);
     root.position.set(s.x, s.y + altitude, s.z);
     root.rotation.set(
       pitch,
@@ -252,5 +253,5 @@ export function traveler() {
       "YXZ",
     );
   }
-  return { root, update, stroke };
+  return { root, update, stroke, grips };
 }

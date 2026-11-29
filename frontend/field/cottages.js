@@ -34,6 +34,17 @@ export function cottage(h) {
         const top = ((n + 1) * 3.26) / 16;
         box(-3.7, 0, -2.8 + n * 0.36, 1.45, top, 0.365, n % 2 ? floor : trim);
       }
+      // Rail follows the pitch of the sixteen treads.
+      for(let step=0;step<16;step+=2){
+        const rise=(step+1)*3.26/16;
+        box(-2.99,rise,-2.8+step*.36,.07,.83,.07,trim);
+      }
+      p("box",-2.99,2.56,-.10,.12,.11,6.35,wood,-Math.atan2(3.26,5.76));
+      for(let course=0;course<23;course++){
+        for(let seam=-3;seam<4;seam+=2){
+          box((course-11)*.4,.072,seam+(course%3)*.52,.38,.004,.013,wood);
+        }
+      }
       // Horizontal siding cut around the doorway and the two levels of windows.
       const walls = [
         h.tone,
@@ -144,7 +155,7 @@ export function cottage(h) {
       box(0, 0.88, 2.65, 3.25, 0.13, 1.15, wood, true);
       for (const x of [-1.44, 1.44])
         for (const z of [2.18, 3.11]) box(x, 0, z, 0.12, 0.9, 0.12, wood);
-      solid(0.8, 2.2, 2.12, 2.97, 0.9, 3.3);
+      solid(0.8, 2.2, 2.12, 2.97, 0.74, 3.26);
       box(0.8, 3.31, 2.2, 2.12, 0.37, 2.97, wood);
       box(0.8, 3.35, 3.7, 2.18, 1.17, 0.15, wood);
       p("oval", 0.8, 3.86, 2.18, 1.08, 0.23, 1.52, "#d5c6aa");
@@ -466,11 +477,18 @@ export function pageDisplay(h, items) {
   texture.colorSpace = T.SRGBColorSpace;
   const panel = new T.Mesh(
     new T.PlaneGeometry(2.85, 1.52),
-    new T.MeshBasicMaterial({ map: texture, side: T.DoubleSide }),
+    new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide, emissive: 0x242019 }),
   );
   panel.scale.x = -1;
   panel.rotation.y = Math.PI;
   panel.position.set(0, 1.88, 2.72);
+  const isStudio=h.collection==="projects";
+  root.add(model(p=>{
+    const wood=isStudio?"#394749":"#826347";
+    p("box",0,1.88,2.79,2.96,1.65,.1,wood);
+    p("box",0,1.06,2.8,2.92,.09,.33,wood);
+    for(const side of [-1,1])p("box",side*1.1,1.24,2.9,.10,.55,.19,wood,-.25);
+  }));
   root.add(panel);
   root.position.set(h.x, ground(h.x, h.z), h.z);
   const photos = new Map();
@@ -478,7 +496,7 @@ export function pageDisplay(h, items) {
   function paint() {
     const item = items[last],
       photo = photos.get(last);
-    g.fillStyle = dark?"#252b2d":"#e7e8e5";
+    g.fillStyle = isStudio?(dark?"#252b2d":"#e7e8e5"):(dark?"#463c30":"#ecdfbf");
     g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = dark?"#bec8c3":"#57616d";
     g.font = '23px "Geist Variable",sans-serif';

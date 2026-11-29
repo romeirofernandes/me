@@ -1,4 +1,4 @@
-import { ground } from "./island.js";
+import { ground,flightFloor,moveBalloon } from "./island.js";
 import {
   course,
   destinations,
@@ -6,14 +6,32 @@ import {
   plotPoint,
   winterGround,
 } from "./places.js";
-import { circuit, travel } from "./planet.js";
+import { circuit, travel,transportView } from "./planet.js";
+function landingFor(route) {
+  const clear=p=>ground(p.x,p.z)>.2 && flightFloor(p.x,p.z)<=ground(p.x,p.z)+.02;
+  if(clear(route))return route;
+  for(let metres=1;metres<=24;metres++)
+    for(let i=0;i<16;i++){
+      const p=plotPoint(route,metres*Math.sin(i*Math.PI/8),metres*Math.cos(i*Math.PI/8));
+      if(clear(p))return p;
+    }
+  return null;
+}
 export function flyRoute(s, dt) {
   const b = s.balloon,
-    route = s.route,
+    destination=s.route;
+  if(s.approachFor!==destination){
+    s.approachFor=destination;s.landing=landingFor(destination);
+  }
+  const route=s.landing;
+  if(!route){s.route=null;return}
+  const
     { distance, bearing } = course(b, route);
   const floor = Math.max(0, ground(b.x, b.z)),
     landing = Math.max(0, ground(route.x, route.z));
-  const target = Math.max(floor, landing) + Math.min(14, distance * 0.72);
+  const ahead = {...b};
+  travel(ahead, Math.sin(bearing)*Math.min(5,distance), Math.cos(bearing)*Math.min(5,distance));
+  const target = Math.max(flightFloor(ahead.x,ahead.z),flightFloor(b.x,b.z),floor, landing) + Math.min(14, distance * 0.72);
   const desired = Math.min(
     s.cruise,
     Math.sqrt(distance * 3),
@@ -25,7 +43,7 @@ export function flyRoute(s, dt) {
   b.y = Math.max(floor, b.y + b.vy * dt);
   b.vx += (Math.sin(bearing) * desired - b.vx) * (1 - Math.exp(-dt * 2));
   b.vz += (Math.cos(bearing) * desired - b.vz) * (1 - Math.exp(-dt * 2));
-  travel(b, b.vx * dt, b.vz * dt);
+  transportView(s,moveBalloon(b, b.vx * dt, b.vz * dt));
   s.burner = b.vy > 0.1;
   if (distance < 0.45 && Math.abs(b.y - landing) < 0.6) {
     Object.assign(b, {
@@ -37,8 +55,9 @@ export function flyRoute(s, dt) {
       vz: 0,
       temp: 349,
     });
-    s.landingHouse = houses.find((h) => h.name === route.name);
+    s.landingHouse = houses.find((h) => h.name === destination.name);
     s.route = null;
+    s.approachFor=null;
     s.burner = false;
   }
   Object.assign(s, { x: b.x, z: b.z, y: b.y + 0.3 });
@@ -55,8 +74,42 @@ export function chart(s, mountControls, walkingTrail) {
   base.height = h;
   const bg = base.getContext("2d"),
     img = bg.createImageData(w, h);
-  const px = (x) => (x / circuit + 0.5) * w,
-    py = (z) => (0.5 - z / (circuit / 2)) * h;
+  let zoom=1, left=0, top=0, drag=null, moved=false;
+  const px=x=>((x/circuit+.5)*w-left)*zoom;
+  const py=z=>((.5-z/(circuit/2))*h-top)*zoom;
+  function constrain(){
+    left=Math.max(0,Math.min(w-w/zoom,left));
+    top=Math.max(0,Math.min(h-h/zoom,top));
+  }
+  function magnify(next,u=.5,v=.5){
+    const old=zoom;
+    zoom=Math.max(1,Math.min(8,next));
+    left+=u*w*(1/old-1/zoom); top+=v*h*(1/old-1/zoom);
+    constrain();
+    document.querySelector("#zoom-level").textContent=zoom+"×";
+    document.querySelector("#zoom-in").disabled=zoom===8;
+    document.querySelector("#zoom-out").disabled=zoom===1;
+  }
+  document.querySelector("#zoom-in").onclick=()=>magnify(zoom*2);
+  document.querySelector("#zoom-out").onclick=()=>magnify(zoom/2);
+  magnify(1);
+  c.addEventListener("wheel",e=>{
+    if(atlas.hidden)return;
+    e.preventDefault();const r=c.getBoundingClientRect();
+    magnify(zoom*(e.deltaY<0?2:.5),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+  },{passive:false});
+  c.onpointerdown=e=>{
+    moved=false;
+    if(atlas.hidden||zoom===1)return;
+    c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,left,top};
+  };
+  c.onpointermove=e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.hypot(dx,dy)<4&&!moved)return;
+    moved=true;left=drag.left-dx*w/(zoom*c.clientWidth);top=drag.top-dy*h/(zoom*c.clientHeight);constrain();
+  };
+  c.onlostpointercapture=()=>drag=null;
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const z = ((0.5 - j / h) * circuit) / 2,
@@ -80,6 +133,7 @@ export function chart(s, mountControls, walkingTrail) {
     if(on&&!dialog.open){dialog.append(panel);dialog.showModal()}
     else if(!on&&dialog.open){dialog.close();dialog.before(panel);toggle.focus()}
 
+    if(!on)magnify(1);
     atlas.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
     toggle.textContent = on ? "Close · Esc" : "World map · M";
@@ -101,6 +155,7 @@ export function chart(s, mountControls, walkingTrail) {
     () => expanded(false),
   );
   c.onclick = (e) => {
+    if(moved){moved=false;return}
     if (atlas.hidden) {
       expanded(true);
       return;
@@ -114,8 +169,8 @@ export function chart(s, mountControls, walkingTrail) {
     controls.select(
       near || {
         name: "Pin " + (controls.pins.length + 1),
-        x: (x / w - 0.5) * circuit,
-        z: ((0.5 - y / h) * circuit) / 2,
+        x: ((left+x/zoom) / w - 0.5) * circuit,
+        z: ((0.5 - (top+y/zoom) / h) * circuit) / 2,
       },
     );
   };
@@ -127,7 +182,7 @@ export function chart(s, mountControls, walkingTrail) {
     )
       s.trail = walkingTrail(s, s.marker);
     g.filter=document.documentElement.dataset.theme==="day"?"saturate(.85)":"brightness(.68) saturate(.78)";
-    g.drawImage(base, 0, 0);g.filter="none";
+    g.drawImage(base,left,top,w/zoom,h/zoom,0,0,w,h);g.filter="none";
     if (s.route) {
       const p = { ...s.balloon };
       g.strokeStyle = "#f8cf83";
@@ -167,7 +222,13 @@ export function chart(s, mountControls, walkingTrail) {
       g.stroke();
     }
     const labels=[], labelScale=atlas.hidden?1:Math.max(1, .85*w/Math.max(1,c.clientWidth));
-    for (const d of [...destinations, ...controls.pins]) {
+    const details = zoom>=2 ? [
+      ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
+      {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
+      {x:s.boat.x,z:s.boat.z,name:"Skiff"},{x:34,z:60,name:"Jellyfish reef"},
+    ] : [];
+    for (const d of [...controls.pins, ...destinations,...details]) {
+      if(px(d.x)<0||py(d.z)<0||px(d.x)>w||py(d.z)>h)continue;
       if (!atlas.hidden) {
         g.font='500 '+(13*labelScale)+'px "Geist Variable",sans-serif';
         const width=g.measureText(d.name).width+8*labelScale, x=px(d.x),y=py(d.z);
@@ -179,7 +240,12 @@ export function chart(s, mountControls, walkingTrail) {
         }
       }
       g.fillStyle = d === s.route ? "#ffbc68" : "#f1ebca";
-      g.fillRect(px(d.x) - 2, py(d.z) - 2, 4, 4);
+      if(controls.pins.includes(d)){
+        g.save();g.translate(px(d.x),py(d.z));g.scale(w/c.clientWidth,w/c.clientWidth);
+        g.fillStyle="#ffbc73";g.strokeStyle="#2b231d";g.lineWidth=1.7;
+        g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-11,-11,-4,-16,0,-16);g.bezierCurveTo(6,-16,10,-10,0,0);g.fill();g.stroke();
+        g.fillStyle="#3a302b";g.beginPath();g.arc(0,-10,2,0,2*Math.PI);g.fill();g.restore();
+      } else g.fillRect(px(d.x) - 2, py(d.z) - 2, 4, 4);
     }
     if (!s.riding) {
       const x = px(s.balloon.x),
@@ -194,6 +260,10 @@ export function chart(s, mountControls, walkingTrail) {
     }
     g.save();
     g.translate(px(s.x), py(s.z));
+    const iconScale=w/Math.max(1,c.clientWidth);
+    g.scale(iconScale,iconScale);
+    g.fillStyle="#172727";g.beginPath();g.arc(0,0,7.3,0,Math.PI*2);g.fill();
+    g.strokeStyle="#f5f8e7";g.lineWidth=1.3;g.stroke();
     g.rotate(s.yaw);
     g.beginPath();
     g.moveTo(0, -6);

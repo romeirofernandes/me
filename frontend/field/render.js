@@ -56,6 +56,7 @@ export function createWorld(canvas, sites, collections) {
     player = traveler(),
     { fish, jelly, sail } = wildlife();
   const boat = skiff();
+  const grip = new T.Vector3(), shaftAxis=new T.Vector3();
   const sock=windsock();world.add(sock.mesh);
   const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
@@ -87,11 +88,19 @@ export function createWorld(canvas, sites, collections) {
   }
   for (let i = 0; i < 55; i++) {
     const obj = jelly.clone();
-    obj.position.set(
-      Math.sin(i * 2.4) * (72 + (i % 10)),
-      -6 - (i % 10),
-      Math.cos(i * 2.4) * (84 + (i % 11)),
-    );
+    // Follow the sea floor from the jetty into deeper offshore water.
+    let x, z, bottom;
+    for(let j=0;j<240;j++){
+      const angle=(i*7+j)*2.39996;
+      x=i<16?25+i*1.7:155*Math.sin(angle);
+      z=i<16?67-i*.8:68*Math.cos(angle);
+      bottom=ground(x,z);
+      if(bottom < -3.8)break;
+      if(i<16) x+=j;
+    }
+    if(bottom>=-3.8)continue;
+    obj.userData.depth=Math.max(bottom+1.1,-3.2-(i%9));
+    obj.position.set(x,obj.userData.depth,z);
     reef.push(obj);
     world.add(obj);
   }
@@ -293,7 +302,7 @@ export function createWorld(canvas, sites, collections) {
     eye.set(
       0,
       s.y +
-        (s.swimming
+        (s.sleeping ? .24 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
@@ -398,8 +407,8 @@ export function createWorld(canvas, sites, collections) {
     player.update(s,speed,dt);
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
-      obj.visible = under;
-      obj.position.y = -6 - (i % 10) + 0.35 * Math.sin(t + i);
+      obj.visible = under || s.y < -.8;
+      obj.position.y = obj.userData.depth + 0.35 * Math.sin(t + i);
       obj.scale.y = 1 + 0.1 * Math.sin(t * 2 + i);
     });
     birds.forEach((b, i) => {
@@ -418,6 +427,19 @@ export function createWorld(canvas, sites, collections) {
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
     centerGlobe(world, s);
+    if(s.rowing && player.grips.length===2){
+      // The inboard end stays in the animated palm; the shaft pivots in its lock.
+      for(const [i,oar] of boat.oars.entries()){
+        const side=i?1:-1;
+        boat.root.worldToLocal(player.grips[i].getWorldPosition(grip));
+        shaftAxis.subVectors(oar.position,grip);
+        const length=shaftAxis.length();
+        if(length>.001){
+          oar.scale.x=length/.45;
+          oar.quaternion.setFromUnitVectors(new T.Vector3(side,0,0),shaftAxis.divideScalar(length));
+        }
+      }
+    } else for(const oar of boat.oars)oar.scale.x=1;
     boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);
   };
 }

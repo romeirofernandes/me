@@ -366,3 +366,10 @@ kbd{font:500 11px var(--font-mono,monospace);display:inline-block;border:1px sol
  #map-controls{gap:6px 16px}.map-actions{padding-top:4px}
  #help-dialog dl>div{padding:3px 0}
 }
+
+.chart-zoom { display: none; }
+#map-dialog .chart-zoom { display: flex; align-items: center; gap: 6px; }
+.chart-zoom output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.chart-zoom button { padding: 3px 9px; border-radius: 5px; background: #ffffff12; }
+.chart-zoom button:disabled { opacity: .4; }
+#map-dialog #chart { touch-action: none; }

@@ -2,7 +2,30 @@ import * as T from "three";
 import { model } from "./landscape.js";
 import { ground } from "./island.js";
 import { travel } from "./planet.js";
-export const mooring = { x: 6, z: 73 };
+import {plotPoint,roomPoint} from "./places.js";
+export const mooring = { x: 12, z: 74, heading: Math.PI / 2 };
+function hullClear(center,heading) {
+  for(const length of [-1.85,-.9,0,.9,1.85]){
+    const beam=.12+.61*Math.cos(length*Math.PI/3.8);
+    for(const side of [-beam,beam]){
+      const p=plotPoint(center,side*Math.cos(heading)+length*Math.sin(heading),length*Math.cos(heading)-side*Math.sin(heading));
+      if(ground(p.x,p.z)>-.2 || (p.z>67.8 && p.z<73.1 && Math.abs(p.x-6)<1.8)) return false;
+    }
+  }
+  return true;
+}
+export function resolveHull(s,b){
+  if (s.y>0.72 || s.y+1.7<-.24) return;
+  const [a,n]=roomPoint(b,s.x,s.z);
+  if(Math.abs(a)>3 || Math.abs(n)>3)return;
+  const cs=Math.cos(b.heading),sn=Math.sin(b.heading);
+  const x=a*cs-n*sn,z=a*sn+n*cs;
+  const edge=Math.hypot(x/.99,z/2.18);
+  if(edge>=1)return;
+  const east=edge?a/edge:cs,north=edge?n/edge:-sn;
+  Object.assign(s,plotPoint(b,east,north));
+  s.vx=s.vz=0;
+}
 export function row(b, forward, turn, dt) {
   b.left = Math.max(-1, Math.min(1, forward + turn));
   b.right = Math.max(-1, Math.min(1, forward - turn));
@@ -14,7 +37,9 @@ export function row(b, forward, turn, dt) {
       0.16 * b.speed) *
     dt;
   b.spin += (turn * 2.9 * stroke - 1.9 * b.spin) * dt;
-  b.heading += b.spin * dt;
+  const heading=b.heading+b.spin*dt;
+  if(hullClear(b,heading)) b.heading=heading;
+  else b.spin=0;
   // Linearized hydrostatic righting moment with damping from the hull.
   b.clock = (b.clock || 0) + dt;
   const wave =
@@ -36,11 +61,12 @@ export function row(b, forward, turn, dt) {
     Math.sin(b.heading) * b.speed * dt,
     Math.cos(b.heading) * b.speed * dt,
   );
-  if (ground(next.x, next.z) < -0.22) {
+  if (hullClear(next,b.heading+correction)) {
     b.x = next.x;
     b.z = next.z;
     b.heading += correction;
-  } else b.speed *= -0.24;
+  } else b.speed = 0;
+  return b.speed ? correction : 0;
 }
 export function skiff() {
   const root = new T.Group(),
