@@ -27,7 +27,7 @@ export function createWorld(canvas, sites, collections) {
   scene.fog = new T.FogExp2(0xc8dbd9, 0.006);
   const light = new T.HemisphereLight(0xffefd3, 0x9aa68b, 1.65),
     sun = new T.DirectionalLight(0xffebc1, 1.45);
-  scene.add(light, sun);
+  scene.add(light, sun, sun.target);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sun.castShadow = true;
@@ -261,7 +261,9 @@ export function createWorld(canvas, sites, collections) {
     uniforms.sun.value.set(Math.cos(theta), Math.sin(theta), -0.48).normalize();
     sun.position.copy(uniforms.sun.value);
     sun.position.y = Math.max(0.38, Math.abs(sun.position.y));
-    sun.position.normalize().multiplyScalar(105);
+    sun.target.position.y=Math.max(0,s.y);
+    sun.position.normalize().multiplyScalar(105).add(sun.target.position);
+    sun.color.set(day>.4?0xffebc1:0xc2d5f4);
     if (t - lastShadow > .04) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;

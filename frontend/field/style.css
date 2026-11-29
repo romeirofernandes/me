@@ -1,33 +1,217 @@
 @import "../src/styles/index.css";
 
-body {margin:0; overflow:hidden; color:var(--foreground); font:14px/1.45 var(--font-sans);background:var(--background)}
-body>canvas {display:block;width:100vw;height:100dvh;touch-action:none}
-header,footer {position:fixed;left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);pointer-events:none}
-header {top:16px;display:flex;align-items:center;justify-content:space-between}
-header>div,footer>small,footer>p,aside,.map-panel {background:var(--surface);box-shadow:var(--card-shadow);border-radius:12px}
-header>div {padding:8px 14px}
-h1 {font:600 21px/1.1 var(--font-display);letter-spacing:-.045em;margin:1px 0}
-header small {font-size:11px;text-transform:capitalize;color:var(--muted-foreground)}
-.instrument {display:flex;gap:10px;font-variant-numeric:tabular-nums;font-size:12px}
-#altitude {color:var(--muted-foreground)}
-footer {bottom:16px}
-footer small,footer p,aside {display:table;padding:6px 11px;margin:6px 0;font-size:13px;max-width:min(440px,88vw)}
-footer p:empty,[hidden]{display:none!important}
-footer small {text-transform:lowercase;font-weight:550}footer small::first-letter{text-transform:uppercase}
-aside {color:var(--muted-foreground);font-size:11px}
-.controls,.map-actions {display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:2px}
-button,a {pointer-events:auto}
-.map-panel{position:fixed;right:clamp(12px,2vw,32px);top:82px;width:min(192px,36vw);padding:7px;z-index:2}
-#expand{width:100%;margin-bottom:7px}
-#chart{display:block;width:100%;aspect-ratio:2;height:auto;border-radius:7px;cursor:zoom-in}
-.map-panel:has(#atlas:not([hidden])){width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow:auto;padding:14px}
-.map-panel:has(#atlas:not([hidden])) #chart{cursor:crosshair}
-#atlas p,.journey-speed,#route-status{font-size:13px;margin:8px 0}
-#route-status:empty{display:none}
-#map-controls{display:grid;grid-template-columns:minmax(130px,1fr) minmax(120px,1fr);align-items:center;gap:8px 22px}
-.journey-speed{grid-column:2;grid-row:1;display:flex;justify-content:space-between}
-.psling{grid-column:2;max-width:280px;--psling-signal:var(--primary)!important}
-.map-actions{grid-column:1/-1}.glide-select{align-self:start;grid-row:1/3}
-nav{display:none}
-@media(pointer:coarse){nav{position:fixed;right:10px;bottom:12px;display:grid;grid-template-columns:repeat(3,40px);gap:5px}nav button{touch-action:none}nav button:first-child{grid-column:2}nav button:nth-child(2){grid-column:1}aside{display:none}footer{right:150px}.controls{gap:5px}}
-@media(max-width:530px){header{top:10px}header>div{padding:6px 8px}h1{font-size:16px}.instrument{font-size:10px;gap:5px}.map-panel{top:64px}.map-panel:has(#atlas:not([hidden])){max-height:calc(100dvh - 75px)}}
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font: 14px/1.45 var(--font-sans);
+  background: var(--background);
+}
+body > canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+}
+header,
+footer {
+  position: fixed;
+  left: clamp(12px, 2vw, 32px);
+  right: clamp(12px, 2vw, 32px);
+  pointer-events: none;
+}
+header {
+  top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header > div,
+footer > small,
+footer > p,
+aside,
+.map-panel {
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  border-radius: 12px;
+}
+header > div {
+  padding: 8px 14px;
+}
+h1 {
+  font: 600 21px/1.1 var(--font-display);
+  letter-spacing: -0.045em;
+  margin: 1px 0;
+}
+header small {
+  font-size: 11px;
+  text-transform: capitalize;
+  color: var(--muted-foreground);
+}
+.instrument {
+  display: flex;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+#altitude {
+  color: var(--muted-foreground);
+}
+footer {
+  bottom: 16px;
+}
+footer small,
+footer p,
+aside {
+  display: table;
+  padding: 6px 11px;
+  margin: 6px 0;
+  font-size: 13px;
+  max-width: min(440px, 88vw);
+}
+footer p:empty,
+[hidden] {
+  display: none !important;
+}
+footer small {
+  text-transform: lowercase;
+  font-weight: 550;
+}
+footer small::first-letter {
+  text-transform: uppercase;
+}
+aside {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.controls,
+.map-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 2px;
+}
+button,
+a {
+  pointer-events: auto;
+}
+.map-panel {
+  position: fixed;
+  right: clamp(12px, 2vw, 32px);
+  top: 82px;
+  width: min(192px, 36vw);
+  padding: 7px;
+  z-index: 2;
+}
+#expand {
+  width: 100%;
+  margin-bottom: 7px;
+}
+#chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  height: auto;
+  border-radius: 7px;
+  cursor: zoom-in;
+}
+.map-panel:has(#atlas:not([hidden])) {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+  padding: 14px;
+}
+.map-panel:has(#atlas:not([hidden])) #chart {
+  cursor: crosshair;
+}
+#atlas p,
+.journey-speed,
+#route-status {
+  font-size: 13px;
+  margin: 8px 0;
+}
+#route-status:empty {
+  display: none;
+}
+#map-controls {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr);
+  align-items: center;
+  gap: 8px 22px;
+}
+.journey-speed {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  justify-content: space-between;
+}
+.psling[data-theme] {
+  --psling-ink: var(--foreground);
+  --psling-ground: var(--surface);
+  font-family: var(--font-sans);
+}
+.psling {
+  grid-column: 2;
+  max-width: 280px;
+  --psling-signal: var(--primary) !important;
+}
+.map-actions {
+  grid-column: 1/-1;
+}
+.glide-select {
+  align-self: start;
+  grid-row: 1/3;
+}
+nav {
+  display: none;
+}
+@media (pointer: coarse) {
+  nav {
+    position: fixed;
+    right: 10px;
+    bottom: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 40px);
+    gap: 5px;
+  }
+  nav button {
+    touch-action: none;
+  }
+  nav button:first-child {
+    grid-column: 2;
+  }
+  nav button:nth-child(2) {
+    grid-column: 1;
+  }
+  aside {
+    display: none;
+  }
+  footer {
+    right: 150px;
+  }
+  .controls {
+    gap: 5px;
+  }
+}
+@media (max-width: 530px) {
+  header {
+    top: 10px;
+  }
+  header > div {
+    padding: 6px 8px;
+  }
+  h1 {
+    font-size: 16px;
+  }
+  .instrument {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .map-panel {
+    top: 64px;
+  }
+  .map-panel:has(#atlas:not([hidden])) {
+    max-height: calc(100dvh - 75px);
+  }
+}

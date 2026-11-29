@@ -272,6 +272,12 @@ function step(dt, t) {
   }
 }
 function updateHud(hour) {
+  const theme=hour>=6&&hour<17?"day":hour>=17&&hour<20?"sunset":"night";
+  const html=document.documentElement;
+  if(html.dataset.theme!==theme){
+    html.dataset.theme=theme;
+    html.classList.toggle("dark",theme==="night");
+  }
   let near = null,
     distance = 6;
   for (const site of sites) {
