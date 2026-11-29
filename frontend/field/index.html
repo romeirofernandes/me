@@ -48,7 +48,13 @@
     <dialog id="help-dialog" aria-labelledby="help-title">
       <div class="help-heading"><h2 id="help-title">Instructions</h2>
         <form method="dialog"><button autofocus>Close</button></form></div>
-      <dl>
+      <dl class="touch-help">
+        <div><dt>Move and steer</dt><dd>Drag the joystick. Push farther to go faster. The camera follows.</dd></div>
+        <div><dt>Interact or jump</dt><dd>Tap the centre for the nearby action, or to jump in open ground.</dd></div>
+        <div><dt>Swim or fly vertically</dt><dd>Hold the centre until it shows ↕, then slide up or down.</dd></div>
+        <div><dt>Look around</dt><dd>Drag the scenery while stopped.</dd></div>
+      </dl>
+      <dl class="keyboard-help">
         <div><dt>Move</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
         <div><dt>Look around</dt><dd>Click and move the mouse, or drag on touch</dd></div>
         <div><dt>Release mouse</dt><dd><kbd>Esc</kbd></dd></div>
@@ -59,12 +65,7 @@
       </dl>
       <button id="return-home">Return to trailhead with vehicles</button>
     </dialog>
-    <nav aria-label="Movement">
-      <button data-key="KeyW">↑</button><button data-key="KeyA">←</button
-      ><button data-key="KeyS">↓</button><button data-key="KeyD">→</button
-      ><button data-key="Space">Rise</button
-      ><button data-key="ShiftLeft">Sink</button>
-    </nav>
+    <div id="joystick" role="group" aria-label="Movement joystick"><span aria-hidden="true"></span></div>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

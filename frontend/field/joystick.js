@@ -1,0 +1,75 @@
+// Keep the stick's reference heading for the whole drag. Turning the camera
+// must never feed back into the direction the thumb is requesting.
+export function mountJoystick(base, player, onTap) {
+  const knob = base.firstElementChild;
+  const touch = matchMedia("(pointer: coarse)");
+  const stick = { x: 0, y: 0, lift: 0, heading: 0, engaged: false };
+  let pointer = null, bounds, timer, moved, vertical;
+
+  function reset() {
+    const id = pointer;
+    pointer = null;
+    clearTimeout(timer);
+    if (id !== null && base.hasPointerCapture(id)) base.releasePointerCapture(id);
+    Object.assign(stick, { x: 0, y: 0, lift: 0, engaged: false });
+    delete base.dataset.active;
+    delete base.dataset.vertical;
+    knob.style.transform = "";
+  }
+  function move(e) {
+    if (e.pointerId !== pointer) return;
+    const travel = bounds.width * .30;
+    const x = vertical ? 0 : (e.clientX - bounds.left - bounds.width / 2) / travel;
+    const y = (bounds.top + bounds.height / 2 - e.clientY) / travel;
+    const radius = Math.hypot(x, y);
+    if (radius > .22) { moved = true; clearTimeout(timer); }
+    const magnitude = Math.min(1, Math.max(0, (radius - .17) / .83));
+    const dx = x / (radius || 1), dy = y / (radius || 1);
+    stick.x = vertical ? 0 : dx * magnitude;
+    stick.y = vertical ? 0 : dy * magnitude;
+    stick.lift = vertical ? dy * magnitude : 0;
+    knob.style.transform = 'translate('+dx*Math.min(1,radius)*travel+'px,'+(-dy*Math.min(1,radius)*travel)+'px)';
+  }
+  base.onpointerdown = e => {
+    if (pointer !== null || e.button !== 0) return;
+    e.preventDefault();
+    pointer = e.pointerId;
+    base.setPointerCapture(pointer);
+    bounds = base.getBoundingClientRect();
+    stick.heading = player.yaw - (player.frameTurn || 0);
+    stick.engaged = true;
+    moved = vertical = false;
+    base.dataset.active = "";
+    if (player.riding || player.swimming) {
+      timer = setTimeout(() => { vertical = true; base.dataset.vertical = ""; }, 320);
+    }
+    move(e);
+  };
+  base.onpointermove = move;
+  base.onpointerup = e => {
+    if (e.pointerId !== pointer) return;
+    const tap = !moved && !vertical;
+    reset();
+    if (tap) onTap();
+  };
+  base.onlostpointercapture = base.onpointercancel = e => {
+    if (e.pointerId === pointer) reset();
+  };
+  touch.addEventListener("change", reset);
+  window.addEventListener("resize", reset);
+  return {stick, reset, touch};
+}
+
+export function followTravel(s, dt, previousHeight) {
+  const east = s.riding ? s.balloon.vx : s.vx;
+  const north = s.riding ? s.balloon.vz : s.vz;
+  const speed = s.rowing ? Math.abs(s.boat.speed) : Math.hypot(east || 0, north || 0);
+  if (speed < .15 && !(s.rowing && Math.abs(s.boat.spin) > .1)) return;
+  const heading = s.rowing ? s.boat.heading : Math.atan2(east, north);
+  const difference = Math.atan2(Math.sin(heading - s.yaw), Math.cos(heading - s.yaw));
+  const maxTurn = 2.8 * dt;
+  s.yaw += Math.max(-maxTurn, Math.min(maxTurn, difference * (1 - Math.exp(-dt * 5))));
+  const slope = Math.atan2((s.y - previousHeight) / dt, Math.max(1, speed));
+  const pitch = s.swimming ? slope * .48 : s.grounded && !s.riding && !s.rowing ? slope * .26 : 0;
+  s.pitch += (pitch - s.pitch) * (1 - Math.exp(-dt * 2.5));
+}

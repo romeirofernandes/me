@@ -1,3 +1,4 @@
+import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
@@ -113,7 +114,13 @@ act.onclick = () => {
 };
 visit.target = "_blank";
 visit.rel = "noopener";
+const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
+  if(action) action();
+  else jump();
+});
+$("#map-dialog").addEventListener("beforetoggle",clear);
 function clear() {
+  releaseStick();
   keys.clear();
   drag = null;
 }
@@ -184,15 +191,6 @@ canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () =
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) clear();
 });
-document.querySelectorAll("[data-key]").forEach((b) => {
-  b.onpointerdown = (e) => {
-    e.preventDefault();
-    b.setPointerCapture(e.pointerId);
-    if (b.dataset.key === "Space") jump();
-    keys.add(b.dataset.key);
-  };
-  b.onlostpointercapture = () => keys.delete(b.dataset.key);
-});
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
   if(s.sleeping)return;
@@ -200,8 +198,11 @@ function step(dt, t) {
     arrowY = axis("ArrowUp", "ArrowDown");
   s.yaw += arrowX * 3.9 * dt;
   s.pitch = limit(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
-  const forward = axis("KeyW", "KeyS"),
-    side = axis("KeyD", "KeyA");
+  const forward = stick.engaged ? stick.y : axis("KeyW", "KeyS");
+  const side = stick.engaged ? stick.x : axis("KeyD", "KeyA");
+  const bearing = stick.engaged ? stick.heading + (s.frameTurn || 0) : s.yaw;
+  const rise = keys.has("Space") || stick.lift > .12;
+  const sink = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lift < -.12;
   if (s.rowing) {
     transportView(s,row(s.boat, forward, side, dt));
     Object.assign(s, {
@@ -214,26 +215,26 @@ function step(dt, t) {
   }
   if (s.riding) {
     const b = s.balloon;
-    if (keys.has("Space") || keys.has("ShiftLeft") || keys.has("ShiftRight")) s.route = null;
+    if (rise || sink) s.route = null;
     if(s.route){flyRoute(s,dt);return}
     const blend = 1 - Math.exp(-dt * 1.5),
       mag = 6 / Math.max(1, Math.hypot(side, forward));
     b.vx =
       (b.vx || 0) +
-      ((forward * Math.sin(s.yaw) + side * Math.cos(s.yaw)) * mag -
+      ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * mag -
         (b.vx || 0)) *
         blend;
     b.vz =
       (b.vz || 0) +
-      ((forward * Math.cos(s.yaw) - side * Math.sin(s.yaw)) * mag -
+      ((forward * Math.cos(bearing) - side * Math.sin(bearing)) * mag -
         (b.vz || 0)) *
         blend;
-    s.burner = keys.has("Space") && b.y < 78;
-    if(keys.has("ShiftLeft") || keys.has("ShiftRight"))s.burner=false;
+    s.burner = rise && b.y < 78;
+    if(sink)s.burner=false;
     const turn = balloonStep(
       b,
       s.burner,
-      keys.has("ShiftLeft") || keys.has("ShiftRight"),
+      sink,
       dt,
       t,
     );
@@ -246,10 +247,10 @@ function step(dt, t) {
   const speed = (swim ? 3.4 : 6) / Math.max(1, Math.hypot(forward, side));
   const blend = 1 - Math.exp(-dt * (swim ? 1.3 : 10));
   s.vx +=
-    ((forward * Math.sin(s.yaw) + side * Math.cos(s.yaw)) * speed - s.vx) *
+    ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * speed - s.vx) *
     blend;
   s.vz +=
-    ((forward * Math.cos(s.yaw) - side * Math.sin(s.yaw)) * speed - s.vz) *
+    ((forward * Math.cos(bearing) - side * Math.sin(bearing)) * speed - s.vz) *
     blend;
   advanceWalker(s,dt);
   const preX=s.x,preZ=s.z;
@@ -277,8 +278,7 @@ function step(dt, t) {
     s.grounded = false;
     const submerged = Math.min(1, Math.max(0, -s.y / 1.7));
     const thrust =
-      Number(keys.has("Space")) -
-      Number(keys.has("ShiftLeft") || keys.has("ShiftRight"));
+      Number(rise) - Number(sink);
     s.vy +=
       (11.7 * submerged -
         9.81 +
@@ -332,7 +332,7 @@ function updateHud(hour) {
   }
   if (s.rowing) {
     place = "Rowboat";
-    message = "W / S to row ahead or back. A / D to pull on one oar.";
+    message = touch.matches ? "Push to row. Move sideways to turn." : "W / S to row ahead or back. A / D to pull on one oar.";
     prompt = "Leave boat · E";
     action = () => {
       s.rowing = false;
@@ -351,7 +351,7 @@ function updateHud(hour) {
     };
   } else if (s.riding) {
     place = "Balloon meadow / airborne";
-    message = "WASD to steer. Space to fire the burner. Shift to vent.";
+    message = touch.matches ? "Hold the joystick centre, then slide up to heat or down to vent." : "WASD to steer. Space to fire the burner. Shift to vent.";
     if(s.balloon.y - ground(s.x,s.z) > 1) message += " Steer clear of roofs to disembark.";
     if (s.balloon.y - Math.max(0, ground(s.x, s.z)) < 1) {
       prompt = "Step out · E";
@@ -409,11 +409,6 @@ function updateHud(hour) {
     "°";
   $("#altitude").textContent =
     (s.y < 0 ? "DEPTH " : "ALT ") + Math.round(Math.abs(s.y)) + " M";
-  document.querySelector('[data-key="Space"]').textContent = s.swimming
-    ? "Rise"
-    : s.riding
-      ? "Heat"
-      : "Jump";
   act.hidden = !prompt;
   act.textContent = prompt;
   if ($("#caption").textContent !== message)
@@ -433,7 +428,10 @@ function frame(ms) {
   acc += Math.min(0.1, t - last);
   last = t;
   while (acc >= 1 / 60) {
+    const height = s.y;
     step(1 / 60, t);
+    if(touch.matches && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
+       (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
   }
   const now = new Date(),
