@@ -105,3 +105,22 @@ nav {
     flex-wrap: wrap;
   }
 }
+
+/* Flight instruments leave the centre of the viewport clear. */
+body{color:#f9f6e9;font:12px/1.45 ui-monospace,Menlo,monospace}
+header{align-items:center;padding:18px 22px;background:none}
+header>div:first-child,header>a,.instrument,footer>small,aside,button,.controls>a{
+ background:rgba(11,26,51,.78);border:0;border-radius:3px;
+}
+header>div:first-child{padding:9px 13px;border-left:3px solid #edab6e}
+header small{font-size:8px;letter-spacing:.17em;color:#d9e3e4}
+h1{font:600 17px/1.1 ui-monospace,Menlo,monospace;letter-spacing:-.055em;margin:3px 0 0}
+.instrument{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;padding:7px 12px;font-size:10px;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+#altitude{color:#bfd1d7;border-left:1px solid #8b99a4;padding-left:12px}
+footer{padding:22px;background:none}
+footer>small,aside{display:table;padding:5px 9px;font-size:10px;letter-spacing:.09em}
+footer p{background:rgba(11,26,51,.84);border-radius:3px;max-width:min(450px,90vw);width:fit-content;padding:8px 10px;font:12px/1.55 ui-monospace,Menlo,monospace;margin:5px 0 8px}
+footer p:empty{display:none}
+button,a{transition:background .12s}button:hover,a:hover{background:#0b1a33}button:active{background:#354658}
+@media(pointer:coarse){aside{display:none}footer{padding:12px 148px 14px 12px}footer p{font-size:11px;max-width:100%}nav{gap:3px;right:8px}}
+@media(max-width:600px){header{padding:10px}.instrument{gap:5px;padding:6px;left:55%;font-size:9px}#altitude{padding-left:5px}header small{font-size:7px}h1{font-size:14px}}
