@@ -40,3 +40,24 @@ test("walls stop grounded movement and allow passage above their tops",()=>{
  const s={x:.6,z:.5,y:0,vx:-1,vz:.4};resolveBody(s);assert.ok(s.x>.7);assert.equal(s.vx,0);assert.equal(s.vz,.4);
  s.x=.5;s.y=3;resolveBody(s);assert.equal(s.x,.5);solids.length=count;
 });
+
+import {houses,plotPoint,roomPoint,winterGround} from "./places.js";
+import {walkingTrail} from "./trails.js";
+test("polar moorings clear the balcony and map back to their marked circle",()=>{
+  for(const lodge of houses.filter(h=>h.winter)){
+    const pad=destinations.find(d=>d.name===lodge.name);
+    const [east,north]=roomPoint(lodge,pad.x,pad.z);
+    assert.ok(Math.abs(east-10)<1e-8 && Math.abs(north+6)<1e-8);
+    assert.ok(winterGround(pad.x,pad.z));
+    for(const offset of [-2,0,2]){
+      const p=plotPoint(lodge,10+offset,-6);
+      assert.ok(ground(p.x,p.z)>0);
+    }
+  }
+});
+test("a foot trail wraps longitude and ends at the selected pin",()=>{
+  const start={x:circuit/2-5,z:-12},pin={x:-circuit/2+6,z:-12};
+  const path=walkingTrail(start,pin);
+  assert.deepEqual(path.at(-1),pin);
+  assert.ok(path.length>1 && path.length<10);
+});

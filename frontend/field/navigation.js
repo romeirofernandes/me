@@ -1,5 +1,5 @@
 import {ground} from './island.js';
-import {course,destinations} from './places.js';
+import {course,destinations,houses,winterGround} from './places.js';
 import {circuit,travel} from './planet.js';
 export function flyRoute(s,dt){
  const b=s.balloon,route=s.route,{distance,bearing}=course(b,route);
@@ -9,29 +9,37 @@ export function flyRoute(s,dt){
  b.vy+=(Math.max(-3,Math.min(3,(target-b.y)*.68))-b.vy)*(1-Math.exp(-dt*2.1));
  b.y=Math.max(floor,b.y+b.vy*dt);b.vx+=(Math.sin(bearing)*desired-b.vx)*(1-Math.exp(-dt*2));b.vz+=(Math.cos(bearing)*desired-b.vz)*(1-Math.exp(-dt*2));
  travel(b,b.vx*dt,b.vz*dt);s.burner=b.vy>.1;
- if(distance<.45&&Math.abs(b.y-landing)<.6){Object.assign(b,{x:route.x,z:route.z,y:landing,vx:0,vy:0,vz:0,temp:349});s.route=null;s.burner=false}
+ if(distance<.45&&Math.abs(b.y-landing)<.6){Object.assign(b,{x:route.x,z:route.z,y:landing,vx:0,vy:0,vz:0,temp:349});s.landingHouse=houses.find(h=>h.name===route.name);s.route=null;s.burner=false}
  Object.assign(s,{x:b.x,z:b.z,y:b.y+.3});
 }
-export function chart(s){
+export function chart(s,mountControls,walkingTrail){
  const c=document.querySelector("#chart"),g=c.getContext("2d"),w=c.width,h=c.height,base=document.createElement("canvas");base.width=w;base.height=h;
  const bg=base.getContext("2d"),img=bg.createImageData(w,h);
  const px=x=>(x/circuit+.5)*w,py=z=>(.5-z/(circuit/2))*h;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const z=(.5-j/h)*circuit/2,y=ground((i/w-.5)*circuit,z);
- const rgb=y<0?[47,84,95]:Math.abs(z)>74?[208,225,219]:y<1?[194,176,130]:[114+y*2,143+y,105];img.data.set([...rgb,255],(i+j*w)*4)}
+ const rgb=y<0?[47,84,95]:winterGround((i/w-.5)*circuit,z)?[208,225,219]:y<1?[194,176,130]:[114+y*2,143+y,105];img.data.set([...rgb,255],(i+j*w)*4)}
  bg.putImageData(img,0,0);
- const sel=document.querySelector("#destination"),speed=document.querySelector("#speed"),status=document.querySelector("#route-status");
- destinations.forEach((d,i)=>sel.add(new Option(d.name,i)));sel.selectedIndex=1;
- const set=()=>{s.route=destinations[Number(sel.value)];s.balloon.vx??=0;s.balloon.vz??=0;document.querySelector("#atlas").open=false};
- document.querySelector("#plot").onclick=set;document.querySelector("#cancel-route").onclick=()=>{s.route=null};speed.oninput=()=>{s.cruise=Number(speed.value);document.querySelector("#knots").textContent=s.cruise+" m/s"};
- c.onclick=e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*w,y=(e.clientY-b.top)/b.height*h;let best=0;destinations.forEach((d,i)=>{if(Math.hypot(px(d.x)-x,py(d.z)-y)<Math.hypot(px(destinations[best].x)-x,py(destinations[best].z)-y))best=i});sel.value=best;document.querySelector("#atlas").open=true};
- return ()=>{g.drawImage(base,0,0);if(s.route){const p={...s.balloon};g.strokeStyle="#f8cf83";g.setLineDash([4,3]);g.beginPath();g.moveTo(px(p.x),py(p.z));for(let i=0;i<100;i++){const {distance,bearing}=course(p,s.route);if(distance<1)break;const prev=p.x;travel(p,Math.sin(bearing)*Math.min(distance,2.8),Math.cos(bearing)*Math.min(distance,2.8));g[Math.abs(prev-p.x)>circuit/2?"moveTo":"lineTo"](px(p.x),py(p.z))}g.stroke();g.setLineDash([])}
- for(const d of destinations){g.fillStyle=d===s.route?"#ffbc68":"#f1ebca";g.fillRect(px(d.x)-2,py(d.z)-2,4,4)}
+ const status=document.querySelector("#route-status"),atlas=document.querySelector("#atlas"),toggle=document.querySelector("#expand");
+ function expanded(on){atlas.hidden=!on;toggle.setAttribute("aria-expanded",String(on));toggle.textContent=on?"Close map · M":"World map · M";if(on)document.exitPointerLock?.()}
+ toggle.onclick=()=>expanded(atlas.hidden);
+ const controls=mountControls(s,target=>{s.marker=target;s.trail=walkingTrail(s,target)},()=>expanded(false));
+ c.onclick=e=>{
+   if(atlas.hidden){expanded(true);return}
+   const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*w,y=(e.clientY-b.top)/b.height*h;
+   const near=[...destinations,...controls.pins].find(d=>Math.hypot(px(d.x)-x,py(d.z)-y)<12);
+   controls.select(near||{name:"Pin "+(controls.pins.length+1),x:(x/w-.5)*circuit,z:(.5-y/h)*circuit/2});
+ };
+ return ()=>{
+ if(s.marker&&s.trail?.length&&course(s,s.trail[0]).distance>7)s.trail=walkingTrail(s,s.marker);
+ g.drawImage(base,0,0);if(s.route){const p={...s.balloon};g.strokeStyle="#f8cf83";g.setLineDash([4,3]);g.beginPath();g.moveTo(px(p.x),py(p.z));for(let i=0;i<100;i++){const {distance,bearing}=course(p,s.route);if(distance<1)break;const prev=p.x;travel(p,Math.sin(bearing)*Math.min(distance,2.8),Math.cos(bearing)*Math.min(distance,2.8));g[Math.abs(prev-p.x)>circuit/2?"moveTo":"lineTo"](px(p.x),py(p.z))}g.stroke();g.setLineDash([])}
+ if(s.trail?.length){g.strokeStyle="#8fd9ff";g.lineWidth=2;g.beginPath();let prev=s;g.moveTo(px(s.x),py(s.z));for(const q of s.trail){g[Math.abs(q.x-prev.x)>circuit/2?"moveTo":"lineTo"](px(q.x),py(q.z));prev=q}g.stroke()}
+ for(const d of [...destinations,...controls.pins]){if(!atlas.hidden){g.font='13px "Geist Variable",sans-serif';g.lineWidth=3;g.strokeStyle="#32464e";const labelX=Math.min(px(d.x)+4,w-g.measureText(d.name).width-3);g.strokeText(d.name,labelX,py(d.z)-4);g.fillStyle="white";g.fillText(d.name,labelX,py(d.z)-4)}g.fillStyle=d===s.route?"#ffbc68":"#f1ebca";g.fillRect(px(d.x)-2,py(d.z)-2,4,4)}
  if(!s.riding){
    const x=px(s.balloon.x),y=py(s.balloon.z);
    g.fillStyle="#ffc477";g.strokeStyle="#60412e";g.beginPath();g.arc(x,y-3,3.5,0,Math.PI*2);g.fill();g.stroke();
    g.fillRect(x-1.5,y+.5,3,2);
  }
  g.save();g.translate(px(s.x),py(s.z));g.rotate(s.yaw);g.beginPath();g.moveTo(0,-6);g.lineTo(4,5);g.lineTo(0,3);g.lineTo(-4,5);g.closePath();g.fillStyle="white";g.fill();g.strokeStyle="#293f44";g.stroke();g.restore();
- status.textContent=s.route?s.route.name+" · "+Math.ceil(course(s.balloon,s.route).distance)+" m"+(s.riding?"":" · Balloon "+Math.ceil(course(s,s.balloon).distance)+" m away"):"";
+ status.textContent=s.route?s.route.name+" · "+Math.ceil(course(s.balloon,s.route).distance)+" m"+(s.riding?"":" · Balloon "+Math.ceil(course(s,s.balloon).distance)+" m away"):s.marker?s.marker.name+" · "+Math.ceil(course(s,s.marker).distance)+" m":"";
  }
 }

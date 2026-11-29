@@ -1,11 +1,13 @@
+import {mountControls} from './chart-controls.jsx';
+import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
-import {insideHouse,resolveBody,houses} from "./places.js";
+import {insideHouse,resolveBody,roomPoint,course,winterGround} from "./places.js";
 import { travel } from "./planet.js";
 import { mooring, row } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
-import { profile } from "../src/content/profile.js";
+import { profile,socials } from "../src/content/profile.js";
 import { ground, launch, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
@@ -35,8 +37,11 @@ const sites = [
     text: "A little brass dial set into the stone.",
   },
 ];
-const collections={projects:projects.map(p=>({name:p.name,text:p.description,url:p.live})),experience:experience.map(p=>({name:p.company,text:p.position+" · "+p.period+". "+p.description[0]})),achievements:achievements.map(p=>({name:p.project,text:p.place+" · "+p.name+". "+p.summary}))};
-const s = { pages:{projects:0,experience:0,achievements:0},food:[],cruise:6,route:null,
+const collections={
+ journal:[{name:"From Bombay",image:profile.avatar,text:profile.bio[0]},{name:"Field notes",text:profile.bio[1]},{name:"Résumé",text:profile.role+" · "+profile.location,url:profile.resume}],
+ post:socials.map(item=>({name:item.label,text:item.id==="mail"?profile.email:item.href,url:item.href})),
+ projects:projects.map(p=>({name:p.name,image:p.image,text:p.description,url:p.live})),experience:experience.map(p=>({name:p.company,image:p.logo,text:p.position+" · "+p.period+". "+p.description[0]})),achievements:achievements.map(p=>({name:p.project,image:p.image,text:p.place+" · "+p.name+". "+p.summary}))};
+const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food:[],cruise:6,route:null,
   x: 0,
   z: -15,
   y: ground(0, -15),
@@ -55,7 +60,7 @@ const s = { pages:{projects:0,experience:0,achievements:0},food:[],cruise:6,rout
   vz: 0,
   balloon: { ...launch, y: ground(launch.x, launch.z), vy: 0, temp: 354 },
 };
-const updateMap=chart(s);
+const updateMap=chart(s,mountControls,walkingTrail);
 let draw;
 try {
   draw = createWorld(canvas, sites,collections);
@@ -114,6 +119,8 @@ function clear() {
 let drag = null;
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
+  if(e.code==="KeyM"&&!e.repeat){$("#expand").click();clear();return}
+  if(!$("#atlas").hidden){if(e.code==="Escape")$("#expand").click();return}
   if(e.target.closest?.("select,input,summary"))return;
   if (e.target.closest?.("button,a") && ["Space", "Enter"].includes(e.code))
     return;
@@ -230,7 +237,14 @@ function step(dt, t) {
   s.vz = s.vz * Math.cos(correction) - oldEast * Math.sin(correction);
   resolveBody(s);
   const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
-  const floor = onDock ? 0.64 : ground(s.x, s.z);
+  let floor = onDock ? Math.max(.64,ground(s.x,s.z)) : ground(s.x, s.z);
+  const room=insideHouse(s.x,s.z);
+  if(room){
+    const [x,z]=roomPoint(room,s.x,s.z);
+    if(x< -2.88&&z>=-3.04&&z<2.82){
+      floor+=Math.min(16,Math.max(0,Math.floor((z+2.98)/.36)+1))*3.26/16;
+    }else if(s.y>floor+2.86)floor+=3.26;
+  }
   s.swimming = floor < -0.72 && s.y < -0.34;
   if (s.swimming) {
     s.grounded = false;
@@ -269,7 +283,7 @@ function updateHud(hour) {
   }
   let prompt = "",
     message = near?.text || "",
-    place = near?.name || (Math.abs(s.z) > 74 ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
+    place = near?.name || (winterGround(s.x,s.z) ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
   action = null;
   visit.hidden = true;
   if (near?.url && !s.riding && !s.rowing) {
@@ -305,7 +319,9 @@ function updateHud(hour) {
       prompt = "Step out · E";
       action = () => {
         s.riding = false;
-        s.x += 2;
+        travel(s,-1.8,.35);
+        s.y=ground(s.x,s.z);
+        if(s.landingHouse)s.yaw=course(s,s.landingHouse).bearing;
         s.vy = 0;
       };
     }
@@ -337,7 +353,7 @@ function updateHud(hour) {
           : "Open sea";
   const house=insideHouse(s.x,s.z);
  if(!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
- if(key){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt="Next page · E";action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
+ if(key){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
  if(!s.rowing&&!s.riding&&Math.hypot(s.x-18,(s.z-13)*1.3)<11){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(s.food.length>=12)return;const a=Math.atan2(s.x-18,s.z-13),r=1+Math.random()*3;s.food.push({x:18+Math.sin(a)*r+(Math.random()-.5),z:13+Math.cos(a)*r,fromX:s.x,fromZ:s.z,fromY:s.y+1.35,born:performance.now()/1000})}}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();

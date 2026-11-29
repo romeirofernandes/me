@@ -1,6 +1,6 @@
-import { travel, wrap } from "./planet.js";
+import { radius, travel, wrap } from "./planet.js";
 export const pond = { x: 18, z: 13 };
-import {houses,offsets} from "./places.js";
+import {houses,roomPoint} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -25,18 +25,20 @@ function relief(x, z) {
 const foundations=houses.map(h=>relief(h.x,h.z));
 export function ground(x,z){
  let y=relief(x,z);
- for(let i=0;i<houses.length;i++){const h=houses[i];if(Math.abs(z-h.z)>5.5)continue;
- const [a,b]=offsets(h,x,z),blend=Math.min(1,Math.max(0,Math.max(Math.abs(a)-3.7,Math.abs(b)-3.1)/2));
- y=foundations[i]+(y-foundations[i])*blend;
+ for(let i=0;i<houses.length;i++){const h=houses[i];if(Math.abs(z-h.z)>18)continue;
+ const [a,b,up]=roomPoint(h,x,z);
+ const footprint=Math.max(Math.abs(a)-(h.winter?7.6:5.4),Math.abs(b)-6.6);
+ const pad=Math.hypot(a-10,b+6)-4;
+ const blend=Math.min(1,Math.max(0,Math.min(footprint,pad)/3.5));
+ if(blend<1){const flat=(radius+foundations[i])/up-radius;y=flat+(y-flat)*blend}
  }
  return y;
 }
 export const launch = { x: -10, z: 11 };
 export function wind(y, t) {
-  return [
-    1.5 * Math.cos(y * 0.085 + t * 0.012),
-    1.4 * Math.sin(y * 0.085 + t * 0.012),
-  ];
+  const speed=1.85+1.14*Math.sin(t*.41)+.65*Math.sin(t*.97+y*.07);
+  const direction=y*.085+t*.012+.46*Math.sin(t*.32);
+  return [speed*Math.cos(direction),speed*Math.sin(direction)];
 }
 export function balloonStep(b, heat, vent, dt, t) {
   const ambient = 290,

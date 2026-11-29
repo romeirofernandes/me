@@ -95,13 +95,28 @@ export function traveler() {
   const skin = "#c89169";
   const root = new T.Group(),
     limbs = [];
+  // Sewn jacket silhouette with a waist, rib cage, sloping shoulders and collar.
+  const rings=[[.83,.181,.126],[.91,.215,.148],[1.05,.199,.142],[1.22,.248,.164],[1.32,.254,.141],[1.38,.177,.122],[1.42,.105,.097]];
+  const geo=new T.LatheGeometry(rings.map(([y,w])=>new T.Vector2(w,y)),22);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const row=rings[i%rings.length];pos.setZ(i,pos.getZ(i)*row[2]/row[1])}
+  geo.computeVertexNormals();root.add(new T.Mesh(geo,new T.MeshStandardMaterial({color:0x526f67,roughness:.93})));
   root.add(
     model((p) => {
-      p("oval", 0, 1.11, 0, 0.275, 0.36, 0.185, "#4e7d7b");
+      p("rod",0,1.445,.018,.087,.12,.086,skin);
+      p("oval",0,1.535,.093,.104,.066,.077,skin);
+      p("oval",0,1.575,.169,.052,.009,.009,"#996950");
+      for(const side of [-1,1]){
+        p("oval",side*.17,1.26,.118,.028,.154,.017,"#78583d",0,0,-side*.14);
+        p("box",side*.17,1.19,.142,.056,.041,.015,"#c5ad81");
+        p("oval",side*.065,1.665,.162,.035,.018,.009,"#eee0cd");
+        p("oval",side*.065,1.666,.172,.014,.015,.007,"#40372e");
+        p("oval",side*.18,1.15,-.177,.029,.218,.032,"#775943",-.22,0,side*.13);
+      }
       p("oval", 0, 0.85, 0, 0.239, 0.15, 0.172, "#414c5a");
       p("oval", 0, 1.42, 0, 0.183, 0.08, 0.154, "#b76844");
       p("oval", 0.125, 1.33, -0.12, 0.068, 0.19, 0.035, "#cc8056", 0, 0, 0.33);
-      p("oval", 0, 1.65, 0.013, 0.181, 0.237, 0.165, skin);
+      p("oval", 0, 1.65, 0.013, 0.165, 0.201, 0.156, skin);
       p("oval", 0, 1.64, 0.175, 0.049, 0.063, 0.06, skin);
       for (const k of [-1, 1]) {
         p("oval", k * 0.177, 1.65, 0, 0.041, 0.066, 0.035, skin);
@@ -123,9 +138,9 @@ export function traveler() {
           a,
         );
       }
-      p("oval", 0, 1.84, -0.006, 0.295, 0.042, 0.251, "#c39d68", -0.09);
-      p("oval", 0, 1.905, -0.008, 0.201, 0.12, 0.174, "#bd9969");
-      p("oval", 0, 1.868, 0, 0.203, 0.031, 0.18, "#775e47");
+      p("oval", 0, 1.84, -0.006, 0.239, 0.027, 0.217, "#c39d68", -0.09);
+      p("oval", 0, 1.905, -0.008, 0.178, 0.084, 0.151, "#bd9969");
+      p("oval", 0, 1.868, 0, 0.179, 0.021, 0.155, "#775e47");
       p("oval", 0, 1.12, -0.183, 0.19, 0.235, 0.104, "#ac774b");
       p("oval", 0, 1.24, -0.25, 0.174, 0.094, 0.058, "#c59867");
       p("oval", 0, 0.99, -0.267, 0.114, 0.071, 0.039, "#99704f");
@@ -146,10 +161,10 @@ export function traveler() {
             side * 0.015,
             arm ? -0.122 : -0.175,
             0,
-            arm ? 0.1 : 0.112,
+            arm ? 0.087 : 0.104,
             arm ? 0.18 : 0.218,
             arm ? 0.108 : 0.128,
-            arm ? "#5f8985" : "#57606c",
+            arm ? "#557468" : "#57606c",
           );
         }),
       );
@@ -180,6 +195,10 @@ export function traveler() {
           );
         }),
       );
+      if(!arm)joint.add(model(p=>{
+        p("oval",side*.028,-.445,.065,.101,.026,.154,"#453e36");
+        for(let j=0;j<3;j++)p("box",side*.028,-.345,.095+j*.024,.092,.012,.01,"#b0946e")
+      }));
       pivot.add(joint);
       root.add(pivot);
       limbs.push({ pivot, joint, arm, side, sign: side * (arm ? -1 : 1) });

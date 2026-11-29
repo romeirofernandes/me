@@ -1,274 +1,33 @@
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
-@import "@fontsource-variable/schibsted-grotesk";
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: #192d39;
-  color: #fff9df;
-  font:
-    14px Georgia,
-    serif;
-}
-canvas {
-  width: 100vw;
-  height: 100dvh;
-  display: block;
-  touch-action: none;
-  image-rendering: pixelated;
-}
-header,
-footer {
-  position: fixed;
-  left: 0;
-  width: 100%;
-  padding: clamp(16px, 3vw, 44px);
-  pointer-events: none;
-  text-shadow: 0 1px 5px #162826;
-}
-header {
-  top: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  background: linear-gradient(#182b3caa, transparent);
-}
-h1 {
-  font: italic clamp(32px, 5vw, 72px)/1 Georgia;
-  margin: 6px 0;
-}
-small,
-aside,
-button,
-a {
-  font: 11px/1.5 monospace;
-}
-small {
-  letter-spacing: 0.18em;
-}
-footer {
-  bottom: 0;
-  background: linear-gradient(transparent, #14261fe8);
-  padding-top: 55px;
-}
-p {
-  font-size: clamp(17px, 2vw, 28px);
-  max-width: 760px;
-  margin: 7px 0 13px;
-}
-button,
-a {
-  pointer-events: auto;
-  background: #23372fe8;
-  border: 1px solid #b9c7ab80;
-  color: inherit;
-  border-radius: 4px;
-  padding: 8px 12px;
-  text-decoration: none;
-  cursor: pointer;
-}
-aside {
-  margin-top: 8px;
-}
-.controls {
-  display: flex;
-  gap: 6px;
-}
-nav {
-  display: none;
-}
-@media (pointer: coarse) {
-  nav {
-    position: fixed;
-    right: 12px;
-    bottom: 14px;
-    display: grid;
-    grid-template-columns: repeat(3, 44px);
-    gap: 3px;
-  }
-  nav button {
-    touch-action: none;
-    height: 44px;
-  }
-  nav button:first-child {
-    grid-column: 2;
-  }
-  nav button:nth-child(2) {
-    grid-column: 1;
-  }
-  footer {
-    padding-right: 154px;
-  }
-  aside {
-    display: none;
-  }
-  .controls {
-    flex-wrap: wrap;
-  }
-}
+@import "../src/styles/index.css";
 
-/* Flight instruments leave the centre of the viewport clear. */
-body {
-  color: #f9f6e9;
-  font:
-    12px/1.45 ui-monospace,
-    Menlo,
-    monospace;
-}
-header {
-  align-items: center;
-  padding: 18px 22px;
-  background: none;
-}
-header > div:first-child,
-header > a,
-.instrument,
-footer > small,
-aside,
-button,
-.controls > a {
-  background: rgba(11, 26, 51, 0.78);
-  border: 0;
-  border-radius: 3px;
-}
-header > div:first-child {
-  padding: 9px 13px;
-  border-left: 3px solid #edab6e;
-}
-header small {
-  font-size: 8px;
-  letter-spacing: 0.17em;
-  color: #d9e3e4;
-}
-h1 {
-  font:
-    600 17px/1.1 ui-monospace,
-    Menlo,
-    monospace;
-  letter-spacing: -0.055em;
-  margin: 3px 0 0;
-}
-.instrument {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 7px 12px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-}
-#altitude {
-  color: #bfd1d7;
-  border-left: 1px solid #8b99a4;
-  padding-left: 12px;
-}
-footer {
-  padding: 22px;
-  background: none;
-}
-footer > small,
-aside {
-  display: table;
-  padding: 5px 9px;
-  font-size: 10px;
-  letter-spacing: 0.09em;
-}
-footer p {
-  background: rgba(11, 26, 51, 0.84);
-  border-radius: 3px;
-  max-width: min(450px, 90vw);
-  width: fit-content;
-  padding: 8px 10px;
-  font:
-    12px/1.55 ui-monospace,
-    Menlo,
-    monospace;
-  margin: 5px 0 8px;
-}
-footer p:empty {
-  display: none;
-}
-button,
-a {
-  transition: background 0.12s;
-}
-button:hover,
-a:hover {
-  background: #0b1a33;
-}
-button:active {
-  background: #354658;
-}
-@media (pointer: coarse) {
-  aside {
-    display: none;
-  }
-  footer {
-    padding: 12px 148px 14px 12px;
-  }
-  footer p {
-    font-size: 11px;
-    max-width: 100%;
-  }
-  nav {
-    gap: 3px;
-    right: 8px;
-  }
-}
-@media (max-width: 600px) {
-  header {
-    padding: 10px;
-  }
-  .instrument {
-    gap: 5px;
-    padding: 6px;
-    left: 55%;
-    font-size: 9px;
-  }
-  #altitude {
-    padding-left: 5px;
-  }
-  header small {
-    font-size: 7px;
-  }
-  h1 {
-    font-size: 14px;
-  }
-}
-
-h1 {
-  font:
-    650 22px/1.12 "Schibsted Grotesk Variable",
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.05em;
-}
-body,
-button,
-a,
-footer p {
-  font-family: "Geist Variable", system-ui, sans-serif;
-}
-header small,
-aside,
-footer small,
-.instrument {
-  font-family: "Geist Mono Variable", monospace;
-}
-footer p {
-  font-size: 13px;
-}
-button,
-a {
-  font-size: 12px;
-}
-
-.map-panel{position:fixed;right:20px;top:84px;width:min(185px,32vw);background:#172e36e8;color:#fff3db;border:1px solid #c4caaf66;border-radius:5px;overflow:hidden;font-size:12px}
-#chart{width:100%;height:auto;aspect-ratio:2;cursor:crosshair;display:block}
-#atlas{padding:5px 8px}#atlas summary{cursor:pointer}#atlas label{display:block;margin:8px 0}#atlas select,#atlas input{width:100%;font:inherit}#atlas button{margin:2px 0;font-size:11px}#route-status:not(:empty){display:block;padding:5px 8px;border-top:1px solid #a6b7af55}
-@media(max-width:600px){.map-panel{right:10px;top:65px}.map-panel:has(details[open]){width:180px}}
+body {margin:0; overflow:hidden; color:var(--foreground); font:14px/1.45 var(--font-sans);background:var(--background)}
+body>canvas {display:block;width:100vw;height:100dvh;touch-action:none}
+header,footer {position:fixed;left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);pointer-events:none}
+header {top:16px;display:flex;align-items:center;justify-content:space-between}
+header>div,footer>small,footer>p,aside,.map-panel {background:var(--surface);box-shadow:var(--card-shadow);border-radius:12px}
+header>div {padding:8px 14px}
+h1 {font:600 21px/1.1 var(--font-display);letter-spacing:-.045em;margin:1px 0}
+header small {font-size:11px;text-transform:capitalize;color:var(--muted-foreground)}
+.instrument {display:flex;gap:10px;font-variant-numeric:tabular-nums;font-size:12px}
+#altitude {color:var(--muted-foreground)}
+footer {bottom:16px}
+footer small,footer p,aside {display:table;padding:6px 11px;margin:6px 0;font-size:13px;max-width:min(440px,88vw)}
+footer p:empty,[hidden]{display:none!important}
+footer small {text-transform:lowercase;font-weight:550}footer small::first-letter{text-transform:uppercase}
+aside {color:var(--muted-foreground);font-size:11px}
+.controls,.map-actions {display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:2px}
+button,a {pointer-events:auto}
+.map-panel{position:fixed;right:clamp(12px,2vw,32px);top:82px;width:min(192px,36vw);padding:7px;z-index:2}
+#expand{width:100%;margin-bottom:7px}
+#chart{display:block;width:100%;aspect-ratio:2;height:auto;border-radius:7px;cursor:zoom-in}
+.map-panel:has(#atlas:not([hidden])){width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow:auto;padding:14px}
+.map-panel:has(#atlas:not([hidden])) #chart{cursor:crosshair}
+#atlas p,.journey-speed,#route-status{font-size:13px;margin:8px 0}
+#route-status:empty{display:none}
+#map-controls{display:grid;grid-template-columns:minmax(130px,1fr) minmax(120px,1fr);align-items:center;gap:8px 22px}
+.journey-speed{grid-column:2;grid-row:1;display:flex;justify-content:space-between}
+.psling{grid-column:2;max-width:280px;--psling-signal:var(--primary)!important}
+.map-actions{grid-column:1/-1}.glide-select{align-self:start;grid-row:1/3}
+nav{display:none}
+@media(pointer:coarse){nav{position:fixed;right:10px;bottom:12px;display:grid;grid-template-columns:repeat(3,40px);gap:5px}nav button{touch-action:none}nav button:first-child{grid-column:2}nav button:nth-child(2){grid-column:1}aside{display:none}footer{right:150px}.controls{gap:5px}}
+@media(max-width:530px){header{top:10px}header>div{padding:6px 8px}h1{font-size:16px}.instrument{font-size:10px;gap:5px}.map-panel{top:64px}.map-panel:has(#atlas:not([hidden])){max-height:calc(100dvh - 75px)}}

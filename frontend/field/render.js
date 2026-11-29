@@ -1,7 +1,9 @@
+import {windsock} from './windsock.js';
+import {course} from './places.js';
 import {cottage,pageDisplay} from "./cottages.js";
 import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies} from "./ecology.js";
-import {radius} from "./planet.js";
+import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { skiff } from "./rowing.js";
 import * as T from "three";
@@ -53,6 +55,10 @@ export function createWorld(canvas, sites, collections) {
     player = traveler(),
     { fish, jelly, sail } = wildlife();
   const boat = skiff();
+  const sock=windsock();world.add(sock.mesh);
+  const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
+  for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
+  const readingLight=new T.PointLight(0xffdaa3,0,8);world.add(readingLight);
   const interior=[],displays=[];
  for(const h of houses){const cabin=cottage(h);interior.push(cabin);world.add(cabin);
  if(h.collection){const page=pageDisplay(h,collections[h.collection]);displays.push([h.collection,page]);interior.push(page.root);world.add(page.root)}
@@ -194,7 +200,7 @@ export function createWorld(canvas, sites, collections) {
     shadow,
     ...school,
     ...birds,
-    ...reef,...crumbs,...interior,
+    ...reef,...crumbs,...interior,sock.mesh,readingLight,...tracks,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
@@ -239,6 +245,15 @@ export function createWorld(canvas, sites, collections) {
     }
     const dt = prev < 0 ? 0 : Math.min(0.1, t - prev);
     prev = t;
+    sock.update(t,dt);
+    for(const obj of interior)obj.userData.update?.(s,dt);
+    while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
+    tracks.forEach((mark,i)=>{
+      const q=s.trail?.[Math.floor(i/3)];mark.visible=!!q;if(!q)return;
+      const prev=s.trail[Math.floor(i/3)-1]||s,f=(i%3+1)/3;
+      const x=prev.x+wrap(q.x-prev.x)*f,z=prev.z+(q.z-prev.z)*f;
+      mark.position.set(x,Math.max(0,ground(x,z))+.09,z)
+    });
     const theta = ((hour - 6) * Math.PI) / 12,
       day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12);
     uniforms.light.value = day;
@@ -258,6 +273,9 @@ export function createWorld(canvas, sites, collections) {
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>page.update(s.pages[key]));
  const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
+ const cabin=insideHouse(s.x,s.z);
+ if(cabin){readingLight.position.set(cabin.x,ground(cabin.x,cabin.z)+2.56,cabin.z);readingLight.intensity=5-day*2}
+ else readingLight.intensity=0;
  const first=s.first||indoors;
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
@@ -327,7 +345,7 @@ export function createWorld(canvas, sites, collections) {
     scene.fog.density = under ? 0.067 : 0.006;
     craft.position.set(s.balloon.x, s.balloon.y, s.balloon.z);
     craft.rotation.z = 0.016 * Math.sin(t * 0.7);
-    shadow.visible = !s.riding && ground(s.x, s.z) > 0;
+    shadow.visible = s.grounded && !cabin && !s.riding && ground(s.x, s.z) > 0;
     shadow.position.set(s.x, s.y + 0.04, s.z);
     shadow.quaternion.setFromUnitVectors(
       new T.Vector3(0, 0, 1),

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
-import {insideHouse,obstacle} from "./places.js";
+import {insideHouse,obstacle,winterGround} from "./places.js";
 import { ground } from "./island.js";
 
 let seed = 39182;
@@ -62,7 +62,7 @@ export function terrain() {
     const stripe =
       Math.sin(z * 0.43 + x * 0.12) * 0.5 + Math.sin(x * 0.24 - z * 0.1) * 0.5;
     color.set(
-      Math.abs(z)>74&&h>-.5 ? (h<.7?"#b9d8d8":"#e7eee3") : h < -0.6
+      winterGround(x,z)&&h>-.5 ? (h<.7?"#b9d8d8":"#e7eee3") : h < -0.6
         ? "#569087"
         : h < 1.15
           ? "#e6cf96"
@@ -74,7 +74,7 @@ export function terrain() {
                 ? "#80a46a"
                 : "#8ead70",
     );
-    color.multiplyScalar(0.96 + random() * 0.08);
+    color.multiplyScalar(Math.abs(z)>74 ? .92+.07*Math.sin(x*.42+2*Math.sin(z*.57))+.03*Math.cos(z*2) : .96+random()*.08);
     colors.push(color.r, color.g, color.b);
   }
   geo.computeVertexNormals();
@@ -94,7 +94,7 @@ export function meadow() {
     const x = random() * 132 - 66,
       z = random() * 144 - 72,
       y = ground(x, z);
-    if (y < 1.2 || insideHouse(x,z) || (path(x, z) < 1.45 && Math.abs(z) < 43)) continue;
+    if (y < 1.2 || winterGround(x,z) || insideHouse(x,z) || (path(x, z) < 1.45 && Math.abs(z) < 43)) continue;
     const height = 0.075 + random() * 0.22;
     tri(
       [x - 0.035, y - 0.04, z],
@@ -102,6 +102,10 @@ export function meadow() {
       [x + Math.sin(x * 0.35 + z) * 0.1, y + height, z + 0.08],
       i % 4 ? "#819951" : "#c2c580",
     );
+    if(i%3===0)for(let j=1;j<=3;j++){
+      const a=j*2.4+x,dx=Math.cos(a)*.09,dz=Math.sin(a)*.09;
+      tri([x+dx-.018,y-.018,z+dz],[x+dx+.018,y-.018,z+dz],[x+2.1*dx,y+height*(.7+j*.16),z+2.1*dz],j%2?"#879e60":"#a5b76b")
+    }
     const drift =
       Math.sin(x * 0.38 + Math.sin(z * 0.18) * 1.6) + Math.cos(z * 0.4);
     if (drift < 0.75 || i % 3) continue;
@@ -303,20 +307,6 @@ export function grove() {
     obstacle(-16,10.4,ground(-16,10)-.6,.22,15.6,2.4);
     const pole = ground(-7, 14);
     part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e");
-    for (let i = 0; i < 5; i++)
-      part(
-        "rod",
-        -7 + i * 0.23,
-        pole + 4 - i * 0.06,
-        14,
-        0.19 - i * 0.023,
-        0.27,
-        0.19 - i * 0.023,
-        i % 2 ? "#fff0ce" : "#c96849",
-        0,
-        0,
-        1.32,
-      );
     const x = 26,
       z = 58,
       y = ground(x, z);

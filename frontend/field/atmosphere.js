@@ -43,8 +43,13 @@ export function atmosphere() {
       vertexShader:
         "varying vec3 local;varying vec3 p;void main(){local=position;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
       fragmentShader: `varying vec3 local;varying vec3 p;uniform float time,light;${noise}
- uniform mat4 hullInverse;void main(){vec3 hull=(hullInverse*vec4(p,1.)).xyz;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.37,time*.92));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
- float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);c+=.055*sin(q.y*2.4+q.x*.43+time*2.7+n*5.);c+=smoothstep(.59,.68,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
+ uniform vec3 sun; uniform mat4 hullInverse;void main(){vec3 hull=(hullInverse*vec4(p,1.)).xyz;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.37,time*.92));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
+ float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);float swell=sin(dot(q,vec2(.62,.38))+time*1.05+2.2*n);
+ float chop=cos(dot(q,vec2(-.42,1.27))-time*1.53+n*3.);
+ vec3 normal=normalize(normalize(p-vec3(0.,-58.,0.))+vec3(.12*swell,.0,.10*chop));
+ vec3 viewDir=normalize(cameraPosition-p);
+ float shine=pow(max(0.,dot(normal,normalize(viewDir+normalize(vec3(sun.x,abs(sun.y),sun.z))))),52.);
+ c+=.029*swell+.024*chop+vec3(.95,.83,.61)*shine*.85;c+=smoothstep(.59,.68,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
     }),
   );
   sea.material.forceSinglePass = true;
