@@ -1,4 +1,4 @@
-import {radius} from "./planet.js";
+import { radius } from "./planet.js";
 import * as T from "three";
 const noise = `
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -41,10 +41,10 @@ export function atmosphere() {
       depthWrite: false,
       uniforms,
       vertexShader:
-        "varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
-      fragmentShader: `varying vec3 p;uniform float time,light;${noise}
- void main(){vec2 q=p.xz;float n=fbm(q*vec2(.21,1.7)+vec2(time*.13,time*.42));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
- c+=smoothstep(.63,.69,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),.68+.29*farFade);}`,
+        "varying vec3 local;varying vec3 p;void main(){local=position;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
+      fragmentShader: `varying vec3 local;varying vec3 p;uniform float time,light;${noise}
+ void main(){vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.13,time*.42));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
+ float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);c+=smoothstep(.63,.69,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
     }),
   );
   sea.material.forceSinglePass = true;

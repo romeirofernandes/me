@@ -1,3 +1,4 @@
+import { radius } from "./planet.js";
 import { ground, pond } from "./island.js";
 
 const art = {
@@ -16,6 +17,8 @@ const art = {
     "      hhhhh",
     "      hHhHh",
   ],
+  skiff: [" h    h", "hHHhhHHh", " hhhhh", "  HHH"],
+  swimmer: ["   hhh", "   ppm", "lbbbrbl", "   k k"],
   explorer: [
     "   hhh",
     "  hhhhh",
@@ -143,7 +146,66 @@ const clouds = Array.from({ length: 14 }, (_, i) => {
     }
   return c;
 });
+const atlas = document.createElement("canvas");
+atlas.width = atlas.height = 200;
+let atlasKey = "";
+function globe(canvas, s) {
+  const key = [s.x, s.z, s.yaw].map((v) => Math.round(v * 8)).join("/");
+  if (key !== atlasKey) {
+    atlasKey = key;
+    const c = atlas.getContext("2d"),
+      img = c.createImageData(200, 200),
+      lat = s.z / radius,
+      lon = s.x / radius;
+    for (let j = 0; j < 200; j++)
+      for (let i = 0; i < 200; i++) {
+        const a = (i - 100) / 95,
+          b = (100 - j) / 95,
+          d = 1 - a * a - b * b;
+        if (d < 0) continue;
+        const n = Math.sqrt(d),
+          east = a * Math.cos(s.yaw) + b * Math.sin(s.yaw),
+          north = b * Math.cos(s.yaw) - a * Math.sin(s.yaw);
+        const latitude = Math.asin(
+          Math.max(-1, Math.min(1, n * Math.sin(lat) + north * Math.cos(lat))),
+        );
+        const longitude =
+          lon + Math.atan2(east, n * Math.cos(lat) - north * Math.sin(lat));
+        const elevation = ground(
+          radius * Math.atan2(Math.sin(longitude), Math.cos(longitude)),
+          radius * latitude,
+        );
+        const tint =
+            elevation < 0
+              ? [61, 132, 143]
+              : elevation < 1
+                ? [213, 198, 150]
+                : [125, 156, 102],
+          light = 0.72 + 0.28 * n;
+        img.data.set(
+          [...tint.map((channel) => channel * light), 255],
+          4 * (j * 200 + i),
+        );
+      }
+    c.putImageData(img, 0, 0);
+  }
+  const g = canvas.getContext("2d"),
+    size = Math.min(canvas.width, canvas.height) * 0.87;
+  g.fillStyle = "#263449";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(
+    atlas,
+    (canvas.width - size) / 2,
+    (canvas.height - size) / 2,
+    size,
+    size,
+  );
+}
 export function render(canvas, s, sites, t, hour) {
+  if (!s.first && s.zoom > 24) {
+    globe(canvas, s);
+    return;
+  }
   const g = canvas.getContext("2d"),
     w = canvas.width,
     h = canvas.height,
@@ -293,6 +355,7 @@ export function render(canvas, s, sites, t, hour) {
     ),
   );
   add(s.balloon.x, s.balloon.y, s.balloon.z, sprites.balloon, 12);
+  add(s.boat.x, 0, s.boat.z, sprites.skiff, 1.25);
   add(-28, 0.3, 94, sprites.boat, 10);
   for (let i = 0; i < 7; i++) {
     add(
@@ -315,7 +378,14 @@ export function render(canvas, s, sites, t, hour) {
         1.4,
       );
     }
-  if (!s.first && !s.riding) add(s.x, s.y, s.z, sprites.explorer, 1.7);
+  if (!s.first)
+    add(
+      s.x,
+      s.y + (s.swimming ? 1 : 0),
+      s.z,
+      s.swimming ? sprites.swimmer : sprites.explorer,
+      s.swimming ? 0.8 : 1.7,
+    );
   queue.sort((a, b) => b[0] - a[0]).forEach((entry) => entry[1]());
   g.fillStyle = `rgba(18,23,61,${(1 - day) * 0.62})`;
   g.fillRect(0, 0, w, h);

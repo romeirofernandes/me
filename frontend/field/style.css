@@ -241,7 +241,29 @@ button:active {
   }
 }
 
-h1{font:650 22px/1.12 "Schibsted Grotesk Variable",system-ui,sans-serif;letter-spacing:-.05em}
-body,button,a,footer p{font-family:"Geist Variable",system-ui,sans-serif}
-header small,aside,footer small,.instrument{font-family:"Geist Mono Variable",monospace}
-footer p{font-size:13px}button,a{font-size:12px}
+h1 {
+  font:
+    650 22px/1.12 "Schibsted Grotesk Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+body,
+button,
+a,
+footer p {
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+header small,
+aside,
+footer small,
+.instrument {
+  font-family: "Geist Mono Variable", monospace;
+}
+footer p {
+  font-size: 13px;
+}
+button,
+a {
+  font-size: 12px;
+}

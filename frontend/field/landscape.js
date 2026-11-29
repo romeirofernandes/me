@@ -1,6 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import {circuit} from "./planet.js";
+import { circuit } from "./planet.js";
 import { ground } from "./island.js";
 
 let seed = 39182;
@@ -48,7 +48,7 @@ function path(x, z) {
   return Math.abs(x - (2 + 3.5 * Math.sin(z * 0.105)));
 }
 export function terrain() {
-  const geo = new T.PlaneGeometry(circuit, circuit/2, 360, 180);
+  const geo = new T.PlaneGeometry(circuit, circuit / 2, 360, 180);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position,
     colors = [],
@@ -130,24 +130,139 @@ export function grove() {
     for (let i = 0; i < 68; i++) {
       const angle = random() * Math.PI * 2,
         r = 33 + random() * 25,
-        x = i===0?8:i===1?-12:Math.cos(angle) * r,
-        z = i===0?-4:i===1?-1:Math.sin(angle) * r,
+        x = i === 0 ? 8 : i === 1 ? -12 : Math.cos(angle) * r,
+        z = i === 0 ? -4 : i === 1 ? -1 : Math.sin(angle) * r,
         y = ground(x, z);
-      if (y < 2 || (i>1&&Math.abs(x) < 13)) continue;
+      if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
       const h = 2 + random() * 3;
       part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
-      for(let j=0;j<9;j++){
- const a=j*2.4+i,reach=h*(.12+.24*random()),bx=x+Math.cos(a)*reach,bz=z+Math.sin(a)*reach,by=y+h*(.65+random()*.42);
- part("rod",(x+bx)/2,by-.5,(z+bz)/2,.07,1.4,.075,"#76624a",Math.sin(a)*.6,0,-Math.cos(a)*.6);
- part("rock",bx,by,bz,h*.31,h*.24,h*.32,["#56815d","#729362","#899d66","#608769"][j%4],.2,a,.2);
- for(let k=0;k<4;k++)part("rock",bx+Math.sin(k*2)*h*.19,by+.35,bz+Math.cos(k*2)*h*.19,h*.19,h*.14,h*.17,"#839e6b",0,k)
- }
- }
- // Reeds, lily pads and lotus cups mark the pond's shallows.
- for(let i=0;i<130;i++){const a=random()*6.28,r=6+random()*2.3,x=18+Math.sin(a)*r,z=13+Math.cos(a)*r/1.3,y=ground(x,z);
- if(y>-.65){part("rod",x,y+.32,z,.025,.85,.025,"#879757",.13);if(i%3===0)part("oval",x,y+.73,z+.06,.05,.13,.05,"#8d6d46")}
- else if(i%3===0){part("oval",x,.045,z,.24,.027,.2,"#718e60");if(i%4===0)for(let k=0;k<7;k++)part("oval",x+.05*Math.sin(k),.13,z+.05*Math.cos(k),.045,.085,.047,"#f1c7bd",.38,k)}
- }
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.4 + i,
+          reach = h * (0.12 + 0.24 * random()),
+          bx = x + Math.cos(a) * reach,
+          bz = z + Math.sin(a) * reach,
+          by = y + h * (0.65 + random() * 0.42);
+        part(
+          "rod",
+          (x + bx) / 2,
+          by - 0.5,
+          (z + bz) / 2,
+          0.07,
+          1.4,
+          0.075,
+          "#76624a",
+          Math.sin(a) * 0.6,
+          0,
+          -Math.cos(a) * 0.6,
+        );
+        part(
+          "rock",
+          bx,
+          by,
+          bz,
+          h * 0.31,
+          h * 0.24,
+          h * 0.32,
+          ["#56815d", "#729362", "#899d66", "#608769"][j % 4],
+          0.2,
+          a,
+          0.2,
+        );
+        for (let k = 0; k < 4; k++)
+          part(
+            "rock",
+            bx + Math.sin(k * 2) * h * 0.19,
+            by + 0.35,
+            bz + Math.cos(k * 2) * h * 0.19,
+            h * 0.19,
+            h * 0.14,
+            h * 0.17,
+            "#839e6b",
+            0,
+            k,
+          );
+      }
+    }
+    // Reeds, lily pads and lotus cups mark the pond's shallows.
+    for (let i = 0; i < 130; i++) {
+      const a = random() * 6.28,
+        r = 6 + random() * 2.3,
+        x = 18 + Math.sin(a) * r,
+        z = 13 + (Math.cos(a) * r) / 1.3,
+        y = ground(x, z);
+      if (y > -0.65) {
+        part("rod", x, y + 0.32, z, 0.025, 0.85, 0.025, "#879757", 0.13);
+        if (i % 3 === 0)
+          part("oval", x, y + 0.73, z + 0.06, 0.05, 0.13, 0.05, "#8d6d46");
+      } else if (i % 3 === 0) {
+        part("oval", x, 0.045, z, 0.24, 0.027, 0.2, "#718e60");
+        if (i % 4 === 0)
+          for (let k = 0; k < 7; k++)
+            part(
+              "oval",
+              x + 0.05 * Math.sin(k),
+              0.13,
+              z + 0.05 * Math.cos(k),
+              0.045,
+              0.085,
+              0.047,
+              "#f1c7bd",
+              0.38,
+              k,
+            );
+      }
+    }
+    // Salt-worn rock shelves and wind-bent trees on the far island.
+    for (let i = 0; i < 75; i++) {
+      const a = i * 2.39996,
+        r = 14 + random() * 11,
+        x = 151 + Math.sin(a) * r,
+        z = -15 + Math.cos(a) * r,
+        y = ground(x, z);
+      if (y < -0.5) continue;
+      part(
+        "rock",
+        x,
+        y + 0.12,
+        z,
+        1.25,
+        0.68 + random() * 0.55,
+        0.9,
+        "#8a897e",
+        0.16,
+        a,
+        0.13,
+      );
+      if (i % 4 === 0 && y > 2) {
+        part(
+          "rod",
+          x + 0.2,
+          y + 1.1,
+          z,
+          0.17,
+          2.4,
+          0.2,
+          "#785e4e",
+          0,
+          0,
+          -0.22,
+        );
+        for (let j = 0; j < 6; j++)
+          part(
+            "rock",
+            x + 0.52 + Math.cos(j) * 0.85,
+            y + 2.38 + 0.25 * Math.sin(j),
+            z + 0.62 * Math.sin(j),
+            1.12,
+            0.67,
+            0.96,
+            j % 2 ? "#70886b" : "#859877",
+            0,
+            j,
+            0.16,
+          );
+      }
+    }
     // The rails follow the launch field slope. A windsock marks its downwind edge.
     for (let i = 0; i < 10; i++) {
       const x = -16,
@@ -168,6 +283,14 @@ export function grove() {
             "#baa17c",
             -Math.atan2(dy, 1.65),
           );
+    }
+    // A short timber jetty links the shore footpath to the mooring.
+    for (let j = 0; j < 23; j++) {
+      const z = 68 + j * 0.22;
+      part("box", 6, 0.56, z, 3.35, 0.13, 0.201, j % 3 ? "#ac8d6c" : "#977d63");
+      if (j % 7 === 0)
+        for (const side of [-1, 1])
+          part("rod", 6 + side * 1.45, 0.03, z, 0.13, 1.45, 0.13, "#786653");
     }
     const pole = ground(-7, 14);
     part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e");
