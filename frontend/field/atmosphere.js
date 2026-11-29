@@ -1,3 +1,4 @@
+import {radius} from "./planet.js";
 import * as T from "three";
 const noise = `
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -33,7 +34,7 @@ export function atmosphere() {
     }),
   );
   const sea = new T.Mesh(
-    new T.PlaneGeometry(740, 740),
+    new T.SphereGeometry(radius, 256, 144),
     new T.ShaderMaterial({
       transparent: true,
       side: T.DoubleSide,
@@ -46,7 +47,7 @@ export function atmosphere() {
  c+=smoothstep(.63,.69,n)*(.25-.15*farFade);gl_FragColor=vec4(c*mix(.33,1.,light),.68+.29*farFade);}`,
     }),
   );
-  sea.rotation.x = -Math.PI / 2;
+  sea.material.forceSinglePass = true;
   sea.renderOrder = 2;
   return { sky, sea, uniforms };
 }

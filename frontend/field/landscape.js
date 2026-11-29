@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {circuit} from "./planet.js";
 import { ground } from "./island.js";
 
 let seed = 39182;
@@ -47,7 +48,7 @@ function path(x, z) {
   return Math.abs(x - (2 + 3.5 * Math.sin(z * 0.105)));
 }
 export function terrain() {
-  const geo = new T.PlaneGeometry(185, 185, 180, 180);
+  const geo = new T.PlaneGeometry(circuit, circuit/2, 360, 180);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position,
     colors = [],
@@ -135,20 +136,18 @@ export function grove() {
       if (y < 2 || Math.abs(x) < 13) continue;
       const h = 2 + random() * 3;
       part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
-      for (let j = 0; j < 3; j++)
-        part(
-          "cone",
-          x,
-          y + h * (0.62 + j * 0.24),
-          z,
-          h * (0.34 - j * 0.064),
-          h * (0.8 - j * 0.11),
-          h * (0.33 - j * 0.06),
-          ["#3f7568", "#558477", "#769783"][j],
-          0,
-          i,
-        );
-    }
+      for(let j=0;j<9;j++){
+ const a=j*2.4+i,reach=h*(.12+.24*random()),bx=x+Math.cos(a)*reach,bz=z+Math.sin(a)*reach,by=y+h*(.65+random()*.42);
+ part("rod",(x+bx)/2,by-.5,(z+bz)/2,.07,1.4,.075,"#76624a",Math.sin(a)*.6,0,-Math.cos(a)*.6);
+ part("rock",bx,by,bz,h*.31,h*.24,h*.32,["#56815d","#729362","#899d66","#608769"][j%4],.2,a,.2);
+ for(let k=0;k<4;k++)part("rock",bx+Math.sin(k*2)*h*.19,by+.35,bz+Math.cos(k*2)*h*.19,h*.19,h*.14,h*.17,"#839e6b",0,k)
+ }
+ }
+ // Reeds, lily pads and lotus cups mark the pond's shallows.
+ for(let i=0;i<130;i++){const a=random()*6.28,r=6+random()*2.3,x=18+Math.sin(a)*r,z=13+Math.cos(a)*r/1.3,y=ground(x,z);
+ if(y>-.65){part("rod",x,y+.32,z,.025,.85,.025,"#879757",.13);if(i%3===0)part("oval",x,y+.73,z+.06,.05,.13,.05,"#8d6d46")}
+ else if(i%3===0){part("oval",x,.045,z,.24,.027,.2,"#718e60");if(i%4===0)for(let k=0;k<7;k++)part("oval",x+.05*Math.sin(k),.13,z+.05*Math.cos(k),.045,.085,.047,"#f1c7bd",.38,k)}
+ }
     // The rails follow the launch field slope. A windsock marks its downwind edge.
     for (let i = 0; i < 10; i++) {
       const x = -16,
@@ -194,23 +193,5 @@ export function grove() {
     part("rod", x, y + 6, z, 1, 1.25, 1, "#eee3c7");
     part("rod", x, y + 7, z, 0.8, 0.9, 0.8, "#d4ad66");
     part("cone", x, y + 7.8, z, 1.1, 0.9, 1.1, "#644d47");
-    // Headlands beyond open water give the horizon its scale.
-    for (let i = 0; i < 30; i++) {
-      const angle = i * 0.25,
-        r = 190 + random() * 65,
-        w = 18 + random() * 39;
-      part(
-        "rock",
-        Math.sin(angle) * r,
-        -5,
-        Math.cos(angle) * r,
-        w,
-        10 + random() * 17,
-        w * 0.65,
-        "#768c9b",
-        0,
-        i,
-      );
-    }
   });
 }

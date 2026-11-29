@@ -1,3 +1,4 @@
+import {travel,wrap} from "./planet.js";
 export const pond = { x: 18, z: 13 };
 export function ground(x, z) {
   const r = Math.hypot(x, z * 0.88);
@@ -8,7 +9,8 @@ export function ground(x, z) {
     1.3 * Math.cos(z * 0.11) +
     1.5 * Math.sin((x + z) * 0.15);
   const basin = Math.hypot(x - pond.x, (z - pond.z) * 1.3);
-  return Math.max(-22, Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4));
+  const far = 8 + 2*Math.sin(x*.2)*Math.cos(z*.13) - .33*Math.hypot(wrap(x-151),z+15);
+  return Math.max(-22,far, Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4));
 }
 export const launch = { x: -10, z: 11 };
 export function wind(y, t) {
@@ -29,8 +31,8 @@ export function balloonStep(b, heat, vent, dt, t) {
       (mass + (1.21 * volume * ambient) / b.temp)) *
     dt;
   const [wx, wz] = wind(b.y, t);
-  b.x += wx * dt * Math.min(1, Math.max(0, b.y - ground(b.x, b.z)));
-  b.z += wz * dt * Math.min(1, Math.max(0, b.y - ground(b.x, b.z)));
+  const free=Math.min(1,Math.max(0,b.y-ground(b.x,b.z)));
+ travel(b,(wx*free+(b.vx||0))*dt,(wz*free+(b.vz||0))*dt);
   b.y += b.vy * dt;
   const floor = Math.max(0, ground(b.x, b.z));
   if (b.y < floor) {
