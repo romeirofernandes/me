@@ -2,12 +2,13 @@ export const pond = { x: 18, z: 13 };
 export function ground(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
-    6 +
+    4.6 +
+    5.6 * Math.exp(-((z + 18) ** 2 + (x * 0.8) ** 2) / 215) +
     2 * Math.sin(x * 0.095) +
-    2 * Math.cos(z * 0.11) +
+    1.3 * Math.cos(z * 0.11) +
     1.5 * Math.sin((x + z) * 0.15);
   const basin = Math.hypot(x - pond.x, (z - pond.z) * 1.3);
-  return Math.max(-22, Math.min(meadow, (64 - r) * 0.65, basin * 0.85 - 4));
+  return Math.max(-22, Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4));
 }
 export const launch = { x: -10, z: 11 };
 export function wind(y, t) {

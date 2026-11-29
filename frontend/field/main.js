@@ -7,7 +7,7 @@ import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
 let canvas = $("canvas");
-const keys=new Set();
+const keys = new Set();
 const sites = [
   {
     x: 4,
@@ -68,13 +68,22 @@ const s = {
 };
 let draw;
 try {
-  draw=createWorld(canvas,sites);
-} catch(error) {
-  console.warn("Field Station switched to its Canvas renderer",error);
-  const replacement=canvas.cloneNode();canvas.replaceWith(replacement);canvas=replacement;
-  draw=()=>{};import('./canvas-fallback.js').then(({render})=>{draw=(s,t,hour)=>render(canvas,s,sites,t,hour)});
-  function resize(){canvas.width=Math.ceil(canvas.clientWidth/2);canvas.height=Math.ceil(canvas.clientHeight/2)}
-  resize();window.addEventListener('resize',resize)
+  draw = createWorld(canvas, sites);
+} catch (error) {
+  console.warn("Field Station switched to its Canvas renderer", error);
+  const replacement = canvas.cloneNode();
+  canvas.replaceWith(replacement);
+  canvas = replacement;
+  draw = () => {};
+  import("./canvas-fallback.js").then(({ render }) => {
+    draw = (s, t, hour) => render(canvas, s, sites, t, hour);
+  });
+  function resize() {
+    canvas.width = Math.ceil(canvas.clientWidth / 2);
+    canvas.height = Math.ceil(canvas.clientHeight / 2);
+  }
+  resize();
+  window.addEventListener("resize", resize);
 }
 let timeOverride = null,
   action = null;
@@ -94,7 +103,10 @@ visit.target = "_blank";
 visit.rel = "noopener";
 function clear() {
   keys.clear();
-  drag = null; steerX=steerY=turnRate=tiltRate=0;goalYaw=s.yaw;goalPitch=s.pitch;
+  drag = null;
+  steerX = steerY = turnRate = tiltRate = 0;
+  goalYaw = s.yaw;
+  goalPitch = s.pitch;
 }
 let drag = null;
 window.addEventListener("blur", clear);
@@ -112,29 +124,53 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat && e.code === "KeyE") action?.();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
-let goalYaw=s.yaw,goalPitch=s.pitch, steerX=0,steerY=0,turnRate=0,tiltRate=0;
-const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-function axisResponse(value){const amount=Math.max(0,(Math.abs(value)-.16)/.84);return Math.sign(value)*amount**1.65}
-canvas.onpointerdown=e=>{
- if(drag||e.button!==0)return;
- drag={id:e.pointerId,x:e.clientX,y:e.clientY};steerX=steerY=turnRate=tiltRate=0;
- canvas.setPointerCapture(e.pointerId);document.activeElement?.blur()
+let goalYaw = s.yaw,
+  goalPitch = s.pitch,
+  steerX = 0,
+  steerY = 0,
+  turnRate = 0,
+  tiltRate = 0;
+const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function axisResponse(value) {
+  const amount = Math.max(0, (Math.abs(value) - 0.16) / 0.84);
+  return Math.sign(value) * amount ** 1.65;
+}
+canvas.onpointerdown = (e) => {
+  if (drag || e.button !== 0) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  steerX = steerY = turnRate = tiltRate = 0;
+  canvas.setPointerCapture(e.pointerId);
+  document.activeElement?.blur();
 };
-canvas.onpointermove=e=>{
- if(drag){
-   if(e.pointerId!==drag.id)return;
-   const sensitivity=Math.PI/Math.max(460,Math.min(canvas.clientWidth,950));
-   goalYaw+=(e.clientX-drag.x)*sensitivity;
-   goalPitch=limit(goalPitch-(e.clientY-drag.y)*sensitivity,-1.16,1.08);
-   drag.x=e.clientX;drag.y=e.clientY
- }else if(e.pointerType==="mouse"){
-   const r=canvas.getBoundingClientRect();
-   steerX=axisResponse((e.clientX-r.left)/r.width*2-1);steerY=-axisResponse((e.clientY-r.top)/r.height*2-1)
- }
+canvas.onpointermove = (e) => {
+  if (drag) {
+    if (e.pointerId !== drag.id) return;
+    const sensitivity =
+      Math.PI / Math.max(460, Math.min(canvas.clientWidth, 950));
+    goalYaw += (e.clientX - drag.x) * sensitivity;
+    goalPitch = limit(
+      goalPitch - (e.clientY - drag.y) * sensitivity,
+      -1.16,
+      1.08,
+    );
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  } else if (e.pointerType === "mouse") {
+    const r = canvas.getBoundingClientRect();
+    steerX = axisResponse(((e.clientX - r.left) / r.width) * 2 - 1);
+    steerY = -axisResponse(((e.clientY - r.top) / r.height) * 2 - 1);
+  }
 };
-canvas.onpointerleave=()=>{steerX=steerY=0};
-canvas.onlostpointercapture=canvas.onpointercancel=()=>{drag=null;steerX=steerY=0};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+canvas.onpointerleave = () => {
+  steerX = steerY = 0;
+};
+canvas.onlostpointercapture = canvas.onpointercancel = () => {
+  drag = null;
+  steerX = steerY = 0;
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clear();
+});
 document.querySelectorAll("[data-key]").forEach((b) => {
   b.onpointerdown = (e) => {
     e.preventDefault();
@@ -145,12 +181,15 @@ document.querySelectorAll("[data-key]").forEach((b) => {
 });
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
-  const arrowX=axis("ArrowRight","ArrowLeft"),arrowY=axis("ArrowUp","ArrowDown");
-  turnRate+=((arrowX||steerX)*1.8-turnRate)*(1-Math.exp(-dt*12));
-  tiltRate+=((arrowY||steerY)*1.1-tiltRate)*(1-Math.exp(-dt*12));
-  goalYaw+=turnRate*dt;goalPitch=limit(goalPitch+tiltRate*dt,-1.16,1.08);
-  const ease=1-Math.exp(-dt*23);
-  s.yaw+=(goalYaw-s.yaw)*ease;s.pitch+=(goalPitch-s.pitch)*ease;
+  const arrowX = axis("ArrowRight", "ArrowLeft"),
+    arrowY = axis("ArrowUp", "ArrowDown");
+  turnRate += ((arrowX || steerX) * 1.8 - turnRate) * (1 - Math.exp(-dt * 12));
+  tiltRate += ((arrowY || steerY) * 1.1 - tiltRate) * (1 - Math.exp(-dt * 12));
+  goalYaw += turnRate * dt;
+  goalPitch = limit(goalPitch + tiltRate * dt, -1.16, 1.08);
+  const ease = 1 - Math.exp(-dt * 23);
+  s.yaw += (goalYaw - s.yaw) * ease;
+  s.pitch += (goalPitch - s.pitch) * ease;
   if (s.riding) {
     const b = s.balloon;
     balloonStep(
@@ -265,12 +304,18 @@ function updateHud(hour) {
         : s.y < -3
           ? "Jellyfish reef"
           : "Open sea";
-  const heading=(Math.round(s.yaw*180/Math.PI)%360+360)%360;
-  $("#heading").textContent=["N","NE","E","SE","S","SW","W","NW"][Math.round(heading/45)%8]+"  "+String(heading).padStart(3,"0")+"°";
-  $("#altitude").textContent=(s.y<0?"DEPTH ":"ALT ")+Math.round(Math.abs(s.y))+" M";
+  const heading = ((Math.round((s.yaw * 180) / Math.PI) % 360) + 360) % 360;
+  $("#heading").textContent =
+    ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(heading / 45) % 8] +
+    "  " +
+    String(heading).padStart(3, "0") +
+    "°";
+  $("#altitude").textContent =
+    (s.y < 0 ? "DEPTH " : "ALT ") + Math.round(Math.abs(s.y)) + " M";
   act.hidden = !prompt;
   act.textContent = prompt;
-  if($("#caption").textContent!==message) $("#caption").textContent = message;
+  if ($("#caption").textContent !== message)
+    $("#caption").textContent = message;
   $("#location").textContent =
     place.toUpperCase() +
     "  /  " +
@@ -295,7 +340,7 @@ function frame(ms) {
     updateHud(hour);
     lastHud = t;
   }
-  draw(s,t,hour);
+  draw(s, t, hour);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

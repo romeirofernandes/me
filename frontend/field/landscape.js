@@ -1,68 +1,216 @@
 import * as T from "three";
-import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {ground} from "./island.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { ground } from "./island.js";
 
-let seed=39182;
-export function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const shapes={
- box:new T.BoxGeometry(1,1,1), rock:new T.IcosahedronGeometry(1,0),
- oval:new T.SphereGeometry(1,12,8), cone:new T.ConeGeometry(1,1,8),
- rod:new T.CylinderGeometry(1,1,1,8), tetra:new T.TetrahedronGeometry(1)
+let seed = 39182;
+export function random() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+const shapes = {
+  box: new T.BoxGeometry(1, 1, 1),
+  rock: new T.IcosahedronGeometry(1, 0),
+  oval: new T.SphereGeometry(1, 12, 8),
+  cone: new T.ConeGeometry(1, 1, 8),
+  rod: new T.CylinderGeometry(1, 1, 1, 8),
+  tetra: new T.TetrahedronGeometry(1),
 };
-const paint=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
-const transform=new T.Object3D();
+const paint = new T.MeshLambertMaterial({
+  vertexColors: true,
+  flatShading: true,
+});
+const transform = new T.Object3D();
 // Bake each rigid model into a single vertex-colored draw.
-export function model(build){
- const parts=[];
- function part(type,x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
-  const base=shapes[type],g=base.index?base.toNonIndexed():base.clone();
-  transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.rotation.set(rx,ry,rz);transform.updateMatrix();g.applyMatrix4(transform.matrix);
-  g.deleteAttribute("uv");const rgb=new T.Color(color),a=new Float32Array(g.attributes.position.count*3);
-  for(let i=0;i<a.length;i+=3)rgb.toArray(a,i);
-  g.setAttribute("color",new T.BufferAttribute(a,3));parts.push(g);
- }
- build(part);
- const mesh=new T.Mesh(mergeGeometries(parts),paint);parts.forEach(p=>p.dispose());return mesh;
+export function model(build) {
+  const parts = [];
+  function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
+    const base = shapes[type],
+      g = base.index ? base.toNonIndexed() : base.clone();
+    transform.position.set(x, y, z);
+    transform.scale.set(w, h, d);
+    transform.rotation.set(rx, ry, rz);
+    transform.updateMatrix();
+    g.applyMatrix4(transform.matrix);
+    g.deleteAttribute("uv");
+    const rgb = new T.Color(color),
+      a = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < a.length; i += 3) rgb.toArray(a, i);
+    g.setAttribute("color", new T.BufferAttribute(a, 3));
+    parts.push(g);
+  }
+  build(part);
+  const mesh = new T.Mesh(mergeGeometries(parts), paint);
+  parts.forEach((p) => p.dispose());
+  return mesh;
 }
-function path(x,z){return Math.abs(x-(2+3.5*Math.sin(z*.105)))}
-export function terrain(){
- const geo=new T.PlaneGeometry(185,185,180,180);geo.rotateX(-Math.PI/2);
- const pos=geo.attributes.position,colors=[],color=new T.Color();
- for(let i=0;i<pos.count;i++){
- const x=pos.getX(i),z=pos.getZ(i),h=ground(x,z);pos.setY(i,h);
- const stripe=Math.sin(z*.43+x*.12)*.5+Math.sin(x*.24-z*.1)*.5;
- color.set(h<-.6?"#569087":h<1.15?"#e6cf96":path(x,z)<1.25&&Math.abs(z)<43?"#c9ae79":stripe>.3?"#9cb779":stripe<-.25?"#80a46a":"#8ead70");
- color.multiplyScalar(.96+random()*.08);colors.push(color.r,color.g,color.b)
- }
- geo.computeVertexNormals();geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));return new T.Mesh(geo,paint)
+function path(x, z) {
+  return Math.abs(x - (2 + 3.5 * Math.sin(z * 0.105)));
 }
-export function meadow(){
- const positions=[],colors=[];const c=new T.Color()
- function tri(a,b,d,ink){positions.push(...a,...b,...d);c.set(ink);for(let i=0;i<3;i++)colors.push(c.r,c.g,c.b)}
- for(let i=0;i<54000;i++){
- const x=random()*132-66,z=random()*144-72,y=ground(x,z);
- if(y<1.2||path(x,z)<1.45&&Math.abs(z)<43)continue;
- const height=.15+random()*.39;
- tri([x-.035,y-.04,z],[x+.05,y-.04,z+.02],[x+.09,y+height,z+.08],i%4?"#819951":"#c2c580");
- const drift=Math.sin(x*.38+Math.sin(z*.18)*1.6)+Math.cos(z*.4);
- if(drift<.75||i%3)continue;
- const ink=drift>1.52?"#c4a6dd":drift>1.1?"#fff0bc":"#f7bb72",r=.065+random()*.055;
- for(let k=0;k<5;k++){const a=k*1.2566,b=a+.95;
- tri([x,y+height-.035,z],[x+Math.cos(a)*r,y+height+r*.65,z+Math.sin(a)*r],[x+Math.cos(b)*r,y+height+r*.75,z+Math.sin(b)*r],ink)}
- }
- const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
- return new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+export function terrain() {
+  const geo = new T.PlaneGeometry(185, 185, 180, 180);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position,
+    colors = [],
+    color = new T.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      z = pos.getZ(i),
+      h = ground(x, z);
+    pos.setY(i, h);
+    const stripe =
+      Math.sin(z * 0.43 + x * 0.12) * 0.5 + Math.sin(x * 0.24 - z * 0.1) * 0.5;
+    color.set(
+      h < -0.6
+        ? "#569087"
+        : h < 1.15
+          ? "#e6cf96"
+          : path(x, z) < 1.25 && Math.abs(z) < 43
+            ? "#c9ae79"
+            : stripe > 0.3
+              ? "#9cb779"
+              : stripe < -0.25
+                ? "#80a46a"
+                : "#8ead70",
+    );
+    color.multiplyScalar(0.96 + random() * 0.08);
+    colors.push(color.r, color.g, color.b);
+  }
+  geo.computeVertexNormals();
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  return new T.Mesh(geo, paint);
 }
-export function grove(){
- return model(part=>{
- for(let i=0;i<68;i++){
- const angle=random()*Math.PI*2,r=33+random()*25,x=Math.cos(angle)*r,z=Math.sin(angle)*r,y=ground(x,z);
- if(y<2||Math.abs(x)<13)continue;
- const h=2+random()*3;
- part("rod",x,y+h*.37,z,.18,h*.8,.19,"#785e48");
- for(let j=0;j<3;j++)part("cone",x,y+h*(.62+j*.24),z,h*(.34-j*.064),h*(.8-j*.11),h*(.33-j*.06),["#3f7568","#558477","#769783"][j],0,i)
- }
- // Headlands beyond open water give the horizon its scale.
- for(let i=0;i<30;i++){const angle=i*.25,r=190+random()*65,w=18+random()*39;part("rock",Math.sin(angle)*r,-5,Math.cos(angle)*r,w,10+random()*17,w*.65,"#768c9b",0,i)}
- })
+export function meadow() {
+  const positions = [],
+    colors = [];
+  const c = new T.Color();
+  function tri(a, b, d, ink) {
+    positions.push(...a, ...b, ...d);
+    c.set(ink);
+    for (let i = 0; i < 3; i++) colors.push(c.r, c.g, c.b);
+  }
+  for (let i = 0; i < 54000; i++) {
+    const x = random() * 132 - 66,
+      z = random() * 144 - 72,
+      y = ground(x, z);
+    if (y < 1.2 || (path(x, z) < 1.45 && Math.abs(z) < 43)) continue;
+    const height = 0.075 + random() * 0.22;
+    tri(
+      [x - 0.035, y - 0.04, z],
+      [x + 0.05, y - 0.04, z + 0.02],
+      [x + Math.sin(x * 0.35 + z) * 0.1, y + height, z + 0.08],
+      i % 4 ? "#819951" : "#c2c580",
+    );
+    const drift =
+      Math.sin(x * 0.38 + Math.sin(z * 0.18) * 1.6) + Math.cos(z * 0.4);
+    if (drift < 0.75 || i % 3) continue;
+    const ink = drift > 1.52 ? "#c4a6dd" : drift > 1.1 ? "#fff0bc" : "#f7bb72",
+      r = 0.065 + random() * 0.055;
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.2566,
+        b = a + 0.95;
+      tri(
+        [x, y + height - 0.035, z],
+        [x + Math.cos(a) * r, y + height + r * 0.65, z + Math.sin(a) * r],
+        [x + Math.cos(b) * r, y + height + r * 0.75, z + Math.sin(b) * r],
+        ink,
+      );
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  return new T.Mesh(
+    geo,
+    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+  );
+}
+export function grove() {
+  return model((part) => {
+    for (let i = 0; i < 68; i++) {
+      const angle = random() * Math.PI * 2,
+        r = 33 + random() * 25,
+        x = Math.cos(angle) * r,
+        z = Math.sin(angle) * r,
+        y = ground(x, z);
+      if (y < 2 || Math.abs(x) < 13) continue;
+      const h = 2 + random() * 3;
+      part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
+      for (let j = 0; j < 3; j++)
+        part(
+          "cone",
+          x,
+          y + h * (0.62 + j * 0.24),
+          z,
+          h * (0.34 - j * 0.064),
+          h * (0.8 - j * 0.11),
+          h * (0.33 - j * 0.06),
+          ["#3f7568", "#558477", "#769783"][j],
+          0,
+          i,
+        );
+    }
+    // The rails follow the launch field slope. A windsock marks its downwind edge.
+    for (let i = 0; i < 10; i++) {
+      const x = -16,
+        z = 3 + i * 1.65,
+        y = ground(x, z),
+        dy = ground(x, z + 1.65) - y;
+      part("box", x, y + 0.52, z, 0.11, 1.08, 0.12, "#9b7956");
+      if (i < 9)
+        for (const level of [0.38, 0.82])
+          part(
+            "box",
+            x,
+            y + level + dy * 0.5,
+            z + 0.825,
+            0.075,
+            0.08,
+            Math.hypot(1.65, dy),
+            "#baa17c",
+            -Math.atan2(dy, 1.65),
+          );
+    }
+    const pole = ground(-7, 14);
+    part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e");
+    for (let i = 0; i < 5; i++)
+      part(
+        "rod",
+        -7 + i * 0.23,
+        pole + 4 - i * 0.06,
+        14,
+        0.19 - i * 0.023,
+        0.27,
+        0.19 - i * 0.023,
+        i % 2 ? "#fff0ce" : "#c96849",
+        0,
+        0,
+        1.32,
+      );
+    const x = 26,
+      z = 58,
+      y = ground(x, z);
+    part("rod", x, y + 2, z, 1.25, 4, 1.25, "#eee3c7");
+    part("rod", x, y + 4.7, z, 1.18, 1.5, 1.18, "#b75c48");
+    part("rod", x, y + 6, z, 1, 1.25, 1, "#eee3c7");
+    part("rod", x, y + 7, z, 0.8, 0.9, 0.8, "#d4ad66");
+    part("cone", x, y + 7.8, z, 1.1, 0.9, 1.1, "#644d47");
+    // Headlands beyond open water give the horizon its scale.
+    for (let i = 0; i < 30; i++) {
+      const angle = i * 0.25,
+        r = 190 + random() * 65,
+        w = 18 + random() * 39;
+      part(
+        "rock",
+        Math.sin(angle) * r,
+        -5,
+        Math.cos(angle) * r,
+        w,
+        10 + random() * 17,
+        w * 0.65,
+        "#768c9b",
+        0,
+        i,
+      );
+    }
+  });
 }
