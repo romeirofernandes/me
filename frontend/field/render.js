@@ -1,0 +1,71 @@
+import {ground,pond} from './island.js'
+
+const art={
+ balloon:['    aaabbbaaa','  aaccbbbbbccaa',' aacccbbbbbcccaa','aaccccbbbbbccccaa','aaccccbbbbbccccaa',' aacccbbbbbcccaa','  aaccbbbbbccaa','   aacbbbbbcaa','     accbcca','      k   k','      k   k','      hhhhh','      hHhHh'],
+ explorer:['   hhh','  hhhhh','   ppm','   rrrr','  lbbbl','  pbBb p','   bbb','   k k','  kk kk'],
+ flower:[' a a',' aAa','  a','  g g',' ggg','  g'],
+ boat:['     k','    wk','   wwk','  wwwk',' wwwwk','     k','hhhhhhhhhh',' HHHHHHHH'],
+ koi:['  a   w','waaaaww',' aaaaw','  w'],
+ jelly:['  iii',' ijjji','ijjjjji',' iiiii',' i i i','i  i  i'],
+ board:[' hhhhhhh',' hHHHHHh',' hhhhhhh','    h','    h'],
+ bird:['kk   kk','  k k','   k']
+}
+const colors={a:'#db8061',b:'#bf513f',c:'#f3c18d',k:'#343849',h:'#94654a',H:'#573f3c',p:'#e9bc8f',m:'#463531',r:'#e5834c',l:'#65858a',B:'#a9c6c0',g:'#537748',A:'#ffdf84',w:'#fcf2cf',i:'#8ae1db',j:'#bfa5e0'}
+function sprite(type,petal){
+ const rows=art[type], c=document.createElement('canvas');c.width=Math.max(...rows.map(s=>s.length));c.height=rows.length
+ const g=c.getContext('2d')
+ rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!==' '){g.fillStyle=ch==='a'&&petal?petal:colors[ch];g.fillRect(x,y,1,1)}}))
+ return c
+}
+const sprites=Object.fromEntries(Object.keys(art).map(k=>[k,sprite(k)]))
+const flowers=['#edd3c4','#eab55c','#a79cc9','#f6e6a0'].map(c=>sprite('flower',c))
+let seed=917
+function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const plants=[]
+for(let i=0;i<180;i++){
+ const x=rand()*120-60,z=rand()*130-65,flower=flowers[i%4]
+ for(let j=0;j<12;j++){const a=x+rand()*7,b=z+rand()*7,y=ground(a,b);if(y>1)plants.push({x:a,y,z:b,img:flower,size:.35+rand()*.55})}
+}
+const tiles=[]
+for(let x=-220;x<220;x+=4)for(let z=-220;z<220;z+=4){
+ const corners=[[x,z],[x+4,z],[x+4,z+4],[x,z+4]].map(([a,b])=>[a,ground(a,b),b])
+ const h=ground(x+2,z+2),shade=Math.round(46+(corners[1][1]-corners[3][1])*2+rand()*2)
+ tiles.push({x:x+2,z:z+2,corners,h,color:h<0?'#275861':h<1.7?'#c4b485':`hsl(82 24% ${shade}%)`})
+}
+const sky=['sky-light','clouds-far','clouds-near'].map(name=>{const i=new Image();i.src='/ascii-sky/'+name+'.webp';return i})
+export function render(canvas,s,sites,t,hour){
+ const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,f=Math.min(w*.88,h*1.15)
+ const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),back=s.first?0:5
+ const cx=s.x-sn*back,cz=s.z-cs*back,cy=Math.max(ground(cx,cz)+.5,s.y+(s.first?1.55:3.3))
+ const underwater=cy<0,horizon=h*(.44+s.pitch),day=(1+Math.cos((hour-13)*Math.PI/12))/2
+ g.imageSmoothingEnabled=false;g.fillStyle=underwater?'#224956':'#9fc7d7';g.fillRect(0,0,w,h)
+ if(!underwater)sky.forEach((im,i)=>{if(im.naturalWidth){const width=Math.max(w,h*2),off=((s.yaw*width/3+t*i*.7)%width+width)%width;for(let j=-1;j<2;j++)g.drawImage(im,j*width-off,horizon-h*.7,width,h*.7)}})
+ function camera(x,y,z){return [(x-cx)*cs-(z-cz)*sn,y-cy,(x-cx)*sn+(z-cz)*cs]}
+ function project(p){return [w/2+p[0]*f/p[2],horizon-p[1]*f/p[2]]}
+ const queue=[]
+ for(const tile of tiles){
+ const p=camera(tile.x,0,tile.z)
+ if(p[2]<-3||p[2]>150||Math.abs(p[0])>Math.max(0,p[2])*w/(2*f)+5)continue
+ let pts=tile.corners.map(([x,y,z])=>camera(x,underwater?y:Math.max(0,y),z))
+ if(pts.some(v=>v[2]<.2)){
+ const out=[];pts.forEach((v,i)=>{const b=pts[(i+1)%4];if(v[2]>=.2)out.push(v);if((v[2]>=.2)!==(b[2]>=.2)){const k=(.2-v[2])/(b[2]-v[2]);out.push([v[0]+k*(b[0]-v[0]),v[1]+k*(b[1]-v[1]),.2])}});pts=out
+ }
+ if(pts.length<3)continue
+ queue.push([p[2],()=>{g.fillStyle=tile.h<0&&!underwater?'#669fa6':tile.color;g.beginPath();pts.forEach((v,i)=>g[i?'lineTo':'moveTo'](...project(v)));g.closePath();g.fill();g.strokeStyle=g.fillStyle;g.lineWidth=.65;g.stroke()
+ if(p[2]>1){const [x,y]=project(camera(tile.x,underwater?tile.h:Math.max(0,tile.h)+.02,tile.z));g.fillStyle=tile.h<0?'#9fc2bf':'#788e58';g.fillRect(x+(tile.h<0?Math.sin(t+tile.x):0),y,Math.min(9,f/p[2])*(tile.h<0?1:.25),1)}}])
+ }
+ function add(x,y,z,img,size,label){
+ const p=camera(x,y,z);if(p[2]<.35||Math.abs(p[0])>p[2]*w/(2*f)+size)return
+ const [a,b]=project(p),height=f*size/p[2],width=height*img.width/img.height
+ queue.push([p[2]-.12,()=>{g.drawImage(img,a-width/2,b-height,width,height);if(label&&p[2]<26){g.font='10px monospace';g.textAlign='center';g.fillStyle='#263e39';g.fillRect(a-g.measureText(label).width/2-3,b-height-13,g.measureText(label).width+6,13);g.fillStyle='#fff3cf';g.fillText(label,a,b-height-3)}}])
+ }
+ for(const p of plants)add(p.x,p.y,p.z,p.img,p.size)
+ sites.forEach(p=>add(p.x,ground(p.x,p.z),p.z,sprites.board,1.5,p.name))
+ add(s.balloon.x,s.balloon.y,s.balloon.z,sprites.balloon,12)
+ add(-28,.3,94,sprites.boat,10)
+ for(let i=0;i<7;i++){add(pond.x+Math.sin(t*.32+i)*3,underwater?-1:.13,pond.z+Math.cos(t*.3+i)*2,sprites.koi,.38);add(Math.sin(t*.14+i)*30,22+i,30+i*3,sprites.bird,.6)}
+ if(underwater)for(let i=0;i<70;i++){const angle=i*2.4;add(Math.cos(angle)*(71+i%9),-5-i%9+Math.sin(t+i)*.4,Math.sin(angle)*(83+i%9),sprites.jelly,1.4)}
+ if(!s.first&&!s.riding)add(s.x,s.y,s.z,sprites.explorer,1.7)
+ queue.sort((a,b)=>b[0]-a[0]).forEach(entry=>entry[1]())
+ g.fillStyle=`rgba(18,23,61,${(1-day)*.62})`;g.fillRect(0,0,w,h)
+}
