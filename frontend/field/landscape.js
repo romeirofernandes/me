@@ -49,8 +49,29 @@ function path(x, z) {
   return Math.abs(x - (2 + 3.5 * Math.sin(z * 0.105)));
 }
 export function terrain() {
-  const geo = new T.PlaneGeometry(circuit, circuit / 2, 360, 180);
-  geo.rotateX(-Math.PI / 2);
+  // Sample parallels at roughly metre spacing, with one vertex at each pole.
+  const geo=new T.BufferGeometry(),points=[],indices=[];
+  let lastStart=0,lastCount=0;
+  for(let j=0;j<=180;j++){
+    const lat=(j/180-.5)*Math.PI,z=circuit*lat/(2*Math.PI);
+    const count=Math.max(1,Math.round(360*Math.cos(lat))),start=points.length/3;
+    for(let i=0;i<count;i++)points.push((i/count-.5)*circuit,0,z);
+    if(j){
+      let a=0,b=0;
+      while(a<lastCount||b<count){
+        const south=lastStart+a%lastCount,north=start+b%count;
+        if((a+1)/lastCount<(b+1)/count){
+          if(lastCount>1)indices.push(south,north,lastStart+(a+1)%lastCount);
+          a++;
+        }else{
+          if(count>1)indices.push(south,north,start+(b+1)%count);
+          b++;
+        }
+      }
+    }
+    lastStart=start;lastCount=count;
+  }
+  geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.setIndex(indices);
   const pos = geo.attributes.position,
     colors = [],
     color = new T.Color();
@@ -74,7 +95,7 @@ export function terrain() {
                 ? "#80a46a"
                 : "#8ead70",
     );
-    color.multiplyScalar(Math.abs(z)>74 ? .92+.07*Math.sin(x*.42+2*Math.sin(z*.57))+.03*Math.cos(z*2) : .96+random()*.08);
+    color.multiplyScalar(Math.abs(z)>74 ? .96+.035*Math.sin(8*Math.sin(x/58)*Math.cos(z/58)+2*Math.cos(z*.37)) : .96+random()*.08);
     colors.push(color.r, color.g, color.b);
   }
   geo.computeVertexNormals();

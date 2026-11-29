@@ -61,3 +61,20 @@ test("a foot trail wraps longitude and ends at the selected pin",()=>{
   assert.deepEqual(path.at(-1),pin);
   assert.ok(path.length>1 && path.length<10);
 });
+
+import {advanceWalker,radius} from './planet.js';
+import {resolveBasket} from './places.js';
+test("held forward input carries an oblique walker past either pole",()=>{
+ for(const side of [-1,1]){
+  const start={x:13,z:side*(Math.PI*radius/2-.8),y:3.8};
+  const yaw=(side<0?Math.PI:0)+.18,s={...start,yaw,facing:yaw};
+  const expected={...start};travel(expected,Math.sin(yaw)*12,Math.cos(yaw)*12);
+  for(let i=0;i<120;i++){s.vx=6*Math.sin(s.yaw);s.vz=6*Math.cos(s.yaw);advanceWalker(s,1/60)}
+  assert.ok(course(s,expected).distance<1e-7);
+ }
+});
+test("basket stops feet at its side and permits walking beneath it in flight",()=>{
+ const b={x:41,z:-84,y:3},p={...plotPoint(b,.7,0),y:3,vx:-2,vz:0};
+ resolveBasket(p,b);assert.equal(p.vx,0);assert.ok(roomPoint(b,p.x,p.z)[0]>.95);
+ const before={...p};resolveBasket(p,{...b,y:9});assert.deepEqual(p,before);
+});

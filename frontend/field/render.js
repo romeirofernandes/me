@@ -341,6 +341,7 @@ export function createWorld(canvas, sites, collections) {
     sea.material.side = under ? T.BackSide : T.FrontSide;
     sky.visible = !under && orbit < 0.98;
     sky.position.copy(camera.position);
+    sky.rotation.y=-(s.frameTurn||0);
     scene.background ??= new T.Color();
     scene.background.set(under ? 0x276071 : 0x263449);
     scene.fog.color.set(under ? 0x306b78 : day > 0.5 ? 0xbacfd2 : 0x505a79);

@@ -34,3 +34,12 @@ export function travel(body, east, north) {
     ) - course
   );
 }
+
+// Transport the camera and the velocity in the same tangent frame as the walker.
+// East and north rotate continuously near the poles even on a straight course.
+export function advanceWalker(s,dt){
+  const angle=travel(s,s.vx*dt,s.vz*dt);
+  s.yaw+=angle;s.facing+=angle;s.frameTurn=(s.frameTurn||0)+angle;
+  const east=s.vx,cs=Math.cos(angle),sn=Math.sin(angle);
+  s.vx=east*cs+s.vz*sn;s.vz=s.vz*cs-east*sn;
+}

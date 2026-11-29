@@ -144,3 +144,14 @@ export function winterGround(x, z) {
     return Math.hypot(a - 4, b + 3) < 14;
   });
 }
+
+export function resolveBasket(s, balloon){
+  if(s.y>balloon.y+1.1||s.y+1.78<balloon.y)return;
+  const [x,z]=roomPoint(balloon,s.x,s.z);
+  const scale=1+balloon.y/radius;
+  const halfX=.76/scale+.28, halfZ=.72/scale+.28;
+  const px=halfX-Math.abs(x),pz=halfZ-Math.abs(z);
+  if(px<=0||pz<=0)return;
+  if(px<pz){Object.assign(s,plotPoint(balloon,(Math.sign(x)||1)*halfX,z));s.vx=0}
+  else{Object.assign(s,plotPoint(balloon,x,(Math.sign(z)||1)*halfZ));s.vz=0}
+}

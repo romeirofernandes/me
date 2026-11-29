@@ -1,8 +1,8 @@
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
-import {insideHouse,resolveBody,roomPoint,course,winterGround} from "./places.js";
-import { travel } from "./planet.js";
+import {insideHouse,resolveBasket,resolveBody,roomPoint,course,winterGround} from "./places.js";
+import { travel,advanceWalker } from "./planet.js";
 import { mooring, row } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
@@ -230,12 +230,9 @@ function step(dt, t) {
   s.vz +=
     ((forward * Math.cos(s.yaw) - side * Math.sin(s.yaw)) * speed - s.vz) *
     blend;
-  const correction = travel(s, s.vx * dt, s.vz * dt);
-  if (Math.abs(correction) > Math.PI / 2) s.yaw += correction;
-  const oldEast = s.vx;
-  s.vx = oldEast * Math.cos(correction) + s.vz * Math.sin(correction);
-  s.vz = s.vz * Math.cos(correction) - oldEast * Math.sin(correction);
+  advanceWalker(s,dt);
   resolveBody(s);
+  resolveBasket(s,s.balloon);
   const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
   let floor = onDock ? Math.max(.64,ground(s.x,s.z)) : ground(s.x, s.z);
   const room=insideHouse(s.x,s.z);
@@ -331,7 +328,7 @@ function updateHud(hour) {
         s.vy = 0;
       };
     }
-  } else if (Math.hypot(s.x - s.balloon.x, s.z - s.balloon.z) < 5) {
+  } else if (course(s,s.balloon).distance < 3 && Math.abs(s.y-s.balloon.y)<2) {
     place = "Balloon meadow";
     prompt = "Climb aboard · E";
     action = () => {
