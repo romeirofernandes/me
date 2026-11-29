@@ -1,3 +1,5 @@
+import {chart,flyRoute} from "./navigation.js";
+import {insideHouse,resolveBody,houses} from "./places.js";
 import { travel } from "./planet.js";
 import { mooring, row } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
@@ -17,28 +19,6 @@ const sites = [
     name: "Trailhead",
     text: "West to the balloon meadow. East to the koi pond. Follow the flower beds north to the shore post and rowboat.",
   },
-  ...projects.map((p, i) => ({
-    x: -2 + (i % 2) * 7,
-    z: 4 + Math.floor(i / 2) * 8,
-    kind: "planter",
-    name: p.name,
-    text: p.description + " · " + p.tech.join(", "),
-    url: p.live,
-  })),
-  ...experience.map((p, i) => ({
-    x: -25,
-    z: -10 + i * 10,
-    kind: "cairn",
-    name: p.company,
-    text: p.position + " · " + p.period + ". " + p.description[0],
-  })),
-  ...achievements.map((p, i) => ({
-    x: 31,
-    z: -18 + i * 8,
-    kind: "pennant",
-    name: p.project,
-    text: p.place + " · " + p.name + ". " + p.summary,
-  })),
   {
     x: 6,
     z: 61,
@@ -55,7 +35,8 @@ const sites = [
     text: "A little brass dial set into the stone.",
   },
 ];
-const s = {
+const collections={projects:projects.map(p=>({name:p.name,text:p.description,url:p.live})),experience:experience.map(p=>({name:p.company,text:p.position+" · "+p.period+". "+p.description[0]})),achievements:achievements.map(p=>({name:p.project,text:p.place+" · "+p.name+". "+p.summary}))};
+const s = { pages:{projects:0,experience:0,achievements:0},food:[],cruise:6,route:null,
   x: 0,
   z: -15,
   y: ground(0, -15),
@@ -74,9 +55,10 @@ const s = {
   vz: 0,
   balloon: { ...launch, y: ground(launch.x, launch.z), vy: 0, temp: 354 },
 };
+const updateMap=chart(s);
 let draw;
 try {
-  draw = createWorld(canvas, sites);
+  draw = createWorld(canvas, sites,collections);
 } catch (error) {
   console.warn("Field Station switched to its Canvas renderer", error);
   const replacement = canvas.cloneNode();
@@ -135,6 +117,7 @@ function clear() {
 let drag = null;
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
+  if(e.target.closest?.("select,input,summary"))return;
   if (e.target.closest?.("button,a") && ["Space", "Enter"].includes(e.code))
     return;
   if (
@@ -248,6 +231,7 @@ function step(dt, t) {
   }
   if (s.riding) {
     const b = s.balloon;
+    if(s.route){flyRoute(s,dt);return}
     const blend = 1 - Math.exp(-dt * 1.5),
       mag = 6 / Math.max(1, Math.hypot(side, forward));
     b.vx =
@@ -287,6 +271,7 @@ function step(dt, t) {
   const oldEast = s.vx;
   s.vx = oldEast * Math.cos(correction) + s.vz * Math.sin(correction);
   s.vz = s.vz * Math.cos(correction) - oldEast * Math.sin(correction);
+  resolveBody(s);
   const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
   const floor = onDock ? 0.64 : ground(s.x, s.z);
   s.swimming = floor < -0.72 && s.y < -0.34;
@@ -393,6 +378,12 @@ function updateHud(hour) {
         : s.y < -3
           ? "Jellyfish reef"
           : "Open sea";
+  const house=insideHouse(s.x,s.z);
+ if(!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
+ if(key){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt="Next page · E";action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
+ if(!s.rowing&&!s.riding&&Math.hypot(s.x-18,(s.z-13)*1.3)<11){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(s.food.length>=12)return;const a=Math.atan2(s.x-18,s.z-13),r=1+Math.random()*3;s.food.push({x:18+Math.sin(a)*r+(Math.random()-.5),z:13+Math.cos(a)*r,fromX:s.x,fromZ:s.z,fromY:s.y+1.35,born:performance.now()/1000})}}
+ if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
+ updateMap();
   const heading = ((Math.round((s.yaw * 180) / Math.PI) % 360) + 360) % 360;
   $("#heading").textContent =
     ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(heading / 45) % 8] +

@@ -1,6 +1,7 @@
 import { travel, wrap } from "./planet.js";
 export const pond = { x: 18, z: 13 };
-export function ground(x, z) {
+import {houses,offsets} from "./places.js";
+function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
     4.6 +
@@ -15,9 +16,20 @@ export function ground(x, z) {
     0.33 * Math.hypot(wrap(x - 151), z + 15);
   return Math.max(
     -22,
-    far,
+    far, 14-.30*Math.hypot(wrap(x+92)*.88,z+22)+2*Math.sin(x*.14)*Math.cos(z*.13),
+    Math.min(3.8, (Math.abs(z)-74)*.85),
+
     Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4),
   );
+}
+const foundations=houses.map(h=>relief(h.x,h.z));
+export function ground(x,z){
+ let y=relief(x,z);
+ for(let i=0;i<houses.length;i++){const h=houses[i];if(Math.abs(z-h.z)>5.5)continue;
+ const [a,b]=offsets(h,x,z),blend=Math.min(1,Math.max(0,Math.max(Math.abs(a)-3.7,Math.abs(b)-3.1)/2));
+ y=foundations[i]+(y-foundations[i])*blend;
+ }
+ return y;
 }
 export const launch = { x: -10, z: 11 };
 export function wind(y, t) {

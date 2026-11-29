@@ -20,6 +20,7 @@
       </div>
       <a href="/">Portfolio ↗</a>
     </header>
+    <section class="map-panel" aria-label="Navigation"><canvas id="chart" width="300" height="150" aria-label="World map. Choose a destination below to plot a balloon route."></canvas><details id="atlas"><summary>Flight chart</summary><label>Destination<select id="destination"></select></label><label>Journey speed <output id="knots">6 m/s</output><input id="speed" type="range" min="2" max="14" value="6"></label><button id="plot">Set balloon route</button><button id="cancel-route">Clear route</button></details><span id="route-status"></span></section>
     <footer>
       <small id="location"></small>
       <p id="caption" aria-live="polite"></p>

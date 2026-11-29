@@ -267,3 +267,8 @@ button,
 a {
   font-size: 12px;
 }
+
+.map-panel{position:fixed;right:20px;top:84px;width:min(185px,32vw);background:#172e36e8;color:#fff3db;border:1px solid #c4caaf66;border-radius:5px;overflow:hidden;font-size:12px}
+#chart{width:100%;height:auto;aspect-ratio:2;cursor:crosshair;display:block}
+#atlas{padding:5px 8px}#atlas summary{cursor:pointer}#atlas label{display:block;margin:8px 0}#atlas select,#atlas input{width:100%;font:inherit}#atlas button{margin:2px 0;font-size:11px}#route-status:not(:empty){display:block;padding:5px 8px;border-top:1px solid #a6b7af55}
+@media(max-width:600px){.map-panel{right:10px;top:65px}.map-panel:has(details[open]){width:180px}}
