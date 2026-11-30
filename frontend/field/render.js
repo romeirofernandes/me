@@ -305,7 +305,12 @@ export function createWorld(canvas, sites, collections) {
  displays.forEach(([key,page])=>page.update(s.pages[key]));
  const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=insideHouse(s.x,s.z);
- if(cabin){readingLight.position.set(cabin.x,ground(cabin.x,cabin.z)+2.56,cabin.z);readingLight.intensity=5-day*2}
+ if(cabin){
+   const floor=ground(cabin.x,cabin.z), upstairs=s.y-ground(s.x,s.z)>2.8;
+   const lamp=upstairs?plotPoint(cabin,2.5,3.1):cabin;
+   readingLight.position.set(lamp.x,floor+(upstairs?4.30:2.56),lamp.z);
+   readingLight.intensity=upstairs?3.8-day:5-day*2;
+ }
  else readingLight.intensity=0;
  const first=s.first||indoors;
     const flightView=s.basketStep?.flightView??Number(s.riding);

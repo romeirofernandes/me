@@ -1,3 +1,4 @@
+import {bedding} from "./bed.js";
 import * as T from "three";
 import { model } from "./landscape.js";
 import { ground } from "./island.js";
@@ -249,31 +250,21 @@ export function cottage(h) {
       for (const x of [-1.44, 1.44])
         for (const z of [2.18, 3.11]) box(x, 0, z, 0.12, 0.9, 0.12, wood);
       solid(0.8, 2.2, 2.12, 2.97, 0.74, 3.26);
-      box(0.8, 3.31, 2.2, 2.12, 0.37, 2.97, wood);
-      box(0.8, 3.35, 3.7, 2.18, 1.17, 0.15, wood);
-      p("oval", 0.8, 3.86, 2.18, 1.08, 0.23, 1.52, "#d5c6aa");
-      for (const x of [0.32, 1.29])
-        p("oval", x, 4.08, 3.08, 0.47, 0.14, 0.33, "#eee4d4", -0.12);
-      for (let j = 0; j < 6; j++)
-        for (let k = 0; k < 5; k++)
-          p(
-            "box",
-            -0.05 + 0.42 * k,
-            4 + 0.024 * Math.sin(j + k),
-            0.83 + j * 0.31,
-            0.425,
-            0.13,
-            0.318,
-            ["#5f8280", "#859b90", "#b6aa8e"][(j + k) % 3],
-          );
+      for(const x of [-.18,1.78]){
+        for(const z of [.82,3.64])box(x,3.26,z,.115,.43,.115,wood);
+        box(x,3.49,2.2,.12,.24,2.94,wood);
+        box(x,3.60,3.66,.14,.95,.14,wood);
+      }
+      box(.8,3.51,.78,2.05,.22,.11,wood);
+      for(const y of [3.83,4.08,4.33])box(.8,y,3.67,1.93,.21,.085,"#94745a");
+      box(.8,4.52,3.67,2.15,.075,.16,wood);
       box(2.5, 3.27, 3.1, 0.78, 0.59, 0.71, wood);
       p("rod", 2.5, 4.06, 3.1, 0.055, 0.45, 0.055, trim);
-      p("cone", 2.5, 4.32, 3.1, 0.28, 0.38, 0.28, "#e9ca92");
+
       box(0, 0.07, -1.1, 3.15, 0.035, 2.22, "#587772");
       for (const z of [-2.08, -1.96, -0.23, -0.13])
         box(0, 0.11, z, 3.1, 0.014, 0.035, trim);
-      // A linen runner and a book within reach of the pillow.
-      for(let band=0;band<5;band++)box(.8,4.10,1.05+band*.055,2.08,.012,.048,band%2?trim:"#687a73");
+      // A book within reach of the pillow.
       box(2.58,3.87,2.94,.26,.046,.33,"#ad8256");
       box(2.58,3.917,2.94,.24,.018,.31,"#deceb3");
       box(2.58,3.935,2.94,.26,.012,.33,"#94694c");
@@ -486,7 +477,11 @@ export function cottage(h) {
       `);
   };
   root.children[0].material=timber;
-  root.add(shelfBooks());
+  root.add(shelfBooks(),bedding());
+  const bedsideShade=new T.Mesh(new T.CylinderGeometry(.13,.255,.28,24,1,true),
+    new T.MeshStandardMaterial({color:0xf2dbaf,emissive:0xe7ac69,emissiveIntensity:.42,
+      roughness:1,side:T.DoubleSide}));
+  bedsideShade.position.set(2.5,4.28,3.1);root.add(bedsideShade);
   if (h.winter) {
     const lamps = model((p) => {
       for (let i = 0; i < 25; i++) {
