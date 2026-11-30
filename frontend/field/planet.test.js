@@ -165,3 +165,19 @@ test("the trailhead outcrop stops an approaching walker",async()=>{
     trees.geometry.dispose();
   }finally{solids.length=count}
 });
+
+test("a swimmer glances off a pulsing jellyfish and can pass below it",async()=>{
+  const {jellyfish,jellyHeight,resolveJellyfish}=await import("./reef.js");
+  const animal=jellyfish[0],t=3.4;
+  const height=jellyHeight(animal,t);
+  const s={...plotPoint(animal,.15,0),y:height-.4,vx:-2,vz:1};
+  resolveJellyfish(s,t);
+  const [east]=roomPoint(animal,s.x,s.z);
+  assert.ok(east*(1+height/radius)>.8);
+  assert.ok(Math.abs(s.vx)<1e-8);
+  assert.ok(Math.abs(s.vz-1)<1e-8);
+  Object.assign(s,animal,{y:height-3});
+  const before={...s};
+  resolveJellyfish(s,t);
+  assert.deepEqual(s,before);
+});

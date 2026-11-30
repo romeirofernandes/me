@@ -167,19 +167,22 @@ export function wildlife() {
   fish.add(tail);
   const jelly = model((p) => {
     p("oval", 0, 0.34, 0, 0.48, 0.28, 0.47, "#afbcf6");
-    for (let j = 0; j < 7; j++) {
-      const a = j * 0.9;
-      p(
-        "rod",
-        Math.sin(a) * 0.24,
-        -0.16,
-        Math.cos(a) * 0.23,
-        0.027,
-        0.83,
-        0.024,
-        "#97dcd6",
-        Math.sin(a) * 0.17,
-      );
+    for (let j=0;j<12;j++) {
+      const a=j*Math.PI/6, x=Math.cos(a), z=Math.sin(a);
+      p("oval",x*.42,.24,z*.41,.069,.046,.069,"#a3f6eb");
+      if(j%2)continue;
+      let px=x*.35, py=.23, pz=z*.35;
+      for(let segment=1;segment<=4;segment++){
+        const t=segment/4, nx=x*(.35-.12*t)+.09*Math.sin(t*5+a),
+          ny=.23-.82*t, nz=z*(.35-.12*t)+.06*Math.cos(t*4+a);
+        const axis=new T.Vector3(nx-px,ny-py,nz-pz);
+        const rotation=new T.Euler().setFromQuaternion(new T.Quaternion()
+          .setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().normalize()));
+        const width=.028-.014*t;
+        p("rod",(px+nx)/2,(py+ny)/2,(pz+nz)/2,width,axis.length(),width,
+          segment%2?"#9ae2db":"#b8b8e8",rotation.x,rotation.y,rotation.z);
+        px=nx;py=ny;pz=nz;
+      }
     }
   });
   const sail = model((p) => {

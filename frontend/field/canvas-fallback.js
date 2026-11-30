@@ -1,3 +1,4 @@
+import {colonies,jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import { radius } from "./planet.js";
 import { ground, pond } from "./island.js";
 
@@ -42,6 +43,9 @@ const art = {
     " HHHHHHHH",
   ],
   koi: ["  a   w", "waaaaww", " aaaaw", "  w"],
+  fan: ["p p p p"," pp pp","  ppp","   p","  lll"],
+  sponge: [" A  AA"," AAA A","  AAAA","  llll"],
+  kelp: [" g  g"," gg g g","  g gg","  ggg","  lll"],
   jelly: ["  iii", " ijjji", "ijjjjji", " iiiii", " i i i", "i  i  i"],
   planter: ["  w   a", "  g g g", " ggggggg", "hhhhhhhhh", " hHHHHHh"],
   cairn: ["   B", "  lBB", "  lllB", " BBlll", "lBBllll"],
@@ -317,7 +321,7 @@ export function render(canvas, s, sites, t, hour) {
       },
     ]);
   }
-  function add(x, y, z, img, size, label) {
+  function add(x, y, z, img, size, label, glow = 0) {
     const p = camera(x, y, z);
     if (p[2] < 0.35 || Math.abs(p[0]) > (p[2] * w) / (2 * f) + size) return;
     const [a, b] = project(p),
@@ -326,7 +330,12 @@ export function render(canvas, s, sites, t, hour) {
     queue.push([
       p[2] - 0.12,
       () => {
+        if(glow){
+          g.save();g.shadowColor="rgba(114,245,232,"+glow+")";
+          g.shadowBlur=Math.min(22,height*.5);
+        }
         g.drawImage(img, a - width / 2, b - height, width, height);
+        if(glow)g.restore();
         if (label && p[2] < 26) {
           g.font = "10px monospace";
           g.textAlign = "center";
@@ -367,17 +376,16 @@ export function render(canvas, s, sites, t, hour) {
     );
     add(Math.sin(t * 0.14 + i) * 30, 22 + i, 30 + i * 3, sprites.bird, 0.6);
   }
-  if (underwater)
-    for (let i = 0; i < 70; i++) {
-      const angle = i * 2.4;
-      add(
-        Math.cos(angle) * (71 + (i % 9)),
-        -5 - (i % 9) + Math.sin(t + i) * 0.4,
-        Math.sin(angle) * (83 + (i % 9)),
-        sprites.jelly,
-        1.4,
-      );
+  if (underwater) {
+    const reefSprites=[sprites.fan,sprites.sponge,sprites.kelp];
+    for(const colony of colonies)
+      add(colony.x,colony.y,colony.z,reefSprites[colony.kind],1.2);
+    for(const animal of jellyfish){
+      const h=jellyHeight(animal,t), pulse=jellyPulse(animal,t);
+      const darkness=1-day*(1-Math.min(1,-h/10));
+      add(animal.x,h-.6,animal.z,sprites.jelly,1.22*(1+.1*pulse),"",darkness*(.8+.2*pulse));
     }
+  }
   if (!s.first)
     add(
       s.x,

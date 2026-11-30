@@ -1,3 +1,5 @@
+import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
+import {reefBed,jellyHalo} from "./reef-model.js";
 import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
 import {course,plotPoint} from './places.js';
@@ -89,21 +91,17 @@ export function createWorld(canvas, sites, collections) {
     school.push(obj);
     world.add(obj);
   }
-  for (let i = 0; i < 55; i++) {
-    const obj = jelly.clone();
-    // Follow the sea floor from the jetty into deeper offshore water.
-    let x, z, bottom;
-    for(let j=0;j<240;j++){
-      const angle=(i*7+j)*2.39996;
-      x=i<16?25+i*1.7:155*Math.sin(angle);
-      z=i<16?67-i*.8:68*Math.cos(angle);
-      bottom=ground(x,z);
-      if(bottom < -3.8)break;
-      if(i<16 && bottom>=-3.8)break;
-    }
-    if(bottom>=-3.8)continue;
-    obj.userData.depth=Math.max(bottom+1.1,-3.2-(i%9));
-    obj.position.set(x,obj.userData.depth,z);
+  world.add(reefBed());
+  const halo=jellyHalo();
+  for(const animal of jellyfish){
+    const obj=jelly.clone();
+    obj.material=jelly.material.clone();
+    obj.material.emissive.setHex(0x72e5dc);
+    const aura=new T.Sprite(halo.clone());
+    aura.position.y=.26;
+    aura.scale.setScalar(2.8);
+    obj.add(aura);
+    obj.position.set(animal.x,animal.depth,animal.z);
     reef.push(obj);
     world.add(obj);
   }
@@ -369,6 +367,11 @@ export function createWorld(canvas, sites, collections) {
     scene.background ??= new T.Color();
     scene.background.set(under ? 0x276071 : 0x263449);
     scene.fog.color.set(under ? 0x306b78 : day > 0.5 ? 0xbacfd2 : 0x505a79);
+    if(under){
+      const dim=.38+.62*day*(1-T.MathUtils.smoothstep(-s.y,1,16));
+      scene.background.multiplyScalar(dim);
+      scene.fog.color.multiplyScalar(dim);
+    }
     scene.fog.density = under ? 0.067 : 0.006;
     craft.position.set(s.balloon.x, s.balloon.y, s.balloon.z);
     craft.rotation.z = 0.016 * Math.sin(t * 0.7);
@@ -410,8 +413,13 @@ export function createWorld(canvas, sites, collections) {
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under || s.y < -.8;
-      obj.position.y = obj.userData.depth + 0.35 * Math.sin(t + i);
-      obj.scale.y = 1 + 0.1 * Math.sin(t * 2 + i);
+      const animal=jellyfish[i], pulse=jellyPulse(animal,t);
+      obj.position.y=jellyHeight(animal,t);
+      obj.scale.y=1+.1*pulse;
+      const darkness=1-day*(1-T.MathUtils.smoothstep(-obj.position.y,1,10));
+      obj.material.emissiveIntensity=.05+darkness*(.58+.25*pulse);
+      obj.children[0].material.opacity=darkness*(.60+.22*pulse);
+
     });
     birds.forEach((b, i) => {
       const a = t * 0.11 + i;

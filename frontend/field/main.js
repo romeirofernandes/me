@@ -1,3 +1,4 @@
+import {resolveJellyfish} from "./reef.js";
 import {fieldSound} from "./sound.js";
 import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
@@ -301,6 +302,8 @@ function step(dt, t) {
     s.y = Math.max(floor, Math.min(-.72, s.y + s.vy * dt));
     if(s.y>=-.72)s.vy=Math.min(0,s.vy);
     if (s.y === floor) s.vy = Math.max(0, s.vy);
+    resolveJellyfish(s,t);
+    s.y=Math.max(s.y,ground(s.x,s.z));
   } else {
     if (s.grounded && s.vy <= 0 && floor >= s.y - .28) s.y = floor;
     s.vy -= 26 * dt;
