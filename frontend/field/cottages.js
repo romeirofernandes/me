@@ -13,6 +13,7 @@ export function cottage(h) {
     const center = plotPoint(h, x, z);
     obstacle(center.x, center.z, y + base, w, d, height, { house: h, x, z });
   }
+  const doorWidth = 1.12, doorHeight = 2.14, upstairs = 3.26;
   const wood = "#725442",
     trim = "#d9b998",
     floor = "#aa815e";
@@ -63,17 +64,24 @@ export function cottage(h) {
             for (const z of [-3, 3])
               box(side * 4.52, b, z, 0.19, 0.247, 3.0, ink);
           } else box(side * 4.52, b, 0, 0.19, 0.247, 9, ink);
+          const inner = doorWidth / 2, outer = window ? 1.655 : 4.535;
+          box(side * (outer + inner) / 2, b, -4.46, outer - inner, 0.247, 0.19, ink);
           if (window) {
-            box(side * 1.34, b, -4.46, 0.63, 0.247, 0.19, ink);
             box(side * 3.88, b, -4.46, 1.29, 0.247, 0.19, ink);
-          } else box(side * 2.78, b, -4.46, 3.51, 0.247, 0.19, ink);
+          }
         }
-        if (level > 2.36) box(0, b, -4.46, 2.12, 0.247, 0.19, ink);
+        for (const [bottom, top] of [[doorHeight, upstairs], [upstairs + doorHeight, 6.5]]) {
+          const start = Math.max(b, bottom), end = Math.min(b + .247, top);
+          if (end > start) box(0, start, -4.46, doorWidth, end - start, .19, ink);
+        }
         box(0, b, 4.46, 9.18, 0.247, 0.19, ink);
       }
       for (const side of [-1, 1]) {
         solid(side * 4.52, 0, 0.2, 9, 6.5);
-        solid(side * 2.78, -4.46, 3.5, 0.2, 6.5);
+        const inner = doorWidth / 2, outer = 4.535;
+        solid(side * (inner + outer) / 2, -4.46, outer - inner, .2, 6.5);
+        for (const floor of [0, upstairs])
+          box(side * (inner + .04), floor, -4.56, .08, doorHeight, .15, wood);
         for (const b of [1.17, 4.37]) {
           box(side * 2.45, b, -4.6, 1.85, 0.12, 0.31, trim);
           box(side * 2.45, b + 0.56, -4.5, 1.58, 0.055, 0.09, trim);
@@ -149,6 +157,10 @@ export function cottage(h) {
       }
       box(2.53,8.85,2.82,.91,.13,.91,"#756959");
       box(2.53,8.99,2.82,.48,.025,.49,"#403b36");
+      for (const floor of [0, upstairs]) {
+        box(0, floor + doorHeight, -4.56, doorWidth + .20, .12, .15, wood);
+        solid(0, -4.46, doorWidth, .2, upstairs - doorHeight, floor + doorHeight);
+      }
       solid(0, 4.46, 9.18, 0.19, 6.5);
       for (const z of [-4.46, 4.46])
         for (let i = 0; i < 19; i++) {
@@ -498,18 +510,17 @@ export function cottage(h) {
       root.add(flank);
     }
   const hinge = new T.Group();
-  hinge.position.set(-1.02, 0.02, -4.49);
-  hinge.add(
-    model((p) => {
-      p("box", 1, 0.99, 0, 1.98, 2.02, 0.13, wood);
-      for (const x of [0.54, 1.46])
-        for (const b of [0.49, 1.51])
-          p("box", x, b, -0.082, 0.77, 0.81, 0.045, h.tone);
-      p("oval", 1.8, 1, -0.13, 0.077, 0.077, 0.063, "#d5ad69");
-    }),
-  );
+  hinge.position.set(-doorWidth / 2, 0, -4.49);
+  hinge.add(model(p => {
+    const middle = doorWidth / 2;
+    p("box", middle, doorHeight / 2, 0, doorWidth, doorHeight, .10, wood);
+    for (const [center, height] of [[.52, .76], [1.55, .90]])
+      p("box", middle, center, -.057, doorWidth - .19, height, .04, h.tone);
+    for (const face of [-1, 1])
+      p("oval", doorWidth - .13, 1.03, face * .089, .052, .052, .047, "#d5ad69");
+  }));
   const balconyDoor = hinge.clone();
-  balconyDoor.position.y += 3.26;
+  balconyDoor.position.y = upstairs;
   root.add(hinge, balconyDoor);
   root.userData.update = (s, dt) => {
     const [x, z] = roomPoint(h, s.x, s.z);
