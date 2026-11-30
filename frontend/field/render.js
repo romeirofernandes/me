@@ -1,3 +1,4 @@
+import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import {reefBed,jellyHalo} from "./reef-model.js";
 import {traveler} from "./explorer.js";
@@ -60,6 +61,7 @@ export function createWorld(canvas, sites, collections) {
   const boat = skiff();
   const handle=new T.Vector3();
 
+  const beacon=lighthouse();world.add(beacon.root);
   const sock=windsock();world.add(sock.mesh);
   const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
@@ -185,6 +187,7 @@ export function createWorld(canvas, sites, collections) {
   world.traverse((o) => {
     if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land)o.castShadow=true}
   });
+  beacon.beam.castShadow=false;beacon.beam.receiveShadow=false;
   const shadowCanvas = document.createElement("canvas");
   shadowCanvas.width = shadowCanvas.height = 64;
   const ctx = shadowCanvas.getContext("2d"),
@@ -213,7 +216,7 @@ export function createWorld(canvas, sites, collections) {
     ...butterflies.sprites,
     ...school,
     ...birds,
-    ...reef,...crumbs,...interior,sock.mesh,readingLight,...tracks,
+    ...reef,...crumbs,...interior,beacon.root,sock.mesh,readingLight,...tracks,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
@@ -277,6 +280,7 @@ export function createWorld(canvas, sites, collections) {
     const theta = ((hour - 6) * Math.PI) / 12,
       day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
       night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
+    beacon.update(t,day);
     butterflies.update(t,day);
     uniforms.light.value = day;
     uniforms.time.value = t;

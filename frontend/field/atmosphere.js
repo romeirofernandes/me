@@ -26,7 +26,21 @@ export function atmosphere() {
  vec3 low=mix(vec3(.21,.23,.36),mix(vec3(.83,.9,.88),vec3(1.,.77,.62),dusk),light);
  vec3 high=mix(vec3(.045,.075,.18),vec3(.29,.59,.78),light);
  vec3 col=mix(low,high,smoothstep(-.025,.78,h));
- float stars=step(.998,hash(floor(d.xz/(.7+h)*480.)))*(1.-light)*smoothstep(.04,.3,h);
+ vec2 skyUV=d.xz/(.7+h);
+ vec2 grid=skyUV*285.,cell=floor(grid);
+ float seed=hash(cell),phase=hash(cell+17.);
+ float flicker=.77+.15*sin(time*(1.+phase)+seed*72.)+.08*sin(time*2.1+phase*32.);
+ vec2 sub=fract(grid)-.5;
+ float stars=step(.994,seed)*(1.-smoothstep(.04,.33,length(sub)))*flicker*(1.-light)*smoothstep(.04,.3,h);
+ // A short, tapered trail crosses a different patch of sky each cycle.
+ float cycle=floor(time/21.),age=mod(time,21.)-3.;
+ float a=6.28318*hash(vec2(cycle,3.));
+ vec2 radial=vec2(cos(a),sin(a)),axis=normalize(radial*.65+vec2(-radial.y,radial.x));
+ vec2 head=radial*(.32+.45*hash(vec2(cycle,7.)))+axis*age*.20;
+ vec2 offset=skyUV-head;
+ float tail=-dot(offset,axis),width=abs(dot(offset,vec2(-axis.y,axis.x)));
+ float trail=(1.-smoothstep(.0006,.003,width))*smoothstep(-.003,.003,tail)*(1.-smoothstep(.0,.12,tail));
+ stars+=trail*smoothstep(0.,.12,age)*(1.-smoothstep(.66,.98,age))*(1.-light)*smoothstep(.1,.24,h);
  col+=stars;vec3 orb=sun.y<-.08?-sun:sun;float dist=length(d-orb);
  col+=vec3(.98,.76,.44)*exp(-dist*13.)*.25;col=mix(col,vec3(1.,.94,.79),1.-smoothstep(.032,.037,dist));
  vec2 p=d.xz/(.06+h)*2.+vec2(time*.051,0.);float n=fbm(p+vec2(.06*sin(time*.09+p.y),time*.011));

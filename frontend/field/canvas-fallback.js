@@ -19,6 +19,7 @@ const art = {
     "      hhhhh",
     "      hHhHh",
   ],
+  lighthouse: ["   k","  hhh"," kkkkk","  kAk","  kAk"," kkkkk","  www","  www","  bbb","  bbb"," wwwww"," wwwww"," wwBww"," wwwww"," wwHww"," lllll"],
   skiff: [" h    h", "hHHhhHHh", " hhhhh", "  HHH"],
   swimmer: ["   hhh", "   ppm", "lbbbrbl", "   k k"],
   explorer: [
@@ -240,7 +241,15 @@ export function render(canvas, s, sites, t, hour) {
         const angle = i * 2.39996 - s.yaw;
         if (Math.cos(angle) < 0) continue;
         const y = horizon - f * (0.05 + (i % 23) * 0.042);
+        g.globalAlpha=.73+.24*Math.sin(t*(1+i%5*.17)+i);
         g.fillRect(w / 2 + f * Math.tan(angle), y, i % 8 === 0 ? 2 : 1, 1);
+      }
+      g.globalAlpha=1;
+      const age=t%21-3, angle=Math.floor(t/21)*2.39996-s.yaw;
+      if(age>0 && age<1 && Math.cos(angle)>.45){
+        const x=w/2+f*(Math.tan(angle)+age*.23), y=horizon-f*(.55-age*.08);
+        g.strokeStyle=`rgba(238,236,220,${Math.sin(age*Math.PI)})`;
+        g.beginPath();g.moveTo(x-f*.055,y-f*.019);g.lineTo(x,y);g.stroke();
       }
     }
     for (let i = 0; i < clouds.length; i++) {
@@ -365,6 +374,16 @@ export function render(canvas, s, sites, t, hour) {
       p.kind === "dial" ? "" : p.name,
     ),
   );
+  const towerY=ground(26,58);
+  add(26,towerY-.38,58,sprites.lighthouse,9.25);
+  const lantern=camera(26,towerY+7.4,58);
+  if(day<.35 && lantern[2]>.4){
+    const [x,y]=project(lantern), sweep=Math.sin(t*.48-s.yaw)*f*16/lantern[2];
+    queue.push([lantern[2]-.16,()=>{
+      g.fillStyle="rgba(255,219,152,.23)";
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+sweep,y-2);g.lineTo(x+sweep,y+4);g.fill();
+    }]);
+  }
   add(s.balloon.x, s.balloon.y, s.balloon.z, sprites.balloon, 12);
   add(s.boat.x, 0, s.boat.z, sprites.skiff, 1.25);
   add(-28, 0.3, 94, sprites.boat, 10);
