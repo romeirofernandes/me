@@ -3,6 +3,50 @@ import { model } from "./landscape.js";
 import { ground } from "./island.js";
 import { plotPoint, roomPoint, obstacle } from "./places.js";
 import { radius } from "./planet.js";
+// One batch for the cloth, leather and paper so the timber grain stops at the shelf.
+function shelfBooks() {
+  const cloth=["#424d53","#834d43","#66705a","#b18c64","#5b6b75","#744c50","#797050"];
+  return model(p=>{
+    function volume(x,y,z,w,h,d,angle,index){
+      const color=cloth[index%cloth.length], page=index%3?"#d9cfb4":"#c4b89f";
+      const cs=Math.cos(angle),sn=Math.sin(angle);
+      function piece(shape,dx,dy,dz,width,height,depth,ink){
+        p(shape,x+cs*dx-sn*dy,y+sn*dx+cs*dy,z+dz,width,height,depth,ink,0,0,angle);
+      }
+      piece("box",0,h/2,.015,w-.018,h-.024,d-.045,page);
+      for(const side of [-1,1])
+        piece("box",side*(w/2-.005),h/2,0,.01,h,d,color);
+      piece("oval",0,h/2,-d/2+.012,w*.51,h*.502,.032,color);
+      piece("box",0,h/2,-d/2+.008,w*.92,h-.012,.032,color);
+      if(index%3===0){
+        piece("box",0,h*.67,-d/2-.018,w*.69,h*.17,.009,"#c4b088");
+        piece("box",0,h*.67,-d/2-.024,w*.42,.008,.005,"#6c5943");
+      }else{
+        for(const f of [.15,.81])piece("box",0,h*f,-d/2-.015,w*.74,.008,.009,"#b59e79");
+      }
+    }
+    for(let row=0;row<4;row++){
+      const base=.2+row*.62;
+      let x=1.24;
+      for(let i=0;i<(row%2?8:10);i++){
+        const index=row*11+i, w=.085+.017*((i*3+row)%6);
+        const h=.35+.028*((i*5+row)%7), lean=i===0?-.09:0;
+        volume(x+w/2,base+Math.abs(Math.sin(lean))*w/2,3.76+.025*Math.sin(index),
+          w,h,.33+.024*(index%4),lean,index);
+        x+=w+.014+(i===0?.046:0);
+      }
+      let stackHeight=0;
+      for(let i=0;i<3;i++){
+        const thickness=.085+.012*i;
+        volume(3.52-.02*i,base+stackHeight+thickness/2,3.78,thickness,.48+.035*(i%2),.37,
+          Math.PI/2,row*5+i+2);
+        // A horizontal volume rests on the cover of the one below it.
+        stackHeight+=thickness;
+      }
+    }
+  });
+}
+
 export function cottage(h) {
   const root = new T.Group(),
     y = ground(h.x, h.z),
@@ -197,21 +241,7 @@ export function cottage(h) {
       for (let j = 0; j < 4; j++) {
         const b = 0.1 + j * 0.62;
         box(2.41, b, 3.82, 2.63, 0.1, 0.78, trim);
-        for (let k = 0; k < 11; k++) {
-          const x = 1.32 + k * 0.209,
-            ht = 0.36 + 0.13 * Math.sin(k * 2 + j);
-          box(
-            x,
-            b + 0.1,
-            3.78,
-            0.17,
-            ht,
-            0.45,
-            ["#48746e", "#995849", "#42546c", "#c29155"][(k + j) % 4],
-          );
-          box(x, b + 0.16, 3.547, 0.125, 0.022, 0.012, trim);
-          box(x, b + ht, 3.547, 0.13, 0.018, 0.012, trim);
-        }
+
       }
       solid(2.42, 3.82, 2.6, 0.8, 2.5);
       // Writing desk downstairs, quilted bed and reading lamp upstairs.
@@ -456,6 +486,7 @@ export function cottage(h) {
       `);
   };
   root.children[0].material=timber;
+  root.add(shelfBooks());
   if (h.winter) {
     const lamps = model((p) => {
       for (let i = 0; i < 25; i++) {
@@ -603,37 +634,58 @@ export function pageDisplay(h, items) {
       g.fillStyle=i%2?"#513a2412":"#fffae318";
       g.fillRect(x,y,12+(i%59),.55);
     }
-    g.strokeStyle="#776444"; g.lineWidth=1;
-    g.strokeRect(11,11,746,388);
-    g.strokeRect(15,15,738,380);
-    g.fillStyle="#52452f";
-    g.font="small-caps 23px Georgia, serif";
-    g.fillText(h.name + "  /  " + (last + 1) + " of " + items.length, 28, 43);
-    g.fillStyle = "#30291e";
-    g.shadowColor="#fff2ca"; g.shadowOffsetY=2;
-    g.font = 'bold 39px Georgia,serif';
-    g.fillText(item.name, 28, 102, 700);
-    g.shadowOffsetY=0;
-    const width = photo?.naturalWidth ? 382 : 704;
-    if (photo?.naturalWidth) {
-      const fit = Math.min(322 / photo.width, 248 / photo.height);
-      g.drawImage(photo, 423, 139, photo.width * fit, photo.height * fit);
-    }
-    g.font = '24px Georgia,serif';
-    let line = "",
-      y = 153;
-    for (const word of item.text.split(" ")) {
-      if (g.measureText(line + word).width > width) {
-        g.fillText(line, 28, y);
-        y += 29;
-        line = "";
+    const family='"Geist Variable", sans-serif';
+    const margin=38, right=768-margin;
+    g.fillStyle="#493e2c";
+    g.font='500 18px '+family;
+    g.fillText(h.name,margin,52);
+    g.textAlign="right";
+    g.fillText((last+1)+" / "+items.length,right,52);
+    g.textAlign="left";
+    g.fillStyle="#796a4e";
+    g.fillRect(margin,69,right-margin,1);
+
+    const illustrated=Boolean(photo?.naturalWidth);
+    // Give prose-heavy entries a wider measure. Screenshots get the larger
+    // column on project plates, where the descriptions are short.
+    const textWidth=illustrated ? (item.text.length>110 ? 404 : 286) : right-margin;
+    function lines(text,width){
+      const rows=[];
+      let line="";
+      for(const word of text.split(/\s+/)){
+        const candidate=line ? line+" "+word : word;
+        if(line && g.measureText(candidate).width>width){rows.push(line);line=word}
+        else line=candidate;
       }
-      line += word + " ";
+      rows.push(line);
+      return rows;
     }
-    g.fillText(line, 28, y);
+    g.font='600 38px '+family;
+    const heading=lines(item.name,textWidth);
+    let size=23,body,height;
+    do {
+      size--;
+      g.font='400 '+size+'px '+family;
+      body=lines(item.text,textWidth);
+      height=heading.length*44+14+body.length*size*1.44;
+    }while(height>272 && size>16);
+    const middle=226, top=middle-height/2;
+    g.textBaseline="top";
+    g.fillStyle="#28251f";
+    g.font='600 38px '+family;
+    heading.forEach((line,i)=>g.fillText(line,margin,top+i*44));
+    g.font='400 '+size+'px '+family;
+    body.forEach((line,i)=>g.fillText(line,margin,top+heading.length*44+14+i*size*1.44));
+    g.textBaseline="alphabetic";
+    if(illustrated){
+      const left=margin+textWidth+30;
+      const scale=Math.min((right-left)/photo.naturalWidth,265/photo.naturalHeight);
+      const w=photo.naturalWidth*scale,h=photo.naturalHeight*scale;
+      g.drawImage(photo,left+(right-left-w)/2,middle-h/2,w,h);
+    }
     texture.needsUpdate = true;
   }
-  document.fonts.ready.then(()=>{if(last>=0)paint()});
+  document.fonts.load('600 38px "Geist Variable"').then(()=>{if(last>=0)paint()});
   return {
     root,
     update(index) {
