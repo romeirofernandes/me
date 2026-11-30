@@ -128,3 +128,12 @@ test("the hull pushes a swimmer outside its beam at any heading",()=>{
     assert.equal(s.vx,0);
   }
 });
+
+test("venting a fully heated balloon arrests its climb and meters the descent", () => {
+  const craft={...launch,y:43,vy:3,temp:405};
+  for(let i=0;i<120;i++)balloonStep(craft,false,true,1/60,i/60);
+  assert.ok(craft.vy< -1 && craft.vy> -2);
+  const altitude=craft.y;
+  for(let i=0;i<360;i++)balloonStep(craft,false,true,1/60,i/60);
+  assert.ok(craft.y>altitude-11 && craft.y<altitude-8);
+});

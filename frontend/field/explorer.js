@@ -195,7 +195,22 @@ export function traveler() {
     extension = 0,
     water = 0,
     clock = 0, divePitch=0;
-  const accents = [], grips=[];
+  const accents = [], arms=[];
+  const gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
+  function reachOar(index,target){
+    const arm=arms[index];
+    if(!arm)return;
+    // Solve in the joint parent's coordinates, including the mirrored globe frame.
+    for(let pass=0;pass<4;pass++){
+      for(const joint of arm.joints){
+        arm.hand.getWorldPosition(gripPosition);
+        joint.parent.worldToLocal(gripPosition).sub(joint.position).normalize();
+        joint.parent.worldToLocal(targetPosition.copy(target)).sub(joint.position).normalize();
+        turn.setFromUnitVectors(gripPosition,targetPosition);
+        joint.quaternion.premultiply(turn);
+      }
+    }
+  }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
   new GLTFLoader().load(explorerUrl, ({ scene, animations }) => {
@@ -205,7 +220,10 @@ export function traveler() {
       waterClip(scene, true),
     ];
     outfit(scene);
-    for(const side of ["r","l"]) grips.push(scene.getObjectByName("handslot"+side));
+    for(const side of ["r","l"])arms.push({
+      hand:scene.getObjectByName("handslot"+side),
+      joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
+    });
     for (const name of ["head", "upperarml", "upperarmr"]) {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
@@ -284,5 +302,5 @@ export function traveler() {
       "YXZ",
     );
   }
-  return { root, update, stroke, grips };
+  return { root, update, stroke, reachOar };
 }

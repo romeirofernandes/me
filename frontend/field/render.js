@@ -56,6 +56,7 @@ export function createWorld(canvas, sites, collections) {
     player = traveler(),
     { fish, jelly, sail } = wildlife();
   const boat = skiff();
+  const handle=new T.Vector3();
 
   const sock=windsock();world.add(sock.mesh);
   const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
@@ -440,6 +441,12 @@ export function createWorld(canvas, sites, collections) {
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
     centerGlobe(world, s);
+    if(s.rowing){
+      for(const [index,oar] of boat.oars.entries()){
+        handle.set(index ? -.39 : .39,0,0);
+        player.reachOar(index,oar.localToWorld(handle));
+      }
+    }
     boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);
   };
 }
