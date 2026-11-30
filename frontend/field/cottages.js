@@ -61,15 +61,15 @@ export function cottage(h) {
         for (const side of [-1, 1]) {
           if (window) {
             for (const z of [-3, 3])
-              box(side * 4.52, b, z, 0.19, 0.239, 3.0, ink);
-          } else box(side * 4.52, b, 0, 0.19, 0.239, 9, ink);
+              box(side * 4.52, b, z, 0.19, 0.247, 3.0, ink);
+          } else box(side * 4.52, b, 0, 0.19, 0.247, 9, ink);
           if (window) {
-            box(side * 1.34, b, -4.46, 0.63, 0.239, 0.19, ink);
-            box(side * 3.88, b, -4.46, 1.29, 0.239, 0.19, ink);
-          } else box(side * 2.78, b, -4.46, 3.51, 0.239, 0.19, ink);
+            box(side * 1.34, b, -4.46, 0.63, 0.247, 0.19, ink);
+            box(side * 3.88, b, -4.46, 1.29, 0.247, 0.19, ink);
+          } else box(side * 2.78, b, -4.46, 3.51, 0.247, 0.19, ink);
         }
-        if (level > 2.36) box(0, b, -4.46, 2.12, 0.239, 0.19, ink);
-        box(0, b, 4.46, 9.18, 0.239, 0.19, ink);
+        if (level > 2.36) box(0, b, -4.46, 2.12, 0.247, 0.19, ink);
+        box(0, b, 4.46, 9.18, 0.247, 0.19, ink);
       }
       for (const side of [-1, 1]) {
         solid(side * 4.52, 0, 0.2, 9, 6.5);
@@ -126,6 +126,29 @@ export function cottage(h) {
         p("box",side*1.89,2.76,-5.09,.16,.18,1.75,wood,-.62);
         box(side*1.89,1.85,-4.63,.20,1.23,.19,wood);
       }
+      // A vent under the ridge, bargeboards and a bonded brick chimney give
+      // the roof its own silhouette even from the balloon.
+      for(const side of [-1,1]){
+        p("box",side*2.36,7.44,-4.99,5.25,.20,.14,trim,0,0,-side*.37);
+        p("box",side*.86,6.99,-4.63,1.95,.12,.12,wood,0,0,-side*.47);
+      }
+      box(0,6.43,-4.65,8.96,.14,.14,wood);
+      box(0,6.52,-4.66,.15,1.68,.14,wood);
+      p("rod",0,7.31,-4.73,.41,.095,.41,trim,Math.PI/2);
+      p("rod",0,7.31,-4.79,.32,.05,.32,"#363f3e",Math.PI/2);
+      for(let k=-2;k<=2;k++)
+        box(0,7.29+k*.10,-4.83,Math.sqrt(.10-(k*.10)**2)*2,.045,.04,wood);
+      for(let row=0;row<12;row++){
+        const high=7.30+row*.13;
+        box(2.53,high,2.82,.77,.13,.80,"#b6a895");
+        for(let brick=0;brick<3;brick++){
+          const joint=(brick+.5)*.255-.385;
+          box(2.53+joint,high,2.82,.243,.116,.821,
+            ["#946856","#a37460","#8c6053"][(brick+row)%3]);
+        }
+      }
+      box(2.53,8.85,2.82,.91,.13,.91,"#756959");
+      box(2.53,8.99,2.82,.48,.025,.49,"#403b36");
       solid(0, 4.46, 9.18, 0.19, 6.5);
       for (const z of [-4.46, 4.46])
         for (let i = 0; i < 19; i++) {
@@ -406,6 +429,21 @@ export function cottage(h) {
       }
     }),
   );
+  const timber=root.children[0].material.clone();
+  timber.onBeforeCompile=shader=>{
+    shader.vertexShader="varying vec3 timberPos;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>","#include <begin_vertex>\ntimberPos=position;");
+    shader.fragmentShader="varying vec3 timberPos;\n"+shader.fragmentShader.replace(
+      "#include <color_fragment>",`#include <color_fragment>
+      vec3 p=timberPos;
+      float along=p.x+p.z;
+      float ring=p.y*145.+3.*sin(along*1.8+4.*p.y)+1.3*sin(4.5*along+p.y);
+      float grain=sin(ring)+.45*sin(2.*ring+3.*sin(along));
+      float filterWidth=1.-smoothstep(.4,3.,fwidth(ring));
+      diffuseColor.rgb*=1.+.085*grain*filterWidth;
+      `);
+  };
+  root.children[0].material=timber;
   if (h.winter) {
     const lamps = model((p) => {
       for (let i = 0; i < 25; i++) {

@@ -388,13 +388,13 @@ export function createWorld(canvas, sites, collections) {
     firelight.intensity=s.burner?5+.8*Math.sin(t*21):.65;
     boat.root.position.set(
       s.boat.x,
-      s.rowing ? s.boat.heave : 0.04 * Math.sin(t * 2),
+      s.rowing ? s.boat.heave || 0 : 0.04 * Math.sin(t * 2),
       s.boat.z,
     );
     boat.root.rotation.set(
       0.035 * Math.sin(t * 1.7),
       s.boat.heading,
-      s.rowing ? s.boat.roll : 0.04 * Math.cos(t * 1.3),
+      s.rowing ? s.boat.roll || 0 : 0.04 * Math.cos(t * 1.3),
       "YXZ",
     );
     boat.oars.forEach((o, i) => {
