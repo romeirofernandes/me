@@ -86,6 +86,11 @@ export function balloonStep(b, heat, vent, dt, t) {
     (((lift - mass) * 9.81 - 280 * b.vy - 40 * b.vy * Math.abs(b.vy)) /
       (mass + (1.21 * volume * ambient) / b.temp)) *
     dt;
+  if (vent) {
+    // Meter the vent against the neutral temperature so releasing it arrests the sink.
+    b.temp = ambient / (1 - mass / (1.21 * volume));
+    b.vy += (-1.65 - b.vy) * (1 - Math.exp(-3.2 * dt));
+  }
   const [wx, wz] = wind(b.y, t);
   const free = Math.min(1, Math.max(0, b.y - ground(b.x, b.z)));
   // Project a continuous wind vector onto the local tangent at either pole.

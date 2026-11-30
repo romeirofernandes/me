@@ -244,7 +244,7 @@ function step(dt, t) {
     return;
   }
   const swim = s.swimming;
-  const speed = (swim ? 3.4 : 6) / Math.max(1, Math.hypot(forward, side));
+  const speed = (swim ? 4.2 : 8) / Math.max(1, Math.hypot(forward, side));
   const blend = 1 - Math.exp(-dt * (swim ? 1.3 : 10));
   s.vx +=
     ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * speed - s.vx) *
@@ -351,7 +351,7 @@ function updateHud(hour) {
     };
   } else if (s.riding) {
     place = "Balloon meadow / airborne";
-    message = touch.matches ? "Hold the joystick centre, then slide up to heat or down to vent." : "WASD to steer. Space to fire the burner. Shift to vent.";
+    message = touch.matches ? "Hold the joystick centre, then slide up to heat or down to vent." : "WASD to steer. Space to fire the burner. Hold Shift to descend slowly.";
     if(s.balloon.y - ground(s.x,s.z) > 1) message += " Steer clear of roofs to disembark.";
     if (s.balloon.y - Math.max(0, ground(s.x, s.z)) < 1) {
       prompt = "Step out · E";

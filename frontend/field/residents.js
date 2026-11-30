@@ -44,11 +44,18 @@ export function balloon() {
   geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
   const fabric=document.createElement("canvas");fabric.width=1024;fabric.height=512;
   const ctx=fabric.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,1024,512);
-  ctx.font="17px monospace";ctx.textAlign="center";
-  for(let row=0;row<24;row++)for(let col=0;col<64;col++){
-    ctx.fillStyle=row%8===0?"#b89c85":"#e0ccba";
-    const glyph=row%8===0?String((col+row)%10):["|","(", ".",")","^"][col%5];
-    ctx.fillText(glyph,col*16+8,row*22+14);
+  // Narrow double seams down each gore, with alternating warp and weft.
+  for (let x = 0; x < fabric.width; x += 3) {
+    ctx.fillStyle = x % 2 ? "#f3e9db" : "#f8efe6";
+    ctx.fillRect(x, 0, 1, fabric.height);
+  }
+  ctx.fillStyle = "#eddfcf";
+  for (let y = 0; y < fabric.height; y += 4) ctx.fillRect(0, y, fabric.width, 1);
+  for (let x = 0; x < fabric.width; x += 64) {
+    ctx.fillStyle = "#c8b49e";
+    ctx.fillRect(x, 0, 3, fabric.height);
+    ctx.fillStyle = "#fff9e7";
+    for (let y = 0; y < fabric.height; y += 8) ctx.fillRect(x+4,y,1,4);
   }
   const weave=new T.CanvasTexture(fabric);weave.colorSpace=T.SRGBColorSpace;
   geo.computeVertexNormals();
@@ -63,20 +70,24 @@ export function balloon() {
       for (const side of [-1, 1]) {
         p("box", side * 0.7, 0.53, 0, 0.09, 0.95, 1.35, "#8c5b38");
         p("box", 0, 0.53, side * 0.65, 1.42, 0.95, 0.09, "#b57d4c");
-        for (const z of [-0.63, 0.63])
-          p(
-            "rod",
-            side * 0.62,
-            2.35,
-            z,
-            0.031,
-            3.15,
-            0.031,
-            "#4a453d",
-            z * 0.11,
-            0,
-            -side * 0.085,
-          );
+        for (const sign of [-1, 1]) {
+          const [height, radius] = profile[1];
+          const foot = new T.Vector3(side * .66, .88, sign * .64);
+          const top = new T.Vector3(side * radius / Math.SQRT2, height + 1.05, sign * radius / Math.SQRT2);
+          const axis = top.clone().sub(foot);
+          const middle = foot.clone().lerp(top, .5);
+          const angle = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(
+            new T.Vector3(0,1,0), axis.clone().normalize()));
+          p("rod",middle.x,middle.y,middle.z,.031,axis.length(),.031,"#564332",angle.x,angle.y,angle.z);
+          p("oval",top.x,top.y,top.z,.065,.10,.065,"#a27649");
+          p("oval",foot.x,foot.y,foot.z,.075,.09,.075,"#bf995d");
+        }
+        p("box",side*.70,1.01,0,.115,.09,1.49,"#c39b69");
+        p("box",0,1.01,side*.67,1.48,.09,.115,"#c39b69");
+        for (let n=0;n<14;n++) {
+          const z=(n-6.5)*.094;
+          p("rod",side*.754,.54,z,.018,.88,.018,"#b88655");
+        }
         for (let n = 0; n < 5; n++)
           p(
             "box",

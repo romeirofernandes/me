@@ -56,7 +56,7 @@ export function createWorld(canvas, sites, collections) {
     player = traveler(),
     { fish, jelly, sail } = wildlife();
   const boat = skiff();
-  const grip = new T.Vector3(), shaftAxis=new T.Vector3(), localAxis=new T.Vector3();
+
   const sock=windsock();world.add(sock.mesh);
   const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
@@ -224,7 +224,7 @@ export function createWorld(canvas, sites, collections) {
   function disturbWater(s,t,speed){
     const activity=s.rowing?"oars":s.swimming&&s.y>-1.85?"hands":"";
     const phase=activity==="oars"?(s.boat.phase/(Math.PI*2))%1:player.stroke()%1;
-    const struck=previousActivity===activity && previousPhase<.32 && phase>=.32;
+    const struck=previousActivity===activity && (s.rowing ? previousPhase<.84 && phase>=.84 : previousPhase<.32 && phase>=.32);
     previousPhase=phase;previousActivity=activity;
     const wakeSpeed=s.rowing?Math.abs(s.boat.speed):speed;
     const wake=activity && wakeSpeed>.7 && t>=nextWake;
@@ -402,7 +402,8 @@ export function createWorld(canvas, sites, collections) {
           0.68 *
           Math.sin(s.boat.phase) *
           (i ? s.boat.right || 0 : s.boat.left || 0),
-        side * (-0.14 + 0.19 * Math.cos(s.boat.phase)),
+        side * (-.10 - .47 * Math.cos(s.boat.phase) * Math.abs(i ? s.boat.right || 0 : s.boat.left || 0)),
+        "YXZ",
       );
     });
     player.root.visible = !first;
@@ -435,20 +436,6 @@ export function createWorld(canvas, sites, collections) {
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
     centerGlobe(world, s);
-    if(s.rowing && player.grips.length===2){
-      // The inboard end stays in the animated palm; the shaft pivots in its lock.
-      for(const [i,oar] of boat.oars.entries()){
-        const side=i?1:-1;
-        boat.root.worldToLocal(player.grips[i].getWorldPosition(grip));
-        shaftAxis.subVectors(oar.position,grip);
-        const length=shaftAxis.length();
-        if(length>.001){
-          shaftAxis.divideScalar(length);
-          oar.position.copy(grip).addScaledVector(shaftAxis,.45);
-          oar.quaternion.setFromUnitVectors(localAxis.set(side,0,0),shaftAxis);
-        }
-      }
-    }
     boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);
   };
 }

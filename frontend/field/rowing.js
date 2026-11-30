@@ -29,11 +29,11 @@ export function resolveHull(s,b){
 export function row(b, forward, turn, dt) {
   b.left = Math.max(-1, Math.min(1, forward + turn));
   b.right = Math.max(-1, Math.min(1, forward - turn));
-  b.phase += dt * (forward || turn ? 3.5 : 0.9);
-  const stroke = 0.25 + 0.75 * Math.max(0, Math.sin(b.phase));
+  b.phase += dt * (forward || turn ? 4.4 : 0);
+  const stroke = 0.25 + 0.75 * Math.max(0, Math.cos(b.phase));
   b.speed +=
-    (forward * 4.8 * stroke -
-      0.23 * b.speed * Math.abs(b.speed) -
+    (forward * 10.8 * stroke -
+      0.16 * b.speed * Math.abs(b.speed) -
       0.16 * b.speed) *
     dt;
   b.spin += (turn * 2.9 * stroke - 1.9 * b.spin) * dt;
