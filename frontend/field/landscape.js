@@ -1,5 +1,5 @@
 import {leafyBough,canopyMaterial,growTree,understory} from "./botany.js";
-import {meadowAtlas} from "./meadow-art.js";
+import { paintBlossom } from "../src/components/art/blossoms.js";
 import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -32,8 +32,7 @@ const shapes = {
   box: new T.BoxGeometry(1, 1, 1),
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
   bark: new T.CylinderGeometry(.68,1,1,11,3),
-  canopy: leafyBough("broad"), willow: leafyBough("willow"),
-  pine: leafyBough("pine"), fern: leafyBough("fern"),
+  canopy: leafyBough("broad"), fern: leafyBough("fern"),
   trunk: new T.CylinderGeometry(.52, 1, 1, 9),
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
@@ -56,7 +55,7 @@ export function model(build) {
     transform.rotation.set(rx, ry, rz);
     transform.updateMatrix();
     g.applyMatrix4(transform.matrix);
-    const leafy=["canopy","willow","fern","pine"].includes(type);
+    const leafy=type==="canopy" || type==="fern";
     if(!leafy)g.deleteAttribute("uv");
     const rgb = new T.Color(color),
       a = new Float32Array(g.attributes.position.count * 3);
@@ -121,7 +120,7 @@ export function terrain() {
   geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.setIndex(indices);
   const pos = geo.attributes.position,
     colors = [],
-    color = new T.Color(), moss=new T.Color("#a4ab74"), shale=new T.Color("#87867b"), earth=new T.Color("#b99e73");
+    color = new T.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       z = pos.getZ(i),
@@ -129,17 +128,19 @@ export function terrain() {
     pos.setY(i, h);
     const stripe =
       Math.sin(z * 0.43 + x * 0.12) * 0.5 + Math.sin(x * 0.24 - z * 0.1) * 0.5;
-    const frost=winterGround(x,z), bank=shoreDistance(x,z);
-    const wetBank=bank<2.8 && bank>-6;
-    const slope=Math.hypot((ground(x+.45,z)-h)/(.45*Math.max(.2,Math.cos(z/58))),
-      (ground(x,z+.45)-h)/.45);
-    color.set(frost && h>-.5 ? "#e1e7de" : h<-.55 ? "#577e73" :
-      wetBank ? "#99946a" : h<1.15 ? "#cbb58a" : "#819366");
-    if(!frost && h>=1.15 && !wetBank){
-      color.lerp(moss,.32+.30*stripe);
-      color.lerp(shale,T.MathUtils.smoothstep(slope,.65,1.32)*.85);
-      if(Math.abs(z)<43)color.lerp(earth,1-T.MathUtils.smoothstep(path(x,z),.78,1.64));
-    }
+    color.set(
+      winterGround(x,z)&&h>-.5 ? (h<.7?"#b9d8d8":"#e7eee3") : h < -0.6
+        ? "#569087"
+        : h < 1.15
+          ? "#e6cf96"
+          : path(x, z) < 1.25 && Math.abs(z) < 43
+            ? "#c9ae79"
+            : stripe > 0.3
+              ? "#9cb779"
+              : stripe < -0.25
+                ? "#80a46a"
+                : "#8ead70",
+    );
     color.multiplyScalar(Math.abs(z)>74 ? .96+.035*Math.sin(8*Math.sin(x/58)*Math.cos(z/58)+2*Math.cos(z*.37)) : .96+random()*.08);
     colors.push(color.r, color.g, color.b);
   }
@@ -169,58 +170,69 @@ export function terrain() {
       float lo=earthNoise(q*.91)-.5;
       float mid=(earthNoise(q*6.7)-.5)*(1.-smoothstep(.05,.2,footprint));
       float grit=(earthNoise(q*47.)-.5)*(1.-smoothstep(.008,.05,footprint));
-      float veins=abs(earthNoise(q*3.6+lo)-.48);
-      float fleck=(1.-smoothstep(.011,.041,veins))*(1.-smoothstep(.03,.15,footprint));
-      diffuseColor.rgb *= 1.+.25*lo+.24*mid+.16*grit;
-      diffuseColor.rgb+=vec3(.024,.019,.012)*fleck;`);
+      diffuseColor.rgb *= 1.+.18*lo+.22*mid+.17*grit;`);
   };
   return new T.Mesh(geo, groundMaterial);
 }
 export function meadow() {
-  const positions=[],uv=[],colors=[],texture=new T.CanvasTexture(meadowAtlas());
+  const canvas=document.createElement("canvas");
+  canvas.width=512;canvas.height=128;
+  const ctx=canvas.getContext("2d");
+  const inks=["#41573e","#fff2ca","#85a9dc","#e7ad50","#d1a14c"];
+  ctx.font="12px monospace";ctx.textAlign="center";
+  for(let type=0;type<4;type++){
+    const ox=type*128+64;
+    if(type<3){
+      ctx.strokeStyle="#668251";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(ox,126);ctx.quadraticCurveTo(ox-6,95,ox,46);ctx.stroke();
+      ctx.fillStyle="#77935e";
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.ellipse(ox+side*7,92-side*8,12,4,side*-.6,0,Math.PI*2);ctx.fill();
+      }
+      paintBlossom((x,y,char,fg,bg)=>{
+        ctx.fillStyle=inks[bg];ctx.fillRect(ox+x*12-6,42+y*12,12,12);
+        ctx.fillStyle=inks[fg];ctx.fillText(char,ox+x*12,52+y*12);
+      },0,1,type,{ink:0,white:1,petalA:2,petalB:3,centre:4});
+    } else {
+      for(let k=0;k<23;k++){
+        const x=ox+Math.sin(k*2.4)*36,y=35+((k*17)%53),lean=Math.sin(k*3.1+1)*19;
+        ctx.fillStyle=["#94a97a","#849d68","#a4b486"][k%3];
+        ctx.beginPath();ctx.moveTo(x-3,128);ctx.quadraticCurveTo(x-3,89,x+lean,y);
+        ctx.quadraticCurveTo(x+4,92,x+4,128);ctx.fill();
+      }
+    }
+  }
+  const positions=[],uv=[],texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
-  for(let i=0;i<30000;i++){
-    const region=i%6;
-    let x=random()*135-67.5, z=random()*144-72;
-    if(region===0){x=145+x*.52;z=-12+z*.43}
-    if(region===1){x=-91+x*.55;z=-22+z*.46}
-    const y=ground(x,z);
-    if(y<.7||winterGround(x,z)||insideHouse(x,z)||(path(x,z)<1.4 && Math.abs(z)<43))continue;
-    const drift=Math.sin(x*.31+Math.sin(z*.16)*1.6)+Math.cos(z*.38);
-    const damp=shoreDistance(x,z)<3.8;
-    const flower=drift>.42 && random()<(damp?.20:.37);
-    const patch=Math.sin(x*.21+z*.13)+Math.cos(z*.23);
-    const kind=flower ? Math.min(3,Math.floor((patch+2)*.96)) :
-      damp ? 6 : patch>.8 ? 5 : patch<-.72 ? 7 : 4;
-    const h=(flower?.39:damp?.37:.22)*(.68+random()*.96);
-    const tint=.84+random()*.2, turn=random()*Math.PI;
-    // Let grassy tussocks spread sideways while flowering stems stay upright.
-    const width=h*(flower?.56:.83+.22*random()), lean=h*(random()-.5)*.42;
+  for(let i=0;i<19000;i++){
+    const x=random()*132-66,z=random()*144-72,y=ground(x,z);
+    if(y<1.2||winterGround(x,z)||insideHouse(x,z)||path(x,z)<1.4)continue;
+    const drift=Math.sin(x*.38+Math.sin(z*.18)*1.6)+Math.cos(z*.4);
+    const kind=drift>.85&&i%3===0 ? Math.min(2,Math.floor((drift-.85)*3)) : 3;
+    const h=kind===3?.12+random()*.19:.40+random()*.29;
     for(let j=0;j<2;j++){
-      const a=turn+j*Math.PI/2,dx=Math.cos(a)*width,dz=Math.sin(a)*width;
+      const a=i*2.4+j*Math.PI/2,dx=Math.cos(a)*h*.46,dz=Math.sin(a)*h*.46;
       for(const [side,up] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){
-        positions.push(x+side*dx+up*lean,y-.035+up*h,z+side*dz);
-        uv.push((kind+(side<0?.006:.994))/8,up);
-        const shade=tint*(up?1:.71);colors.push(shade,shade,shade*.98);
+        positions.push(x+side*dx,y-.035+up*h,z+side*dz);
+        uv.push((kind+(side<0?.003:.997))/4,up);
       }
     }
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
   geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-  geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  return new T.Mesh(geo,new T.MeshBasicMaterial({map:texture,vertexColors:true,alphaTest:.34,side:T.DoubleSide}));
+  return new T.Mesh(geo,new T.MeshBasicMaterial({map:texture,alphaTest:.45,side:T.DoubleSide}));
 }
 
 // A spray of folded leaves with open space between the tips.
 function leafSpray(){
   const vertices=[];
-  for(let i=0;i<48;i++){
-    const a=i*2.39996,v=(i+.5)/48*2-1,r=Math.sqrt(1-v*v);
+  for(let i=0;i<82;i++){
+    const a=i*2.39996,v=(i+.5)/82*2-1,r=Math.sqrt(1-v*v);
     const x=r*Math.cos(a),z=r*Math.sin(a);
     const tip=[x*1.17,v+.09,z*1.17],base=[x*.64,v-.18,z*.64];
-    const l=[x*.9+.20*Math.sin(a),v-.03,z*.9-.20*Math.cos(a)];
-    const right=[x*.9-.20*Math.sin(a),v+.02,z*.9+.20*Math.cos(a)];
+    const l=[x*.9+.15*Math.sin(a),v-.03,z*.9-.15*Math.cos(a)];
+    const right=[x*.9-.15*Math.sin(a),v+.02,z*.9+.15*Math.cos(a)];
     for(const point of [base,l,tip,tip,right,base,base,tip,l,tip,base,right])vertices.push(...point);
   }
   const geo=new T.BufferGeometry();
@@ -243,13 +255,8 @@ export function grove() {
       if(i>67){x=-91+x*.68;z=-22+z*.62}
       const y=ground(x,z);
       if(y<1.3 || insideHouse(x,z) || (i>2 && Math.abs(x)<13))continue;
-      const kind=i===0?"oak":i===1?"birch":shoreDistance(x,z)<5?"willow":["oak","birch","pine"][i%3];
-      const h=(kind==="birch"?4.6:3.6)+roll()*1.65;
-      growTree(part,solid,x,y,z,h,kind,i);
-      if(kind==="birch" && i%2){
-        const bx=x-1.25,bz=z+.84;
-        growTree(part,solid,bx,ground(bx,bz),bz,h*.81,"birch",i+73);
-      }
+      const h=3.1+roll()*2.15;
+      growTree(part,solid,x,y,z,h,i);
       for(let j=0;j<3;j++){
         const dir=i*.73+j*2.4,bx=x+(1.5+roll())*Math.cos(dir),bz=z+(1.5+roll())*Math.sin(dir);
         const by=ground(bx,bz);
@@ -313,7 +320,7 @@ export function grove() {
       const thickness=.68+random()*.55;
       solid(part(i%3?"shale":"granite",x,y+.12,z,1.25,thickness*(i%3?.66:1),.90,
         i%3?"#818079":"#969389",.16,a,.13));
-      if(i%5===0 && y>2)growTree(part,solid,x+.72,y,z,3.35+roll(),"pine",i);
+      if(i%5===0 && y>2)growTree(part,solid,x+.72,ground(x+.72,z),z,3.35+roll(),i);
     }
     // The rails follow the launch field slope. A windsock marks its downwind edge.
     for (let i = 0; i < 10; i++) {

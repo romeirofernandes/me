@@ -1,6 +1,6 @@
 import * as T from "three";
 
-const sprays=["broad","willow","pine","fern"];
+const sprays=["broad","fern"];
 // Three bent sprays give the crowns depth from the ground and from the balloon.
 export function leafyBough(kind) {
   const positions=[],uv=[],tile=sprays.indexOf(kind);
@@ -12,7 +12,7 @@ export function leafyBough(kind) {
         const x=(s-.5)*2, depth=(t-.46)*(j===2?1.86:.59)+bow;
         const y=(t-.38)*(j===2?.38:1.42)+.13*Math.sin(Math.PI*t)-.12*Math.abs(x);
         positions.push(dx*x-dz*depth,y,dz*x+dx*depth);
-        uv.push((tile+.004+.992*s)/4,.005+.99*t);
+        uv.push((tile+.004+.992*s)/sprays.length,.005+.99*t);
       }
     }
   }
@@ -24,22 +24,22 @@ export function leafyBough(kind) {
 export function canopyMaterial(){
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,alphaTest:.38});
   if(typeof document==="undefined")return material;
-  const c=document.createElement("canvas");c.width=1024;c.height=256;
+  const c=document.createElement("canvas");c.width=256*sprays.length;c.height=256;
   const g=c.getContext("2d");
   sprays.forEach((kind,i)=>{
     g.save();g.translate(i*256,0);g.beginPath();g.rect(0,0,256,256);g.clip();
-    const pine=kind==="pine",fern=kind==="fern",willow=kind==="willow";
+    const fern=kind==="fern";
     for(let j=0;j<(fern?9:17);j++){
       const a=j*2.39996, r=70+47*(.5+.5*Math.sin(j*4.3)), x=128+r*Math.cos(a),
-        y=118+r*Math.sin(a), rootX=128,rootY=fern?219:153, bend=willow?56:17;
-      g.strokeStyle=pine?"#847d62":"#9b9e70";g.lineWidth=fern?2.3:1.8;
+        y=118+r*Math.sin(a), rootX=128,rootY=fern?219:153, bend=17;
+      g.strokeStyle="#9b9e70";g.lineWidth=fern?2.3:1.8;
       g.beginPath();g.moveTo(rootX,rootY);g.quadraticCurveTo((rootX+x)/2,(rootY+y)/2-bend,x,y);g.stroke();
       for(let k=1;k<=10;k++)for(const side of [-1,1]){
         const f=k/10, bx=rootX+(x-rootX)*f,by=rootY+(y-rootY)*f-2*bend*f*(1-f),
           lean=Math.atan2(y-rootY-2*bend*(1-2*f),x-rootX)+side*(fern?.91:.69);
-        const len=(pine?14:fern?19:willow?18:12)*(1.18-.51*f);
-        const width=pine?2.5:willow?3.4:fern?4.6:7.3;
-        const ex=bx+len*Math.cos(lean),ey=by+len*Math.sin(lean)+(willow?10:0);
+        const len=(fern?19:12)*(1.18-.51*f);
+        const width=fern?4.6:7.3;
+        const ex=bx+len*Math.cos(lean),ey=by+len*Math.sin(lean);
         const mx=(bx+ex)/2;
         const midY=(by+ey)/2,wx=-Math.sin(lean)*width,wy=Math.cos(lean)*width;
         const shade=168+Math.floor(71*(.5+.5*Math.sin(k*4.1+j*2.4+side)));
@@ -64,53 +64,29 @@ function limb(part,solid,a,b,r,color,hard=false){
   if(hard)solid(g);
 }
 
-const species={
-  oak:{bark:"#6e5946",leaves:["#506e44","#678049","#829255"],girth:.087,bough:"canopy"},
-  birch:{bark:"#c4b9a0",leaves:["#748747","#889a58","#a3a65a"],girth:.039,bough:"canopy"},
-  willow:{bark:"#796f54",leaves:["#617b58","#789366","#95a377"],girth:.064,bough:"willow"},
-  pine:{bark:"#775c46",leaves:["#405f50","#507666","#668574"],girth:.057,bough:"pine"},
-};
-
-export function growTree(part,solid,x,y,z,h,kind,seed){
-  const style=species[kind], phase=seed*2.4, lean=h*(kind==="willow"?.16:.065);
-  const foot=[x,y-.15,z], fork=[x+lean*.35,y+h*.52,z+.095*Math.sin(phase)];
-  const crown=[x+lean*Math.cos(phase),y+h,z+lean*Math.sin(phase)];
-  limb(part,solid,foot,fork,h*style.girth,style.bark,true);
-  limb(part,solid,fork,crown,h*style.girth*.72,style.bark,true);
-  if(kind==="birch"){
-    for(let i=0;i<8;i++){
-      const f=.12+i*.097;
-      part("oval",foot[0]+(fork[0]-foot[0])*f,foot[1]+(fork[1]-foot[1])*f,
-        z-.025,h*style.girth*(1-.37*f),.025,h*style.girth*.89*(1-.37*f),"#695e50",.07,i*.81,.07);
-    }
-  }
-  if(kind==="oak" || kind==="willow"){
-    for(let j=0;j<4;j++){
-      const a=phase+j*1.57;
-      limb(part,solid,[x,y+.31,z],[x+.49*Math.cos(a),y-.07,z+.49*Math.sin(a)],h*.04,style.bark);
-    }
-  }
-  const levels=kind==="pine"?5:kind==="birch"?6:9;
-  for(let j=0;j<levels;j++){
-    const f=(j+.4)/levels, a=phase+j*2.39996;
-    const ring=kind==="pine"?5:1;
-    for(let k=0;k<ring;k++){
-      const dir=a+k*Math.PI*2/ring, dx=Math.cos(dir), dz=Math.sin(dir);
-      const spread=kind==="pine"?.36*(1-f)+.06:kind==="birch"?.16+.075*Math.sin(a):.24+.13*Math.sin(a);
-      const branchY=y+h*(.30+.59*f);
-      const [lower,upper]=branchY<fork[1] ? [foot,fork] : [fork,crown];
-      const along=(branchY-lower[1])/(upper[1]-lower[1]);
-      const start=lower.map((v,index)=>v+(upper[index]-v)*along);
-      const tip=[start[0]+dx*h*spread,start[1]+h*(kind==="pine"?.025:.16+.09*f),start[2]+dz*h*spread];
-      limb(part,solid,start,tip,h*(kind==="pine"?.022:.042)*(1-.48*f),style.bark,kind!=="pine" && j<4);
-      const size=h*(kind==="pine"?.29*(1-f)+.06:kind==="birch"?.23:.34);
-      for(let l=0;l<(kind==="pine"?1:3);l++){
-        const turn=dir+(l-1)*1.15, reach=l===0?0:size*.55;
-        part(style.bough,tip[0]+reach*Math.cos(turn),tip[1]+size*(l===0?0:.23),tip[2]+reach*Math.sin(turn),
-          size,size*(kind==="willow"?1.64:kind==="pine"?.76:1.05),size*.93,
-          style.leaves[(j+k+l)%3],.18*Math.sin(dir),turn,.20*Math.cos(turn));
-      }
-    }
+// One broadleaf form throughout the island. Stable per-tree proportions keep
+// each fork, crown and lean recognizable across visits.
+export function growTree(part,solid,x,y,z,h,seed){
+  const phase=seed*2.39996, spread=.32+.075*Math.sin(phase+1);
+  const bend=.045+.036*Math.cos(seed*1.73);
+  const dx=h*bend*Math.cos(phase), dz=h*bend*Math.sin(phase);
+  const foot=[x,y-.14,z],fork=[x+dx*.34,y+h*(.43+.05*Math.sin(seed)),z+dz*.34];
+  const top=[x+dx,y+h,z+dz];
+  const girth=h*(.067+.011*Math.cos(phase));
+  limb(part,solid,foot,fork,girth,"#695746",true);
+  limb(part,solid,fork,top,girth*.72,"#705d49",true);
+  const tones=["#567e59","#71935f","#86a16a","#648a60"];
+  const count=7+seed%4;
+  for(let j=0;j<count;j++){
+    const f=j/(count-1), angle=phase+j*2.39996;
+    const width=h*spread*(1-.64*f)*(.9+.16*Math.sin(seed+j*3.3));
+    const start=fork.map((v,k)=>v+(top[k]-v)*f*.84);
+    const tip=[start[0]+width*Math.cos(angle),start[1]+h*(.23+.05*Math.sin(angle)),start[2]+width*Math.sin(angle)];
+    limb(part,solid,start,tip,girth*(.48-.25*f),"#75634e",j<4);
+    const size=h*(.22+.055*Math.sin(angle+.8));
+    part("foliage",...tip,size*1.17,size*.84,size,tones[(seed+j)%4],.16,angle,.11);
+    part("foliage",tip[0]+width*.29*Math.cos(angle+.7),tip[1]+size*.43,
+      tip[2]+width*.29*Math.sin(angle+.7),size*.86,size*.69,size*.82,tones[(seed+j+1)%4],.27,-angle,.18);
   }
 }
 
