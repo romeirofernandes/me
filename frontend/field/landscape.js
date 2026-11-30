@@ -295,33 +295,34 @@ export function grove() {
         }
       }
     }
-    // Reeds, lily pads and lotus cups mark the pond's shallows.
-    for (let i = 0; i < 130; i++) {
-      const a = random() * 6.28,
-        r = 6 + random() * 2.3,
-        x = 18 + Math.sin(a) * r,
-        z = 13 + (Math.cos(a) * r) / 1.3,
-        y = ground(x, z);
-      if (y > -0.65) {
-        part("rod", x, y + 0.32, z, 0.025, 0.85, 0.025, "#879757", 0.13);
-        if (i % 3 === 0)
-          part("oval", x, y + 0.73, z + 0.06, 0.05, 0.13, 0.05, "#8d6d46");
-      } else if (i % 3 === 0) {
-        part("oval", x, 0.045, z, 0.24, 0.027, 0.2, "#718e60");
-        if (i % 4 === 0)
-          for (let k = 0; k < 7; k++)
-            part(
-              "oval",
-              x + 0.05 * Math.sin(k),
-              0.13,
-              z + 0.05 * Math.cos(k),
-              0.045,
-              0.085,
-              0.047,
-              "#f1c7bd",
-              0.38,
-              k,
-            );
+    // Cattails grow in colonies, leaving open stretches of bank between them.
+    for (const [angle, count] of [[.32,9],[1.18,14],[2.63,11],[3.57,6],[4.48,14],[5.52,7]]) {
+      for (let i = 0; i < count; i++) {
+        const a = angle + Math.sin(i*2.4)*.21, r = 7.3 + .95*Math.cos(i*1.7);
+        const x = 18 + Math.sin(a)*r, z = 13 + Math.cos(a)*r/1.3, y = ground(x,z);
+        const h = .72 + .52*(.5+.5*Math.sin(i*4.2+a)), lean = .09*Math.sin(i);
+        part("rod",x,y+h/2,z,.018,h,.018,"#817b44",0,0,lean);
+        part("oval",x-Math.sin(lean)*h/2,y+h,z,.041,.123,.041,"#805834",0,0,lean);
+        for (const side of [-1,1])
+          part("oval",x+side*.075,y+h*.29,z+.025,.028,h*.34,.041,
+            side<0 ? "#778b46" : "#97a761",.11,0,-side*.35);
+      }
+    }
+    // Overlapping rafts of lily pads follow the protected eastern shallows.
+    for (const a of [.67,1.54,2.42,4.85]) {
+      for(let i=0;i<9;i++) {
+        const r=4.7+.57*Math.sin(i*2.3), arc=a+(i-4)*.083;
+        const x=18+Math.sin(arc)*r,z=13+Math.cos(arc)*r/1.3;
+        if (ground(x,z)>-.18) continue;
+        const size=.20+.09*(.5+.5*Math.cos(3*i));
+        part("oval",x,.04+i*.001,z,size,.017,size*.84,i%2?"#7c9d65":"#65865e",0,i);
+        if(i!==1 && i!==6)continue;
+        for(let k=0;k<8;k++){
+          const petal=k*Math.PI/4;
+          part("oval",x+Math.sin(petal)*.084,.10,z+Math.cos(petal)*.084,
+            .043,.041,.088,k%2?"#f3d8ca":"#e2adac",-.36,petal);
+        }
+        part("oval",x,.134,z,.051,.034,.051,"#e8bf68");
       }
     }
     // Salt-worn rock shelves and wind-bent trees on the far island.

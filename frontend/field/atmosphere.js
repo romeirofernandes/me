@@ -107,9 +107,13 @@ export function atmosphere() {
  vec3 normal=normalize(mat3(modelMatrix)*(radial-tangentSlope));
  vec3 viewDir=normalize(cameraPosition-p);
  float fresnel=pow(1.-clamp(dot(normal,viewDir),0.,1.),3.);
- c=mix(c,vec3(.51,.66,.72),.28*fresnel);
+ float grazing=pow(1.-clamp(dot(normal,viewDir),0.,1.),4.);
+ vec3 reflection=mix(vec3(.46,.62,.70),vec3(.71,.80,.81),n);
+ if(gl_FrontFacing)c=mix(c,reflection,.64*fresnel);
+ float opacity=mix(.68+.29*farFade,.37,pond);
+ if(gl_FrontFacing)opacity=mix(opacity,.99,grazing);
  float shine=pow(max(0.,dot(normal,normalize(viewDir+normalize(vec3(sun.x,abs(sun.y),sun.z))))),52.);
- c+=vec3(.95,.83,.61)*shine*.85*getShadowMask();gl_FragColor=vec4(c*mix(.65,1.,getShadowMask())*mix(.33,1.,light)*mix(.54,1.,light),mix(.68+.29*farFade,.37,pond));}`,
+ c+=vec3(.95,.83,.61)*shine*.85*getShadowMask();gl_FragColor=vec4(c*mix(.65,1.,getShadowMask())*mix(.33,1.,light)*mix(.54,1.,light),opacity);}`,
     }),
   );
   sea.receiveShadow=true;

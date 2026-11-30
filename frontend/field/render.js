@@ -105,6 +105,7 @@ export function createWorld(canvas, sites, collections) {
     aura.position.y=.26;
     aura.scale.setScalar(2.8);
     obj.add(aura);
+    obj.userData.aura=aura;
     obj.position.set(animal.x,animal.depth,animal.z);
     reef.push(obj);
     world.add(obj);
@@ -263,6 +264,20 @@ export function createWorld(canvas, sites, collections) {
      }
    }
  }
+ // Let nearby luminous animals illuminate the shelf under their bells.
+ if (s.swimming && !cabin && s.y < -.7 && s.zoom < 1) {
+   let closest=null, gap=8;
+   for(const animal of jellyfish){
+     const [east,north]=roomPoint(s,animal.x,animal.z);
+     const distance=Math.hypot(east,north,jellyHeight(animal,t)-s.y-1);
+     if(distance<gap){closest=animal;gap=distance}
+   }
+   if(closest){
+     readingLight.position.set(closest.x,jellyHeight(closest,t)+.3,closest.z);
+     readingLight.color.setHex(0x8be5d9);
+     readingLight.intensity=(1-T.MathUtils.smoothstep(gap,4,8))*(2+.4*jellyPulse(closest,t));
+   }
+ }
  const first=s.first||indoors;
     const flightView=s.basketStep?.flightView??Number(s.riding);
     const cx = Math.sin(s.yaw),
@@ -403,7 +418,7 @@ export function createWorld(canvas, sites, collections) {
       obj.scale.y=1+.1*pulse;
       const darkness=1-day*(1-T.MathUtils.smoothstep(-obj.position.y,1,10));
       obj.material.emissiveIntensity=.05+darkness*(.58+.25*pulse);
-      obj.children[0].material.opacity=darkness*(.60+.22*pulse);
+      obj.userData.aura.material.opacity=darkness*(.44+.14*pulse);
 
     });
     birds.forEach((b, i) => {

@@ -166,10 +166,19 @@ export function wildlife() {
   tail.position.z = -0.237;
   fish.add(tail);
   const jelly = model((p) => {
-    p("oval", 0, 0.34, 0, 0.48, 0.28, 0.47, "#afbcf6");
+    // Four folded gonads show through the bell of a moon jelly.
+    for(let lobe=0;lobe<4;lobe++){
+      const a=lobe*Math.PI/2;
+      for(let k=0;k<8;k++){
+        const arc=(k/7*1.55-.78)*Math.PI;
+        const along=.128+.079*Math.cos(arc), across=.066*Math.sin(arc);
+        p("oval",along*Math.cos(a)-across*Math.sin(a),.413+.014*Math.cos(arc),
+          along*Math.sin(a)+across*Math.cos(a),.032,.022,.032,"#efc2de");
+      }
+    }
     for (let j=0;j<12;j++) {
       const a=j*Math.PI/6, x=Math.cos(a), z=Math.sin(a);
-      p("oval",x*.42,.24,z*.41,.069,.046,.069,"#a3f6eb");
+      p("oval",x*.433,.246,z*.433,.056,.028,.056,"#9de7db");
       if(j%2)continue;
       let px=x*.35, py=.23, pz=z*.35;
       for(let segment=1;segment<=4;segment++){
@@ -185,6 +194,13 @@ export function wildlife() {
       }
     }
   });
+  const bellProfile=[[.009,.582],[.11,.578],[.24,.551],[.36,.495],[.445,.414],
+    [.479,.337],[.468,.272],[.44,.231],[.419,.238],[.428,.277],[.43,.307]];
+  const membrane = new T.Mesh(
+    new T.LatheGeometry(bellProfile.map(([r,y])=>new T.Vector2(r,y)),48),
+    new T.MeshPhongMaterial({color:0xabc8ed,emissive:0x5487a0,emissiveIntensity:.52,
+      specular:0xc9f9fa,shininess:65,transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide}));
+  jelly.add(membrane);
   const sail = model((p) => {
     p("oval", 0, 0.3, 0, 3, 0.65, 1.15, "#744834");
     p("rod", 0, 2.8, 0, 0.07, 5, 0.07, "#7c644a");
