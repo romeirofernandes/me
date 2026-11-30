@@ -1,3 +1,4 @@
+import {fieldSound} from "./sound.js";
 import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
@@ -13,6 +14,7 @@ import { ground, launch, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
+const sound=fieldSound($("#sound"));
 let canvas = $("canvas");
 const keys = new Set();
 const sites = [
@@ -108,14 +110,17 @@ canvas.addEventListener(
   },
   { passive: false },
 );
+function interact(){
+  if(action){sound.action();action()}
+}
 act.onclick = () => {
-  action?.();
+  interact();
   act.blur();
 };
 visit.target = "_blank";
 visit.rel = "noopener";
 const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
-  if(action) action();
+  if(action) interact();
   else jump();
 });
 $("#map-dialog").addEventListener("beforetoggle",clear);
@@ -158,12 +163,13 @@ window.addEventListener("keydown", (e) => {
   keys.add(e.code);
   if (!e.repeat && e.code === "KeyG") globeView();
   if (!e.repeat && e.code === "KeyV") view.click();
-  if (!e.repeat && e.code === "KeyE") action?.();
+  if (!e.repeat && e.code === "KeyE") interact();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
   if (s.grounded && !s.swimming && !s.riding && !s.rowing) {
+    sound.jump();
     s.vy = 8.1;
     s.grounded = false;
   }
@@ -440,6 +446,7 @@ function frame(ms) {
     updateHud(hour);
     lastHud = t;
   }
+  sound.update(s,t,keys.has("ShiftLeft")||keys.has("ShiftRight")||stick.lift<-.12);
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }
