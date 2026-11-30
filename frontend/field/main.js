@@ -1,3 +1,4 @@
+import {startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {fieldSound} from "./sound.js";
 import {mountJoystick,followTravel} from "./joystick.js";
@@ -5,7 +6,7 @@ import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
 import {plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
-import { travel,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
+import { advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { mooring, row, resolveHull } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
@@ -112,11 +113,11 @@ canvas.addEventListener(
   { passive: false },
 );
 function interact(){
-  if(!action)return;
-  const previousRide=s.riding, previousRow=s.rowing, food=s.food.length;
+  if(!action||s.basketStep||s.toss)return;
+  const previousRow=s.rowing;
   action();
-  if(s.food.length>food)sound.splash();
-  else if(s.rowing!==previousRow || s.riding!==previousRide)sound.board();
+  if(s.basketStep || s.rowing!==previousRow)sound.board();
+  else if(s.toss)return;
   else sound.action();
 }
 act.onclick = () => {
@@ -143,7 +144,7 @@ $("#instructions").onclick=()=>{
 $("#return-home").onclick=()=>{
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
-    riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
+    basketStep:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
   Object.assign(s.balloon,launch,{y:ground(launch.x,launch.z),vx:0,vz:0,vy:0,temp:354});
   Object.assign(s.boat,mooring,{speed:0,spin:0,phase:0,heave:0,heaveRate:0,roll:0,rollRate:0,left:0,right:0});
   view.textContent="First person · V";help.close();updateHud(new Date().getHours());
@@ -174,7 +175,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
-  if (s.grounded && !s.swimming && !s.riding && !s.rowing) {
+  if (!s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
     sound.jump();
     s.vy = 8.1;
     s.grounded = false;
@@ -205,13 +206,19 @@ document.addEventListener("visibilitychange", () => {
 });
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
+  if(s.basketStep){advanceBasketStep(s,dt);return}
+  if(s.toss)advanceToss(s,t);
+  for(const food of s.food){
+    if(!food.landed && t-food.born>=tossFlight){food.landed=true;sound.splash()}
+  }
+  s.food=s.food.filter(food=>t-food.born<17);
   if(s.sleeping)return;
   const arrowX = axis("ArrowRight", "ArrowLeft"),
     arrowY = axis("ArrowUp", "ArrowDown");
   s.yaw += arrowX * 3.9 * dt;
   s.pitch = limit(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
-  const forward = stick.engaged ? stick.y : axis("KeyW", "KeyS");
-  const side = stick.engaged ? stick.x : axis("KeyD", "KeyA");
+  const forward = s.toss ? 0 : stick.engaged ? stick.y : axis("KeyW", "KeyS");
+  const side = s.toss ? 0 : stick.engaged ? stick.x : axis("KeyD", "KeyA");
   const bearing = stick.engaged ? stick.heading + (s.frameTurn || 0) : s.yaw;
   const rise = keys.has("Space") || stick.lift > .12;
   const sink = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lift < -.12;
@@ -302,9 +309,20 @@ function step(dt, t) {
     s.y = Math.max(floor, Math.min(-.72, s.y + s.vy * dt));
     if(s.y>=-.72)s.vy=Math.min(0,s.vy);
     if (s.y === floor) s.vy = Math.max(0, s.vy);
+    const speed=Math.hypot(s.vx,s.vz);
+    if(speed>.25){
+      const angle=Math.atan2(s.vx,s.vz)-s.facing;
+      s.facing+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*16));
+    }
+    const target=limit((speed-.15)/2,0,1);
+    s.swimExtension=(s.swimExtension||0)+(target-(s.swimExtension||0))*(1-Math.exp(-dt*4));
+    const tilt=limit(Math.atan2(-s.vy,Math.max(.8,speed)),-.55,.8);
+    s.swimPitch=.12+(1.32+tilt)*s.swimExtension;
+    s.swimLift=.03+1.03*s.swimExtension;
     resolveJellyfish(s,t);
     s.y=Math.max(s.y,ground(s.x,s.z));
   } else {
+    s.swimExtension=s.swimPitch=s.swimLift=0;
     if (s.grounded && s.vy <= 0 && floor >= s.y - .28) s.y = floor;
     s.vy -= 26 * dt;
     s.y += s.vy * dt;
@@ -369,23 +387,14 @@ function updateHud(hour) {
     if(s.balloon.y - ground(s.x,s.z) > 1) message += " Steer clear of roofs to disembark.";
     if (s.balloon.y - Math.max(0, ground(s.x, s.z)) < 1) {
       prompt = "Step out · E";
-      action = () => {
-        s.riding = false;
-        travel(s,-1.8,.35);
-        s.y=Math.max(-.8,ground(s.x,s.z));
-        if(s.landingHouse)s.yaw=course(s,s.landingHouse).bearing;
-        s.vy = 0;
-      };
+      action = () => startBasketStep(s,false);
     }
   } else if (course(s,s.balloon).distance < 3 && Math.abs(s.y-s.balloon.y)<2) {
     place = "Balloon meadow";
     prompt = "Climb aboard · E";
     action = () => {
       document.activeElement?.blur();
-      s.riding = true;
-      s.swimming = false;
-      s.vx = s.vz = 0;
-      s.balloon.temp = Math.max(354, s.balloon.temp);
+      startBasketStep(s,true);
     };
   } else if (near?.name === "Sundial") {
     prompt = "Turn the dial · E";
@@ -412,7 +421,8 @@ function updateHud(hour) {
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
    prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
- if(!s.rowing&&!s.riding&&Math.hypot(s.x-18,(s.z-13)*1.3)<11){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(s.food.length>=12)return;const a=Math.atan2(s.x-18,s.z-13),r=1+Math.random()*3;s.food.push({x:18+Math.sin(a)*r+(Math.random()-.5),z:13+Math.cos(a)*r,fromX:s.x,fromZ:s.z,fromY:s.y+1.35,born:performance.now()/1000})}}
+ if(!s.rowing&&!s.riding&&Math.hypot(s.x-18,(s.z-13)*1.3)<11){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
+ if(s.basketStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();
   const heading = ((Math.round((s.yaw * 180) / Math.PI) % 360) + 360) % 360;

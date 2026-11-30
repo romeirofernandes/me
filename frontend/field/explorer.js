@@ -194,8 +194,11 @@ export function traveler() {
     actions,
     extension = 0,
     water = 0,
-    clock = 0, divePitch=0;
+    clock = 0;
   const accents = [], arms=[];
+  const heldFood=new T.Mesh(new T.IcosahedronGeometry(.068,0),
+    new T.MeshLambertMaterial({color:0xe8b463}));
+  heldFood.visible=false;
   const gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
   function reachOar(index,target){
     const arm=arms[index];
@@ -224,7 +227,8 @@ export function traveler() {
       hand:scene.getObjectByName("handslot"+side),
       joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
     });
-    for (const name of ["head", "upperarml", "upperarmr"]) {
+    arms[0].hand.add(heldFood);
+    for (const name of ["head", "upperarml", "upperarmr", "upperlegl", "lowerlegl", "upperlegr", "lowerlegr"]) {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
     }
@@ -255,14 +259,15 @@ export function traveler() {
       (1 - Math.exp(-dt * 4));
     const run = T.MathUtils.smoothstep(speed, 2.4, 5.3),
       move = T.MathUtils.smoothstep(speed, 0.08, 1.4);
+    const climbing=!!s.basketStep;
     const seat = s.rowing,
-      land = !s.swimming && !seat && !s.riding,
+      land = !s.swimming && !seat && !s.riding && !climbing,
       air = land && !s.grounded;
     const weights = {
-      Idle: s.riding ? 1 : land && !air ? 1 - move : 0,
+      Idle: s.riding && !climbing ? 1 : land && !air ? 1 - move : 0,
       Walking_A: land && !air ? move * (1 - run) : 0,
       Running_A: land && !air ? move * run : 0,
-      Jump_Idle: Number(air),
+      Jump_Idle: Number(air||climbing),
       Sit_Chair_Idle: Number(seat),
       Tread: s.swimming ? 1 - extension : 0,
       Breaststroke: s.swimming ? extension : 0,
@@ -280,27 +285,46 @@ export function traveler() {
       for (const { bone, base } of accents) base.copy(bone.quaternion);
       const breath = 0.5 - 0.5 * Math.cos(2 * Math.PI * stroke());
       accents[0].bone.rotateX(-water * extension * (0.27 + 0.54 * breath));
+      if(climbing){
+        const u=s.basketStep.flightView;
+        const lead=Math.sin(Math.PI*Math.min(1,u/.76));
+        const trail=Math.sin(Math.PI*Math.max(0,(u-.22)/.78));
+        accents[3].bone.rotateX(-.90*lead);
+        accents[4].bone.rotateX(1.10*lead);
+        accents[5].bone.rotateX(-.80*trail);
+        accents[6].bone.rotateX(.94*trail);
+        accents[1].bone.rotateX(-.47*lead);
+        accents[2].bone.rotateX(-.52*trail);
+      }
       if (seat)
         for (let i = 1; i <= 2; i++)
           accents[i].bone.rotateZ(
             (i === 1 ? 1 : -1) * 0.45 * Math.sin(s.boat.phase),
           );
     }
-    const inclination=Math.atan2(-s.vy,Math.max(.8,speed));
-    divePitch+=(T.MathUtils.clamp(inclination,-.55,.8)-divePitch)*gain;
-    const pitch =
-      water * (0.12 + (1.32+divePitch) * extension + 0.045 * Math.sin(clock * 3.65)) +
-      (seat ? 0.08 * Math.sin(s.boat.phase) : 0);
-    const altitude =
-      water * (0.03 + 1.03 * extension + 0.035 * Math.sin(clock * 3.65)) +
-      (seat ? -.30 : 0);
+    const pitch=water*((s.swimPitch||0)+.045*Math.sin(clock*3.65))+
+      (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(seat?.08*Math.sin(s.boat.phase):0);
+    const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(seat?-.30:0);
     root.position.set(s.x, s.y + altitude, s.z);
     root.rotation.set(
       pitch,
-      seat ? s.boat.heading : s.riding ? s.yaw : s.facing,
+      seat ? s.boat.heading : s.riding && !climbing ? s.yaw : s.facing,
       water*extension*.095*Math.sin(2*Math.PI*stroke()),
       "YXZ",
     );
   }
-  return { root, update, stroke, reachOar };
+  function tossPose(s,t){
+    heldFood.visible=Boolean(s.toss && !s.toss.released);
+    if(!s.toss||!arms.length)return;
+    const u=Math.min(1,Math.max(0,(t-s.toss.started)/.76));
+    const release=.34/.76;
+    const swing=T.MathUtils.smoothstep(u,.16,release);
+    const follow=T.MathUtils.smoothstep(u,release,1);
+    const weight=T.MathUtils.smoothstep(u,0,.14)*(1-follow);
+    const target=root.localToWorld(new T.Vector3(-.31,1.13+.32*swing-.18*follow,-.17+.62*swing+.12*follow));
+    arms[0].hand.getWorldPosition(gripPosition);
+    target.lerp(gripPosition,1-weight);
+    reachOar(0,target);
+  }
+  return { root, update, stroke, reachOar, tossPose };
 }

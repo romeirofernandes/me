@@ -1,12 +1,16 @@
 import {ground} from "./island.js";
 import {plotPoint, roomPoint} from "./places.js";
-import {radius} from "./planet.js";
+import {bearingChange,radius} from "./planet.js";
 
 // Both renderers and the swimming simulation use these same animals.
 export const jellyfish = [];
 function place(x,z) {
   const bottom=ground(x,z);
   if(bottom>=-3.6)return false;
+  if(jellyfish.some(other=>{
+    const [east,north]=roomPoint(other,x,z);
+    return Math.hypot(east,north)<3.2;
+  }))return false;
   const phase=jellyfish.length;
   jellyfish.push({x,z,phase,depth:Math.max(bottom+1.35,-2.6-phase%8)});
   return true;
@@ -23,19 +27,42 @@ export const jellyHeight=(animal,t)=>animal.depth+.35*Math.sin(t+animal.phase);
 export const jellyPulse=(animal,t)=>Math.sin(t*2+animal.phase);
 
 export function resolveJellyfish(s,t){
+  const facing=s.facing||0;
+  const pitch=s.swimPitch||0, reach=1.98*Math.sin(pitch);
+  const rootY=s.y+(s.swimLift||0), tipY=rootY+1.98*Math.cos(pitch);
+  // The rotated swimmer extends forward from the feet. Include the hands at
+  // full stroke, and keep the first-person eye clear during a steep dive.
   for(const animal of jellyfish){
     const height=jellyHeight(animal,t), stretch=1+.1*jellyPulse(animal,t);
-    if(s.y>height+.62*stretch || s.y+1.65<height-.60*stretch)continue;
+    const low=height-.60*stretch-.31, high=height+.62*stretch+.31;
     const [east,north]=roomPoint(animal,s.x,s.z);
-    const scale=1+height/radius;
-    const distance=Math.hypot(east,north)*scale;
-    const clearance=(s.y+1.65<height+.06*stretch ? .34 : .49)+.32;
+    const scale=1+height/radius, x=east*scale, z=north*scale;
+    if(Math.hypot(x,z)>3.2)continue;
+    const turn=bearingChange(s.x,s.z,animal.x,animal.z);
+    const dx=Math.sin(facing+turn),dz=Math.cos(facing+turn);
+    const eyeContact=s.y+1.53>=low && s.y+1.53<=high;
+    let start=0,end=1;
+    const dy=tipY-rootY;
+    if(Math.abs(dy)>.0001){
+      const a=(low-rootY)/dy,b=(high-rootY)/dy;
+      start=Math.max(0,Math.min(a,b)); end=Math.min(1,Math.max(a,b));
+    }else if(rootY<low||rootY>high)end=-1;
+    if(start>end&&!eyeContact)continue;
+    const along=start<=end&&reach>.001
+      ? Math.max(start*reach,Math.min(end*reach,-x*dx-z*dz)) : 0;
+    let cx=x+dx*along,cz=z+dz*along;
+    if(eyeContact&&Math.hypot(x,z)<Math.hypot(cx,cz)){cx=x;cz=z}
+    const distance=Math.hypot(cx,cz), clearance=.49+.48;
     if(distance>=clearance)continue;
-    const length=Math.hypot(east,north);
-    const nx=length>1e-7?east/length:1, nz=length>1e-7?north/length:0;
-    Object.assign(s,plotPoint(animal,nx*clearance/scale,nz*clearance/scale));
-    const inward=s.vx*nx+s.vz*nz;
-    if(inward<0){s.vx-=nx*inward;s.vz-=nz*inward}
+    // A direct descent may put the bell exactly on the arm-to-foot axis.
+    // Separate sideways in that case so one correction clears the whole stroke.
+    const nx=distance>1e-7?cx/distance:dz,nz=distance>1e-7?cz/distance:-dx;
+    const push=(clearance-distance)/scale;
+    Object.assign(s,plotPoint(animal,east+nx*push,north+nz*push));
+    const localX=nx*Math.cos(turn)-nz*Math.sin(turn);
+    const localZ=nz*Math.cos(turn)+nx*Math.sin(turn);
+    const inward=s.vx*localX+s.vz*localZ;
+    if(inward<0){s.vx-=localX*inward;s.vz-=localZ*inward}
   }
 }
 

@@ -1,3 +1,4 @@
+import {bearingChange} from "./planet.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { circuit, travel } from "./planet.js";
@@ -174,10 +175,62 @@ test("a swimmer glances off a pulsing jellyfish and can pass below it",async()=>
   resolveJellyfish(s,t);
   const [east]=roomPoint(animal,s.x,s.z);
   assert.ok(east*(1+height/radius)>.8);
-  assert.ok(Math.abs(s.vx)<1e-8);
-  assert.ok(Math.abs(s.vz-1)<1e-8);
+  assert.ok(Math.abs(s.vx)<.02);
+  assert.ok(Math.abs(s.vz-1)<.02);
   Object.assign(s,animal,{y:height-3});
   const before={...s};
   resolveJellyfish(s,t);
   assert.deepEqual(s,before);
+});
+
+test("a held swim stroke stops with the extended hands outside the bell", async()=>{
+  const {jellyfish,jellyHeight,resolveJellyfish}=await import("./reef.js");
+  const animal=jellyfish[0];
+  for(const facing of [0,Math.PI/2,2.7]){
+    const dx=Math.sin(facing),dz=Math.cos(facing);
+    const swimmer={...plotPoint(animal,-dx*4,-dz*4),y:jellyHeight(animal,0)-1,
+      facing,swimPitch:1.44,swimLift:1.06};
+    for(let i=0;i<240;i++){
+      swimmer.vx=4.2*dx;swimmer.vz=4.2*dz;
+      travel(swimmer,swimmer.vx/60,swimmer.vz/60);
+      resolveJellyfish(swimmer,i/60);
+      const [east,north]=roomPoint(animal,swimmer.x,swimmer.z);
+      const scale=1+jellyHeight(animal,i/60)/radius;
+      const heading=facing+bearingChange(swimmer.x,swimmer.z,animal.x,animal.z);
+      const hx=Math.sin(heading),hz=Math.cos(heading);
+      const near=Math.max(0,Math.min(1.98*Math.sin(1.44),-(hx*east+hz*north)*scale));
+      assert.ok(Math.hypot(east*scale+near*hx,north*scale+near*hz)>.96);
+    }
+  }
+});
+
+test("boarding and leaving traverse the rim before changing travel mode",async()=>{
+  const {startBasketStep,advanceBasketStep}=await import("./actions.js");
+  const b={...launch,y:ground(launch.x,launch.z),temp:354};
+  const s={...plotPoint(b,1.65,0),y:b.y,balloon:b,riding:false};
+  for(const boarding of [true,false]){
+    startBasketStep(s,boarding);
+    advanceBasketStep(s,.54);
+    assert.ok(s.y>b.y+1);
+    assert.equal(s.riding,!boarding);
+    advanceBasketStep(s,.54);
+    assert.equal(s.riding,boarding);
+    assert.equal(s.basketStep,null);
+    if(boarding)assert.ok(course(s,b).distance<.001);
+    else assert.ok(course(s,b).distance>1.5);
+  }
+});
+
+test("a toss releases once after wind-up and lands on the pond surface",async()=>{
+  const {startToss,advanceToss,foodPosition,tossRelease,tossFlight}=await import("./actions.js");
+  const s={x:14,z:11,y:1,food:[]};
+  startToss(s,0);
+  advanceToss(s,.2);
+  assert.equal(s.food.length,0);
+  advanceToss(s,tossRelease);
+  advanceToss(s,.6);
+  assert.equal(s.food.length,1);
+  const pellet=s.food[0];
+  assert.ok(course(s,{x:pellet.fromX,z:pellet.fromZ}).distance>.4);
+  assert.ok(Math.abs(foodPosition(pellet,tossRelease+tossFlight).y-.052)<1e-8);
 });

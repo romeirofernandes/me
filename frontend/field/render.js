@@ -2,7 +2,7 @@ import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import {reefBed,jellyHalo} from "./reef-model.js";
 import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
-import {course,plotPoint} from './places.js';
+import {course,plotPoint,roomPoint} from './places.js';
 import {cottage,pageDisplay} from "./cottages.js";
 import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
@@ -223,6 +223,12 @@ export function createWorld(canvas, sites, collections) {
   world.add(sea,flies.group);
   // Store impacts in the sea's own coordinates so a wake stays behind the mover.
   let nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
+  function waterImpact(contact,t,effort){
+      const lat=contact.z/radius,lon=contact.x/radius;
+      uniforms.impacts.value[nextImpact].set(radius*Math.sin(lon)*Math.cos(lat),radius*Math.cos(lon)*Math.cos(lat),radius*Math.sin(lat),t);
+      uniforms.strength.value[nextImpact]=effort;
+      nextImpact=(nextImpact+1)%uniforms.impacts.value.length;
+  }
   function disturbWater(s,t,speed){
     const activity=s.rowing?"oars":s.swimming&&s.y>-1.85?"hands":"";
     const phase=activity==="oars"?(s.boat.phase/(Math.PI*2))%1:player.stroke()%1;
@@ -238,10 +244,7 @@ export function createWorld(canvas, sites, collections) {
       const heading=s.rowing?s.boat.heading:s.facing,reach=side*(struck?(s.rowing?1.48:.43):.25);
       const along=struck?.3:s.rowing?-1.6:-.65;
       const contact=plotPoint(s,reach*Math.cos(heading)+along*Math.sin(heading),-reach*Math.sin(heading)+along*Math.cos(heading));
-      const lat=contact.z/radius,lon=contact.x/radius;
-      uniforms.impacts.value[nextImpact].set(radius*Math.sin(lon)*Math.cos(lat),radius*Math.cos(lon)*Math.cos(lat),radius*Math.sin(lat),t);
-      uniforms.strength.value[nextImpact]=effort;
-      nextImpact=(nextImpact+1)%uniforms.impacts.value.length;
+      waterImpact(contact,t,effort);
     }
   }
   const camera = new T.PerspectiveCamera(60, 1, 0.055, 450),
@@ -300,15 +303,16 @@ export function createWorld(canvas, sites, collections) {
  if(cabin){readingLight.position.set(cabin.x,ground(cabin.x,cabin.z)+2.56,cabin.z);readingLight.intensity=5-day*2}
  else readingLight.intensity=0;
  const first=s.first||indoors;
+    const flightView=s.basketStep?.flightView??Number(s.riding);
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.riding ? 17 : s.rowing ? 7 : 5.1) + s.zoom;
+      back = first ? 0 : (s.rowing ? 7 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (first ? 0 : s.riding ? -0.22 - Math.min(0.65, s.y * 0.009) : -0.18);
+      (first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       0,
       s.y +
@@ -318,9 +322,7 @@ export function createWorld(canvas, sites, collections) {
             ? 1.18
             : first
               ? 1.68
-              : s.riding
-                ? 4.3
-                : 1.55),
+              : 1.55+2.75*flightView),
       0,
     );
     desired.set(
@@ -336,6 +338,23 @@ export function createWorld(canvas, sites, collections) {
     if(!first&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,{x,z}=plotPoint(s,desired.x*f,-desired.z*f),h=eye.y+(desired.y-eye.y)*f;
       if(solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
     }}
+    if(!first && s.swimming && s.zoom<1){
+      // Shorten the orbit if a bell or its tentacles lie between the eye and camera.
+      const ray=target.subVectors(desired,eye), length=ray.length();
+      ray.normalize();
+      let clear=length;
+      for(const animal of jellyfish){
+        const [east,north,up]=roomPoint(s,animal.x,animal.z);
+        if(!Number.isFinite(east))continue;
+        const r=radius+jellyHeight(animal,t);
+        const x=east*r*up/radius, y=r*up-radius-eye.y, z=-north*r*up/radius;
+        const along=x*ray.x+y*ray.y+z*ray.z;
+        if(along<0||along>clear+.8)continue;
+        const cross=x*x+y*y+z*z-along*along;
+        if(cross<.64)clear=Math.min(clear,Math.max(0,along-Math.sqrt(.64-cross)));
+      }
+      desired.copy(eye).addScaledVector(ray,clear);
+    }
     camera.position.copy(desired);
     target
       .set(cx * Math.cos(pitch), Math.sin(pitch), -cz * Math.cos(pitch))
@@ -403,13 +422,17 @@ export function createWorld(canvas, sites, collections) {
     );
     boat.oars.forEach((oar,index)=>poseOar(oar,index,s.boat));
     player.root.visible = !first;
-    if (speed > 0.25 && !s.riding && !s.rowing) {
+    if (speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
       s.facing +=
         Math.atan2(Math.sin(facing - s.facing), Math.cos(facing - s.facing)) *
         (1 - Math.exp(-dt * 16));
     }
     player.update(s,speed,dt);
+    player.tossPose(s,t);
+    for(const food of s.food){
+      if(food.landed&&!food.ripple){waterImpact(food,t,.44);food.ripple=true}
+    }
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under || s.y < -.8;

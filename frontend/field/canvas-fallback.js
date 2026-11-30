@@ -1,3 +1,4 @@
+import {foodPosition} from "./actions.js";
 import {colonies,jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import { radius } from "./planet.js";
 import { ground, pond } from "./island.js";
@@ -46,6 +47,7 @@ const art = {
   fan: ["p p p p"," pp pp","  ppp","   p","  lll"],
   sponge: [" A  AA"," AAA A","  AAAA","  llll"],
   kelp: [" g  g"," gg g g","  g gg","  ggg","  lll"],
+  pellet: ["AA","Ah"],
   jelly: ["  iii", " ijjji", "ijjjjji", " iiiii", " i i i", "i  i  i"],
   planter: ["  w   a", "  g g g", " ggggggg", "hhhhhhhhh", " hHHHHHh"],
   cairn: ["   B", "  lBB", "  lllB", " BBlll", "lBBllll"],
@@ -216,7 +218,7 @@ export function render(canvas, s, sites, t, hour) {
     f = Math.min(w * 0.88, h * 1.15);
   const sn = Math.sin(s.yaw),
     cs = Math.cos(s.yaw),
-    back = s.first ? 0 : s.riding ? 19 : 7;
+    back = s.first ? 0 : 7+12*(s.basketStep?.flightView??Number(s.riding));
   const cx = s.x - sn * back,
     cz = s.z - cs * back,
     cy = Math.max(ground(cx, cz) + 0.5, s.y + (s.first ? 1.55 : 3.3));
@@ -375,6 +377,10 @@ export function render(canvas, s, sites, t, hour) {
       0.38,
     );
     add(Math.sin(t * 0.14 + i) * 30, 22 + i, 30 + i * 3, sprites.bird, 0.6);
+  }
+  for(const food of s.food){
+    const p=foodPosition(food,t);
+    add(p.x,p.y,p.z,sprites.pellet,.16);
   }
   if (underwater) {
     const reefSprites=[sprites.fan,sprites.sponge,sprites.kelp];

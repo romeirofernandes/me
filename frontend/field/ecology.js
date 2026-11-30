@@ -1,3 +1,4 @@
+import {foodPosition} from "./actions.js";
 import * as T from 'three';
 import {model} from './landscape.js';
 import {ground,pond} from './island.js';
@@ -12,12 +13,12 @@ export function gull(){
  }));bird.add(wing)}return bird
 }
 export function pondLife(school,foodMeshes,s,t,dt){
- s.food=s.food.filter(p=>t-p.born<17);
+
  school.forEach((fish,i)=>{
  const ai=fish.userData, p=fish.position;
  if(ai.until===undefined){p.set(pond.x+Math.sin(i)*3,-.6,pond.z+Math.cos(i)*2);ai.until=0;ai.yaw=i;ai.speed=.6}
  if(t>ai.until){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*5.8;ai.x=pond.x+Math.cos(a)*r;ai.z=pond.z+Math.sin(a)*r*.73;ai.depth=-.28-Math.random()*.82;ai.until=t+1.8+Math.random()*4}
- let meal=null,best=6;for(const f of s.food){const d=Math.hypot(f.x-p.x,f.z-p.z);if(t-f.born>.65&&d<best){best=d;meal=f}}
+ let meal=null,best=6;for(const f of s.food){const d=Math.hypot(f.x-p.x,f.z-p.z);if(f.landed&&d<best){best=d;meal=f}}
  let dx=(meal?.x??ai.x)-p.x,dz=(meal?.z??ai.z)-p.z;
  for(const other of school){if(other===fish)continue;const ox=p.x-other.position.x,oz=p.z-other.position.z,d=ox*ox+oz*oz;if(d<.3){dx+=ox/(d+.04)*.15;dz+=oz/(d+.04)*.15}}
  const yaw=Math.atan2(dx,dz);ai.yaw+=Math.atan2(Math.sin(yaw-ai.yaw),Math.cos(yaw-ai.yaw))*(1-Math.exp(-dt*2.4));
@@ -27,7 +28,7 @@ export function pondLife(school,foodMeshes,s,t,dt){
  fish.rotation.set(.06*Math.sin(t+i),ai.yaw,.07*Math.sin(t*2+i),"YXZ");fish.children[0].rotation.y=.48*Math.sin(t*(4+ai.speed*2)+i);
  if(meal&&best<.36&&p.y>-.3)s.food.splice(s.food.indexOf(meal),1)
  });
- foodMeshes.forEach((obj,i)=>{const f=s.food[i];obj.visible=!!f;if(!f)return;const u=Math.min(1,(t-f.born)/.65);obj.position.set(f.fromX+(f.x-f.fromX)*u,(1-u)*f.fromY+3.8*u*(1-u)+.052,f.fromZ+(f.z-f.fromZ)*u)})
+ foodMeshes.forEach((obj,i)=>{const f=s.food[i];obj.visible=!!f;if(!f)return;const p=foodPosition(f,t);obj.position.set(p.x,p.y,p.z)})
 }
 export function fireflies(){
  const group=new T.Group(),positions=new Float32Array(100*3),geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(positions,3));
