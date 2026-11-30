@@ -162,7 +162,26 @@ test("the trailhead outcrop stops an approaching walker",async()=>{
     const body={x:-7.6,z:-19,y:ground(-7,-19),vx:3,vz:0};
     resolveBody(body);
     assert.ok(body.x< -8);
-    assert.equal(body.vx,0);
+    // The slanted rock face preserves the small tangential component.
+    assert.ok(Math.abs(body.vx)<.1);
+    assert.ok(Math.hypot(body.vx,body.vz)<.4);
+    for (const [x,z] of [[-7,14],[8,-4]]) {
+      const walker={x:x-.95,z,y:ground(x,z),vx:0,vz:0};
+      for(let i=0;i<30;i++){
+        walker.vx=8;walker.vz=0;
+        advanceWalker(walker,1/60);
+        resolveBody(walker);
+        assert.ok(course(walker,{x,z}).distance>.29, "penetrated mast or trunk");
+      }
+    }
+    // Cross the low foliage southeast of the oak at walking speed.
+    const walker={x:8.71,z:-5.9,y:ground(8.71,-5.9),vx:0,vz:8};
+    for(let i=0;i<9;i++){
+      advanceWalker(walker,1/60);
+      const next=[walker.x,walker.z];
+      resolveBody(walker);
+      assert.deepEqual([walker.x,walker.z],next);
+    }
     trees.geometry.dispose();
   }finally{solids.length=count}
 });
@@ -262,5 +281,33 @@ test("walkers and hulls use the curved globe footprint of the jetty", async () =
         assert.ok(Math.abs((radius+floor)*up-radius-height)<1e-8);
       }
     }
+  }
+});
+
+test("the trailhead board blocks both ends and leaves the path beside it open",async()=>{
+  const {markerObstacles}=await import("./landmarks.js");
+  const sign={x:4,z:-13},y=ground(sign.x,sign.z),count=solids.length;
+  try {
+    markerObstacles(sign,y);
+    for(const east of [-.9,.9,1.6]){
+      const walker={...plotPoint(sign,east,-1.5),y,vx:0,vz:0};
+      for(let i=0;i<30;i++){
+        walker.vz=8;
+        advanceWalker(walker,1/60);
+        resolveBody(walker);
+      }
+      const [,north]=roomPoint(sign,walker.x,walker.z);
+      assert.ok(east===1.6 ? north>1 : north<-.3);
+    }
+  }finally{solids.length=count}
+});
+
+test("the planted koi bank meets the water around the entire pond",async()=>{
+  const {pondPoint}=await import("./pond.js");
+  for(let i=0;i<64;i++){
+    const at=f=>{const {x,z}=pondPoint(i*Math.PI/32,f);return ground(x,z)};
+    assert.ok(at(.72)<0);
+    assert.ok(Math.abs(at(1))<.01);
+    assert.ok(at(1.18)>0);
   }
 });

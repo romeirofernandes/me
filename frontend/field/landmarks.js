@@ -47,6 +47,25 @@ export function enamelPlate(title, width, height, color = "#364e4b") {
   return plate;
 }
 
+export function markerObstacles(site, y) {
+  function box(north, base, width, depth, height) {
+    const point = plotPoint(site, 0, north);
+    obstacle(point.x, point.z, y + base, width, depth, height,
+      {house: site, x: 0, z: north, support: true});
+  }
+  if (site.kind === "dial") {
+    box(0, -.18, 1.4, 1.4, 1.26);
+    box(0, 1.08, .13, .52, .42);
+  } else if (site.kind === "mailbox") {
+    box(0, -.17, .84, .78, .37);
+    box(0, 0, .18, .18, 1.36);
+    box(0, 1.095, .84, .76, .89);
+  } else {
+    box(0, -.055, .15, .15, 1.67);
+    box(-.062, 1.185, 2.18, .16, .449);
+  }
+}
+
 export function trailMarker(site) {
   const root = new T.Group();
   if (site.kind === "dial") {
@@ -125,10 +144,8 @@ export function timberJetty() {
         const east=side*.98;
         p("rod",east,(top+bottom)/2,north,.095,top-bottom,.095,"#746451");
         p("rod",east,top-.06,north,.099,.054,.099,"#505852");
-        if(west){
-          const point=plotPoint(jetty,east,north);
-          obstacle(point.x,point.z,deckHeight(north),.18,.18,.87,{house:jetty,x:east,z:north});
-        }
+        const point=plotPoint(jetty,east,north);
+        obstacle(point.x,point.z,bottom,.19,.19,top-bottom,{house:jetty,x:east,z:north,support:true});
       }
     }
     for(let j=1;j<posts.length;j++){

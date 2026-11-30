@@ -1,4 +1,4 @@
-import {trailMarker,timberJetty} from "./landmarks.js";
+import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import {reefBed,jellyHalo} from "./reef-model.js";
@@ -6,7 +6,7 @@ import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
 import {course,plotPoint,roomPoint} from './places.js';
 import {cottage,pageDisplay} from "./cottages.js";
-import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
+import {houses,insideHouse,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
@@ -117,8 +117,7 @@ export function createWorld(canvas, sites, collections) {
     const marker = trailMarker(site), y = ground(site.x,site.z);
     marker.position.set(site.x,y,site.z);
     world.add(marker);
-    const width = site.kind === "dial" ? 1.32 : site.kind === "mailbox" ? .76 : .2;
-    obstacle(site.x,site.z,y,width,width,site.kind === "dial" ? 1.49 : 1.9);
+    markerObstacles(site,y);
     return marker;
   });
   world.traverse((o) => {
