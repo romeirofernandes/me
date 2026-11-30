@@ -32,7 +32,9 @@ export function atmosphere() {
  vec2 p=d.xz/(.06+h)*2.+vec2(time*.051,0.);float n=fbm(p+vec2(.06*sin(time*.09+p.y),time*.011));
  float cover=smoothstep(.46,.60,n)*smoothstep(.015,.13,h);
  vec3 cloud=mix(vec3(.64,.73,.81),vec3(1.,.97,.89),smoothstep(.48,.69,n));
- col=mix(col,cloud*mix(.28,1.,light),cover*.91);gl_FragColor=vec4(col,1.);}`,
+ col=mix(col,cloud*mix(.28,1.,light),cover*.91);
+ float night=smoothstep(.14,.62,-sun.y);
+ col*=1.-.57*night*(1.-stars)*(smoothstep(.031,.065,dist));gl_FragColor=vec4(col,1.);}`,
     }),
   );
   const sea = new T.Mesh(
@@ -93,7 +95,7 @@ export function atmosphere() {
  float fresnel=pow(1.-clamp(dot(normal,viewDir),0.,1.),3.);
  c=mix(c,vec3(.51,.66,.72),.28*fresnel);
  float shine=pow(max(0.,dot(normal,normalize(viewDir+normalize(vec3(sun.x,abs(sun.y),sun.z))))),52.);
- c+=vec3(.95,.83,.61)*shine*.85*getShadowMask();gl_FragColor=vec4(c*mix(.65,1.,getShadowMask())*mix(.33,1.,light),mix(.68+.29*farFade,.37,pond));}`,
+ c+=vec3(.95,.83,.61)*shine*.85*getShadowMask();gl_FragColor=vec4(c*mix(.65,1.,getShadowMask())*mix(.33,1.,light)*mix(.54,1.,light),mix(.68+.29*farFade,.37,pond));}`,
     }),
   );
   sea.receiveShadow=true;

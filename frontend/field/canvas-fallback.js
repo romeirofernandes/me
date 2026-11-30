@@ -403,4 +403,8 @@ export function render(canvas, s, sites, t, hour) {
   queue.sort((a, b) => b[0] - a[0]).forEach((entry) => entry[1]());
   g.fillStyle = `rgba(18,23,61,${(1 - day) * 0.62})`;
   g.fillRect(0, 0, w, h);
+  if(day<.22){
+    g.fillStyle = `rgba(4,8,19,${.48*(1-day/.22)})`;
+    g.fillRect(0,0,w,h);
+  }
 }

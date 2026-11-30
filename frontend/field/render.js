@@ -275,7 +275,8 @@ export function createWorld(canvas, sites, collections) {
       mark.position.set(x,Math.max(0,ground(x,z))+.09,z)
     });
     const theta = ((hour - 6) * Math.PI) / 12,
-      day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12);
+      day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
+      night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
     butterflies.update(t,day);
     uniforms.light.value = day;
     uniforms.time.value = t;
@@ -292,9 +293,9 @@ export function createWorld(canvas, sites, collections) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
-    light.intensity = 0.9 + day * 1.1;
-    sun.intensity = 0.65 + day * 1.15;
-    grass.material.color.setScalar(0.17 + 0.68 * day);
+    light.intensity = 0.9 + day * 1.1 - .61 * night;
+    sun.intensity = 0.65 + day * 1.15 - .40 * night;
+    grass.material.color.setScalar(0.17 + 0.68 * day - .09 * night);
     light.color.set(day > 0.5 ? 0xffeedb : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>page.update(s.pages[key]));
@@ -386,6 +387,7 @@ export function createWorld(canvas, sites, collections) {
     scene.background ??= new T.Color();
     scene.background.set(under ? 0x276071 : 0x263449);
     scene.fog.color.set(under ? 0x306b78 : day > 0.5 ? 0xbacfd2 : 0x505a79);
+    scene.fog.color.multiplyScalar(1-.58*night);
     if(under){
       const dim=.38+.62*day*(1-T.MathUtils.smoothstep(-s.y,1,16));
       scene.background.multiplyScalar(dim);

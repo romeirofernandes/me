@@ -1,6 +1,6 @@
 import {startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
-import {fieldSound} from "./sound.js";
+import {mountMusic} from "./sound.js";
 import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
@@ -16,7 +16,7 @@ import { ground, launch, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
-const sound=fieldSound($("#sound"));
+mountMusic($("#sound"));
 let canvas = $("canvas");
 const keys = new Set();
 const sites = [
@@ -114,11 +114,7 @@ canvas.addEventListener(
 );
 function interact(){
   if(!action||s.basketStep||s.toss)return;
-  const previousRow=s.rowing;
   action();
-  if(s.basketStep || s.rowing!==previousRow)sound.board();
-  else if(s.toss)return;
-  else sound.action();
 }
 act.onclick = () => {
   interact();
@@ -176,7 +172,6 @@ window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
   if (!s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
-    sound.jump();
     s.vy = 8.1;
     s.grounded = false;
   }
@@ -209,7 +204,7 @@ function step(dt, t) {
   if(s.basketStep){advanceBasketStep(s,dt);return}
   if(s.toss)advanceToss(s,t);
   for(const food of s.food){
-    if(!food.landed && t-food.born>=tossFlight){food.landed=true;sound.splash()}
+    if(!food.landed && t-food.born>=tossFlight)food.landed=true;
   }
   s.food=s.food.filter(food=>t-food.born<17);
   if(s.sleeping)return;
@@ -464,7 +459,6 @@ function frame(ms) {
     updateHud(hour);
     lastHud = t;
   }
-  sound.update(s,t,keys.has("ShiftLeft")||keys.has("ShiftRight")||stick.lift<-.12);
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }
