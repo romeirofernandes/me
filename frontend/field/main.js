@@ -5,7 +5,7 @@ import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
-import {plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
+import {jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
 import { advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { mooring, row, resolveHull } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
@@ -275,8 +275,7 @@ function step(dt, t) {
     const angle=bearingChange(preX,preZ,s.x,s.z);
     transportView(s,angle);rotateVelocity(s,angle);
   }
-  const onDock = Math.abs(s.x - 6) < 1.7 && s.z >= 68 && s.z <= 73;
-  let floor = onDock ? Math.max(.64,ground(s.x,s.z)) : ground(s.x, s.z);
+  let floor = Math.max(jettyFloor(s.x,s.z), ground(s.x,s.z));
   const room=insideHouse(s.x,s.z);
   if(room){
     const [x,z]=roomPoint(room,s.x,s.z);

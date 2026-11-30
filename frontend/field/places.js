@@ -69,6 +69,18 @@ export function roomPoint(h, x, z) {
     up,
   ];
 }
+export const jetty = { x: 6, z: 70.4, halfWidth: 1.04, halfLength: 2.6, slope: .57, centerHeight: 1.40, level: .68 };
+export const deckHeight = north => Math.max(jetty.level, jetty.centerHeight - jetty.slope * north);
+export function jettyFloor(x,z) {
+  if(Math.abs(z-jetty.z)>3) return -Infinity;
+  const [east,north,up]=roomPoint(jetty,x,z);
+  if(!Number.isFinite(north))return -Infinity;
+  // Intersect the radial line through the walker with the sloping timber plane.
+  const height = Math.max(jetty.level, (jetty.centerHeight - jetty.slope*north)/(1 + jetty.slope*north/radius));
+  const scale = 1 + height/radius;
+  if(Math.abs(east)*scale>jetty.halfWidth || Math.abs(north)*scale>jetty.halfLength) return -Infinity;
+  return (radius + height) / up - radius;
+}
 export const destinations = [
   { name: "Balloon meadow", x: -10, z: 11 },
   { name: "Koi pond", x: 18, z: 5 },

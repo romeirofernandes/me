@@ -248,3 +248,19 @@ test("the hillside and polar front paths stay above water with a walkable grade"
     }
   }
 });
+
+test("walkers and hulls use the curved globe footprint of the jetty", async () => {
+  const {jetty,deckHeight,jettyFloor}=await import("./places.js");
+  for(const north of [-2.45,0,1.5,2.45]){
+    const height=deckHeight(north), scale=1+height/radius;
+    for(const east of [-1,0,1,1.1]){
+      const point=plotPoint(jetty,east/scale,north/scale);
+      const floor=jettyFloor(point.x,point.z);
+      if(east>jetty.halfWidth)assert.equal(floor,-Infinity);
+      else {
+        const up=roomPoint(jetty,point.x,point.z)[2];
+        assert.ok(Math.abs((radius+floor)*up-radius-height)<1e-8);
+      }
+    }
+  }
+});

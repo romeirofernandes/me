@@ -1,3 +1,4 @@
+import {enamelPlate} from "./landmarks.js";
 import {landingFurniture} from "./landing.js";
 import {bedding} from "./bed.js";
 import * as T from "three";
@@ -70,16 +71,24 @@ export function cottage(h) {
         if (block) solid(x, z, w, d, height, b);
       }
       // Ground floor, upstairs landing and projecting balcony. Leave a stairwell on the left.
+      const boards = ["#aa8361", "#a57d5e", "#af8665", "#a78061", "#ac8160"];
       for (let i = 0; i < 23; i++) {
         const x = (i - 11) * 0.4;
         box(x, -0.12, 0, 0.397, 0.19, 9, floor);
-        if (x > -2.9) box(x, 3.08, 0, 0.397, 0.18, 9, i % 3 ? floor : trim);
+        if (x > -2.9) {
+          const joints = [-4.5, -2.8 + (i % 4) * .53, .68 + (i % 3) * .58, 4.5];
+          for (let j = 1; j < joints.length; j++) {
+            const start = joints[j - 1], end = joints[j];
+            box(x, 3.08, (start + end) / 2, .397, .18, end - start - .009,
+              boards[(i * 3 + j) % boards.length]);
+          }
+        }
         else box(x, 3.08, 3.64, 0.397, 0.18, 1.7, floor);
         box(x, 3.08, -5.2, 0.397, 0.18, 1.55, wood);
       }
       for (let n = 0; n < 16; n++) {
         const top = ((n + 1) * 3.26) / 16;
-        box(-3.7, 0, -2.8 + n * 0.36, 1.45, top, 0.365, n % 2 ? floor : trim);
+        box(-3.7, 0, -2.8 + n * 0.36, 1.45, top, 0.365, boards[n % boards.length]);
       }
       // Rail follows the pitch of the sixteen treads.
       for(let step=0;step<16;step+=2){
@@ -479,6 +488,20 @@ export function cottage(h) {
   };
   root.children[0].material=timber;
   root.add(shelfBooks(),bedding(),landingFurniture());
+  // A fixed nameplate on the balcony fascia can be read from the approach.
+  root.add(model(p => {
+    p("box",0,2.98,-5.99,2.28,.39,.115,wood);
+    p("box",1.02,1.93,-4.64,.15,.20,.10,"#52615b");
+    p("box",1.02,2.00,-4.76,.045,.049,.24,"#52615b");
+    for (const y of [1.71,1.97]) p("rod",1.02,y,-4.86,.123,.038,.123,"#685e49");
+    for (const side of [-1,1]) p("box",1.02+side*.076,1.84,-4.927,.018,.24,.019,"#625944");
+  }));
+  const nameplate = enamelPlate(h.name,2.20,.325);
+  nameplate.position.set(0,2.98,-6.05);
+  const porchLight = new T.Mesh(new T.CylinderGeometry(.095,.084,.24,16),
+    new T.MeshStandardMaterial({color:0xffe4ad,emissive:0xffc47a,emissiveIntensity:1.1}));
+  porchLight.position.set(1.02,1.84,-4.86);
+  root.add(nameplate,porchLight);
   solid(2.57,-3.97,1.39,.57,.90);
   solid(-1.96,-3.92,1.38,.63,.52,3.26);
   solid(2.56,-3.92,1.72,.74,1.00,3.26);

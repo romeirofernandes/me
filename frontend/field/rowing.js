@@ -2,14 +2,14 @@ import * as T from "three";
 import { model } from "./landscape.js";
 import { ground } from "./island.js";
 import { travel } from "./planet.js";
-import {plotPoint,roomPoint} from "./places.js";
+import {plotPoint,roomPoint,jettyFloor} from "./places.js";
 export const mooring = { x: 12, z: 74, heading: Math.PI / 2 };
 function hullClear(center,heading) {
   for(const length of [-1.85,-.9,0,.9,1.85]){
     const beam=.12+.61*Math.cos(length*Math.PI/3.8);
     for(const side of [-beam,beam]){
       const p=plotPoint(center,side*Math.cos(heading)+length*Math.sin(heading),length*Math.cos(heading)-side*Math.sin(heading));
-      if(ground(p.x,p.z)>-.2 || (p.z>67.8 && p.z<73.1 && Math.abs(p.x-6)<1.8)) return false;
+      if(ground(p.x,p.z)>-.2 || Number.isFinite(jettyFloor(p.x,p.z))) return false;
     }
   }
   return true;

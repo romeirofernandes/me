@@ -1,3 +1,4 @@
+import {trailMarker,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import {reefBed,jellyHalo} from "./reef-model.js";
@@ -11,7 +12,7 @@ import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { skiff, poseOar } from "./rowing.js";
 import * as T from "three";
-import { terrain, meadow, grove, model } from "./landscape.js";
+import { terrain, meadow, grove } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
 import { balloon, wildlife } from "./residents.js";
 import { ground, pond } from "./island.js";
@@ -109,82 +110,16 @@ export function createWorld(canvas, sites, collections) {
     world.add(obj);
   }
   for(let i=0;i<8;i++){const bird=gull();world.add(bird);birds.push(bird)}
-  world.add(
-    model((p) => {
-      for (const site of sites) {
-        const { x, z, kind } = site,
-          y = ground(x, z);
-        obstacle(x,z,y,.6,.55,1.5);
-        if (kind === "dial") {
-          for (let j = 0; j < 3; j++)
-            p(
-              "rock",
-              x,
-              y + j * 0.33,
-              z,
-              0.7 - j * 0.12,
-              0.34,
-              0.69 - j * 0.11,
-              "#9c9e87",
-              0,
-              j,
-            );
-          if (kind === "dial")
-            p("tetra", x, y + 1, z, 0.2, 0.4, 0.1, "#bb955c");
-        } else {
-          p("box", x, y + 0.85, z, 0.13, 1.7, 0.13, "#80644e");
-          if (kind === "pennant")
-            p("tetra", x + 0.32, y + 1.56, z, 0.55, 0.22, 0.04, "#df9758");
-          else
-            p(
-              "box",
-              x,
-              y + 1.4,
-              z,
-              1.02,
-              0.48,
-              kind === "mailbox" ? 0.52 : 0.11,
-              kind === "mailbox" ? "#ba654b" : "#ac8967",
-            );
-        }
-      }
-    }),
-  );
-  // Lettering is painted on each trail marker and occluded by the landscape.
-  for (const site of sites.filter((site) => site.kind !== "dial")) {
-    const sign = document.createElement("canvas");
-    sign.width = 1024;
-    sign.height = 192;
-    const ctx = sign.getContext("2d");
-    ctx.scale(4,4);
-    ctx.fillStyle = "#705c48";
-    ctx.fillRect(0, 0, 256, 48);
-    ctx.fillStyle = "#f3e6be";
-    ctx.font = "bold 19px monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      site.name === "Trailhead" ? "← Balloon    Studio ↑" : site.name,
-      128,
-      24,
-      246,
-    );
-    const texture = new T.CanvasTexture(sign);
-    texture.colorSpace = T.SRGBColorSpace;
-    texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    texture.repeat.x = -1;
-    texture.offset.x = 1;
-    const mesh = new T.Mesh(
-      new T.BoxGeometry(2.05, 0.38, 0.06),
-      new T.MeshLambertMaterial({ map: texture }),
-    );
-    mesh.position.set(
-      site.x,
-      ground(site.x, site.z) + (site.kind === "planter" ? 0.75 : 1.42),
-      site.z - 0.78,
-    );
-    world.add(mesh);
-  }
+  const dock=timberJetty();
+  world.add(dock);
+  const markers = sites.map(site => {
+    const marker = trailMarker(site), y = ground(site.x,site.z);
+    marker.position.set(site.x,y,site.z);
+    world.add(marker);
+    const width = site.kind === "dial" ? 1.32 : site.kind === "mailbox" ? .76 : .2;
+    obstacle(site.x,site.z,y,width,width,site.kind === "dial" ? 1.49 : 1.9);
+    return marker;
+  });
   world.traverse((o) => {
     if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land)o.castShadow=true}
   });
@@ -217,7 +152,7 @@ export function createWorld(canvas, sites, collections) {
     ...butterflies.sprites,
     ...school,
     ...birds,
-    ...reef,...crumbs,...interior,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
+    ...reef,...crumbs,...interior,...markers,dock,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
@@ -307,15 +242,27 @@ export function createWorld(canvas, sites, collections) {
  const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=insideHouse(s.x,s.z);
  if(cabin){
+   readingLight.color.setHex(0xffdaa3);
    const floor=ground(cabin.x,cabin.z), upstairs=s.y-ground(s.x,s.z)>2.8;
-   const lamp=upstairs?plotPoint(cabin,2.5,3.1):cabin;
+   const lamp=upstairs?plotPoint(cabin,2.5,3.1):plotPoint(cabin,.35,1.42);
    readingLight.position.set(lamp.x,floor+(upstairs?4.30:2.56),lamp.z);
    readingLight.intensity=upstairs?3.8-day:5-day*2;
    const entry=plotPoint(cabin,1.04,-3.80);
    landingLight.position.set(entry.x,floor+5.12,entry.z);
    landingLight.intensity=upstairs?5.5-3*day:0;
  }
- else {readingLight.intensity=0;landingLight.intensity=0}
+ else {
+   readingLight.intensity=0; landingLight.intensity=0;
+   if(day<1 && s.zoom<25){
+     const nearby=houses.find(h=>{const [east,north]=roomPoint(h,s.x,s.z);
+       return Math.abs(east)<18 && north<2 && north>-23});
+     if(nearby){
+       const porch=plotPoint(nearby,1.02,-5.17);
+       landingLight.position.set(porch.x,ground(nearby.x,nearby.z)+1.9,porch.z);
+       landingLight.intensity=5*(1-day);
+     }
+   }
+ }
  const first=s.first||indoors;
     const flightView=s.basketStep?.flightView??Number(s.riding);
     const cx = Math.sin(s.yaw),

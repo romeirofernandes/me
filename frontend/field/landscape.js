@@ -399,14 +399,6 @@ export function grove() {
             -Math.atan2(dy, 1.65),
           );
     }
-    // A short timber jetty links the shore footpath to the mooring.
-    for (let j = 0; j < 23; j++) {
-      const z = 68 + j * 0.22;
-      part("box", 6, 0.56, z, 3.35, 0.13, 0.201, j % 3 ? "#ac8d6c" : "#977d63");
-      if (j % 7 === 0)
-        for (const side of [-1, 1])
-          part("rod", 6 + side * 1.45, 0.03, z, 0.13, 1.45, 0.13, "#786653");
-    }
     obstacle(-16,10.4,ground(-16,10)-.6,.22,15.6,2.4);
     const pole = ground(-7, 14);
     part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e");
