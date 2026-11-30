@@ -68,6 +68,13 @@ export function row(b, forward, turn, dt) {
   } else b.speed = 0;
   return b.speed ? correction : 0;
 }
+export function poseOar(oar,index,boat) {
+  const side=index ? 1 : -1;
+  const force=(index ? boat.right : boat.left) || 0;
+  const sweep=side*.68*Math.sin(boat.phase)*force;
+  const dip=side*(-.10-.47*Math.cos(boat.phase)*Math.abs(force));
+  oar.rotation.set(0,sweep,dip,"YXZ");
+}
 export function skiff() {
   const root = new T.Group(),
     oars = [];

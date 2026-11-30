@@ -137,3 +137,31 @@ test("venting a fully heated balloon arrests its climb and meters the descent", 
   for(let i=0;i<360;i++)balloonStep(craft,false,true,1/60,i/60);
   assert.ok(craft.y>altitude-11 && craft.y<altitude-8);
 });
+
+test("both blades submerge on the drive and clear the water on recovery",async()=>{
+  const {skiff,poseOar}=await import("./rowing.js");
+  const {Vector3}=await import("three");
+  const boat=skiff();
+  for(const [index,oar] of boat.oars.entries()){
+    const side=index?1:-1;
+    for(const [phase,submerged] of [[0,true],[Math.PI,false]]){
+      poseOar(oar,index,{phase,left:1,right:1});
+      const tip=oar.localToWorld(new Vector3(side*1.23,0,0));
+      assert.equal(tip.y<-.1,submerged);
+      if(!submerged)assert.ok(tip.y>.2);
+    }
+  }
+});
+
+test("the trailhead outcrop stops an approaching walker",async()=>{
+  const {grove}=await import("./landscape.js");
+  const count=solids.length;
+  try{
+    const trees=grove();
+    const body={x:-7.6,z:-19,y:ground(-7,-19),vx:3,vz:0};
+    resolveBody(body);
+    assert.ok(body.x< -8);
+    assert.equal(body.vx,0);
+    trees.geometry.dispose();
+  }finally{solids.length=count}
+});

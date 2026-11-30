@@ -6,7 +6,7 @@ import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
-import { skiff } from "./rowing.js";
+import { skiff, poseOar } from "./rowing.js";
 import * as T from "three";
 import { terrain, meadow, grove, model } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
@@ -398,19 +398,7 @@ export function createWorld(canvas, sites, collections) {
       s.rowing ? s.boat.roll || 0 : 0.04 * Math.cos(t * 1.3),
       "YXZ",
     );
-    boat.oars.forEach((o, i) => {
-      const side = i ? 1 : -1;
-      o.position.set(side*.65,.43,0);
-      o.rotation.set(
-        0,
-        side *
-          0.68 *
-          Math.sin(s.boat.phase) *
-          (i ? s.boat.right || 0 : s.boat.left || 0),
-        side * (-.10 - .47 * Math.cos(s.boat.phase) * Math.abs(i ? s.boat.right || 0 : s.boat.left || 0)),
-        "YXZ",
-      );
-    });
+    boat.oars.forEach((oar,index)=>poseOar(oar,index,s.boat));
     player.root.visible = !first;
     if (speed > 0.25 && !s.riding && !s.rowing) {
       const facing = Math.atan2(s.vx, s.vz);
