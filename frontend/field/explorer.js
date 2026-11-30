@@ -181,10 +181,49 @@ function outfit(scene) {
     const boot=new T.Group();
     boot.quaternion.copy(foot.getWorldQuaternion(new T.Quaternion())).invert();
     foot.add(boot);
-    oval(boot,leather,0,-.035,.067,.101,.084,.168);
-    patch(boot,0x433831,0,-.095,.073,.195,.041,.29);
-    for (const forward of [.05,.08,.11])
-      patch(boot,0x927657,0,.041,forward,.096,.014,.014);
+    // The sole follows the last from the narrow heel to the rounded toe.
+    // Extrude upward from floor height in the ankle's rest frame.
+    const sole=new T.Shape();
+    sole.moveTo(-.071,.094);
+    sole.quadraticCurveTo(-.103,.091,-.097,.035);
+    sole.bezierCurveTo(-.083,-.040,-.114,-.109,-.102,-.169);
+    sole.bezierCurveTo(-.092,-.247,.088,-.248,.104,-.178);
+    sole.bezierCurveTo(.12,-.11,.086,-.031,.092,.043);
+    sole.quadraticCurveTo(.101,.095,.069,.095);
+    sole.closePath();
+    const ankleHeight=foot.getWorldPosition(new T.Vector3()).y;
+    const outsole=surface(boot,new T.ExtrudeGeometry(sole,{depth:.033,
+      bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:8}),
+      0x443931,0,-ankleHeight+.004,0);
+    outsole.rotation.x=-Math.PI/2;
+    const outline=sole.getPoints(8);
+    // Fit the leather directly to the welt, tapering from the toe box into the instep.
+    const vertices=[],indices=[];
+    const rings=[[.98,.032],[.995,.065],[.92,.092],[.63,.111],[.05,.117]];
+    for(const [scale,rise] of rings){
+      for(const point of outline){
+        const z=-point.y;
+        const instep=1-T.MathUtils.smoothstep(z,.011,.211);
+        vertices.push(point.x*scale,rise+(rise-.032)*instep*.93,
+          .032+(z-.032)*scale);
+      }
+    }
+    for(let row=1;row<rings.length;row++){
+      for(let col=0;col<outline.length-1;col++){
+        const a=(row-1)*outline.length+col,b=a+outline.length;
+        indices.push(a,a+1,b,b,a+1,b+1);
+      }
+    }
+    const top=(rings.length-1)*outline.length;
+    for(let i=1;i<outline.length-2;i++)indices.push(top,top+i,top+i+1);
+    const upperLeather=new T.BufferGeometry();
+    upperLeather.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+    upperLeather.setIndex(indices);upperLeather.computeVertexNormals();
+    surface(boot,upperLeather,leather,0,-ankleHeight,0);
+    for(const forward of [.059,.084,.109]){
+      const lace=patch(boot,0x997758,0,.046-(forward-.059)*.58,forward,.088,.012,.014);
+      lace.rotation.x=.48;
+    }
     profile(lower,0x899171,[[0,-.018],[.107,-.015],[.104,.057],[.099,.079],[0,.079]],.99);
     const hand=scene.getObjectByName("hand"+suffix);
     oval(hand,skin,0,.052,0,.069,.094,.056);
