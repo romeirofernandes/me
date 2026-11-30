@@ -340,7 +340,8 @@ export function createWorld(canvas, sites, collections) {
       const half = Math.atan(
           Math.tan(Math.PI / 6) * Math.min(1, camera.aspect),
         ),
-        distance = (58 / Math.sin(half)) * 1.16;
+        // Include hills and rooftops above sea level in the full-globe framing.
+        distance = ((radius + 19) / Math.sin(half)) * 1.09;
       camera.position.lerp(
         new T.Vector3(
           -cx * distance * 0.36,
