@@ -1,3 +1,4 @@
+import {landingFurniture} from "./landing.js";
 import {bedding} from "./bed.js";
 import * as T from "three";
 import { model } from "./landscape.js";
@@ -477,7 +478,10 @@ export function cottage(h) {
       `);
   };
   root.children[0].material=timber;
-  root.add(shelfBooks(),bedding());
+  root.add(shelfBooks(),bedding(),landingFurniture());
+  solid(2.57,-3.97,1.39,.57,.90);
+  solid(-1.96,-3.92,1.38,.63,.52,3.26);
+  solid(2.56,-3.92,1.72,.74,1.00,3.26);
   const bedsideShade=new T.Mesh(new T.CylinderGeometry(.13,.255,.28,24,1,true),
     new T.MeshStandardMaterial({color:0xf2dbaf,emissive:0xe7ac69,emissiveIntensity:.42,
       roughness:1,side:T.DoubleSide}));
@@ -535,15 +539,40 @@ export function cottage(h) {
       flank.position.set(side * 4.54, y, 0);
       root.add(flank);
     }
+  root.add(model(p=>{
+    for(const base of [0,upstairs]){
+      for(const sign of [-1,1]){
+        p("box",sign*(doorWidth/2+.066),base+doorHeight/2,-4.32,.13,doorHeight,.11,trim);
+        p("box",sign*(doorWidth/2+.119),base+doorHeight/2,-4.251,.032,doorHeight,.045,wood);
+        p("box",sign*(doorWidth/2+.068),base+.10,-4.28,.15,.20,.15,wood);
+      }
+      p("box",0,base+doorHeight+.071,-4.32,doorWidth+.28,.142,.13,trim);
+      p("box",0,base+doorHeight+.15,-4.30,doorWidth+.34,.042,.17,wood);
+    }
+  }));
   const hinge = new T.Group();
   hinge.position.set(-doorWidth / 2, 0, -4.49);
   hinge.add(model(p => {
     const middle = doorWidth / 2;
     p("box", middle, doorHeight / 2, 0, doorWidth, doorHeight, .10, wood);
-    for (const [center, height] of [[.52, .76], [1.55, .90]])
-      p("box", middle, center, -.057, doorWidth - .19, height, .04, h.tone);
-    for (const face of [-1, 1])
-      p("oval", doorWidth - .13, 1.03, face * .089, .052, .052, .047, "#d5ad69");
+    for(const face of [-1,1]){
+      // Stepped mouldings catch the light on either face of this single leaf.
+      for(const [cy,height] of [[.52,.73],[1.56,.87]]){
+        p("box",middle,cy,face*.058,.84,height,.028,"#554033");
+        p("box",middle,cy,face*.075,.79,height-.05,.024,"#aa8760");
+        p("box",middle,cy,face*.090,.73,height-.11,.022,"#765a43");
+        p("box",middle,cy,face*.104,.66,height-.18,.018,"#947451");
+      }
+      const latch=doorWidth-.108;
+      p("box",latch,1.04,face*.067,.090,.225,.024,"#ba965c");
+      p("oval",latch,.983,face*.082,.010,.021,.006,"#463829");
+      p("oval",latch,1.075,face*.103,.028,.032,.042,"#ddc18b");
+      p("box",latch-.052,1.075,face*.14,.139,.027,.034,"#cfa96d");
+      for(const y of [.30,1.07,1.84]){
+        p("rod",.025,y,face*.064,.021,.13,.021,"#9c805c");
+        p("box",.073,y,face*.058,.086,.09,.015,"#887158");
+      }
+    }
   }));
   const balconyDoor = hinge.clone();
   balconyDoor.position.y = upstairs;

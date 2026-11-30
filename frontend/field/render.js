@@ -66,6 +66,7 @@ export function createWorld(canvas, sites, collections) {
   const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
   const readingLight=new T.PointLight(0xffdaa3,0,8);world.add(readingLight);
+  const landingLight=new T.PointLight(0xffd4a0,0,11);world.add(landingLight);
   const interior=[],displays=[];
  for(const h of houses){const cabin=cottage(h);interior.push(cabin);world.add(cabin);
  if(h.collection){const page=pageDisplay(h,collections[h.collection]);displays.push([h.collection,page]);interior.push(page.root);world.add(page.root)}
@@ -216,7 +217,7 @@ export function createWorld(canvas, sites, collections) {
     ...butterflies.sprites,
     ...school,
     ...birds,
-    ...reef,...crumbs,...interior,beacon.root,sock.mesh,readingLight,...tracks,
+    ...reef,...crumbs,...interior,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
@@ -310,8 +311,11 @@ export function createWorld(canvas, sites, collections) {
    const lamp=upstairs?plotPoint(cabin,2.5,3.1):cabin;
    readingLight.position.set(lamp.x,floor+(upstairs?4.30:2.56),lamp.z);
    readingLight.intensity=upstairs?3.8-day:5-day*2;
+   const entry=plotPoint(cabin,1.04,-3.80);
+   landingLight.position.set(entry.x,floor+5.12,entry.z);
+   landingLight.intensity=upstairs?5.5-3*day:0;
  }
- else readingLight.intensity=0;
+ else {readingLight.intensity=0;landingLight.intensity=0}
  const first=s.first||indoors;
     const flightView=s.basketStep?.flightView??Number(s.riding);
     const cx = Math.sin(s.yaw),
