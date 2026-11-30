@@ -1,7 +1,8 @@
 import {foodPosition} from "./actions.js";
 import * as T from 'three';
 import {model} from './landscape.js';
-import {ground,pond} from './island.js';
+import {ground} from './island.js';
+import {pond,pondPoint} from './pond.js';
 export function gull(){
  const bird=new T.Group();bird.add(model(p=>{
  p("oval",0,0,0,.095,.10,.28,"#e5e4d3");p("oval",0,.07,.19,.087,.09,.11,"#f4ecd8");
@@ -17,13 +18,15 @@ export function pondLife(school,foodMeshes,s,t,dt){
  school.forEach((fish,i)=>{
  const ai=fish.userData, p=fish.position;
  if(ai.until===undefined){p.set(pond.x+Math.sin(i)*3,-.6,pond.z+Math.cos(i)*2);ai.until=0;ai.yaw=i;ai.speed=.6}
- if(t>ai.until){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*5.8;ai.x=pond.x+Math.cos(a)*r;ai.z=pond.z+Math.sin(a)*r*.73;ai.depth=-.28-Math.random()*.82;ai.until=t+1.8+Math.random()*4}
+ if(t>ai.until){const target=pondPoint(Math.random()*Math.PI*2,.72*Math.sqrt(Math.random()));ai.x=target.x;ai.z=target.z;ai.depth=-.28-Math.random()*.82;ai.until=t+1.8+Math.random()*4}
  let meal=null,best=6;for(const f of s.food){const d=Math.hypot(f.x-p.x,f.z-p.z);if(f.landed&&d<best){best=d;meal=f}}
  let dx=(meal?.x??ai.x)-p.x,dz=(meal?.z??ai.z)-p.z;
  for(const other of school){if(other===fish)continue;const ox=p.x-other.position.x,oz=p.z-other.position.z,d=ox*ox+oz*oz;if(d<.3){dx+=ox/(d+.04)*.15;dz+=oz/(d+.04)*.15}}
  const yaw=Math.atan2(dx,dz);ai.yaw+=Math.atan2(Math.sin(yaw-ai.yaw),Math.cos(yaw-ai.yaw))*(1-Math.exp(-dt*2.4));
  ai.speed+=((meal?1.55:.55+.25*Math.sin(i+t*.7))-ai.speed)*(1-Math.exp(-dt*2));
- p.x+=Math.sin(ai.yaw)*ai.speed*dt;p.z+=Math.cos(ai.yaw)*ai.speed*dt;
+ const nextX=p.x+Math.sin(ai.yaw)*ai.speed*dt, nextZ=p.z+Math.cos(ai.yaw)*ai.speed*dt;
+ if(ground(nextX,nextZ)<-.45){p.x=nextX;p.z=nextZ}
+ else{ai.x=pond.x;ai.z=pond.z;ai.until=t+2}
  p.y+=((meal?-.14:ai.depth)-p.y)*(1-Math.exp(-dt*2));p.y=Math.max(p.y,ground(p.x,p.z)+.13);
  fish.rotation.set(.06*Math.sin(t+i),ai.yaw,.07*Math.sin(t*2+i),"YXZ");fish.children[0].rotation.y=.48*Math.sin(t*(4+ai.speed*2)+i);
  if(meal&&best<.36&&p.y>-.3)s.food.splice(s.food.indexOf(meal),1)

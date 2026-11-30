@@ -1,5 +1,6 @@
 import { radius, travel, wrap, rotateVelocity } from "./planet.js";
-export const pond = { x: 18, z: 13 };
+import {pond,shoreDistance} from "./pond.js";
+export {pond} from "./pond.js";
 import {houses,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
@@ -9,7 +10,13 @@ function relief(x, z) {
     2 * Math.sin(x * 0.095) +
     1.3 * Math.cos(z * 0.11) +
     1.5 * Math.sin((x + z) * 0.15);
-  const basin = Math.hypot(x - pond.x, (z - pond.z) * 1.3);
+  const radial=Math.hypot(x-pond.x,(z-pond.z)*1.3);
+  let basin=radial*.52-4;
+  if(radial<19){
+    const edge=shoreDistance(x,z), blend=Math.min(1,(19-radial)/5);
+    const shelf=.54+.11*Math.sin(x*.48+z*.12);
+    basin+=(edge*shelf-basin)*blend*Math.min(1,radial/3);
+  }
   const far =
     8 +
     2 * Math.sin(x * 0.2) * Math.cos(z * 0.13) -
@@ -19,7 +26,7 @@ function relief(x, z) {
     far, 14-.30*Math.hypot(wrap(x+92)*.88,z+22)+2*Math.sin(x*.14)*Math.cos(z*.13),
     Math.min(3.8, (Math.abs(z)-74-6*Math.cos(x/58))*.85),
 
-    Math.min(meadow, (64 - r) * 0.65, basin * 0.52 - 4),
+    Math.min(meadow, (64 - r) * 0.65, basin),
   );
 }
 const foundations = houses.map(h => relief(h.x, h.z));

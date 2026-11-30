@@ -1,5 +1,6 @@
 import {course,plotPoint,roomPoint} from "./places.js";
-import {ground,pond} from "./island.js";
+import {ground} from "./island.js";
+import {pond,pondPoint} from "./pond.js";
 import {radius} from "./planet.js";
 
 export function startBasketStep(s,boarding){
@@ -39,8 +40,8 @@ export function advanceBasketStep(s,dt){
 export const tossRelease=.34, tossFlight=.72;
 export function startToss(s,t){
   if(s.toss||s.food.length>=12)return;
-  const angle=Math.atan2(s.x-pond.x,s.z-pond.z), r=1+Math.random()*3;
-  const target={x:pond.x+Math.sin(angle)*r,z:pond.z+Math.cos(angle)*r*.77};
+  const angle=Math.atan2(s.x-pond.x,(s.z-pond.z)*1.3), r=.22+Math.random()*.39;
+  const target=pondPoint(angle,r);
   s.facing=course(s,target).bearing;
   s.toss={started:t,target,released:false};
   s.vx=s.vz=0;
