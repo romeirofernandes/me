@@ -10,9 +10,21 @@ export function random() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 }
+function weatheredStone() {
+  const geometry = new T.IcosahedronGeometry(1, 2);
+  const vertices = geometry.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+    const erosion = 1 + .13*Math.sin(5*x+2*z)*Math.cos(3*y-z) + .055*Math.sin(11*z+x);
+    vertices.setXYZ(i,x*erosion+.16*y,Math.min(.76,y*erosion)+.08*x,z*erosion);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 const shapes = {
   box: new T.BoxGeometry(1, 1, 1),
-  rock: new T.IcosahedronGeometry(1, 0),
+  rock: weatheredStone(),
+  trunk: new T.CylinderGeometry(.52, 1, 1, 9),
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
   rod: new T.CylinderGeometry(1, 1, 1, 8),
@@ -37,7 +49,15 @@ export function model(build) {
     g.deleteAttribute("uv");
     const rgb = new T.Color(color),
       a = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < a.length; i += 3) rgb.toArray(a, i);
+    for (let i = 0; i < a.length; i += 3) {
+      rgb.toArray(a,i);
+      if (type === "rock") {
+        const pos = g.attributes.position;
+        const band = Math.sin(21*pos.getY(i/3) + 3*pos.getZ(i/3) + Math.sin(pos.getX(i/3)*5));
+        const grain = .9 + .11*band + (band>.89 ? .24 : 0);
+        for (let channel=0; channel<3; channel++) a[i+channel] *= grain;
+      }
+    }
     g.setAttribute("color", new T.BufferAttribute(a, 3));
     parts.push(g);
   }
@@ -101,7 +121,19 @@ export function terrain() {
   }
   geo.computeVertexNormals();
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  return new T.Mesh(geo, paint);
+  const groundMaterial = paint.clone();
+  groundMaterial.flatShading = false;
+  groundMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = "varying vec3 groundSample;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>", "#include <begin_vertex>\ngroundSample=position;");
+    shader.fragmentShader = "varying vec3 groundSample;\n"+shader.fragmentShader.replace(
+      "#include <color_fragment>", `#include <color_fragment>
+      vec3 q=groundSample;
+      float tuft=sin(q.x*8.+sin(q.z*6.))*sin(q.y*11.+q.z*9.);
+      float grit=sin(dot(q,vec3(49.,32.,76.)))*sin(dot(q,vec3(56.,63.,-18.)));
+      diffuseColor.rgb *= 1.+.085*tuft*(1.-smoothstep(.03,.2,length(fwidth(q))))+.055*grit*(1.-smoothstep(.008,.05,length(fwidth(q))));`);
+  };
+  return new T.Mesh(geo, groundMaterial);
 }
 export function meadow() {
   const canvas=document.createElement("canvas");
@@ -182,12 +214,17 @@ export function grove() {
  obstacle(x,z,y,.6,.6,h);
  obstacle(x,z,y+h*.60,h*.88,h*.88,h*.7);
  if(i%4===0)for(let j=0;j<3;j++){const bx=x+Math.cos(j*2)*3,bz=z+Math.sin(j*2)*3,by=ground(bx,bz);
- if(by<1)continue;part("rod",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");obstacle(bx,bz,by,.32,.32,3);obstacle(bx,bz,by+1.95,2.4,2.4,1.3);
+ if(by<1)continue;part("trunk",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");obstacle(bx,bz,by,.32,.32,3);obstacle(bx,bz,by+1.95,2.4,2.4,1.3);
  for(let k=0;k<6;k++)part("foliage",bx+.57*Math.cos(k),by+2.55+.34*Math.sin(k),bz+.64*Math.sin(k),.92,.72,.89,k%2?"#749468":"#567c5b",0,k);
  }
  for(let j=0;j<5;j++){const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;part("foliage",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j)}
 
-      part("rod", x, y + h * 0.37, z, 0.18, h * 0.8, 0.19, "#785e48");
+      part("trunk", x, y+h*.38, z, .26, h*.82, .23, "#655445", .065, i, -.052);
+      for(let root=0;root<5;root++){
+        const a=root*1.257+i;
+        part("trunk",x+.18*Math.cos(a),y+.12,z+.18*Math.sin(a),.12,.72,.11,
+          "#625644",-Math.sin(a)*.94,0,Math.cos(a)*.94);
+      }
       for (let j = 0; j < 9; j++) {
         const a = j * 2.4 + i,
           reach = h * (0.12 + 0.24 * random()),
@@ -272,13 +309,15 @@ export function grove() {
         z = -15 + Math.cos(a) * r,
         y = ground(x, z);
       if (y < -0.5) continue;
+      const thickness=.68+random()*.55;
+      obstacle(x,z,y-.4,1.95*Math.cos(z/58),1.68,thickness+.55);
       part(
         "rock",
         x,
         y + 0.12,
         z,
         1.25,
-        0.68 + random() * 0.55,
+        thickness,
         0.9,
         "#8a897e",
         0.16,

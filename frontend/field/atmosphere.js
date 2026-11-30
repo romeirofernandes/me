@@ -30,8 +30,8 @@ export function atmosphere() {
  col+=stars;vec3 orb=sun.y<-.08?-sun:sun;float dist=length(d-orb);
  col+=vec3(.98,.76,.44)*exp(-dist*13.)*.25;col=mix(col,vec3(1.,.94,.79),1.-smoothstep(.032,.037,dist));
  vec2 p=d.xz/(.06+h)*2.+vec2(time*.051,0.);float n=fbm(p+vec2(.06*sin(time*.09+p.y),time*.011));
- float cover=smoothstep(.50,.55,n)*smoothstep(.015,.13,h);
- vec3 cloud=mix(vec3(.64,.73,.81),vec3(1.,.97,.89),floor(clamp((n-.50)*5.,0.,1.)*5.)/5.);
+ float cover=smoothstep(.46,.60,n)*smoothstep(.015,.13,h);
+ vec3 cloud=mix(vec3(.64,.73,.81),vec3(1.,.97,.89),smoothstep(.48,.69,n));
  col=mix(col,cloud*mix(.28,1.,light),cover*.91);gl_FragColor=vec4(col,1.);}`,
     }),
   );

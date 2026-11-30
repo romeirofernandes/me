@@ -61,15 +61,15 @@ export function cottage(h) {
         for (const side of [-1, 1]) {
           if (window) {
             for (const z of [-3, 3])
-              box(side * 4.52, b, z, 0.19, 0.247, 3.0, ink);
-          } else box(side * 4.52, b, 0, 0.19, 0.247, 9, ink);
+              box(side * 4.52, b, z, 0.19, 0.239, 3.0, ink);
+          } else box(side * 4.52, b, 0, 0.19, 0.239, 9, ink);
           if (window) {
-            box(side * 1.34, b, -4.46, 0.63, 0.247, 0.19, ink);
-            box(side * 3.88, b, -4.46, 1.29, 0.247, 0.19, ink);
-          } else box(side * 2.78, b, -4.46, 3.51, 0.247, 0.19, ink);
+            box(side * 1.34, b, -4.46, 0.63, 0.239, 0.19, ink);
+            box(side * 3.88, b, -4.46, 1.29, 0.239, 0.19, ink);
+          } else box(side * 2.78, b, -4.46, 3.51, 0.239, 0.19, ink);
         }
-        if (level > 2.36) box(0, b, -4.46, 2.12, 0.247, 0.19, ink);
-        box(0, b, 4.46, 9.18, 0.247, 0.19, ink);
+        if (level > 2.36) box(0, b, -4.46, 2.12, 0.239, 0.19, ink);
+        box(0, b, 4.46, 9.18, 0.239, 0.19, ink);
       }
       for (const side of [-1, 1]) {
         solid(side * 4.52, 0, 0.2, 9, 6.5);
@@ -98,6 +98,33 @@ export function cottage(h) {
           0,
           -side * 0.37,
         );
+      }
+      // Stagger the slate courses and expose the rafter tails below the eaves.
+      for (const side of [-1,1]) {
+        for (let row=0; row<9; row++) {
+          const run=.29+row*.55;
+          for(let tile=0; tile<16; tile++){
+            const z=-4.62+tile*.605+(row%2)*.16;
+            const variation=(tile*7+row*5)%4;
+            const slate=h.winter?["#c0ccc9","#d9ded5","#cbd4ce","#d3dad3"]:["#575d60","#606565","#666968","#52595c"];
+            p("box",side*run,8.46-run*.389,z,.68,.075,.595,slate[variation],0,0,-side*.37);
+          }
+        }
+        for(let i=0;i<12;i++)
+          p("box",side*4.59,6.46,i*.83-4.56,.76,.17,.14,wood,0,0,-side*.37);
+        for(const base of [1.15,4.35]){
+          for(const edge of [-1,1]){
+            const x=side*2.45+edge*1.08;
+            box(x,base,-4.60,.42,1.32,.10,wood);
+            for(let slat=0;slat<8;slat++)p("box",x,base+.1+slat*.16,-4.68,.38,.12,.07,slat%2?"#758375":"#67776a",-.2);
+          }
+        }
+        for(let i=0;i<9;i++){
+          const x=side*(1.33+i*.39);
+          p("rock",x,.12,-4.55,.26,.23,.19,i%2?"#898880":"#a29b8b",0,i);
+        }
+        p("box",side*1.89,2.76,-5.09,.16,.18,1.75,wood,-.62);
+        box(side*1.89,1.85,-4.63,.20,1.23,.19,wood);
       }
       solid(0, 4.46, 9.18, 0.19, 6.5);
       for (const z of [-4.46, 4.46])
@@ -225,21 +252,7 @@ export function cottage(h) {
           p("rod", 10 + dx, 0.17, -6 + dz, 0.09, 0.84, 0.09, wood);
           p("oval", 10 + dx, 0.63, -6 + dz, 0.13, 0.11, 0.13, "#ffd49a");
         }
-      if (h.collection === "projects") {
-        box(0, 1.02, 2.83, 3.06, 1.76, 0.12, "#414542");
-        box(0, 1.03, 2.16, 1.4, 0.06, 0.46, "#596569");
-        for (let j = 0; j < 4; j++)
-          for (let k = 0; k < 12; k++)
-            box(
-              -0.62 + k * 0.111,
-              1.095,
-              2.02 + j * 0.087,
-              0.086,
-              0.022,
-              0.065,
-              "#aeb9b4",
-            );
-      } else if (h.collection === "achievements") {
+      if (h.collection === "achievements") {
         for (const side of [-1, 1]) {
           box(side * 1.48, 1.02, 2.25, 0.28, 0.1, 0.26, wood);
           p("rod", side * 1.48, 1.26, 2.25, 0.055, 0.29, 0.055, trim);
@@ -351,7 +364,7 @@ export function cottage(h) {
             const a = k * 0.698 + j * 2.41,
               r = (1 - j / 8) * 0.86;
             p(
-              "rock",
+              "foliage",
               6.6 + Math.sin(a) * r,
               0.7 + j * 0.39,
               -1.8 + Math.cos(a) * r,
@@ -505,12 +518,12 @@ export function pageDisplay(h, items) {
     display.rotation.x=.84;
   }
   display.add(panel,model(p=>{
-    const material=isStudio?"#394749":isAward?"#795538":"#6d4435";
+    const material=isStudio?"#685338":isAward?"#795538":"#6d4435";
     p("box",0,0,.082,2.98,1.65,.09,material);
     if(!isStudio&&!isAward){
       for(let i=0;i<5;i++)p("box",0,0,.012+i*.013,2.88,1.54,.009,i%2?"#cbbda2":"#e2d3ae");
       p("box",-1.4,0,-.014,.055,1.53,.02,"#9b7152");
-    } else if(isAward){
+    } else {
       for(const x of [-1.37,1.37])for(const y of [-.70,.70])p("oval",x,y,-.022,.026,.026,.016,"#c99c59");
     }
   }));
@@ -528,20 +541,36 @@ export function pageDisplay(h, items) {
   function paint() {
     const item = items[last],
       photo = photos.get(last);
-    g.fillStyle = isStudio?(dark?"#252b2d":"#e7e8e5"):(dark?"#463c30":"#ecdfbf");
-    g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = dark?"#bec8c3":"#57616d";
-    g.font = '23px "Geist Variable",sans-serif';
+    // Brushed brass plates and deckled paper share the same physical reading desk.
+    const metal=isStudio||isAward;
+    const surface=g.createLinearGradient(0,0,768,410);
+    surface.addColorStop(0,metal?"#b99967":"#e2cda9");
+    surface.addColorStop(.42,metal?"#deca97":"#f3e6c9");
+    surface.addColorStop(1,metal?"#b3a07a":"#dbc59d");
+    g.fillStyle=surface;
+    g.fillRect(0,0,768,410);
+    for(let i=0;i<820;i++){
+      const x=(i*193)%768, y=(i*73.83)%410;
+      g.fillStyle=i%2?"#513a2412":"#fffae318";
+      g.fillRect(x,y,12+(i%59),.55);
+    }
+    g.strokeStyle="#776444"; g.lineWidth=1;
+    g.strokeRect(11,11,746,388);
+    g.strokeRect(15,15,738,380);
+    g.fillStyle="#52452f";
+    g.font="small-caps 23px Georgia, serif";
     g.fillText(h.name + "  /  " + (last + 1) + " of " + items.length, 28, 43);
-    g.fillStyle = dark?"#f2f3ed":"#202731";
-    g.font = '600 39px "Schibsted Grotesk Variable",sans-serif';
+    g.fillStyle = "#30291e";
+    g.shadowColor="#fff2ca"; g.shadowOffsetY=2;
+    g.font = 'bold 39px Georgia,serif';
     g.fillText(item.name, 28, 102, 700);
+    g.shadowOffsetY=0;
     const width = photo?.naturalWidth ? 382 : 704;
     if (photo?.naturalWidth) {
       const fit = Math.min(322 / photo.width, 248 / photo.height);
       g.drawImage(photo, 423, 139, photo.width * fit, photo.height * fit);
     }
-    g.font = '24px "Geist Variable",sans-serif';
+    g.font = '24px Georgia,serif';
     let line = "",
       y = 153;
     for (const word of item.text.split(" ")) {
