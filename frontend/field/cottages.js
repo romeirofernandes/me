@@ -550,7 +550,8 @@ export function pageDisplay(h, items) {
   const isStudio=h.collection==="projects";
   const isAward=h.collection==="achievements";
   const display=new T.Group();
-  display.position.set(0,isStudio||isAward?1.88:1.43,2.65);
+  display.position.set(0,isStudio||isAward?1.77:1.43,2.65);
+  display.rotation.x=.39;
   if(!isStudio&&!isAward){
     display.scale.setScalar(.76);
     display.rotation.x=.84;
@@ -566,16 +567,15 @@ export function pageDisplay(h, items) {
     }
   }));
   root.add(display,model(p=>{
-    if(isStudio){
-      p("box",0,1.25,2.84,.18,.55,.14,"#3b494c");
-      p("box",0,1.04,2.71,.78,.055,.45,"#394749");
-    } else {
-      for(const side of [-1,1])p("box",side*.82,1.23,2.84,.09,.63,.11,"#79583e",-.27);
+    for(const side of [-1,1]){
+      p("box",side*.87,1.32,2.95,.12,.70,.12,"#79583e",-.29);
+      p("box",side*.87,1.035,2.65,.13,.09,.86,"#72513a");
     }
+    p("box",0,1.08,2.31,isStudio||isAward?2.96:2.19,.09,.12,"#956e48");
   }));
   root.position.set(h.x, ground(h.x, h.z), h.z);
   const photos = new Map();
-  let last = -1, dark=false;
+  let last = -1;
   function paint() {
     const item = items[last],
       photo = photos.get(last);
@@ -625,9 +625,8 @@ export function pageDisplay(h, items) {
   document.fonts.ready.then(()=>{if(last>=0)paint()});
   return {
     root,
-    update(index,night) {
-      if (index === last && dark===night) return;
-      dark=night;
+    update(index) {
+      if (index === last) return;
       last = index;
       const src = items[index].image;
       if (src && !photos.has(index)) {

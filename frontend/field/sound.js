@@ -50,9 +50,19 @@ export function fieldSound(button) {
   }
   const splash=()=>{pulse(2000,430,.29,.14);pulse(360,160,.12,.038,true)};
   function action(){pulse(680,260,.12,.07);pulse(320,230,.09,.035,true)}
-  let wasGrounded=true, wasSwimming=false;
+  let wasGrounded=true, wasSwimming=false, lastRoom=null;
+  document.addEventListener("click",event=>{
+    const control=event.target.closest?.("button,a");
+    if(control && !["sound","action"].includes(control.id))action();
+  });
   function update(s,t,vent){
     if(!enabled||!ctx||document.hidden)return;
+    const room=!s.riding&&!s.rowing&&insideHouse(s.x,s.z);
+    if((room||null)!==lastRoom){
+      pulse(460,240,.26,.08);
+      pulse(185,126,.17,.032,true);
+      lastRoom=room||null;
+    }
     const speed=Math.hypot(s.vx,s.vz);
     if(s.rowing){
       const stroke=Math.floor(s.boat.phase/(2*Math.PI)+.16);
@@ -66,7 +76,7 @@ export function fieldSound(button) {
     }else if(s.swimming){
       if(!wasSwimming || (speed>1&&t>=nextSwim)){splash();nextSwim=t+1.38}
     }else if(s.grounded && !s.sleeping && (!wasGrounded || (speed>.8&&t>=nextStep))){
-      const wood=insideHouse(s.x,s.z)|| (Math.abs(s.x-6)<1.7&&s.z>68&&s.z<73);
+      const wood=room|| (Math.abs(s.x-6)<1.7&&s.z>68&&s.z<73);
       const freq=wood?370:winterGround(s.x,s.z)?3200:1600;
       pulse(freq*(.9+Math.random()*.2),freq*.38,.13,.13);
       pulse(wood?164:95,55,.12,.055,true);

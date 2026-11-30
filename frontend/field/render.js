@@ -296,7 +296,7 @@ export function createWorld(canvas, sites, collections) {
     grass.material.color.setScalar(0.17 + 0.68 * day);
     light.color.set(day > 0.5 ? 0xffeedb : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
- displays.forEach(([key,page])=>page.update(s.pages[key],day<.55));
+ displays.forEach(([key,page])=>page.update(s.pages[key]));
  const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=insideHouse(s.x,s.z);
  if(cabin){readingLight.position.set(cabin.x,ground(cabin.x,cabin.z)+2.56,cabin.z);readingLight.intensity=5-day*2}

@@ -380,3 +380,8 @@ kbd{font:500 11px var(--font-mono,monospace);display:inline-block;border:1px sol
 .chart-zoom button { padding: 3px 9px; border-radius: 5px; background: #ffffff12; }
 .chart-zoom button:disabled { opacity: .4; }
 #map-dialog #chart { touch-action: none; }
+
+/* Give desk inscriptions the full view while keeping the map button in reach. */
+html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
+  display: none;
+}
