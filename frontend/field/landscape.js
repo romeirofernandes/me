@@ -231,19 +231,12 @@ export function grove() {
           bx = x + Math.cos(a) * reach,
           bz = z + Math.sin(a) * reach,
           by = y + h * (0.65 + random() * 0.42);
-        part(
-          "rod",
-          (x + bx) / 2,
-          by - 0.5,
-          (z + bz) / 2,
-          0.07,
-          1.4,
-          0.075,
-          "#76624a",
-          Math.sin(a) * 0.6,
-          0,
-          -Math.cos(a) * 0.6,
-        );
+        const fork=y+h*(.43+.04*(j%4));
+        const axis=new T.Vector3(bx-x,by-fork,bz-z);
+        const angle=new T.Euler().setFromQuaternion(new T.Quaternion()
+          .setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().normalize()));
+        part("trunk",(x+bx)/2,(fork+by)/2,(z+bz)/2,.105,axis.length(),.105,
+          "#6a5949",angle.x,angle.y,angle.z);
         part(
           "foliage",
           bx,
@@ -270,6 +263,22 @@ export function grove() {
             0,
             k,
           );
+      }
+    }
+    // Granite ribs break through the turf in groups, with smaller fragments
+    // descending the slope from the parent outcrop.
+    for(const [cx,cz] of [[-7,-19],[12,-8],[-22,7],[29,19],[-34,-21],[21,43]]){
+      for(let j=0;j<6;j++){
+        const x=cx+j*.74,z=cz+.52*Math.sin(j*1.9),y=ground(x,z);
+        if (y<1 || insideHouse(x,z))continue;
+        const size=1.32/(1+j*.36);
+        part("rock",x,y+.1,z,size,size*.83,size*.7,
+          ["#80847b","#777d79","#929185"][j%3],.13,j*.78,.12);
+        obstacle(x,z,y-.32,size*1.78*Math.cos(z/58),size*1.38,size*.73+.42);
+        for(let tuft=0;tuft<3;tuft++){
+          const tx=x+size*Math.cos(tuft*2.4),tz=z+size*.65*Math.sin(tuft*2.4);
+          part("foliage",tx,ground(tx,tz)+.13,tz,.26,.24,.20,"#798457",.24,tuft);
+        }
       }
     }
     // Reeds, lily pads and lotus cups mark the pond's shallows.

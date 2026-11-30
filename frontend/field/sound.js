@@ -43,7 +43,8 @@ export function fieldSound(button) {
     if(tonal)source.connect(gain);
     else source.connect(filter).connect(gain);
     gain.connect(ctx.destination);
-    source.start(now,tonal?undefined:Math.random()*.25);
+    if(tonal)source.start(now);
+    else source.start(now,Math.random()*.25);
     source.stop(now+duration);
     source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};
   }
@@ -73,5 +74,5 @@ export function fieldSound(button) {
     }
     wasSwimming=s.swimming;wasGrounded=s.grounded;
   }
-  return {action,update,jump:()=>pulse(580,1200,.12,.1)};
+  return {action,update,splash,board:()=>{pulse(310,125,.24,.14);pulse(157,96,.15,.048,true)},jump:()=>pulse(580,1200,.12,.1)};
 }

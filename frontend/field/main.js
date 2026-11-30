@@ -111,7 +111,12 @@ canvas.addEventListener(
   { passive: false },
 );
 function interact(){
-  if(action){sound.action();action()}
+  if(!action)return;
+  const previousRide=s.riding, previousRow=s.rowing, food=s.food.length;
+  action();
+  if(s.food.length>food)sound.splash();
+  else if(s.rowing!==previousRow || s.riding!==previousRide)sound.board();
+  else sound.action();
 }
 act.onclick = () => {
   interact();
