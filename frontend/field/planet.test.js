@@ -234,3 +234,17 @@ test("a toss releases once after wind-up and lands on the pond surface",async()=
   assert.ok(course(s,{x:pellet.fromX,z:pellet.fromZ}).distance>.4);
   assert.ok(Math.abs(foodPosition(pellet,tossRelease+tossFlight).y-.052)<1e-8);
 });
+
+test("the hillside and polar front paths stay above water with a walkable grade", () => {
+  for (const house of houses.filter(h=>["journal","achievements"].includes(h.collection))) {
+    for (const east of [-1,0,1]) {
+      let previous;
+      for (let north=-14; north<=-5; north+=.125) {
+        const point=plotPoint(house,east,north), height=ground(point.x,point.z);
+        assert.ok(height>0, house.name);
+        if(previous!==undefined) assert.ok(Math.abs(height-previous)<.08, house.name);
+        previous=height;
+      }
+    }
+  }
+});

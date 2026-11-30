@@ -26,7 +26,7 @@ const foundations = houses.map(h => relief(h.x, h.z));
 export function ground(x, z) {
   let height = relief(x, z);
   for (const [i, house] of houses.entries()) {
-    if (Math.abs(z - house.z) > 22) continue;
+    if (Math.abs(z - house.z) > 32) continue;
     const [east, north, up] = roomPoint(house, x, z);
     const yard = Math.max(
       Math.abs(east) - (house.winter ? 7.6 : 5.4),
@@ -34,10 +34,22 @@ export function ground(x, z) {
     );
     const pad = Math.hypot(east - 10, north + 6) - 5.1;
     const edge = Math.max(0, Math.min(yard, pad)) / (house.winter ? 6 : 3.5);
-    if (edge >= 1) continue;
+    // Grade a narrow approach into the steep coastal and hillside plots.
+    const approach = house.collection === "journal" || house.collection === "achievements";
+    const apron = house.winter ? 8 : 6;
+    const pathEdge = Math.min(1, Math.max(0, (Math.abs(east) - 2.2) / 4,
+      (-north - 17) / 9, (north + apron + 1.8) / 1.8));
+    if (edge >= 1 && (!approach || pathEdge >= 1)) continue;
     const terrace = (radius + foundations[i]) / up - radius;
-    const blend = edge * edge * (3 - 2 * edge);
+    const t = Math.min(1, edge);
+    const blend = t * t * (3 - 2 * t);
     height = terrace + (height - terrace) * blend;
+    if (approach && pathEdge < 1) {
+      const run = Math.max(0, -north - apron);
+      const grade = (radius + foundations[i]) * Math.hypot(1, apron/radius) - radius - run * .22 - Math.max(0, run - 6) * (house.winter ? .48 : .16);
+      const weight = 1 - pathEdge * pathEdge * (3 - 2 * pathEdge);
+      height += (grade - height) * weight;
+    }
   }
   return height;
 }
