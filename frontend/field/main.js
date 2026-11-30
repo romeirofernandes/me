@@ -12,6 +12,7 @@ import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
 import { profile,socials } from "../src/content/profile.js";
+import {shoreDistance} from "./pond.js";
 import { ground, launch, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
@@ -268,14 +269,14 @@ function step(dt, t) {
     blend;
   advanceWalker(s,dt);
   const preX=s.x,preZ=s.z;
-  resolveBody(s);
+  const contact=resolveBody(s);
   resolveHull(s,s.boat);
   resolveBalloon(s,s.balloon);
   if(preX!==s.x||preZ!==s.z){
     const angle=bearingChange(preX,preZ,s.x,s.z);
     transportView(s,angle);rotateVelocity(s,angle);
   }
-  let floor = Math.max(jettyFloor(s.x,s.z), ground(s.x,s.z));
+  let floor = Math.max(contact.floor, jettyFloor(s.x,s.z), ground(s.x,s.z));
   const room=insideHouse(s.x,s.z);
   if(room){
     const [x,z]=roomPoint(room,s.x,s.z);
@@ -320,6 +321,7 @@ function step(dt, t) {
     if (s.grounded && s.vy <= 0 && floor >= s.y - .28) s.y = floor;
     s.vy -= 26 * dt;
     s.y += s.vy * dt;
+    if(s.vy>0 && s.y>contact.ceiling){s.y=contact.ceiling; s.vy=0}
     s.grounded = s.y <= floor;
     if (s.grounded) {
       s.y = floor;
@@ -402,7 +404,7 @@ function updateHud(hour) {
     };
   } else if (ground(s.x, s.z) < 0)
     place =
-      Math.hypot(s.x - 18, s.z - 13) < 8
+      shoreDistance(s.x,s.z) < 1
         ? "Koi pond"
         : s.y < -3
           ? "Jellyfish reef"
@@ -415,7 +417,7 @@ function updateHud(hour) {
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
    prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
- if(!s.rowing&&!s.riding&&Math.hypot(s.x-18,(s.z-13)*1.3)<11){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
+ if(!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
  if(s.basketStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();

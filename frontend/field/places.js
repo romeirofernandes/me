@@ -121,13 +121,56 @@ export function insideHouse(x, z) {
     return Math.abs(a) < 4.7 && b > -6.2 && b < 4.6;
   });
 }
+// Intersect the walker's vertical span with a convex rock or timber section.
+function hullContact(o,x,z,foot,height,r) {
+  let top=o.h, bottom=0, push=Infinity, normal;
+  for(const p of o.planes){
+    const room=p.c+r*p.horizontal-p.nx*x-p.nz*z;
+    if(p.ny>1e-7)top=Math.min(top,room/p.ny);
+    else if(p.ny< -1e-7)bottom=Math.max(bottom,room/p.ny);
+    else if(room<0)return null;
+    if(p.horizontal>.0001){
+      const overlap=(room-p.ny*(foot+(p.ny<0?height:0)))/p.horizontal;
+      if(overlap<push){push=overlap;normal=p}
+    }
+  }
+  if(bottom>top)return null;
+  return {top:o.y+top,bottom:o.y+bottom,push,normal};
+}
+
 export function resolveBody(s, r = 0.28, height = 1.78) {
+  const limits={floor:-Infinity, ceiling:Infinity};
   for (const o of solids) {
-    if (s.y + height < o.y || s.y > o.y + o.h) continue;
+    // Include a single fixed step of vertical travel when gathering landing surfaces.
+    if (s.y + height < o.y - .5 || s.y > o.y + o.h + .8) continue;
     const [x, z] = offsets(o, s.x, s.z),
       px = o.w / 2 + r - Math.abs(x),
       pz = o.d / 2 + r - Math.abs(z);
     if (px <= 0 || pz <= 0) continue;
+    if(o.planes){
+      const hit=hullContact(o,x,z,s.y-o.y,height,r);
+      if(!hit)continue;
+      if(s.y>=hit.top-.09){
+        limits.floor=Math.max(limits.floor,hit.top);
+        continue;
+      }
+      if(s.y+height<=hit.bottom+.015){
+        limits.ceiling=Math.min(limits.ceiling,hit.bottom-height);
+        continue;
+      }
+      if(!hit.normal || hit.push<=0)continue;
+      const nx=hit.normal.nx/hit.normal.horizontal, nz=hit.normal.nz/hit.normal.horizontal;
+      s.x=wrap(s.x+nx*hit.push/Math.max(.05,Math.cos(o.z/radius)));
+      s.z+=nz*hit.push;
+      const inward=Math.min(0,s.vx*nx+s.vz*nz);
+      s.vx-=inward*nx; s.vz-=inward*nz;
+      continue;
+    }
+    if(o.frame?.support){
+      if(s.y>=o.y+o.h-.02){limits.floor=Math.max(limits.floor,o.y+o.h);continue}
+      if(s.y+height<=o.y){limits.ceiling=Math.min(limits.ceiling,o.y-height);continue}
+    }
+    if(s.y+height<o.y || s.y>o.y+o.h)continue;
     if (o.frame) {
       const { house, x: a, z: b } = o.frame;
       const dx = px < pz ? (Math.sign(x) || 1) * px : 0,
@@ -146,6 +189,7 @@ export function resolveBody(s, r = 0.28, height = 1.78) {
       s.vz = 0;
     }
   }
+  return limits;
 }
 
 export function winterGround(x, z) {
