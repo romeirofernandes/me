@@ -34,3 +34,32 @@ export function fireflies(){
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{clock:{value:0}},vertexShader:`uniform float clock;varying float glow;void main(){float id=position.x*3.7+position.z;vec3 p=position+vec3(sin(clock*.52+id),sin(clock*.86+id)*.45,cos(clock*.67+id));glow=pow(.5+.5*sin(clock*1.7+id),2.);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(52./max(.8,-mv.z),1.5,12.);}`,fragmentShader:`varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(1.,.89,.34,(1.-smoothstep(0.,1.,r))*glow);}`});
  group.add(new T.Points(geo,mat));return {group,mat,positions}
 }
+
+// Four-frame sprites from Romeiro's ASCII Garden T3 theme.
+export function gardenButterflies() {
+  const kinds = ["claude","openai","gemini","opencode"];
+  const materials = kinds.map(kind => {
+    const map = new T.TextureLoader().load(new URL(`./assets/butterfly-${kind}.png`,import.meta.url).href);
+    map.colorSpace = T.SRGBColorSpace;
+    map.repeat.x = .25;
+    return new T.SpriteMaterial({map, transparent:true, depthWrite:false});
+  });
+  const flowers = [[-2,-13],[-8,10],[11,6],[-16,-3],[6,-15],[1,12]];
+  const sprites = Array.from({length:18},(_,i)=>{
+    const sprite = new T.Sprite(materials[i%4]);
+    sprite.scale.set(.64,.35,1);
+    return sprite;
+  });
+  function update(t,day) {
+    for (const [i,m] of materials.entries())
+      m.map.offset.x = Math.floor(t*(9+i)+i)%4/4;
+    sprites.forEach((sprite,i)=>{
+      sprite.visible=day>.24;
+      const [cx,cz]=flowers[i%flowers.length], phase=t*.55+i*2.4;
+      const x=cx+Math.sin(phase)*2.1+Math.sin(phase*2.3)*.43;
+      const z=cz+Math.cos(phase*.83)*1.37;
+      sprite.position.set(x,ground(x,z)+.96+.38*Math.sin(phase*2.1),z);
+    });
+  }
+  return {sprites,update};
+}

@@ -157,6 +157,35 @@ function outfit(scene) {
       0.145,
     ).rotation.x = -0.18;
   }
+  // Waxed canvas bedroll, leather keepers and a rolled survey map.
+  const roll = (radius,length,color,x,y,z,angle) => {
+    const mesh=new T.Mesh(new T.CylinderGeometry(radius,radius,length,18),
+      new T.MeshStandardMaterial({color,roughness:.89}));
+    mesh.position.set(x,y,z);
+    mesh.rotation.z=angle;
+    pack.add(mesh);
+  };
+  roll(.083,.55,0x657c78,0,.28,-.25,Math.PI/2);
+  for(const x of [-.16,.16]) roll(.087,.038,0x674933,x,.28,-.25,Math.PI/2);
+  roll(.045,.36,0xe6c796,.246,-.02,-.29,-.13);
+  roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
+  const hat=new T.Group();
+  head.computeBoundingBox();
+  const skull=scene.getObjectByName("head");
+  const crown=skull.worldToLocal(new T.Vector3(0,head.boundingBox.max.y,0));
+  hat.position.copy(crown);
+  hat.position.y-=.07;
+  const felt=new T.MeshStandardMaterial({color:0x8b7657,roughness:.98});
+  const brim=new T.Mesh(new T.CylinderGeometry(.34,.35,.025,32),felt);
+  brim.scale.z=1.12;
+  const dome=new T.Mesh(new T.CylinderGeometry(.195,.255,.15,22),felt);
+  dome.position.y=.076;
+  const band=new T.Mesh(new T.CylinderGeometry(.247,.257,.045,22),
+    new T.MeshStandardMaterial({color:0x574337}));
+  band.position.y=.027;
+  hat.add(brim,dome,band);
+  hat.rotation.z=-.07;
+  skull.add(hat);
   scene.getObjectByName("chest").add(pack);
 }
 export function traveler() {

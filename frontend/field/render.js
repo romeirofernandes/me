@@ -3,7 +3,7 @@ import {windsock} from './windsock.js';
 import {course,plotPoint} from './places.js';
 import {cottage,pageDisplay} from "./cottages.js";
 import {houses,insideHouse,obstacle,solids,offsets} from "./places.js";
-import {gull,pondLife,fireflies} from "./ecology.js";
+import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { skiff } from "./rowing.js";
@@ -65,6 +65,8 @@ export function createWorld(canvas, sites, collections) {
  for(const h of houses){const cabin=cottage(h);interior.push(cabin);world.add(cabin);
  if(h.collection){const page=pageDisplay(h,collections[h.collection]);displays.push([h.collection,page]);interior.push(page.root);world.add(page.root)}
  }
+ const butterflies=gardenButterflies();
+ world.add(...butterflies.sprites);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const rr=radius+Math.max(0,ground(x,z))+1+(i%5)*.21;flies.positions.set([rr*Math.sin(x/radius)*Math.cos(z/radius),rr*Math.cos(x/radius)*Math.cos(z/radius),rr*Math.sin(z/radius)],i*3)}
@@ -209,6 +211,7 @@ export function createWorld(canvas, sites, collections) {
     player.root,
     sail,
     shadow,
+    ...butterflies.sprites,
     ...school,
     ...birds,
     ...reef,...crumbs,...interior,sock.mesh,readingLight,...tracks,
@@ -271,6 +274,7 @@ export function createWorld(canvas, sites, collections) {
     });
     const theta = ((hour - 6) * Math.PI) / 12,
       day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12);
+    butterflies.update(t,day);
     uniforms.light.value = day;
     uniforms.time.value = t;
     uniforms.sun.value.set(Math.cos(theta), Math.sin(theta), -0.48).normalize();
