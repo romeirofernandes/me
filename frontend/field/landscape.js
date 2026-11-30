@@ -126,12 +126,26 @@ export function terrain() {
   groundMaterial.onBeforeCompile = shader => {
     shader.vertexShader = "varying vec3 groundSample;\n"+shader.vertexShader.replace(
       "#include <begin_vertex>", "#include <begin_vertex>\ngroundSample=position;");
-    shader.fragmentShader = "varying vec3 groundSample;\n"+shader.fragmentShader.replace(
-      "#include <color_fragment>", `#include <color_fragment>
+    shader.fragmentShader = `varying vec3 groundSample;
+      float earthHash(vec3 p){
+        p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
+        return fract((p.x+p.y)*p.z);
+      }
+      float earthNoise(vec3 p){
+        vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        vec2 row=vec2(0.,1.);
+        return mix(mix(mix(earthHash(i),earthHash(i+row.yxx),f.x),
+                       mix(earthHash(i+row.xyx),earthHash(i+row.yyx),f.x),f.y),
+                   mix(mix(earthHash(i+row.xxy),earthHash(i+row.yxy),f.x),
+                       mix(earthHash(i+row.xyy),earthHash(i+1.),f.x),f.y),f.z);
+      }
+      `+shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
       vec3 q=groundSample;
-      float tuft=sin(q.x*8.+sin(q.z*6.))*sin(q.y*11.+q.z*9.);
-      float grit=sin(dot(q,vec3(49.,32.,76.)))*sin(dot(q,vec3(56.,63.,-18.)));
-      diffuseColor.rgb *= 1.+.085*tuft*(1.-smoothstep(.03,.2,length(fwidth(q))))+.055*grit*(1.-smoothstep(.008,.05,length(fwidth(q))));`);
+      float footprint=length(fwidth(q));
+      float lo=earthNoise(q*.91)-.5;
+      float mid=(earthNoise(q*6.7)-.5)*(1.-smoothstep(.05,.2,footprint));
+      float grit=(earthNoise(q*47.)-.5)*(1.-smoothstep(.008,.05,footprint));
+      diffuseColor.rgb *= 1.+.18*lo+.22*mid+.17*grit;`);
   };
   return new T.Mesh(geo, groundMaterial);
 }

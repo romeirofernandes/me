@@ -5,7 +5,24 @@ export function balloon() {
   const group = new T.Group(),
     verts = [],
     colors = [], uvs=[];
-  const profile=envelopeProfile;
+  const profile=[];
+  // Hermite interpolation keeps the cloth taut through the meridians. The
+  // original section rings stay fixed, including the lower load-tape anchors.
+  for(let j=0;j<envelopeProfile.length-1;j++){
+    const [y,r]=envelopeProfile[j], [top,next]=envelopeProfile[j+1];
+    const before=envelopeProfile[Math.max(0,j-1)];
+    const after=envelopeProfile[Math.min(envelopeProfile.length-1,j+2)];
+    const rise=top-y;
+    const startSlope=(next-before[1])/(top-before[0])*rise;
+    const endSlope=(after[1]-r)/(after[0]-y)*rise;
+    for(let k=0;k<4;k++){
+      const t=k/4, t2=t*t, t3=t*t2;
+      const width=(2*t3-3*t2+1)*r+(t3-2*t2+t)*startSlope+
+        (-2*t3+3*t2)*next+(t3-t2)*endSlope;
+      profile.push([y+t*rise,width]);
+    }
+  }
+  profile.push(envelopeProfile.at(-1));
   for (let k = 0; k < 64; k++)
     for (let j = 0; j < profile.length - 1; j++) {
       function point(i, row) {
@@ -21,7 +38,7 @@ export function balloon() {
             ? "#d86f47"
             : "#b84537";
       const color = new T.Color(
-        j === 1 || j === 6 ? "#e9ac6c" : shade,
+        j === 4 || j === 24 ? "#e9ac6c" : shade,
       ).multiplyScalar(k % 4 === 0 ? 0.86 : 1);
       for (const v of [
         point(k, j),
@@ -71,7 +88,7 @@ export function balloon() {
         p("box", side * 0.7, 0.53, 0, 0.09, 0.95, 1.35, "#8c5b38");
         p("box", 0, 0.53, side * 0.65, 1.42, 0.95, 0.09, "#b57d4c");
         for (const sign of [-1, 1]) {
-          const [height, radius] = profile[1];
+          const [height, radius] = envelopeProfile[1];
           const foot = new T.Vector3(side * .66, .88, sign * .64);
           const top = new T.Vector3(side * radius / Math.SQRT2, height + 1.05, sign * radius / Math.SQRT2);
           const axis = top.clone().sub(foot);
