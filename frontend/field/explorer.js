@@ -1,5 +1,6 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import explorerUrl from "./assets/explorer.glb?url";
 
@@ -126,10 +127,84 @@ function waterClip(model, tread) {
 }
 
 function outfit(scene) {
-  const head = scene.getObjectByName("Rogue_Head").geometry,
-    neck = 1.165;
-  head.translate(0, -neck, 0).scale(0.70, 0.60, 0.70).translate(0, neck, 0);
-  scene.getObjectByName("Rogue_Cape").visible = false;
+  for (const name of ["Head", "Cape", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"])
+    scene.getObjectByName("Rogue_" + name).visible = false;
+
+  const chest = scene.getObjectByName("chest"), skull = scene.getObjectByName("head");
+  const canvas = 0x687455, collar = 0x47513e, leather = 0x694631;
+  const skin = 0xb97953, beard = 0x46362e, brass = 0xc5a268;
+  // Fit each piece in the joint's rest frame. The arm bones point along local Y.
+  function surface(parent, geometry, color, x, y, z) {
+    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({color, roughness: .9}));
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
+  function oval(parent, color, x, y, z, w, h, d) {
+    const mesh = surface(parent, new T.SphereGeometry(1, 14, 10), color, x, y, z);
+    mesh.scale.set(w, h, d);
+    return mesh;
+  }
+  function profile(parent, color, rings, depth, y = 0) {
+    const points = rings.map(([radius, height]) => new T.Vector2(radius, height));
+    const mesh = surface(parent, new T.LatheGeometry(points, 20), color, 0, y, 0);
+    mesh.scale.z = depth;
+    return mesh;
+  }
+  function patch(parent, color, x, y, z, w, h, d) {
+    return surface(parent, new RoundedBoxGeometry(w,h,d,1,.009),color,x,y,z);
+  }
+  const hips = scene.getObjectByName("hips");
+  oval(hips, 0x514d3e, 0,.105,0,.255,.139,.165);
+  profile(chest, canvas, [[0,-.39],[.24,-.39],[.249,-.31],[.234,-.21],
+    [.275,-.045],[.31,.08],[.299,.13],[.245,.17],[.122,.207],[0,.207]], .70);
+  profile(chest, leather, [[.245,-.34],[.255,-.335],[.25,-.28],[.24,-.275]], .72);
+  patch(chest, brass, 0,-.307,.18,.073,.048,.018);
+  patch(chest, collar, 0,-.042,.188,.023,.40,.022);
+  for (const side of [-1,1]) {
+    patch(chest, canvas, side*.133,.024,.176,.125,.105,.027).rotation.y=side*.24;
+    patch(chest, collar, side*.133,.066,.192,.13,.03,.018).rotation.y=side*.24;
+    patch(chest, collar, side*.064,.147,.134,.09,.103,.034).rotation.z=-side*.53;
+  }
+  for(const suffix of ["l","r"]){
+    const upper=scene.getObjectByName("upperarm"+suffix), lower=scene.getObjectByName("lowerarm"+suffix);
+    oval(upper,canvas,0,.098,0,.117,.181,.123);
+    oval(lower,skin,0,.142,0,.085,.170,.081);
+    oval(scene.getObjectByName("wrist"+suffix),skin,0,.038,0,.054,.076,.054);
+    const thigh=scene.getObjectByName("upperleg"+suffix);
+    const shin=scene.getObjectByName("lowerleg"+suffix);
+    profile(thigh,0x514d3e,[[0,-.09],[.096,-.085],[.124,-.02],[.12,.082],
+      [.098,.218],[.09,.261],[0,.267]],1.14);
+    oval(shin,0x514d3e,0,.051,0,.096,.126,.107);
+    profile(shin,leather,[[0,.07],[.104,.075],[.102,.102],[.087,.113],[.079,.176],[0,.18]],1.12);
+    const foot=scene.getObjectByName("foot"+suffix);
+    const boot=new T.Group();
+    boot.quaternion.copy(foot.getWorldQuaternion(new T.Quaternion())).invert();
+    foot.add(boot);
+    oval(boot,leather,0,-.035,.067,.101,.084,.168);
+    patch(boot,0x433831,0,-.095,.073,.195,.041,.29);
+    for (const forward of [.05,.08,.11])
+      patch(boot,0x927657,0,.041,forward,.096,.014,.014);
+    profile(lower,0x899171,[[0,-.018],[.107,-.015],[.104,.057],[.099,.079],[0,.079]],.99);
+    const hand=scene.getObjectByName("hand"+suffix);
+    oval(hand,skin,0,.052,0,.069,.094,.056);
+    oval(hand,skin,0,.04,-.047,.035,.054,.03);
+  }
+
+  oval(chest,skin,0,.214,0,.102,.126,.091);
+  profile(skull,skin,[[0,-.009],[.099,-.005],[.142,.043],[.167,.125],
+    [.17,.226],[.157,.301],[.112,.351],[0,.367]],.91);
+  for(const side of [-1,1]){
+    oval(skull,skin,side*.161,.149,-.002,.03,.051,.027);
+    oval(skull,beard,side*.059,.193,.138,.036,.011,.008).rotation.z=side*.10;
+    oval(skull,0x2c2823,side*.060,.164,.143,.013,.012,.009);
+    oval(skull,beard,side*.133,.101,.057,.034,.086,.061);
+  }
+  oval(skull,skin,0,.128,.15,.03,.047,.04);
+  oval(skull,beard,0,.048,.061,.148,.065,.092);
+  for(const side of [-1,1])
+    oval(skull,beard,side*.028,.084,.147,.039,.015,.014).rotation.z=side*.15;
+  patch(skull,0x77503d,0,.063,.154,.049,.009,.007);
   const pack = new T.Group();
   const panel = (w, h, d, r, color, x, y, z) => {
     const m = new T.Mesh(
@@ -170,23 +245,60 @@ function outfit(scene) {
   roll(.045,.36,0xe6c796,.246,-.02,-.29,-.13);
   roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
   const hat=new T.Group();
-  head.computeBoundingBox();
-  const skull=scene.getObjectByName("head");
-  const crown=skull.worldToLocal(new T.Vector3(0,head.boundingBox.max.y,0));
-  hat.position.copy(crown);
-  hat.position.y-=.07;
+  hat.position.y=.292;
   const felt=new T.MeshStandardMaterial({color:0x8b7657,roughness:.98});
   const brim=new T.Mesh(new T.CylinderGeometry(.34,.35,.025,32),felt);
-  brim.scale.z=1.12;
-  const dome=new T.Mesh(new T.CylinderGeometry(.195,.255,.15,22),felt);
+  brim.scale.set(.82,1,.80);
+  const crownShape=new T.CylinderGeometry(.195,.255,.15,32,4);
+  const verts=crownShape.attributes.position;
+  for(let i=0;i<verts.count;i++){
+    const x=verts.getX(i), y=verts.getY(i), z=verts.getZ(i);
+    const upper=T.MathUtils.smoothstep(y,-.025,.075);
+    verts.setXYZ(i,x*(1-.17*upper*Math.max(0,z/.20)),
+      y-.029*upper*Math.exp(-95*x*x),z);
+  }
+  crownShape.computeVertexNormals();
+  const dome=new T.Mesh(crownShape,felt);
   dome.position.y=.076;
   const band=new T.Mesh(new T.CylinderGeometry(.247,.257,.045,22),
     new T.MeshStandardMaterial({color:0x574337}));
   band.position.y=.027;
+  dome.scale.set(.77,1,.72);
+  band.scale.copy(dome.scale);
   hat.add(brim,dome,band);
   hat.rotation.z=-.07;
   skull.add(hat);
-  scene.getObjectByName("chest").add(pack);
+  chest.add(pack);
+  // All clothing on a given joint moves together. Bake its colors and transforms
+  // into one draw per joint before starting the animation mixer.
+  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.91});
+  scene.updateMatrixWorld(true);
+  scene.traverse(bone=>{
+    if(!bone.isBone)return;
+    const pieces=[];
+    function collect(node){
+      if(node.isBone || !node.visible)return;
+      if(node.isMesh)pieces.push(node);
+      else node.children.forEach(collect);
+    }
+    bone.children.forEach(collect);
+    if(!pieces.length)return;
+    const inverse=bone.matrixWorld.clone().invert();
+    const parts=pieces.map(mesh=>{
+      const g=mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      g.applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
+      g.deleteAttribute("uv");
+      const rgb=new Float32Array(g.attributes.position.count*3);
+      for(let i=0;i<rgb.length;i+=3)mesh.material.color.toArray(rgb,i);
+      g.setAttribute("color",new T.BufferAttribute(rgb,3));
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      return g;
+    });
+    bone.add(new T.Mesh(mergeGeometries(parts),cloth));
+    parts.forEach(g=>g.dispose());
+  });
 }
 export function traveler() {
   const root = new T.Group();
@@ -232,7 +344,7 @@ export function traveler() {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
     }
-    scene.scale.set(.77,.98,.82);
+    scene.scale.set(.91,1.045,.94);
     scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;
