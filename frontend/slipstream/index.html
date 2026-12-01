@@ -6,74 +6,37 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#efece1" />
+    <meta name="theme-color" content="#2468b4" />
     <title>Slipstream · Romeiro Fernandes</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header>
-      <div class="brand">
-        <span class="wing" aria-hidden="true">≋</span>
-        <h1>Slipstream</h1>
-      </div>
-      <span class="callsign">RF–02 <i></i> survey flight</span>
+    <main aria-label="Slipstream">
+      <canvas
+        id="world"
+        tabindex="0"
+        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. Space changes view. P pauses."
+      ></canvas>
       <a class="back" href="/">← Portfolio</a>
-    </header>
-    <main>
-      <section class="scene" aria-label="Flight deck">
-        <canvas
-          id="world"
-          tabindex="0"
-          aria-label="Fly through the islands. Use arrows to steer and climb, Shift to boost, Space to switch camera, and P to hold position."
-        ></canvas>
-        <div class="view-tag">
-          <i></i><span id="view-name">Chase</span> camera
-        </div>
-        <button id="chart" aria-haspopup="dialog">
-          <canvas id="radar" width="100" height="82" aria-hidden="true"></canvas
-          ><span>Flight chart ↗</span>
-        </button>
-        <button id="beacon" hidden>
-          <span id="beacon-name"></span><i></i>
-        </button>
-        <div
-          id="stick"
-          role="group"
-          aria-label="Flight joystick. Drag to steer and climb. Tap to roll."
-        ></div>
-        <button id="boost">Boost</button>
-        <div class="readouts">
-          <span>HDG <b id="heading"></b></span><span>ALT <b id="alt"></b></span
-          ><span>SPD <b id="speed"></b></span>
-        </div>
-      </section>
-      <section class="radio" aria-label="Local radio">
-        <div class="station">
-          <div class="label">
-            <i></i> <span id="signal">Local frequency</span>
-          </div>
-          <h2 id="station-name"></h2>
-        </div>
-        <button id="listen" aria-haspopup="dialog">
-          <span class="bars" aria-hidden="true">▂▅▇▃</span
-          ><span id="band"></span> ↗
-        </button>
-        <div class="actions">
-          <button id="view">View <kbd>Space</kbd></button
-          ><button id="hold" aria-pressed="false">Hold <kbd>P</kbd></button>
-        </div>
-      </section>
-    </main>
-    <footer>
-      <span id="help">WASD / arrows to fly · click to roll · hold to boost</span
-      ><button id="manual" aria-haspopup="dialog">Flight controls ↗</button>
-    </footer>
-    <dialog id="panel" aria-labelledby="panel-title">
-      <div class="paper-head">
-        <span id="panel-label" class="label"></span
-        ><button id="close" aria-label="Close panel">Close ×</button>
+      <nav aria-label="Flight controls">
+        <button id="hold" aria-pressed="false">Pause</button>
+        <button id="chart" aria-haspopup="dialog">Places</button>
+      </nav>
+      <p id="help" role="status"></p>
+      <div
+        id="stick"
+        role="group"
+        aria-label="Drag to steer. Tap the joystick to roll."
+      ></div>
+      <div class="touch-actions">
+        <button id="view">View</button><button id="boost">Boost</button>
       </div>
-      <h2 id="panel-title"></h2>
+    </main>
+    <dialog id="panel" aria-labelledby="panel-title">
+      <header>
+        <h2 id="panel-title"></h2>
+        <button id="close" aria-label="Close panel">Close</button>
+      </header>
       <div id="panel-body"></div>
     </dialog>
     <script type="module" src="./main.js"></script>

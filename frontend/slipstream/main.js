@@ -1,87 +1,99 @@
+import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";
-import { initialFlight, advance, clamp, range, SIZE } from "./flight.js";
-import { makeTerrain } from "./terrain.js";
-import { renderer } from "./render.js";
+import { placeStations } from "./landmarks.js";
 
 const $ = (id) => document.getElementById(id);
-const s = initialFlight(),
-  terrain = makeTerrain(),
-  scene = renderer($("world"), terrain);
-const views = ["overhead", "chase", "cockpit"];
-let view = 1,
-  hold = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let local = stations[0],
-  lastHud = -1,
-  dirty = true;
-let turn = 0,
-  climb = 0,
-  pressed = null,
-  touchBoost = false;
-let padRoll = false,
-  padView = false,
-  padBlocked = false;
-const keys = new Set(),
+const world = $("world"),
   panel = $("panel"),
-  world = $("world");
-
-function roll() {
-  if (!hold && !panel.open && !s.rollTime) s.rollTime = 1;
+  ctx = world.getContext("2d", { alpha: false });
+let hold = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scene = createScene({ ...DEFAULT_PARAMS, intro: !hold }, placeStations);
+const joystick = mountJoystick($("stick"), scene.position, roll);
+const keys = new Set();
+let dirty = true,
+  destination = null,
+  touchBoost = false,
+  padView = false,
+  padRoll = false,
+  padBlocked = false;
+let image,
+  hintTimer,
+  last = performance.now();
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const offset = (d) => d - scene.worldSize * Math.round(d / scene.worldSize);
+function distance(station) {
+  return Math.hypot(
+    offset(station.x - scene.position.x),
+    offset(station.y - scene.position.y),
+  );
 }
-const joystick = mountJoystick($("stick"), s, roll);
-function hint() {
-  $("help").textContent = joystick.touch.matches
-    ? "Drag to fly · tap stick to roll"
-    : "WASD / arrows to fly · click to roll · hold to boost";
+function hint(message) {
+  const el = $("help");
+  clearTimeout(hintTimer);
+  el.textContent = message;
+  el.classList.remove("quiet");
+  hintTimer = setTimeout(() => el.classList.add("quiet"), 7000);
 }
-hint();
-joystick.touch.addEventListener("change", hint);
+function viewHint() {
+  const next = { top: "chase", chase: "cockpit", cockpit: "overhead" }[
+    scene.view
+  ];
+  hint(
+    joystick.touch.matches
+      ? "Drag to fly · tap stick to roll · View for " + next
+      : "Move to steer · click to roll · hold to boost · Space for " + next,
+  );
+}
 function toggleView() {
-  view = (view + 1) % views.length;
-  $("view-name").textContent = views[view];
+  scene.toggleView(hold);
+  dirty = true;
+  viewHint();
+}
+function setHold(on) {
+  hold = on;
+  $("hold").textContent = hold ? "Resume" : "Pause";
+  $("hold").setAttribute("aria-pressed", String(on));
   dirty = true;
 }
-function setHold(next) {
-  hold = next;
-  $("hold").firstChild.textContent = next ? "Resume " : "Hold ";
-  $("hold").setAttribute("aria-pressed", String(next));
-  dirty = true;
+function roll() {
+  if (!hold && !panel.open) scene.roll();
 }
-setHold(hold);
-$("hold").onclick = () => setHold(!hold);
-$("view").onclick = toggleView;
-
 function reset() {
   keys.clear();
-  turn = climb = 0;
-  pressed = null;
   touchBoost = false;
+  scene.pointerLeave();
+  scene.setKeys(0, 0, false);
   joystick.reset();
 }
+setHold(hold);
+viewHint();
+$("view").onclick = toggleView;
+$("hold").onclick = () => {
+  setHold(!hold);
+  world.focus({ preventScroll: true });
+};
+joystick.touch.addEventListener("change", viewHint);
 window.addEventListener("blur", reset);
 world.onpointermove = (e) => {
-  if (e.pointerType === "touch") return;
+  if (e.pointerType === "touch" || hold) return;
+  destination = null;
   const r = world.getBoundingClientRect();
-  const axis = (v) => Math.sign(v) * clamp((Math.abs(v) - 0.12) / 0.75, 0, 1);
-  turn = axis(((e.clientX - r.left) / r.width) * 2 - 1);
-  climb = axis(1 - ((e.clientY - r.top) / r.height) * 2);
+  scene.pointerMove(
+    ((e.clientX - r.left) * scene.width) / r.width,
+    ((e.clientY - r.top) * scene.height) / r.height,
+  );
 };
 world.onpointerdown = (e) => {
-  if (e.button !== 0 || e.pointerType === "touch") return;
+  if (e.pointerType === "touch" || e.button !== 0 || hold) return;
   world.focus({ preventScroll: true });
   world.setPointerCapture(e.pointerId);
-  pressed = performance.now();
+  scene.press();
 };
-world.onpointerup = () => {
-  if (pressed !== null && performance.now() - pressed < 260) roll();
-  pressed = null;
+world.onpointerup = (e) => {
+  if (e.pointerType !== "touch") scene.release();
 };
-world.onpointerleave = () => {
-  turn = climb = 0;
-};
-world.onlostpointercapture = world.onpointercancel = () => {
-  pressed = null;
-};
+world.onpointercancel = world.onpointerleave = () => scene.pointerLeave();
 $("boost").onpointerdown = (e) => {
   e.preventDefault();
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -111,7 +123,6 @@ window.onkeydown = (e) => {
   if (flying.has(e.code)) {
     e.preventDefault();
     keys.add(e.code);
-    turn = climb = 0;
   }
   if (e.code === "Space") {
     e.preventDefault();
@@ -121,7 +132,7 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => keys.delete(e.code);
 
-function controls(now) {
+function controls() {
   let stickX = 0,
     stickY = 0,
     thrust = 0;
@@ -153,32 +164,25 @@ function controls(now) {
     turn: clamp(
       joystick.stick.x ||
         stickX ||
-        down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft") ||
-        turn,
+        down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft"),
       -1,
       1,
     ),
     climb: clamp(
       joystick.stick.y ||
         stickY ||
-        down("KeyW", "ArrowUp") - down("KeyS", "ArrowDown") ||
-        climb,
+        down("KeyW", "ArrowUp") - down("KeyS", "ArrowDown"),
       -1,
       1,
     ),
     boost: Math.max(
       thrust,
-      Number(
-        touchBoost ||
-          down("ShiftLeft", "ShiftRight") ||
-          (pressed !== null && now - pressed > 240),
-      ),
+      Number(touchBoost || down("ShiftLeft", "ShiftRight")),
     ),
   };
 }
-function openPanel(label, title) {
+function openPanel(title) {
   reset();
-  $("panel-label").textContent = label;
   $("panel-title").textContent = title;
   $("panel-body").replaceChildren();
   if (!panel.open) panel.showModal();
@@ -208,7 +212,7 @@ function element(tag, text, parent) {
 }
 const pageByStation = new Map();
 function listen(station) {
-  openPanel(station.frequency + " MHz · " + station.band, station.name);
+  openPanel(station.band + " · " + station.name);
   const root = $("panel-body"),
     pages = station.pages;
   const title = element("h3", "", root),
@@ -237,114 +241,92 @@ function listen(station) {
   }
   show(pageByStation.get(station) || 0);
 }
-$("listen").onclick = () => listen(local);
-$("beacon").onclick = () => listen(s.target || local);
 $("chart").onclick = () => {
-  openPanel("Navigation", "Flight chart");
-  element(
-    "p",
-    "Choose a station to fly there. Steer to take over.",
+  openPanel("Places");
+  const local = stations.reduce((best, p) =>
+    distance(p) < distance(best) ? p : best,
+  );
+  const nearby = element(
+    "button",
+    "Near " + local.name + " · Open " + local.band.toLowerCase() + " ↗",
     $("panel-body"),
   );
+  nearby.onclick = () => listen(local);
   for (const station of stations) {
     const b = element("button", "", $("panel-body"));
     b.className = "routes";
     element("strong", station.name, b);
     element("small", station.band + " ↗", b);
     b.onclick = () => {
-      s.target = station;
+      destination = station;
       panel.close();
       setHold(false);
-      lastHud = -1;
+      hint("Flying to " + station.name + " · steer to take over");
     };
   }
-};
-$("manual").onclick = () => {
-  openPanel("RF–02", "Flight controls");
-  element(
-    "p",
-    "Move the pointer or use WASD / arrows to turn, climb and dive. Click to roll. Hold the mouse button or Shift to boost.\n\nOn touch, drag the joystick to fly, tap its centre to roll and hold Boost for thrust.\n\nSpace changes camera. P holds your position. Pick an island on the flight chart for an automatic approach. Open the local frequency to read its transmissions.\n\nController: left stick or D-pad to fly, A / ✕ to roll, RT / R2 to boost, Y / △ to change camera.",
-    $("panel-body"),
-  );
+  const manual = element("button", "Flight controls", $("panel-body"));
+  manual.onclick = () => {
+    openPanel("Flight controls");
+    element(
+      "p",
+      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, RT for thrust and Y to change view.",
+      $("panel-body"),
+    );
+  };
 };
 
-const radar = $("radar").getContext("2d");
-function hud() {
-  local = stations.reduce((best, p) =>
-    range(s, p) < range(s, best) ? p : best,
-  );
-  $("station-name").textContent = local.name;
-  $("signal").textContent = local.frequency + " MHz · local radio";
-  $("band").textContent = local.band;
-  $("heading").textContent =
-    String(((Math.round((s.yaw * 180) / Math.PI) % 360) + 360) % 360).padStart(
-      3,
-      "0",
-    ) + "°";
-  $("alt").textContent = Math.round(s.y) + " m";
-  $("speed").textContent = Math.round(s.speed * 1.944) + " kt";
-  radar.save();
-  radar.translate(0, 82);
-  radar.scale(1, -1);
-  radar.drawImage(terrain.map, 0, 0, 100, 82);
-  radar.restore();
-  for (const p of stations) {
-    radar.fillStyle = p === s.target ? "#ffb654" : "#fff0c9";
-    radar.fillRect((p.x / SIZE) * 100 - 1, 82 - (p.z / SIZE) * 82 - 1, 3, 3);
-  }
-  radar.save();
-  radar.translate((s.x / SIZE) * 100, 82 - (s.z / SIZE) * 82);
-  radar.rotate(s.yaw);
-  radar.beginPath();
-  radar.moveTo(0, -5);
-  radar.lineTo(3, 4);
-  radar.lineTo(0, 2);
-  radar.lineTo(-3, 4);
-  radar.closePath();
-  radar.fillStyle = "#ffb15f";
-  radar.fill();
-  radar.strokeStyle = "#32494e";
-  radar.stroke();
-  radar.restore();
+function layout() {
+  const w = world.clientWidth,
+    h = world.clientHeight;
+  const px = clamp(Math.round(Math.sqrt((w * h) / 100000)), 2, 12);
+  world.width = Math.ceil(w / px);
+  world.height = Math.ceil(h / px);
+  scene.resize(world.width, world.height);
+  image = null;
+  dirty = true;
 }
+new ResizeObserver(layout).observe(world);
+layout();
+
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   if (document.hidden || panel.open) return;
-  const input = controls(now);
+  const input = controls();
   if (!hold) {
-    if (advance(s, dt, input, terrain.elevation)) {
+    if (input.turn || input.climb) destination = null;
+    if (destination && distance(destination) < 85) {
+      const arrived = destination;
+      destination = null;
       setHold(true);
-      hud();
-      listen(local);
+      listen(arrived);
+    } else {
+      if (destination) {
+        const jet = scene.position;
+        const bearing = Math.atan2(
+          offset(destination.x - jet.x),
+          -offset(destination.y - jet.y),
+        );
+        const error = bearing - jet.yaw;
+        input.turn = clamp(
+          Math.atan2(Math.sin(error), Math.cos(error)) * 2,
+          -1,
+          1,
+        );
+      }
+      scene.setKeys(input.turn, input.climb, false, input.boost);
+      scene.step(dt);
     }
   }
   if (hold && !dirty) return;
-  if (now - lastHud > 180 || lastHud === -1 || dirty) {
-    hud();
-    lastHud = now;
-  }
-  const station = s.target || local,
-    p = scene.draw(s, views[view], station);
-  const beacon = $("beacon");
-  beacon.hidden = !p || p.x < 0.09 || p.x > 0.9 || p.y < 0.16 || p.y > 0.9;
-  if (!beacon.hidden) {
-    $("beacon-name").textContent =
-      station.name + " · " + Math.round(range(s, station)) + " m";
-    beacon.style.left = p.x * 100 + "%";
-    beacon.style.top = p.y * 100 + "%";
-  }
+  const pixels = scene.render();
+  image ??= new ImageData(pixels, world.width, world.height);
+  ctx.putImageData(image, 0, 0);
   dirty = false;
 }
-let last = performance.now();
-new ResizeObserver(() => {
-  scene.resize();
-  dirty = true;
-}).observe(world);
 document.addEventListener("visibilitychange", () => {
   reset();
   last = performance.now();
 });
-scene.resize();
 requestAnimationFrame(frame);
