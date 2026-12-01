@@ -370,8 +370,8 @@ export function createScene(initial, decorateWorld) {
       cloudTop[k] = pack(t[0], t[1], t[2])
       cloudSide[k] = pack(s[0], s[1], s[2])
     }
-    const sa = tod === 'sunset' ? [255, 170, 110] : tod === 'night' ? [70, 110, 190] : [120, 190, 236]
-    const sb = tod === 'sunset' ? [255, 226, 170] : tod === 'night' ? [170, 200, 240] : [236, 250, 255]
+    const sa = tod === 'sunset' ? [255, 170, 110] : tod === 'night' ? [44, 76, 137] : [120, 190, 236]
+    const sb = tod === 'sunset' ? [255, 226, 170] : tod === 'night' ? [79, 114, 162] : [236, 250, 255]
     const fm = tod === 'sunset' ? [255, 226, 214] : tod === 'night' ? [110, 140, 200] : [240, 252, 255]
     sparkA = pack(sa[0], sa[1], sa[2])
     sparkB = pack(sb[0], sb[1], sb[2])
@@ -1131,7 +1131,7 @@ export function createScene(initial, decorateWorld) {
     if (mode === 'exiting' || mode === 'boarding') {
       exitTime = clamp(exitTime + ((mode === 'exiting' ? 1 : -1) * dt) / 1.15, 0, 1)
       const t = exitTime * exitTime * (3 - 2 * exitTime)
-      const hatchX = j.x + 3
+      const hatchX = j.x + (walker.boardX < j.x ? -3 : 3)
       const hatchY = j.y - 11 * Math.cos(j.yaw)
       walker.x = hatchX + t * ((walker.boardX ?? j.x + 17) - hatchX)
       walker.y = hatchY + t * ((walker.boardY ?? hatchY) - hatchY)
@@ -1151,9 +1151,9 @@ export function createScene(initial, decorateWorld) {
     cam.yaw += wrapAngle(-cam.yaw) * (1 - Math.exp(-dt * 1.7))
     chaseYaw += wrapAngle(-j.yaw - chaseYaw) * ease
     yawDiff = wrapAngle(chaseYaw - cam.yaw)
-    const chase = mode === 'landing' || mode === 'departing' ? 1 : 0
-    vC += (chase - vC) * (1 - Math.exp(-dt * 1.8))
-    vK *= 1 - ease
+    const blend = 1 - Math.exp(-dt * 2.8)
+    vC += ((viewTarget === 1 ? 1 : 0) - vC) * blend
+    vK += ((viewTarget === 2 ? 1 : 0) - vK) * blend
     if (vC < 0.001) vC = 0
     if (vK < 0.001) vK = 0
     wChase.fill(vC)
@@ -1188,7 +1188,8 @@ export function createScene(initial, decorateWorld) {
   }
   function nearJet() {
     const j = jets[0]
-    return walker && Math.hypot(walker.x - j.x - 17, walker.y - j.y + 11 * Math.cos(j.yaw)) < 6.5
+    // Both sides of the forward fuselage are reachable around the solid wings.
+    return walker && Math.hypot(walker.x - j.x, walker.y - j.y + 9 * Math.cos(j.yaw)) <= 28
   }
   function canStand(j, x, y) {
     const current = groundAt(walker.x, walker.y),
@@ -2520,6 +2521,11 @@ export function createScene(initial, decorateWorld) {
     get readyToLand() { return mode==='flight' && introT>=1.9 },
     get groundPosition() { return walker },
     get atDesk() { return mode === 'walking' && Math.hypot(walker.x - jets[0].x - 43, walker.y - jets[0].y) < 15 },
+    jetMarker() {
+      const j = jets[0]
+      if (mode !== 'walking' || !project(j.x, j.y, j.z + 6)) return null
+      return { x: prX / W, y: prY / H }
+    },
     get canBoard() { return !!nearJet() },
     terrainAt(x, y) { return matMap[((Math.floor(y) & NM) << NSHIFT) | (Math.floor(x) & NM)] },
     get position() { return jets[0] },

@@ -140,17 +140,20 @@ function hint(message) {
 function viewHint() {
   if (rooms?.active) return;
   if (scene.mode === "walking" || scene.mode === "exiting") {
-    hint(joystick.touch.matches ? "Drag to walk" : "WASD to walk");
+    hint(joystick.touch.matches ? "Drag to walk · return to the jet to board" : "WASD to walk · E beside the jet to board");
     return;
   }
   if (scene.mode !== "flight") return;
   hint(joystick.touch.matches ? "Drag to fly · tap to roll" : "Point to steer · Space to change view");
 }
+function canChangeView() {
+  return scene.mode === "flight" || scene.mode === "landing" || scene.mode === "departing";
+}
 function toggleView() {
-  if (scene.mode !== "flight" || (rooms?.active && arena?.position.wrecking)) return;
+  if (!canChangeView() || (rooms?.active && arena?.position.wrecking)) return;
   scene.toggleView(hold);
   dirty = true;
-  if (!rooms?.active) viewHint();
+  hint(({ top: "Overhead", chase: "Chase", cockpit: "Cockpit" })[scene.view] + " view");
 }
 function setHold(on) {
   hold = on;
@@ -404,9 +407,9 @@ panel.onclick = (e) => {
       panel.close();
   }
 };
-function element(tag, text, parent) {
+function element(tag, text, parent, variant = "secondary") {
   const el = document.createElement(tag);
-  if (tag === "button" || tag === "a") el.className = flightButton;
+  if (tag === "button" || tag === "a") el.className = buttonVariants({ variant, size: "md" });
   el.textContent = text;
   parent.append(el);
   return el;
@@ -517,7 +520,8 @@ function arrive(station) {
   destination = null;
   reset();
   setHold(false);
-  $("help").classList.add("quiet");
+  world.focus({ preventScroll: true });
+  hint(joystick.touch.matches ? "Landing · tap View to change camera" : "Landing · Space to change camera");
 }
 $("interact").onclick = () => {
   if (scene.mode === "flight") arrive(destination || nearestField());
@@ -529,6 +533,7 @@ $("interact").onclick = () => {
   else {
     scene.groundAction();
     if (scene.mode === "exiting") viewHint();
+    if (scene.mode === "boarding") $("help").classList.add("quiet");
     setHold(false);
   }
   dirty = true;
@@ -537,6 +542,8 @@ $("interact").onclick = () => {
 $("depart").onclick = () => {
   reset();
   scene.takeOff();
+  hint(joystick.touch.matches ? "Taking off · tap View to change camera" : "Taking off · Space to change camera");
+  world.focus({ preventScroll: true });
   setHold(false);
   airfield = null;
   updateGroundControls();
@@ -560,7 +567,7 @@ function updateGroundControls() {
           : scene.atDesk
             ? "Read " + airfield.band
             : scene.canBoard && mode === "walking"
-              ? "Board"
+              ? "Board jet"
               : "";
   const action = $("interact");
   if (action.firstElementChild.textContent !== label) action.firstElementChild.textContent = label;
@@ -568,7 +575,8 @@ function updateGroundControls() {
   $("depart").hidden = mode !== "parked";
   $("fire").hidden = mode !== "flight";
   $("fire").disabled = hold || mode !== "flight";
-  $("boost").hidden = $("view").hidden = mode !== "flight";
+  $("boost").hidden = mode !== "flight";
+  $("view").hidden = !canChangeView();
 }
 function layout() {
   const w = world.clientWidth,
@@ -587,7 +595,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  if (document.hidden || (panel.open && !rooms?.active)) return;
+  if (document.hidden) return;
+  if (panel.open && !rooms?.active && !dirty) return;
   const input = panel.open ? { turn: 0, climb: 0, boost: 0 } : controls();
   let flight;
   if (rooms?.active) {
@@ -597,7 +606,7 @@ function frame(now) {
     if (!flight) return;
     scene.arenaFrame(flight, dt);
     if (heldFire && !panel.open) rooms.fire();
-  } else if (!hold) {
+  } else if (!hold && !panel.open) {
     if (input.turn || input.climb) destination = null;
     if (destination) {
       const jet = scene.position;
@@ -614,6 +623,17 @@ function frame(now) {
   const pixels = scene.render();
   image ??= new ImageData(pixels, world.width, world.height);
   ctx.putImageData(image, 0, 0);
+  const marker = $("jet-marker");
+  const point = scene.jetMarker();
+  marker.hidden = !point || scene.canBoard;
+  if (!marker.hidden) {
+    const x = clamp(point.x * world.clientWidth, 45, world.clientWidth - 45);
+    const y = clamp(point.y * world.clientHeight - 10, 86, world.clientHeight - 110);
+    marker.style.left = x + "px";
+    marker.style.top = y + "px";
+    const angle = Math.atan2(point.y * world.clientHeight - y, point.x * world.clientWidth - x);
+    marker.style.setProperty("--bearing", angle + "rad");
+  }
   if (flight) rooms.draw(flight, scene);
   dirty = false;
 }

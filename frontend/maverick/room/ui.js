@@ -58,13 +58,15 @@ export function mountRooms({ panel, openPanel, element, world, start, stop, trac
     form.className = "room-form";
     const name = field("Callsign", attempt?.name ?? resume?.name, 16, form);
     name.required = true;
+    name.placeholder = "Your callsign";
     const code = field("Room code", attempt?.create ? "" : attempt?.code ?? invitation(), 6, form);
+    code.parentElement.append(Object.assign(document.createElement("small"), { textContent: "Optional" }));
     code.placeholder = "Leave blank to create";
     code.autocapitalize = "characters";
     const error = element("p", message, form);
     error.className = "room-status";
     error.setAttribute("role", "status");
-    const join = element("button", "", form);
+    const join = element("button", "", form, "primary");
     const sync = () => {
       join.textContent = code.value.trim() ? "Join room" : "Create room";
     };
