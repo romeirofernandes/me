@@ -222,3 +222,12 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
   nav button { padding-inline: 8px; }
 }
 @media (pointer: coarse) { kbd { display: none; } }
+
+.flight-chart { width: min(100%, 230px); justify-self: center; aspect-ratio: 1; image-rendering: pixelated; }
+.arrival { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); text-align: right; }
+#ground-status:not(:empty) { background: var(--panel); border-radius: 4px; padding: 5px 8px; margin-bottom: 7px; font-size: 11px; }
+#ground-status:empty { display: none; }
+@media (pointer: coarse), (max-width: 700px) {
+  .arrival { bottom: 120px; }
+  #help { bottom: 205px; }
+}

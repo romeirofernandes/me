@@ -4,7 +4,7 @@ import { stations } from "./stations.js";
 
 // Render a few portfolio glyphs into the existing material map once. The
 // original cloud shadows, perspective and fog will then apply to them too.
-export function placeStations(material, size, startX, startY) {
+export function placeStations(material, size, startX, startY, heights) {
   const mask = size - 1;
   const index = (x, y) => (y & mask) * size + (x & mask);
   function nearest(x, y, accepts) {
@@ -62,4 +62,27 @@ export function placeStations(material, size, startX, startY) {
     { t: 0, put: pen(x, y, [0, 2, 15, 3, 1, 11, 16, 8, 7, 9, 3, 15, 11]) },
     { x: 0, y: 0, len: 12, a: 0.4, beat: 1, phase: 0, seed: 2 },
   );
+
+  // Cut a level strip and a taxiway into each island. The station's lettering
+  // and desk use the terrain palette so they share its light, haze and depth.
+  for (const [i, station] of stations.entries()) {
+    const level = Math.max(2, heights[index(station.x, station.y)]);
+    for (let dy = -46; dy <= 46; dy++) {
+      for (let dx = -17; dx <= 90; dx++) {
+        const runway = dx <= 17;
+        if (!runway && Math.abs(dy) > 11) continue;
+        const o = index(station.x + dx, station.y + dy);
+        const stripe = runway && (Math.abs(dx) === 15 || (Math.abs(dx) < 2 && (dy + 48) % 14 < 7));
+        heights[o] = level;
+        material[o] = stripe ? 15 : runway ? 13 : 4;
+        if (dx >= 36 && dx <= 50 && dy >= -9 && dy <= -5) {
+          heights[o] += 7;
+          material[o] = [8, 14, 5, 12, 11][i];
+        }
+      }
+    }
+    for (const [j, ch] of [...station.band.toUpperCase()].entries()) {
+      pen(station.x + 24, station.y + 2, [0, 13])(j * 0.625, 0, ch, 1, 0);
+    }
+  }
 }

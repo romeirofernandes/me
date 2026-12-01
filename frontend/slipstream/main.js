@@ -21,6 +21,7 @@ const joystick = mountJoystick($("stick"), scene.position, roll);
 const keys = new Set();
 let dirty = true,
   destination = null,
+  airfield = null,
   touchBoost = false,
   padView = false,
   padRoll = false,
@@ -79,19 +80,20 @@ function viewHint() {
   );
 }
 function toggleView() {
+  if (scene.mode !== "flight") return;
   scene.toggleView(hold);
   dirty = true;
   viewHint();
 }
 function setHold(on) {
   hold = on;
-  $("fire").disabled = on;
+  $("fire").disabled = on || scene.mode !== "flight";
   $("hold").querySelector("span").textContent = hold ? "Resume" : "Pause";
   $("hold").setAttribute("aria-pressed", String(on));
   dirty = true;
 }
 function roll() {
-  if (!hold && !panel.open) scene.roll();
+  if (!hold && !panel.open && scene.mode === "flight") scene.roll();
 }
 function reset() {
   keys.clear();
@@ -103,7 +105,7 @@ function reset() {
 setHold(hold);
 viewHint();
 function fire() {
-  if (!hold && !panel.open) scene.fire();
+  if (!hold && !panel.open && scene.mode === "flight") scene.fire();
 }
 $("fire").onclick = fire;
 $("view").onclick = toggleView;
@@ -114,7 +116,7 @@ $("hold").onclick = () => {
 joystick.touch.addEventListener("change", viewHint);
 window.addEventListener("blur", reset);
 world.onpointermove = (e) => {
-  if (e.pointerType === "touch" || hold) return;
+  if (e.pointerType === "touch" || hold || scene.mode !== "flight") return;
   destination = null;
   const r = world.getBoundingClientRect();
   scene.pointerMove(
@@ -123,7 +125,7 @@ world.onpointermove = (e) => {
   );
 };
 world.onpointerdown = (e) => {
-  if (e.pointerType === "touch" || e.button !== 0 || hold) return;
+  if (e.pointerType === "touch" || e.button !== 0 || hold || scene.mode !== "flight") return;
   world.focus({ preventScroll: true });
   world.setPointerCapture(e.pointerId);
   scene.press();
@@ -182,6 +184,8 @@ window.onkeydown = (e) => {
     e.preventDefault();
     if (!e.repeat) toggleView();
   }
+  if (e.code === "KeyE" && !e.repeat) $("interact").click();
+  if (e.code === "KeyT" && !e.repeat && !$("depart").hidden) $("depart").click();
   if (e.code === "KeyF") fire();
   if (e.code === "KeyR" && !e.repeat) roll();
   if (e.code === "KeyP" && !e.repeat) setHold(!hold);
@@ -308,29 +312,44 @@ function listen(station) {
 }
 $("chart").onclick = () => {
   openPanel("Flight map");
-  const local = stations.reduce((best, p) =>
-    distance(p) < distance(best) ? p : best,
-  );
-  const nearby = element(
-    "button",
-    "Near " + local.name + " · Open " + local.band.toLowerCase() + " ↗",
-    $("panel-body"),
-  );
-  nearby.onclick = () => listen(local);
-  for (const station of stations) {
+  const map = element("canvas", "", $("panel-body"));
+  map.width = map.height = 168;
+  map.className = "flight-chart";
+  map.setAttribute("aria-label", "Island chart. The gold triangle marks your jet; numbered runways match the destinations below.");
+  const pen = map.getContext("2d");
+  const size = scene.worldSize;
+  const xy = value => ((value % size + size) % size) / size * map.width;
+  const shades = ["#193847", "#254b58", "#416672", "#65888b", "#ada889", "#aaa086", "#647e68", "#526e60", "#718b70"];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    pen.fillStyle = shades[scene.terrainAt(x * size / map.width, y * size / map.height)] || "#849080";
+    pen.fillRect(x, y, 1, 1);
+  }
+  pen.font = "bold 9px monospace";
+  stations.forEach((station, i) => {
+    const x = xy(station.x), y = xy(station.y);
+    pen.fillStyle = "#172732";
+    pen.fillRect(x - 4, y - 6, 9, 11);
+    pen.fillStyle = "#fff";
+    pen.fillText(String(i + 1), x - 2, y + 3);
+  });
+  pen.save();
+  pen.translate(xy(scene.position.x), xy(scene.position.y));
+  pen.rotate(scene.position.yaw);
+  pen.fillStyle = "#ffcb67";
+  pen.beginPath(); pen.moveTo(0,-5); pen.lineTo(3,4); pen.lineTo(-3,4); pen.closePath(); pen.fill();
+  pen.restore();
+  for (const [i, station] of stations.entries()) {
     const row = element("div", "", $("panel-body"));
     row.className = "routes";
     const entry = element("div", "", row);
-    element("small", station.name, entry);
-    const read = element("button", station.band, entry);
-    read.onclick = () => listen(station);
-    const fly = element("button", "Fly here", row);
+    element("small", (i + 1) + " · " + station.name, entry);
+    element("strong", station.band, entry);
+    const fly = element("button", "Set course", row);
+    fly.disabled = scene.mode !== "flight";
     fly.setAttribute("aria-label", "Fly to " + station.name);
     fly.onclick = () => {
-      destination = station;
       panel.close();
-      setHold(false);
-      hint("Flying to " + station.name + " · steer to take over");
+      routeTo(station);
     };
   }
   const manual = element("button", "Flight controls", $("panel-body"));
@@ -338,12 +357,62 @@ $("chart").onclick = () => {
     openPanel("Flight controls");
     element(
       "p",
-      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. I opens the pilot bio, M opens the map and H returns to the portfolio. Tab and Enter select a control. Left and right turn pages, and Esc closes the panel. R rolls, F fires, Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, X to fire, RT for thrust and Y to change view.",
+      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. I opens the pilot bio, M opens the map and H returns to the portfolio. Tab and Enter select a control. Left and right turn pages, and Esc closes the panel. E approaches the nearest runway, steps out, reads a desk, or boards the jet. Walk with WASD or arrows. T takes off from the parked jet. Hold the dive control to crash; E recovers at an airfield. R rolls, F fires, Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, X to fire, RT for thrust and Y to change view.",
       $("panel-body"),
     );
   };
 };
 
+function nearestField() {
+  return stations.reduce((best, field) => distance(field) < distance(best) ? field : best);
+}
+function routeTo(station) {
+  destination = station;
+  reset();
+  setHold(false);
+  hint("Approaching " + station.name + " · steer to cancel");
+}
+function arrive(station) {
+  destination = null;
+  airfield = station;
+  reset();
+  scene.landAt(station);
+}
+$("interact").onclick = () => {
+  if (scene.mode === "flight") routeTo(nearestField());
+  else if (scene.mode === "crashed") {
+    airfield = nearestField();
+    scene.recoverAt(airfield);
+    setHold(false);
+  } else if (scene.atDesk) listen(airfield);
+  else scene.groundAction();
+  dirty = true;
+  updateGroundControls();
+};
+$("depart").onclick = () => {
+  reset();
+  scene.takeOff();
+  setHold(false);
+  airfield = null;
+  updateGroundControls();
+  viewHint();
+};
+function updateGroundControls() {
+  const mode = scene.mode;
+  const label = mode === "crashed" ? "Recover at airfield" : mode === "parked" ? "Step out" :
+    mode === "walking" ? (scene.atDesk ? "Read " + airfield.band : "Board jet") : "Land";
+  const status = mode === "crashed" ? "Crash landing" : mode === "landing" ? "Landing at " + airfield.name :
+    mode === "parked" ? airfield.name + " · " + airfield.band :
+    mode === "walking" ? airfield.name + " · Walk east to the " + airfield.band.toLowerCase() + " desk" :
+    destination ? "Approach · " + destination.name : "";
+  if ($("ground-status").textContent !== status) $("ground-status").textContent = status;
+  const action = $("interact");
+  if (action.firstElementChild.textContent !== label) action.firstElementChild.textContent = label;
+  action.hidden = mode === "landing" || (mode === "walking" && !scene.atDesk && !scene.canBoard);
+  $("depart").hidden = mode !== "parked";
+  $("fire").disabled = hold || mode !== "flight";
+  $("boost").disabled = $("view").disabled = mode !== "flight";
+}
 function layout() {
   const w = world.clientWidth,
     h = world.clientHeight;
@@ -366,10 +435,7 @@ function frame(now) {
   if (!hold) {
     if (input.turn || input.climb) destination = null;
     if (destination && distance(destination) < 85) {
-      const arrived = destination;
-      destination = null;
-      setHold(true);
-      listen(arrived);
+      arrive(destination);
     } else {
       if (destination) {
         const jet = scene.position;
@@ -388,6 +454,7 @@ function frame(now) {
       scene.step(dt);
     }
   }
+  updateGroundControls();
   if (hold && !dirty) return;
   const pixels = scene.render();
   image ??= new ImageData(pixels, world.width, world.height);

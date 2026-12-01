@@ -511,7 +511,7 @@ export function createScene(initial, decorateWorld) {
       if (landNear > best && landNear <= 5) { best = landNear; spawnX = x; spawnY = y }
     }
 
-    decorateWorld?.(matMap, N, spawnX, spawnY)
+    decorateWorld?.(matMap, N, spawnX, spawnY, heightMap)
 
     // clouds: clusters of round puffs. Each cell holds (rank << 4) | thickness; a cloud shows
     // when its rank is under the cover setting, so the slider adds and removes whole clouds.
@@ -917,10 +917,90 @@ export function createScene(initial, decorateWorld) {
     }
   }
 
+  let mode = 'flight'
+  let approach, walker
+  const wrapped = d => d - N * Math.round(d / N)
+  function landAt(station) {
+    const j = jets[0]
+    const x = j.x + wrapped(station.x - j.x), y = j.y + wrapped(station.y - j.y)
+    approach = { x, y, fromX: j.x, fromY: j.y, fromZ: j.z, yaw: j.yaw, elapsed: 0 }
+    mode = 'landing'
+    viewTarget = 0
+    j.stunt = -1
+    camSpin = 0
+  }
+  function stepGround(dt) {
+    const j = jets[0]
+    const ease = 1 - Math.exp(-dt * 4)
+    if (mode === 'landing') {
+      approach.elapsed += dt
+      const t = Math.min(1, approach.elapsed / 2.4)
+      const travel = 1 - (1 - t) ** 2
+      j.x = approach.fromX + (approach.x - approach.fromX) * travel
+      j.y = approach.fromY + (approach.y - approach.fromY) * travel
+      const floor = groundAt(j.x, j.y) + 3
+      j.z = floor + Math.max(0, approach.fromZ - floor) * (1 - travel)
+      j.yaw = approach.yaw + wrapAngle(-approach.yaw) * travel
+      j.roll *= 1 - ease
+      j.pitch *= 1 - ease
+      if (t === 1) mode = 'parked'
+    }
+    if (mode === 'walking') {
+      const rate = dt * 30 / Math.max(1, Math.hypot(keyTurn, keyClimb))
+      walker.x = clamp(walker.x + keyTurn * rate, j.x - 15, j.x + 86)
+      walker.y = clamp(walker.y - keyClimb * rate, j.y - 42, j.y + 42)
+      if (walker.x > j.x + 16) walker.y = clamp(walker.y, j.y - 10, j.y + 10)
+    }
+    const subject = mode === 'walking' ? walker : j
+    follow.x += (subject.x - follow.x) * ease
+    follow.y += (subject.y - follow.y) * ease
+    follow.alt += (j.z - follow.alt) * ease
+    cam.yaw += wrapAngle(-cam.yaw) * ease
+    vC = vC < 0.001 ? 0 : vC * (1 - ease)
+    vK = vK < 0.001 ? 0 : vK * (1 - ease)
+    wChase.fill(vC)
+    wCock.fill(vK)
+    burn *= 1 - ease
+    boost = 0
+    updateView()
+  }
+  function takeOff() {
+    if (mode !== 'parked') return
+    mode = 'flight'
+    altGoal = p.altitude
+    floorS = 0
+    keyMode = true
+    climbV = 0
+  }
+  function groundAction() {
+    const j = jets[0]
+    if (mode === 'parked') {
+      mode = 'walking'
+      walker = { x: j.x + 14, y: j.y }
+    } else if (mode === 'walking' && nearJet()) {
+      mode = 'parked'
+      walker = null
+    }
+  }
+  function nearJet() {
+    return walker && Math.hypot(walker.x - jets[0].x, walker.y - jets[0].y) < 18
+  }
+  function drawWalker() {
+    if (mode !== 'walking' || !project(walker.x, walker.y, groundAt(walker.x, walker.y) + 1)) return
+    const x = Math.round(prX), y = Math.round(prY)
+    const ink = [0, pack(27,36,49), pack(236,196,150), pack(213,111,58)]
+    const sprite = ['01110','01220','03330','13331','01110','01010']
+    for (let row = 0; row < sprite.length; row++) for (let col = 0; col < 5; col++) {
+      const px = x + col - 2, py = y + row - 5, color = ink[sprite[row][col]]
+      if (color && px >= 0 && px < W && py >= 0 && py < H) fb[py * W + px] = color
+    }
+  }
+
   function step(dtRaw) {
     const dt = clamp(dtRaw, 0, 0.05)
     time += dt
     while (volleys.length && time - volleys[0].start > 0.85) volleys.shift()
+    if (mode !== 'flight') { stepGround(dt); return }
     introT += dt
     pointerIdle += dt
     if (holding) holdT += dt
@@ -962,7 +1042,8 @@ export function createScene(initial, decorateWorld) {
     const floorNow = groundAhead(lead, speed) + clearance
     if (floorS === 0) floorS = floorNow
     floorS += (floorNow - floorS) * (1 - Math.exp(-dt * (floorNow > floorS ? 9 : 3)))
-    const altLo = floorS
+    const diving = keyMode && keyClimb * (p.invertY ? -1 : 1) < -0.5
+    const altLo = diving ? -10 : floorS
     const altHi = Math.max(altLo, p.altitude, clamp(p.ceiling, 20, 900))
     const climbMax = speed * 0.55
     const chase = vC + vK > 0.5 // flying from behind or from the seat
@@ -1023,7 +1104,17 @@ export function createScene(initial, decorateWorld) {
     lead.z += dz
     // last resort: never closer to what is right underneath than most of the clearance
     const hard = groundAt(lead.x, lead.y) + clearance * 0.7
-    if (lead.z < hard) lead.z += (hard - lead.z) * (1 - Math.exp(-dt * 22))
+    if (diving && lead.z <= groundAt(lead.x, lead.y) + 2) {
+      mode = 'crashed'
+      lead.z = groundAt(lead.x, lead.y) + 2
+      lead.roll = 0.98
+      lead.pitch = -0.26
+      lead.stunt = -1
+      viewTarget = 0
+      burn = 0
+      return
+    }
+    if (!diving && lead.z < hard) lead.z += (hard - lead.z) * (1 - Math.exp(-dt * 22))
     climbV += (dz / Math.max(dt, 1e-4) - climbV) * (1 - Math.exp(-dt * 6))
     // nose up in a climb, down in a dive (the gentle cruise bob does not count)
     const climbing = Math.sign(climbV) * Math.max(0, Math.abs(climbV) - 3)
@@ -2075,6 +2166,7 @@ export function createScene(initial, decorateWorld) {
     const order = jets.map((j, i) => ({ i, d: (j.x - cam.x) * vSin + (j.y - cam.y) * vCos }))
     order.sort((a, b) => a.d - b.d)
     for (const e of order) drawJet(jets[e.i], e.i)
+    drawWalker()
     if (rolled) {
       W = w0
       H = h0
@@ -2119,6 +2211,24 @@ export function createScene(initial, decorateWorld) {
     setKeys,
     step,
     render,
+    landAt, takeOff, groundAction,
+    recoverAt(station) {
+      if (mode !== 'crashed') return
+      const j = jets[0]
+      follow.x = j.x = station.x
+      follow.y = j.y = station.y
+      follow.alt = j.z = groundAt(j.x, j.y) + 3
+      j.yaw = j.roll = j.pitch = j.yawRate = cam.yaw = 0
+      j.trailLen = 0
+      mode = 'parked'
+      viewTarget = vC = vK = 0
+      wChase.fill(0)
+      wCock.fill(0)
+    },
+    get mode() { return mode },
+    get atDesk() { return mode === 'walking' && Math.hypot(walker.x - jets[0].x - 43, walker.y - jets[0].y) < 15 },
+    get canBoard() { return !!nearJet() },
+    terrainAt(x, y) { return matMap[((Math.floor(y) & NM) << NSHIFT) | (Math.floor(x) & NM)] },
     get position() { return jets[0] },
     get worldSize() { return N },
     get width() { return W },
