@@ -231,3 +231,21 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
   .arrival { bottom: 120px; }
   #help { bottom: 205px; }
 }
+
+#desk-sign {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: grid;
+  gap: 2px;
+  max-width: 45%;
+  padding: 5px 9px;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--btn-from);
+  border-bottom: 3px solid var(--btn-offset);
+  pointer-events: none;
+}
+#desk-sign::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 7px; background: var(--btn-offset); }
+#desk-sign small { font-size: 9px; }
+dialog.field-notes { margin: auto auto max(14px, env(safe-area-inset-bottom)); max-height: 46dvh; }
+dialog.field-notes::backdrop { background: transparent; }

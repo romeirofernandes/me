@@ -936,11 +936,18 @@ export function createScene(initial, decorateWorld) {
       approach.elapsed += dt
       const t = Math.min(1, approach.elapsed / 2.4)
       const travel = 1 - (1 - t) ** 2
-      j.x = approach.fromX + (approach.x - approach.fromX) * travel
-      j.y = approach.fromY + (approach.y - approach.fromY) * travel
+      // Enter from the current heading and roll out along the runway centreline.
+      const u = 1 - travel
+      const ax = approach.fromX + Math.sin(approach.yaw) * 48
+      const ay = approach.fromY - Math.cos(approach.yaw) * 48
+      const bx = approach.x, by = approach.y + 36
+      j.x = u ** 3 * approach.fromX + 3 * u * u * travel * ax + 3 * u * travel ** 2 * bx + travel ** 3 * approach.x
+      j.y = u ** 3 * approach.fromY + 3 * u * u * travel * ay + 3 * u * travel ** 2 * by + travel ** 3 * approach.y
+      const dx = u * u * (ax - approach.fromX) + 2 * u * travel * (bx - ax)
+      const dy = u * u * (ay - approach.fromY) + 2 * u * travel * (by - ay) + travel ** 2 * (approach.y - by)
       const floor = groundAt(j.x, j.y) + 3
       j.z = floor + Math.max(0, approach.fromZ - floor) * (1 - travel)
-      j.yaw = approach.yaw + wrapAngle(-approach.yaw) * travel
+      j.yaw += wrapAngle(Math.atan2(dx, -dy) - j.yaw) * (t === 1 ? 1 : ease)
       j.roll *= 1 - ease
       j.pitch *= 1 - ease
       if (t === 1) mode = 'parked'
@@ -2227,6 +2234,12 @@ export function createScene(initial, decorateWorld) {
     },
     get mode() { return mode },
     get atDesk() { return mode === 'walking' && Math.hypot(walker.x - jets[0].x - 43, walker.y - jets[0].y) < 15 },
+    deskOnScreen() {
+      if (mode !== 'walking') return null
+      const j = jets[0], x = j.x + 43, y = j.y - 7
+      if (!project(x, y, groundAt(x, y) + 4)) return null
+      return { x: prX / W, y: prY / H }
+    },
     get canBoard() { return !!nearJet() },
     terrainAt(x, y) { return matMap[((Math.floor(y) & NM) << NSHIFT) | (Math.floor(x) & NM)] },
     get position() { return jets[0] },

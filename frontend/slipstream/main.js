@@ -166,6 +166,11 @@ window.onkeydown = (e) => {
     return;
   }
   if (panel.open) {
+    const number = /^Digit([1-5])$/.exec(e.code);
+    if (number && panel.querySelector(".flight-chart")) {
+      panel.querySelectorAll(".routes button")[Number(number[1]) - 1]?.click();
+      return;
+    }
     if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
       const pages = panel.querySelectorAll(".pages button");
       if (pages.length) {
@@ -245,6 +250,7 @@ function controls() {
 }
 function openPanel(title) {
   reset();
+  panel.classList.remove("field-notes");
   $("panel-title").textContent = title;
   $("panel-body").replaceChildren();
   if (!panel.open) panel.showModal();
@@ -280,6 +286,7 @@ $("pilot").onclick = () => listen(stations.find((station) => station.band === "A
 
 function listen(station) {
   openPanel(station.band + " · " + station.name);
+  panel.classList.toggle("field-notes", scene.atDesk && station === airfield);
   const root = $("panel-body"),
     pages = station.pages;
   const title = element("h3", "", root),
@@ -345,6 +352,7 @@ $("chart").onclick = () => {
     element("small", (i + 1) + " · " + station.name, entry);
     element("strong", station.band, entry);
     const fly = element("button", "Set course", row);
+    fly.setAttribute("aria-keyshortcuts", String(i + 1));
     fly.disabled = scene.mode !== "flight";
     fly.setAttribute("aria-label", "Fly to " + station.name);
     fly.onclick = () => {
@@ -459,6 +467,18 @@ function frame(now) {
   const pixels = scene.render();
   image ??= new ImageData(pixels, world.width, world.height);
   ctx.putImageData(image, 0, 0);
+  const desk = scene.deskOnScreen();
+  const sign = $("desk-sign");
+  sign.hidden = !desk;
+  if (desk) {
+    sign.style.left = (desk.x * 100) + "%";
+    sign.style.top = (desk.y * 100) + "%";
+    const page = airfield.pages[pageByStation.get(airfield) || 0];
+    if (sign.lastElementChild.textContent !== page.title) {
+      sign.firstElementChild.textContent = airfield.band;
+      sign.lastElementChild.textContent = page.title;
+    }
+  }
   dirty = false;
 }
 document.addEventListener("visibilitychange", () => {
