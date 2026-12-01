@@ -11,6 +11,8 @@ export const stations = [
     pages: projects.map((p) => ({
       title: p.name,
       text: p.description,
+      tags: p.tech,
+      image: p.image,
       link: p.live,
     })),
   },
@@ -19,7 +21,10 @@ export const stations = [
     band: "Experience",
     pages: experience.map((p) => ({
       title: p.company,
-      text: [p.position + " · " + p.period, ...p.description].join("\n\n"),
+      meta: p.position + " · " + p.period,
+      text: p.description.join("\n\n"),
+      tags: p.skills,
+      logo: { src: p.logo, tone: p.logoTone, padded: p.logoPadded },
     })),
   },
   {
@@ -27,7 +32,9 @@ export const stations = [
     band: "Achievements",
     pages: achievements.map((p) => ({
       title: p.project,
-      text: p.place + " · " + p.name + "\n\n" + p.summary,
+      meta: p.place + " · " + p.name,
+      text: p.summary + (p.note ? "\n\n" + p.note : ""),
+      image: p.thumbnail || p.image,
     })),
   },
   {

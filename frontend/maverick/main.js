@@ -10,8 +10,8 @@ import { placeStations } from "./landmarks.js";
 const $ = (id) => document.getElementById(id);
 const flightButton = buttonVariants({ variant: "secondary", size: "sm" });
 for (const control of document.querySelectorAll("button, .back")) {
-  const style = control.matches(".back, nav button")
-    ? buttonVariants({ variant: control.id === "portfolio" ? "primary" : "secondary", size: "md" })
+  const style = control.matches(".back, nav button, .call")
+    ? buttonVariants({ variant: control.matches("#portfolio, .call") ? "primary" : "secondary", size: "md" })
     : flightButton;
   control.classList.add(...style.split(" "));
 }
@@ -432,9 +432,6 @@ function listen(station) {
     pages = station.pages;
   const page = element("article", "", root);
   page.className = "page";
-  const title = element("h3", "", page),
-    copy = element("p", "", page),
-    link = element("a", "Open ↗", page, "primary");
   const nav = element("div", "", root);
   nav.className = "pages";
   nav.hidden = pages.length < 2;
@@ -455,18 +452,50 @@ function listen(station) {
     n = (n + pages.length) % pages.length;
     pageByStation.set(station, n);
     const p = pages[n];
-    title.textContent = p.title;
-    copy.textContent = p.text;
-    link.hidden = !p.link;
+    page.replaceChildren();
+    if (p.image) {
+      const figure = element("figure", "", page),
+        img = document.createElement("img");
+      img.src = p.image;
+      img.alt = p.title;
+      img.decoding = "async";
+      img.onload = () => figure.classList.add("loaded");
+      figure.append(img);
+    }
+    const head = element("div", "", page);
+    head.className = "page-head";
+    if (p.logo?.src) {
+      const logo = document.createElement("img");
+      logo.src = p.logo.src;
+      logo.alt = "";
+      logo.className = "logo" + (p.logo.padded ? " padded" : "");
+      if (p.logo.tone) logo.style.background = p.logo.tone;
+      head.append(logo);
+    }
+    const heading = element("div", "", head);
+    element("h3", p.title, heading);
+    if (p.meta) element("small", p.meta, heading);
+    element("p", p.text, page);
+    if (p.tags?.length) {
+      const tags = element("ul", "", page);
+      tags.className = "tags";
+      for (const tag of p.tags) element("li", tag, tags);
+    }
     if (p.link) {
+      const link = element("a", "Open ↗", page, "primary");
       link.href = p.link;
       link.target = p.link.startsWith("mailto:") ? "_self" : "_blank";
       link.rel = "noopener";
     }
+    // Warm the neighbouring photos so paging feels instant.
+    for (const d of [1, -1]) {
+      const near = pages[(n + d + pages.length) % pages.length];
+      if (near.image) new Image().src = near.image;
+    }
     marks.forEach((m, i) => m.setAttribute("aria-current", String(i === n)));
     prev.onclick = () => show(n - 1);
     next.onclick = () => show(n + 1);
-    page.scrollTop = 0;
+    root.scrollTop = 0;
   }
   show(pageByStation.get(station) || 0);
 }

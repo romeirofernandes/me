@@ -66,8 +66,9 @@ export function mountFlightMap(scene, stations, fly) {
     card.classList.toggle("expanded", on);
     list.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
-    toggle.firstElementChild.textContent = on ? "Close" : "Map";
-    toggle.lastElementChild.textContent = on ? "Esc" : "M";
+    toggle.firstElementChild.textContent = on ? "✕" : "Map";
+    if (on) toggle.setAttribute("aria-label", "Close map");
+    else toggle.removeAttribute("aria-label");
     hover = null;
   }
   function choose(s) {

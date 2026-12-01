@@ -24,7 +24,10 @@
         <button id="hold" aria-keyshortcuts="P" aria-pressed="false"><span>Pause</span> <kbd>P</kbd></button>
       </nav>
       <section id="flight-map" aria-label="Map">
-        <button id="chart" aria-expanded="false" aria-controls="destinations" aria-keyshortcuts="M"><span>Map</span> <kbd>M</kbd></button>
+        <div class="map-head">
+          <h2 id="map-title">Map</h2>
+          <button id="chart" aria-expanded="false" aria-controls="destinations" aria-keyshortcuts="M"><span>Map</span> <kbd>M</kbd></button>
+        </div>
         <canvas id="map-view" role="img" aria-label="Map of the islands around your jet. Open it to choose a place to fly to."></canvas>
         <p id="map-status" role="status"></p>
         <div id="destinations" hidden></div>
@@ -39,7 +42,7 @@
       <div id="target" aria-hidden="true" hidden><span></span></div>
       <div id="jet-marker" hidden>Your jet</div>
       <div class="arrival">
-        <button id="interact" aria-keyshortcuts="E"><span>Land</span> <kbd>E</kbd></button>
+        <button id="interact" class="call" aria-keyshortcuts="E"><span>Land</span> <kbd>E</kbd></button>
         <button id="depart" hidden aria-keyshortcuts="T">Take off <kbd>T</kbd></button>
       </div>
       <p id="help" role="status"></p>

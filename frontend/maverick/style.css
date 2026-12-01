@@ -381,3 +381,46 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
     @keyframes sheet-up { from { opacity: 0; transform: translateY(12px); } }
   }
 }
+
+/* Map header: a quiet title and a round close once the chart opens. */
+.map-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#map-title { display: none; margin: 0 0 0 4px; font: 600 14px/1 var(--font-sans); letter-spacing: -.01em; }
+#flight-map.expanded #map-title { display: block; }
+#flight-map.expanded #chart { width: 28px; height: 28px; padding: 0; border-radius: 50%; justify-content: center; font-size: 12px; }
+#flight-map.expanded #chart kbd { display: none; }
+
+/* The call to land, read or board sits front and centre and breathes until pressed. */
+.arrival {
+  left: 50%; right: auto; bottom: max(52px, calc(env(safe-area-inset-bottom) + 40px));
+  transform: translateX(-50%); display: flex; gap: 10px; align-items: center; text-align: center;
+}
+.arrival button { height: 46px; padding-inline: 20px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.arrival button kbd { font-size: 11px; }
+#interact:not([hidden]) { animation: call 2.4s ease-in-out infinite; }
+@keyframes call {
+  0%, 100% { box-shadow: 0 6px 20px rgb(37 120 220 / .35), 0 0 0 0 rgb(120 190 255 / .55); }
+  50% { box-shadow: 0 6px 20px rgb(37 120 220 / .35), 0 0 0 9px rgb(120 190 255 / 0); }
+}
+@media (prefers-reduced-motion: reduce) { #interact:not([hidden]) { animation: none; } }
+@media (pointer: coarse), (max-width: 700px) {
+  .arrival { left: 50%; right: auto; bottom: max(128px, calc(env(safe-area-inset-bottom) + 118px)); }
+  #help { bottom: 186px; }
+}
+
+/* Logbook sits bottom-left, out of the way of the portfolio button. */
+#panel, #panel.field-notes { inset: auto auto max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); max-height: calc(100dvh - 96px); }
+.in-room #panel { bottom: max(104px, env(safe-area-inset-bottom)); }
+#panel .page figure { margin: 0 0 4px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff14; }
+#panel .page figure img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+#panel .page figure.loaded img { opacity: 1; }
+#panel .page-head { display: flex; align-items: center; gap: 12px; }
+#panel .page-head > div { display: grid; gap: 2px; min-width: 0; }
+#panel .page-head small { font-size: 12.5px; color: #aebbcb; }
+#panel .page-head .logo { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: contain; }
+#panel .page-head .logo.padded { padding: 6px; }
+#panel .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+#panel .tags li { padding: 3px 9px; border-radius: 999px; font-size: 12px; color: #d6dfeb; background: #ffffff0f; box-shadow: inset 0 0 0 1px #ffffff17; }
+@media (max-width: 640px) {
+  #panel, #panel.field-notes { inset: auto 10px max(10px, env(safe-area-inset-bottom)); }
+  #panel .page figure { aspect-ratio: 2 / 1; }
+}
