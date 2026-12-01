@@ -10,7 +10,7 @@ import { placeStations } from "./landmarks.js";
 const $ = (id) => document.getElementById(id);
 const flightButton = buttonVariants({ variant: "secondary", size: "sm" });
 for (const control of document.querySelectorAll("button, .back")) {
-  const style = control.matches(".back, nav button, .call")
+  const style = control.matches(".back, nav button, .call, #room-copy")
     ? buttonVariants({ variant: control.matches("#portfolio, .call") ? "primary" : "secondary", size: "md" })
     : flightButton;
   control.classList.add(...style.split(" "));
