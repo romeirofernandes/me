@@ -1,3 +1,4 @@
+import { growOak, oakShoot, oakWood, oakMaterial } from "./oaks.js";
 import { paintBlossom } from "../src/components/art/blossoms.js";
 import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
@@ -30,6 +31,8 @@ function weatheredStone(kind=0) {
 const shapes = {
   box: new T.BoxGeometry(1, 1, 1),
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
+  oakLeaves: oakShoot(),
+  oakWood: oakWood(),
   trunk: new T.CylinderGeometry(.52, 1, 1, 9),
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
@@ -43,7 +46,7 @@ const paint = new T.MeshLambertMaterial({
 const transform = new T.Object3D();
 // Bake each rigid model into a single vertex-colored draw.
 export function model(build) {
-  const parts = [];
+  const parts = [], leaves=[];
   function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
     const base = shapes[type],
       g = base.index ? base.toNonIndexed() : base.clone();
@@ -52,11 +55,17 @@ export function model(build) {
     transform.rotation.set(rx, ry, rz);
     transform.updateMatrix();
     g.applyMatrix4(transform.matrix);
-    g.deleteAttribute("uv");
+    if(type!=="oakLeaves")g.deleteAttribute("uv");
     const rgb = new T.Color(color),
       a = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < a.length; i += 3) {
       rgb.toArray(a,i);
+      if(type==="oakWood"){
+        const at=i/3, idx=base.index.getX(at), pos=base.attributes.position;
+        const angle=Math.atan2(pos.getX(idx),pos.getZ(idx));
+        const grain=.85+.15*Math.sin(angle*7+.3*pos.getY(idx))+.073*Math.cos(angle*13);
+        for(let c=0;c<3;c++)a[i+c]*=grain;
+      }
       if (type === "rock" || type==="shale" || type==="granite") {
         const pos = g.attributes.position;
         const band = Math.sin(21*pos.getY(i/3) + 3*pos.getZ(i/3) + Math.sin(pos.getX(i/3)*5));
@@ -68,12 +77,19 @@ export function model(build) {
       }
     }
     g.setAttribute("color", new T.BufferAttribute(a, 3));
-    parts.push(g);
+    (type==="oakLeaves"?leaves:parts).push(g);
     return g;
   }
   build(part);
-  const mesh = new T.Mesh(mergeGeometries(parts), paint);
-  parts.forEach((p) => p.dispose());
+  const scenery=mergeGeometries(parts);
+  parts.forEach(g=>g.dispose());
+  if(!leaves.length)return new T.Mesh(scenery,paint);
+  const crown=mergeGeometries(leaves);
+  leaves.forEach(g=>g.dispose());
+  scenery.setAttribute("uv",new T.BufferAttribute(new Float32Array(scenery.attributes.position.count*2),2));
+  const mesh=new T.Mesh(mergeGeometries([scenery,crown],true),[paint,oakMaterial()]);
+  scenery.dispose();
+  crown.dispose();
   return mesh;
 }
 function path(x, z) {
@@ -228,7 +244,7 @@ shapes.foliage=leafSpray();
 export function grove() {
   return model((part) => {
     const solid=geometry=>solids.push(scenerySolid(geometry));
-    const timber=(...args)=>solid(part(...args));
+
     for (let i = 0; i < 68; i++) {
       const angle = random() * Math.PI * 2,
         r = 33 + random() * 25,
@@ -236,59 +252,11 @@ export function grove() {
         z = i === 0 ? -4 : i === 1 ? -1 : Math.sin(angle) * r,
         y = ground(x, z);
       if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
-      const h = 2 + random() * 3;
-
-
- if(i%4===0)for(let j=0;j<3;j++){const bx=x+Math.cos(j*2)*3,bz=z+Math.sin(j*2)*3,by=ground(bx,bz);
- if(by<1)continue;timber("trunk",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");
- for(let k=0;k<6;k++)part("foliage",bx+.57*Math.cos(k),by+2.55+.34*Math.sin(k),bz+.64*Math.sin(k),.92,.72,.89,k%2?"#749468":"#567c5b",0,k);
- }
- for(let j=0;j<5;j++){const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;part("foliage",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j)}
-
-      timber("trunk", x, y+h*.38, z, .26, h*.82, .23, "#655445", .065, i, -.052);
-      for(let root=0;root<5;root++){
-        const a=root*1.257+i;
-        timber("trunk",x+.18*Math.cos(a),y+.12,z+.18*Math.sin(a),.12,.72,.11,
-          "#625644",-Math.sin(a)*.94,0,Math.cos(a)*.94);
-      }
-      for (let j = 0; j < 9; j++) {
-        const a = j * 2.4 + i,
-          reach = h * (0.12 + 0.24 * random()),
-          bx = x + Math.cos(a) * reach,
-          bz = z + Math.sin(a) * reach,
-          by = y + h * (0.65 + random() * 0.42);
-        const fork=y+h*(.43+.04*(j%4));
-        const axis=new T.Vector3(bx-x,by-fork,bz-z);
-        const angle=new T.Euler().setFromQuaternion(new T.Quaternion()
-          .setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().normalize()));
-        timber("trunk",(x+bx)/2,(fork+by)/2,(z+bz)/2,.105,axis.length(),.105,
-          "#6a5949",angle.x,angle.y,angle.z);
-        part(
-          "foliage",
-          bx,
-          by,
-          bz,
-          h * 0.31,
-          h * 0.24,
-          h * 0.32,
-          ["#56815d", "#729362", "#899d66", "#608769"][j % 4],
-          0.2,
-          a,
-          0.2,
-        );
-        for (let k = 0; k < 2; k++)
-          part(
-            "foliage",
-            bx + Math.sin(k * 2) * h * 0.19,
-            by + 0.35,
-            bz + Math.cos(k * 2) * h * 0.19,
-            h * 0.19,
-            h * 0.14,
-            h * 0.17,
-            "#839e6b",
-            0,
-            k,
-          );
+      const h=4.6+random()*2.7;
+      growOak(part,solid,x,y,z,h,i);
+      for(let j=0;j<5;j++){
+        const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;
+        part("foliage",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j);
       }
     }
     // Granite ribs break through the turf in groups, with smaller fragments
@@ -348,36 +316,7 @@ export function grove() {
       const thickness=.68+random()*.55;
       solid(part(i%3?"shale":"granite",x,y+.12,z,1.25,thickness*(i%3?.66:1),.90,
         i%3?"#818079":"#969389",.16,a,.13));
-      if (i % 4 === 0 && y > 2) {
-
-        timber(
-          "rod",
-          x + 0.2,
-          y + 1.1,
-          z,
-          0.17,
-          2.4,
-          0.2,
-          "#785e4e",
-          0,
-          0,
-          -0.22,
-        );
-        for (let j = 0; j < 6; j++)
-          part(
-            "foliage",
-            x + 0.52 + Math.cos(j) * 0.85,
-            y + 2.38 + 0.25 * Math.sin(j),
-            z + 0.62 * Math.sin(j),
-            1.12,
-            0.67,
-            0.96,
-            j % 2 ? "#70886b" : "#859877",
-            0,
-            j,
-            0.16,
-          );
-      }
+      if(i%4===0 && y>2)growOak(part,solid,x+.7,ground(x+.7,z),z,3.6+random()*1.7,i+68);
     }
     // The rails follow the launch field slope. A windsock marks its downwind edge.
     for (let i = 0; i < 10; i++) {
