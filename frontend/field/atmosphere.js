@@ -13,25 +13,16 @@ export function atmosphere() {
     sun: { value: new T.Vector3() },
     light: { value: 1 },
   };
-  const layers=["near","far"].map(name=>{
-    const tex=new T.TextureLoader().load("/ascii-sky/clouds-"+name+".webp");
-    tex.wrapS=T.RepeatWrapping;
-    return tex;
-  });
-  const glyphs=document.createElement("canvas");glyphs.width=128;glyphs.height=16;
-  const ctx=glyphs.getContext("2d");ctx.font="bold 15px monospace";ctx.fillStyle="white";ctx.textAlign="center";
-  Array.from(".:+ox*#%").forEach((ch,i)=>ctx.fillText(ch,i*16+8,13));
-  const glyphMap=new T.CanvasTexture(glyphs);
   const sky = new T.Mesh(
     new T.SphereGeometry(430, 30, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: {...uniforms,sun:{value:new T.Vector3()},orbit:{value:0},nearCloud:{value:layers[0]},farCloud:{value:layers[1]},glyphs:{value:glyphMap}},
+      uniforms: {...uniforms,sun:{value:new T.Vector3()},orbit:{value:0}},
       vertexShader:
         "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec3 dir;uniform vec3 sun;uniform float time,light,orbit;
- uniform sampler2D nearCloud,farCloud,glyphs;
+
  ${noise}
  float starLayer(vec2 uv,float scale,float cutoff){
    vec2 g=uv*scale, cell=floor(g);
@@ -70,18 +61,15 @@ export function atmosphere() {
  stars+=trail*smoothstep(0.,.12,age)*(1.-smoothstep(.66,.98,age))*(1.-light)*smoothstep(.1,.24,h);
  col+=stars;vec3 orb=sun.y<-.08?-sun:sun;float dist=length(d-orb);
  col+=vec3(.98,.76,.44)*exp(-dist*13.)*.25;col=mix(col,vec3(1.,.94,.79),1.-smoothstep(.032,.037,dist));
- vec2 uv=vec2(atan(d.x,d.z)/6.283185+.5,asin(d.y)/1.5708);
- vec2 cells=vec2(960.,85.), tile=floor(uv*cells);
- vec2 sampleUV=(tile+.5)/cells;
- vec2 nearMask=texture2D(nearCloud,vec2(sampleUV.x*2.+time*.0012,sampleUV.y*1.25)).rg;
- vec2 farMask=texture2D(farCloud,vec2(sampleUV.x*2.-time*.0006,sampleUV.y*1.1)).rg;
- float cloud=max(nearMask.r,farMask.r*.65)*smoothstep(0.,.035,d.y)*(1.-smoothstep(.78,.94,d.y));
- float tone=max(nearMask.g,farMask.g*.7);
- float glyph=floor(clamp(tone*4.+hash(tile)*3.,0.,7.));
- vec2 subcell=fract(uv*cells);
- float ink=texture2D(glyphs,vec2((glyph+subcell.x)/8.,subcell.y)).a;
- vec3 vapor=mix(vec3(.65,.74,.82),vec3(.97,.96,.89),tone)*mix(.23,1.,light);
- col=mix(col,vapor,cloud*(.50+.47*ink));
+ // Broad, drifting cumulus. A little warm paper tone on the lit edges echoes the portfolio sky.
+ vec2 p=d.xz/(.18+h)*1.48+vec2(time*.012,time*.002);
+ vec2 curl=vec2(noise(p*.74),noise(p*.74+21.));
+ float mass=fbm(p+curl*.8);
+ float vapor=smoothstep(.45,.62,mass)*smoothstep(.016,.16,h);
+ float sunward=fbm(p+curl*.8+normalize(sun.xz)*.16);
+ float rim=clamp(.45+(mass-sunward)*4.6+(mass-.52)*1.7,0.,1.);
+ vec3 cloud=mix(vec3(.64,.73,.79),vec3(1.,.974,.898),rim);
+ col=mix(col,cloud*mix(.23,1.,light),vapor*.96);
  float night=smoothstep(.14,.62,-sun.y);
  col*=1.-.57*night*(1.-stars)*(smoothstep(.031,.065,dist));if(orbit>.0)col=mix(col,galaxy(d),orbit);gl_FragColor=vec4(col,1.);}`,
     }),

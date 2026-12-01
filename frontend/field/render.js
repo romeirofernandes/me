@@ -1,5 +1,4 @@
 import {campfire} from "./camp.js";
-import {koiSchool} from "./koi.js";
 import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
@@ -60,7 +59,7 @@ export function createWorld(canvas, sites, collections) {
   world.add(land, grass, grove());
   const craft = balloon(),
     player = traveler(),
-    { jelly, sail } = wildlife();
+    { fish, jelly, sail } = wildlife();
   const boat = skiff();
   const handle=new T.Vector3();
 
@@ -91,7 +90,7 @@ export function createWorld(canvas, sites, collections) {
   craft.add(flame);
   world.add(boat.root, craft, player.root, sail);
   sail.position.set(-28, 0, 94);
-  const koi=koiSchool(), school=koi.school,
+  const school=Array.from({length:10},()=>fish.clone()),
     reef = [],
     birds = [];
   world.add(...school);
@@ -412,7 +411,6 @@ export function createWorld(canvas, sites, collections) {
     for(const food of s.food){
       if(food.landed&&!food.ripple){waterImpact(food,t,.44);food.ripple=true}
     }
-    koi.update(hour,t);
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under || s.y < -.8;
