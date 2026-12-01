@@ -85,11 +85,10 @@ nav {
   gap: 12px;
 }
 .back, nav button {
-  min-height: 46px;
-  padding-inline: 18px;
-  gap: 9px;
-  border-radius: 10px;
-  font-size: 15px;
+  /* Resolve the portfolio's md utilities at its 16px root scale. */
+  --spacing: 4px;
+  --text-sm: 14px;
+  --radius-lg: 8px;
 }
 #help {
   position: absolute;
@@ -237,7 +236,7 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
     right: max(12px, env(safe-area-inset-right));
     gap: 9px;
   }
-  nav button { flex: 1; padding-inline: 9px; gap: 6px; }
+  nav { flex-wrap: wrap; }
 }
 @media (max-width: 380px) {
   #pilot {
@@ -245,6 +244,9 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
     left: max(12px, env(safe-area-inset-left));
     right: auto;
   }
+}
+@media (max-width: 380px) and (pointer: fine) {
+  #pilot { top: calc(max(18px, env(safe-area-inset-top)) + 152px); }
 }
 @media (pointer: coarse) { kbd { display: none; } }
 
