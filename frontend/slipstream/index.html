@@ -15,7 +15,7 @@
       <canvas
         id="world"
         tabindex="0"
-        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. F fires. Space changes view. P pauses."
+        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. Space changes view. E lands near a runway and interacts on foot. WASD walks. P pauses."
       ></canvas>
       <a id="portfolio" class="back" aria-keyshortcuts="H" href="/">Portfolio <kbd>H</kbd></a>
       <nav aria-label="Flight controls">
@@ -23,13 +23,7 @@
         <button id="hold" aria-keyshortcuts="P" aria-pressed="false"><span>Pause</span> <kbd>P</kbd></button>
         <button id="chart" aria-keyshortcuts="M" aria-haspopup="dialog">Flight map <kbd>M</kbd></button>
       </nav>
-      <button id="pilot" aria-keyshortcuts="I" aria-haspopup="dialog">
-        <img id="pilot-portrait" width="32" height="32" alt="" />
-        <span><small>About the pilot</small><strong id="pilot-name"></strong></span><kbd>I</kbd>
-      </button>
-      <aside id="desk-sign" hidden><small></small><strong></strong></aside>
       <div class="arrival">
-        <p id="ground-status" role="status"></p>
         <button id="interact" aria-keyshortcuts="E"><span>Land</span> <kbd>E</kbd></button>
         <button id="depart" hidden aria-keyshortcuts="T">Take off <kbd>T</kbd></button>
       </div>

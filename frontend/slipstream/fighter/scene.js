@@ -9,6 +9,8 @@
 // Two views share one camera: the overhead sprite-stack view, and a chase view from behind
 // the jet. The camera slides between them, so the switch is a single continuous move.
 
+import { landingPath, landingRange } from "./approach.js"
+import { groundPilot } from "./ground-pilot.js"
 import {
   JET_W, JET_L, JET_H, JET_PALETTE, decodeJet,
   JET_PIVOT_K, JET_PIVOT_Y, JET_ENGINE_A, JET_ENGINE_Y, JET_ENGINE_R, JET_NOZZLE_K,
@@ -220,6 +222,9 @@ const MAT_SIDE = [
   [96, 90, 92], [86, 82, 86], [104, 98, 98],
   [186, 202, 228], [176, 192, 220],
 ]
+// Runway chalk, amber lamps, tarmac, concrete and pale lettering mown into the grass.
+MAT_TOP.push([224,226,208],[255,192,105],[80,88,92],[162,165,147],[185,205,134])
+MAT_SIDE.push([129,136,131],[151,108,60],[57,66,70],[101,112,101],[106,130,78])
 const NMAT = MAT_TOP.length
 
 function makeJet(x, y, z, yaw) {
@@ -353,6 +358,8 @@ export function createScene(initial, decorateWorld) {
       topShade[m] = pack(t[0] * 0.62, t[1] * 0.67, t[2] * 0.8)
       sideShade[m] = pack(s[0] * 0.62, s[1] * 0.67, s[2] * 0.8)
     }
+    topLit[18]=topShade[18]=pack(255,208,140)
+    if(tod==='night'){topLit[17]=pack(133,158,184);topShade[17]=pack(99,124,152);topLit[21]=pack(72,105,91);topShade[21]=pack(56,86,77)}
     for (let k = 0; k < CK; k++) {
       const f = k / (CK - 1)
       const ft = Math.min(1, k / 2)
@@ -664,7 +671,7 @@ export function createScene(initial, decorateWorld) {
       vQ = 0
       vTan = 1
       vLean = 1
-      vS = 1
+      vS = groundZoom
       vCy = H >> 1
       vSteerY = vCy
       vRoll = 0
@@ -707,6 +714,7 @@ export function createScene(initial, decorateWorld) {
       const f = clamp((vK - 0.12) / 0.4, 0, 1)
       jetFade = 1 - f * f * (3 - 2 * f)
     }
+    if(vC>0 || vK>0)vS *= groundZoom
     vCos = Math.cos(vYaw)
     vSin = Math.sin(vYaw)
   }
@@ -918,89 +926,230 @@ export function createScene(initial, decorateWorld) {
   }
 
   let mode = 'flight'
-  let approach, walker
-  const wrapped = d => d - N * Math.round(d / N)
+  let approach, walker, pilotArt
+  let groundZoom = 1,
+    exitTime = 0,
+    departure = 0
+  const wrapped = (d) => d - N * Math.round(d / N)
   function landAt(station) {
-    const j = jets[0]
-    const x = j.x + wrapped(station.x - j.x), y = j.y + wrapped(station.y - j.y)
-    approach = { x, y, fromX: j.x, fromY: j.y, fromZ: j.z, yaw: j.yaw, elapsed: 0 }
+    const j = jets[0],
+      dx = wrapped(station.x - j.x),
+      dy = wrapped(station.y - j.y)
+    if (mode !== 'flight' || Math.hypot(dx, dy) > landingRange || introT < 1.9) return false
+    const path = landingPath(j, j.x + dx, j.y + dy)
+    approach = {
+      path,
+      distance: 0,
+      altitude: j.z,
+      floor: groundAt(station.x, station.y) + PIV_Y,
+      speed: Math.max(42, speedNow),
+    }
     mode = 'landing'
-    viewTarget = 0
+    j.roll = wrapAngle(rollOf(j))
     j.stunt = -1
+    introT = Math.max(introT, 3)
     camSpin = 0
+    viewTarget = 1
+    return true
+  }
+  function approachStep(j, dt) {
+    const a = approach,
+      p = a.path,
+      d = a.distance
+    const rolling = d >= p.touchdown
+    const goal = d < p.entry ? 63 : 36
+    a.speed = rolling
+      ? Math.sqrt(2 * 13.5 * Math.max(0, p.end - d))
+      : a.speed + (goal - a.speed) * (1 - Math.exp(-dt * 1.6))
+    a.distance = Math.min(p.end, d + Math.max(0.65, a.speed) * dt)
+    const next = p.at(a.distance)
+    const rate = wrapAngle(next.yaw - j.yaw) / Math.max(0.001, dt)
+    j.vx = (next.x - j.x) / Math.max(0.001, dt)
+    j.vy = (next.y - j.y) / Math.max(0.001, dt)
+    j.x = next.x
+    j.y = next.y
+    j.yaw = next.yaw
+    const glide = Math.max(0, 1 - a.distance / p.touchdown)
+    const clearance = groundAhead(j, a.speed) + PIV_Y + Math.min(10, glide * 40)
+    const z = Math.max(clearance, a.floor + (a.altitude - a.floor) * glide)
+    const sink = 1 - Math.exp(-dt * 5)
+    j.z = Math.max(groundAt(j.x, j.y) + PIV_Y, j.z + ((rolling ? a.floor : z) - j.z) * sink)
+    j.roll += (clamp(rate * 0.5, -0.52, 0.52) - j.roll) * (1 - Math.exp(-dt * 3))
+    const flare = 1 - clamp(Math.abs(p.touchdown - a.distance) / 32, 0, 1)
+    j.pitch += ((rolling ? 0 : -0.07) + flare * 0.13 - j.pitch) * (1 - Math.exp(-dt * 4))
+    speedNow = a.speed
+    if (a.distance >= p.end) {
+      mode = 'parked'
+      j.vx = j.vy = j.roll = j.pitch = j.yawRate = speedNow = 0
+      j.trailLen = 0
+      viewTarget = 0
+    }
   }
   function stepGround(dt) {
-    const j = jets[0]
-    const ease = 1 - Math.exp(-dt * 4)
-    if (mode === 'landing') {
-      approach.elapsed += dt
-      const t = Math.min(1, approach.elapsed / 2.4)
-      const travel = 1 - (1 - t) ** 2
-      // Enter from the current heading and roll out along the runway centreline.
-      const u = 1 - travel
-      const ax = approach.fromX + Math.sin(approach.yaw) * 48
-      const ay = approach.fromY - Math.cos(approach.yaw) * 48
-      const bx = approach.x, by = approach.y + 36
-      j.x = u ** 3 * approach.fromX + 3 * u * u * travel * ax + 3 * u * travel ** 2 * bx + travel ** 3 * approach.x
-      j.y = u ** 3 * approach.fromY + 3 * u * u * travel * ay + 3 * u * travel ** 2 * by + travel ** 3 * approach.y
-      const dx = u * u * (ax - approach.fromX) + 2 * u * travel * (bx - ax)
-      const dy = u * u * (ay - approach.fromY) + 2 * u * travel * (by - ay) + travel ** 2 * (approach.y - by)
-      const floor = groundAt(j.x, j.y) + 3
-      j.z = floor + Math.max(0, approach.fromZ - floor) * (1 - travel)
-      j.yaw += wrapAngle(Math.atan2(dx, -dy) - j.yaw) * (t === 1 ? 1 : ease)
-      j.roll *= 1 - ease
-      j.pitch *= 1 - ease
-      if (t === 1) mode = 'parked'
+    const j = jets[0],
+      ease = 1 - Math.exp(-dt * 3.5)
+    if (mode === 'landing') approachStep(j, dt)
+    if (mode === 'departing') {
+      departure += dt
+      const t = Math.min(1, departure / 3)
+      speedNow = p.speed * t
+      j.x += Math.sin(j.yaw) * speedNow * dt
+      j.y -= Math.cos(j.yaw) * speedNow * dt
+      j.pitch = 0.19 * clamp((t - 0.45) / 0.55, 0, 1)
+      j.z = Math.max(groundAt(j.x, j.y) + PIV_Y, j.z + speedNow * Math.sin(j.pitch) * dt)
+      if (t === 1) {
+        mode = 'flight'
+        floorS = 0
+        altGoal = p.altitude
+        keyMode = true
+        climbV = climbTilt = 0
+        j.vx = Math.sin(j.yaw) * speedNow
+        j.vy = -Math.cos(j.yaw) * speedNow
+      }
     }
-    if (mode === 'walking') {
-      const rate = dt * 30 / Math.max(1, Math.hypot(keyTurn, keyClimb))
-      walker.x = clamp(walker.x + keyTurn * rate, j.x - 15, j.x + 86)
-      walker.y = clamp(walker.y - keyClimb * rate, j.y - 42, j.y + 42)
-      if (walker.x > j.x + 16) walker.y = clamp(walker.y, j.y - 10, j.y + 10)
-    }
-    const subject = mode === 'walking' ? walker : j
+    if (mode === 'exiting' || mode === 'boarding') {
+      exitTime = clamp(exitTime + ((mode === 'exiting' ? 1 : -1) * dt) / 1.15, 0, 1)
+      const t = exitTime * exitTime * (3 - 2 * exitTime)
+      const hatchX = j.x + 3
+      const hatchY = j.y - 11 * Math.cos(j.yaw)
+      walker.x = hatchX + t * ((walker.boardX ?? j.x + 17) - hatchX)
+      walker.y = hatchY + t * ((walker.boardY ?? hatchY) - hatchY)
+      walker.lift = (1 - t) * (PIV_Y + 4) + Math.sin(Math.PI * t) * 2
+      if (exitTime === 1) mode = 'walking'
+      if (exitTime === 0) {
+        walker = null
+        mode = 'parked'
+      }
+    } else if (mode === 'walking') walk(j, dt)
+    const subject = walker || j
+    const zoom = walker ? Math.min(1.95, W / 88) : mode === 'parked' ? 1.35 : 1
+    groundZoom += (zoom - groundZoom) * ease
     follow.x += (subject.x - follow.x) * ease
     follow.y += (subject.y - follow.y) * ease
-    follow.alt += (j.z - follow.alt) * ease
-    cam.yaw += wrapAngle(-cam.yaw) * ease
-    vC = vC < 0.001 ? 0 : vC * (1 - ease)
-    vK = vK < 0.001 ? 0 : vK * (1 - ease)
+    follow.alt += ((walker ? groundAt(walker.x, walker.y) + 7 : j.z) - follow.alt) * ease
+    cam.yaw += wrapAngle(-cam.yaw) * (1 - Math.exp(-dt * 1.7))
+    chaseYaw += wrapAngle(-j.yaw - chaseYaw) * ease
+    yawDiff = wrapAngle(chaseYaw - cam.yaw)
+    const chase = mode === 'landing' || mode === 'departing' ? 1 : 0
+    vC += (chase - vC) * (1 - Math.exp(-dt * 1.8))
+    vK *= 1 - ease
+    if (vC < 0.001) vC = 0
+    if (vK < 0.001) vK = 0
     wChase.fill(vC)
     wCock.fill(vK)
-    burn *= 1 - ease
+    burn += ((mode === 'departing' ? 1 : 0) - burn) * ease
     boost = 0
+    camFix *= 1 - ease
+    camFloor = vQ > 0.001 && vC > 0.4 ? groundAt(cam.x + vSin / vQ, cam.y + vCos / vQ) + 5 : 0
+    climbTilt *= 1 - ease
     updateView()
   }
   function takeOff() {
     if (mode !== 'parked') return
-    mode = 'flight'
-    altGoal = p.altitude
-    floorS = 0
-    keyMode = true
-    climbV = 0
+    departure = 0
+    mode = 'departing'
+    viewTarget = 1
+    walker = null
   }
   function groundAction() {
     const j = jets[0]
     if (mode === 'parked') {
-      mode = 'walking'
-      walker = { x: j.x + 14, y: j.y }
+      mode = 'exiting'
+      exitTime = 0
+      walker = { x: j.x, y: j.y, lift: 0, yaw: Math.PI * 0.75, vx: 0, vy: 0, phase: 0, stride: 0 }
     } else if (mode === 'walking' && nearJet()) {
-      mode = 'parked'
-      walker = null
+      // Retrace the climb from this foot position to the canopy.
+      mode = 'boarding'
+      exitTime = 1
+      walker.boardX = walker.x
+      walker.boardY = walker.y
     }
   }
   function nearJet() {
-    return walker && Math.hypot(walker.x - jets[0].x, walker.y - jets[0].y) < 18
+    const j = jets[0]
+    return walker && Math.hypot(walker.x - j.x - 17, walker.y - j.y + 11 * Math.cos(j.yaw)) < 6.5
+  }
+  function canStand(j, x, y) {
+    const current = groundAt(walker.x, walker.y),
+      cs = Math.cos(j.yaw),
+      sn = Math.sin(j.yaw),
+      sc = jetSize()
+    for (const [ax, ay] of [
+      [0, 0],
+      [-1.3, 0],
+      [1.3, 0],
+      [0, -1.3],
+      [0, 1.3],
+    ]) {
+      const dx = x + ax - j.x,
+        dy = y + ay - j.y
+      const col = Math.floor((dx * cs + dy * sn) / sc + JET_W / 2)
+      const row = Math.round(PIV_K - (dx * sn - dy * cs) / sc)
+      if (col >= 0 && col < JET_W && row >= 0 && row < JET_L && shadowMask[row * JET_W + col])
+        return false
+      const o = (((y + ay) & NM) << NSHIFT) | ((x + ax) & NM),
+        m = matMap[o]
+      if (m < 4 || (m >= 9 && m <= 11) || Math.abs(heightMap[o] - current) > 1.8) return false
+    }
+    return true
+  }
+  function walk(j, dt) {
+    const n = Math.max(1, Math.hypot(keyTurn, keyClimb)),
+      ease = 1 - Math.exp(-dt * 14)
+    walker.vx += ((keyTurn / n) * 23 - walker.vx) * ease
+    walker.vy += ((-keyClimb / n) * 23 - walker.vy) * ease
+    const x = walker.x,
+      y = walker.y
+    if (canStand(j, x + walker.vx * dt, y)) walker.x += walker.vx * dt
+    else walker.vx = 0
+    if (canStand(j, walker.x, y + walker.vy * dt)) walker.y += walker.vy * dt
+    else walker.vy = 0
+    const dist = Math.hypot(walker.x - x, walker.y - y)
+    walker.stride = clamp(dist / (23 * Math.max(dt, 0.001)), 0, 1)
+    walker.phase += dist * 0.75
+    if (dist > 0.012)
+      walker.yaw += wrapAngle(Math.atan2(walker.x - x, y - walker.y) - walker.yaw) * ease
+  }
+  // A contact shadow anchors each boot to the same plane as the tyres.
+  function contact(x, y, z, radius) {
+    if (!project(x, y, z)) return
+    const cx = Math.round(prX),
+      cy = Math.round(prY),
+      rx = Math.max(1, radius * prM),
+      ry = rx * 0.45
+    for (let dy = -Math.ceil(ry); dy <= ry; dy++)
+      for (let dx = -Math.ceil(rx); dx <= rx; dx++) {
+        const px = cx + dx,
+          py = cy + dy
+        if (
+          px < 0 ||
+          px >= W ||
+          py < 0 ||
+          py >= H ||
+          (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1
+        )
+          continue
+        const o = py * W + px
+        if (!jetMask[o] && zbuf[o] >= prV - 2)
+          fb[o] = 0xff000000 | (((fb[o] & 0xfefefe) >>> 1) + ((fb[o] & 0xfcfcfc) >>> 2))
+      }
   }
   function drawWalker() {
-    if (mode !== 'walking' || !project(walker.x, walker.y, groundAt(walker.x, walker.y) + 1)) return
-    const x = Math.round(prX), y = Math.round(prY)
-    const ink = [0, pack(27,36,49), pack(236,196,150), pack(213,111,58)]
-    const sprite = ['01110','01220','03330','13331','01110','01010']
-    for (let row = 0; row < sprite.length; row++) for (let col = 0; col < 5; col++) {
-      const px = x + col - 2, py = y + row - 5, color = ink[sprite[row][col]]
-      if (color && px >= 0 && px < W && py >= 0 && py < H) fb[py * W + px] = color
-    }
+    if (!walker) return
+    contact(walker.x + 0.8, walker.y + 0.6, groundAt(walker.x, walker.y) + 0.3, 2.4)
+    if (!project(walker.x, walker.y, groundAt(walker.x, walker.y) + walker.lift)) return
+    pilotArt ??= groundPilot()
+    pilotArt(
+      walker,
+      { x: prX, y: prY, depth: prV },
+      prM,
+      [jetPalDim, jetPal, jetPalLit],
+      outlineCol,
+      fb,
+      zbuf,
+      W,
+      H,
+    )
   }
 
   function step(dtRaw) {
@@ -1029,6 +1178,7 @@ export function createScene(initial, decorateWorld) {
       cockpitDue -= dt
       if (cockpitDue <= 0) cockpitArt()
     }
+    groundZoom+=(1-groundZoom)*(1-Math.exp(-dt*3))
     const introDone = introT > 1.9
     burn += ((introDone ? 1 : 0) - burn) * (1 - Math.exp(-dt * 5))
 
@@ -1361,7 +1511,7 @@ export function createScene(initial, decorateWorld) {
     const bx = cam.x - Math.floor(cam.x / N) * N + N * 2
     const by = cam.y - Math.floor(cam.y / N) * N + N * 2
     const rankMax = Math.round(clamp(p.clouds, 0, 1) * 16)
-    const cloudsOn = rankMax > 0
+    const cloudsOn = rankMax > 0 && !(mode !== "flight" && cam.alt < CLOUD_ALT)
     const cdx = (time * 7) % NC
     const cdy = (time * 3) % NC
     const csx = sunX * CLOUD_ALT - cdx + NC
@@ -1974,7 +2124,8 @@ export function createScene(initial, decorateWorld) {
         const den = 1 + q * V
         if (den < 0.2) continue
         const m = S / den
-        const col = a < 0 ? palL[C[v]] : palR[C[v]]
+        const metal = C[v] >= 49 && mode !== 'flight' && burn < .08 ? C[v]-47 : C[v]
+        const col = a < 0 ? palL[metal] : palR[metal]
         const px = vCx + m * (bU + a * rU + b * fU)
         const py = vCy - m * (bW + a * rW + b * fW + tn * V) + drop
         const k = m / m0
@@ -2224,22 +2375,20 @@ export function createScene(initial, decorateWorld) {
       const j = jets[0]
       follow.x = j.x = station.x
       follow.y = j.y = station.y
-      follow.alt = j.z = groundAt(j.x, j.y) + 3
+      follow.alt = j.z = groundAt(j.x, j.y) + PIV_Y
       j.yaw = j.roll = j.pitch = j.yawRate = cam.yaw = 0
       j.trailLen = 0
+      walker = null
+      introT=3
       mode = 'parked'
       viewTarget = vC = vK = 0
       wChase.fill(0)
       wCock.fill(0)
     },
     get mode() { return mode },
+    get readyToLand() { return mode==='flight' && introT>=1.9 },
+    get groundPosition() { return walker },
     get atDesk() { return mode === 'walking' && Math.hypot(walker.x - jets[0].x - 43, walker.y - jets[0].y) < 15 },
-    deskOnScreen() {
-      if (mode !== 'walking') return null
-      const j = jets[0], x = j.x + 43, y = j.y - 7
-      if (!project(x, y, groundAt(x, y) + 4)) return null
-      return { x: prX / W, y: prY / H }
-    },
     get canBoard() { return !!nearJet() },
     terrainAt(x, y) { return matMap[((Math.floor(y) & NM) << NSHIFT) | (Math.floor(x) & NM)] },
     get position() { return jets[0] },

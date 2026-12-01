@@ -84,7 +84,7 @@ nav {
   display: flex;
   gap: 12px;
 }
-.back, nav button {
+.back, nav button, .arrival button {
   /* Resolve the portfolio's md utilities at its 16px root scale. */
   --spacing: 4px;
   --text-sm: 14px;
@@ -202,77 +202,21 @@ small {
   }
 }
 
-#pilot {
-  position: absolute;
-  left: max(16px, env(safe-area-inset-left));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  height: auto;
-  padding: 6px 12px 6px 6px;
-  gap: 9px;
-  text-align: left;
-}
-#pilot img { border-radius: 4px; }
-#pilot span, .routes > div { display: grid; justify-items: start; }
-#pilot small, .routes small { font-size: 11px; color: var(--muted-foreground); }
+.routes > div {display:grid;justify-items:start}
 #panel-body { display: grid; gap: 12px; }
 #panel-body > :is(button,a) { justify-self: start; }
 .routes small { margin-bottom: 5px; }
-@media (pointer: coarse), (max-width: 700px) {
-  #pilot { bottom: auto; top: calc(max(18px, env(safe-area-inset-top)) + 60px); }
-  #help { top: auto; bottom: 120px; }
-}
-
 kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; border: 1px solid currentColor; border-radius: 3px; }
-@media (max-width: 620px) {
-  .back { left: max(12px, env(safe-area-inset-left)); }
-  #pilot {
-    top: max(18px, env(safe-area-inset-top));
-    left: auto;
-    right: max(12px, env(safe-area-inset-right));
-  }
-  nav {
-    top: calc(max(18px, env(safe-area-inset-top)) + 59px);
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    gap: 9px;
-  }
-  nav { flex-wrap: wrap; }
-}
-@media (max-width: 380px) {
-  #pilot {
-    top: calc(max(18px, env(safe-area-inset-top)) + 118px);
-    left: max(12px, env(safe-area-inset-left));
-    right: auto;
-  }
-}
-@media (max-width: 380px) and (pointer: fine) {
-  #pilot { top: calc(max(18px, env(safe-area-inset-top)) + 152px); }
-}
-@media (pointer: coarse) { kbd { display: none; } }
+@media (pointer: coarse), (max-width: 640px) { kbd { display: none; } }
 
 .flight-chart { width: min(100%, 230px); justify-self: center; aspect-ratio: 1; image-rendering: pixelated; }
 .arrival { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); text-align: right; }
-#ground-status:not(:empty) { background: var(--panel); border-radius: 4px; padding: 5px 8px; margin-bottom: 7px; font-size: 11px; }
-#ground-status:empty { display: none; }
+@media (max-width: 490px) {
+  nav {flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 120px)}
+}
 @media (pointer: coarse), (max-width: 700px) {
-  .arrival { bottom: 120px; }
-  #help { bottom: 205px; }
+  .arrival {left:12px;right:auto;bottom:max(88px,env(safe-area-inset-bottom))}
+  #help {top:auto;bottom:145px}
 }
-
-#desk-sign {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  display: grid;
-  gap: 2px;
-  max-width: 45%;
-  padding: 5px 9px;
-  color: var(--foreground);
-  background: var(--surface);
-  border: 1px solid var(--btn-from);
-  border-bottom: 3px solid var(--btn-offset);
-  pointer-events: none;
-}
-#desk-sign::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 7px; background: var(--btn-offset); }
-#desk-sign small { font-size: 9px; }
 dialog.field-notes { margin: auto auto max(14px, env(safe-area-inset-bottom)); max-height: 46dvh; }
 dialog.field-notes::backdrop { background: transparent; }

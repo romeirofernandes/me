@@ -11,6 +11,8 @@
 //
 // Colours are 0xAABBGGRR. Sizes are in "design pixels": one at a frame 300 px tall.
 
+import { glyphs as GLYPHS } from './glyphs.js'
+
 const rgb = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const CRT = [rgb(3, 20, 13), rgb(5, 34, 22), rgb(10, 66, 40), rgb(22, 150, 78), rgb(70, 226, 126), rgb(186, 255, 210)]
@@ -42,12 +44,6 @@ function mix(bg, fg, k) {
   const g = (((bg >> 8) & 255) * (256 - k) + ((fg >> 8) & 255) * k) >> 8
   const b = (((bg >> 16) & 255) * (256 - k) + ((fg >> 16) & 255) * k) >> 8
   return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
-}
-
-// 3 × 5 pixel digits and letters; each row is three bits, left pixel first
-const GLYPHS = {
-  '0': [7, 5, 5, 5, 7], '1': [2, 6, 2, 2, 7], '2': [7, 1, 7, 4, 7], '3': [7, 1, 7, 1, 7], '4': [5, 5, 7, 1, 1],
-  '5': [7, 4, 7, 1, 7], '6': [7, 4, 7, 5, 7], '7': [7, 1, 1, 2, 2], '8': [7, 5, 7, 5, 7], '9': [7, 5, 7, 1, 7],
 }
 
 /** a small drawing surface over a pixel buffer; (ox, oy) moves everything drawn on it */
