@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 
+import { themeForHour } from "./daylight.js";
+export { themeForHour };
+
 export const THEMES = ["day", "sunset", "night"];
 export const THEME_LABELS = { day: "Day", sunset: "Sunset", night: "Night" };
 /** ascii-sky theme for each page theme. */
@@ -7,13 +10,6 @@ export const SKY_THEME = { day: "light", sunset: "sunset", night: "dark" };
 
 const STORAGE_KEY = "theme";
 const listeners = new Set();
-
-/** Mornings are day, evenings are sunset, nights are night. */
-export function themeForHour(hour) {
-  if (hour >= 6 && hour < 17) return "day";
-  if (hour >= 17 && hour < 20) return "sunset";
-  return "night";
-}
 
 function stored() {
   try {

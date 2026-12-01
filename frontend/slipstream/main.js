@@ -1,6 +1,7 @@
 import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";
+import { themeForHour } from "../src/lib/daylight.js";
 import { placeStations } from "./landmarks.js";
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +9,8 @@ const world = $("world"),
   panel = $("panel"),
   ctx = world.getContext("2d", { alpha: false });
 let hold = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const scene = createScene({ ...DEFAULT_PARAMS, intro: !hold }, placeStations);
+const params = { ...DEFAULT_PARAMS, intro: !hold, timeOfDay: themeForHour(new Date().getHours()) };
+const scene = createScene(params, placeStations);
 const joystick = mountJoystick($("stick"), scene.position, roll);
 const keys = new Set();
 let dirty = true,
@@ -20,6 +22,29 @@ let dirty = true,
 let image,
   hintTimer,
   last = performance.now();
+// Use local wall time, including when a sleeping tab returns in a different time zone.
+let clockTimer;
+function syncDaylight() {
+  clearTimeout(clockTimer);
+  const now = new Date();
+  const hour = now.getHours();
+  const light = themeForHour(hour);
+  const period = light === "day" ? (hour < 12 ? "morning" : "afternoon") : light;
+  document.documentElement.dataset.period = period;
+  const sky = getComputedStyle(document.documentElement).getPropertyValue("--sky").trim();
+  document.querySelector('meta[name="theme-color"]').content = sky;
+  if (light !== params.timeOfDay) {
+    params.timeOfDay = light;
+    scene.setParams(params);
+    dirty = true;
+  }
+  clockTimer = setTimeout(syncDaylight, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
+}
+syncDaylight();
+window.addEventListener("pageshow", syncDaylight);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncDaylight();
+});
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const offset = (d) => d - scene.worldSize * Math.round(d / scene.worldSize);
 function distance(station) {

@@ -7,11 +7,40 @@
 }
 :root {
   color-scheme: dark;
-  background: #2468b4;
+  --sky: #2468b4;
+  --button: rgb(11 26 51 / 0.74);
+  --button-hover: #0b1a33;
+  --panel: #121e30;
+  --line: #425367;
+  --link: #9bd5ff;
+  background: var(--sky);
   font:
     12px "Geist Mono",
     monospace;
   color: #fff;
+}
+:root[data-period="afternoon"] {
+  --button: rgb(13 47 65 / 0.8);
+  --button-hover: #0d2f41;
+  --panel: #112931;
+  --line: #435d67;
+  --link: #a4e5ee;
+}
+:root[data-period="sunset"] {
+  --sky: #a76172;
+  --button: rgb(53 28 49 / 0.83);
+  --button-hover: #351c31;
+  --panel: #302130;
+  --line: #66515f;
+  --link: #ffc7b4;
+}
+:root[data-period="night"] {
+  --sky: #101932;
+  --button: rgb(14 19 40 / 0.9);
+  --button-hover: #252e4b;
+  --panel: #14192b;
+  --line: #414961;
+  --link: #bdceff;
 }
 * {
   box-sizing: border-box;
@@ -43,7 +72,7 @@ a {
 button,
 .back,
 #help {
-  background: rgb(11 26 51 / 0.74);
+  background: var(--button);
   border: 0;
   border-radius: 3px;
 }
@@ -53,7 +82,7 @@ button,
 }
 button:hover,
 .back:hover {
-  background: #0b1a33;
+  background: var(--button-hover);
 }
 :focus-visible {
   outline: 2px solid white;
@@ -98,9 +127,9 @@ dialog {
   width: min(360px, calc(100% - 32px));
   max-height: 80dvh;
   overflow: auto;
-  background: #121721;
+  background: var(--panel);
   color: #f5f7fb;
-  border: 1px solid #424b57;
+  border: 1px solid var(--line);
   border-radius: 5px;
   padding: 18px;
 }
@@ -132,18 +161,18 @@ dialog a {
 }
 dialog button:hover,
 dialog a:hover {
-  background: #232c38;
+  background: var(--button-hover);
 }
 dialog a {
   text-decoration: underline;
-  color: #9bd5ff;
+  color: var(--link);
 }
 header {
   margin-bottom: 14px;
 }
 .routes {
   width: 100%;
-  border-top: 1px solid #303844;
+  border-top: 1px solid var(--line);
   border-radius: 0;
   padding: 12px 0;
   text-align: left;
