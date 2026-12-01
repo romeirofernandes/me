@@ -119,6 +119,15 @@ test(
     await once(restored.s, "close");
     const again = await connect({ token: guest.ack.token });
     assert.equal(again.ack.id, guest.ack.id);
+    const squad = await Promise.all(Array.from({ length: 6 }, (_, i) => connect({ name: "Wing " + i })));
+    await host.wait((m) => m.type === "state" && m.players.length === 8);
+    assert.equal((await connect({ name: "Ninth" })).ack.type, "error");
+    await Promise.all(
+      squad.map(async (peer) => {
+        peer.send({ type: "leave" });
+        await peer.wait((m) => m.type === "ended");
+      }),
+    );
     again.send({ type: "leave" });
     assert.equal((await again.wait((m) => m.type === "ended")).score, 1);
     host.send({ type: "leave" });

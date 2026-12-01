@@ -19,7 +19,72 @@ const world = $("world"),
   ctx = world.getContext("2d", { alpha: false });
 let hold = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const params = { ...DEFAULT_PARAMS, intro: !hold, timeOfDay: themeForHour(new Date().getHours()) };
-const scene = createScene(params, placeStations);
+const solo = createScene(params, placeStations);
+let scene = solo,
+  rooms,
+  mounting,
+  arena,
+  savedHold,
+  pointerStick,
+  pointerBoost = 0;
+let heldFire = false;
+function clearRoomStick() {
+  pointerStick = null;
+  pointerBoost = 0;
+  heldFire = false;
+}
+async function loadRooms() {
+  mounting ??= import("./room/ui.js")
+    .then(({ mountRooms }) =>
+      mountRooms({
+        panel,
+        openPanel,
+        element,
+        world,
+        start() {
+          if (scene === solo) {
+            savedHold = hold;
+            arena = createScene({ ...params, intro: false, view: "chase", trails: false });
+            scene = arena;
+            reset();
+            setHold(false);
+            layout();
+          }
+          document.body.classList.add("in-room");
+          $("hold").hidden = $("chart").hidden = true;
+          $("help").classList.add("quiet");
+        },
+        stop() {
+          reset();
+          clearRoomStick();
+          scene = solo;
+          arena = null;
+          solo.setParams(params);
+          document.body.classList.remove("in-room");
+          $("hold").hidden = $("chart").hidden = false;
+          setHold(savedHold);
+          layout();
+          updateGroundControls();
+          image = new ImageData(solo.render(), world.width, world.height);
+          ctx.putImageData(image, 0, 0);
+        },
+        trace: (from, to) => arena?.trace(from, to),
+      }),
+    )
+    .catch((err) => {
+      mounting = null;
+      throw err;
+    });
+  rooms = await mounting;
+  return rooms;
+}
+$("rooms").onclick = async () => {
+  try {
+    (await loadRooms()).open();
+  } catch {
+    hint("Could not load multiplayer. Try again.");
+  }
+};
 const joystick = mountJoystick($("stick"), scene.position, roll);
 const keys = new Set();
 let dirty = true,
@@ -47,7 +112,7 @@ function syncDaylight() {
   document.querySelector('meta[name="theme-color"]').content = sky;
   if (light !== params.timeOfDay) {
     params.timeOfDay = light;
-    scene.setParams(params);
+    scene.setParams(scene===solo?params:{...params,intro:false,view:"chase",trails:false});
     dirty = true;
   }
   clockTimer = setTimeout(syncDaylight, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
@@ -73,6 +138,7 @@ function hint(message) {
   hintTimer = setTimeout(() => el.classList.add("quiet"), 7000);
 }
 function viewHint() {
+  if (rooms?.active) return;
   if (scene.mode === "walking" || scene.mode === "exiting") {
     hint(joystick.touch.matches ? "Drag to walk" : "WASD to walk");
     return;
@@ -81,10 +147,10 @@ function viewHint() {
   hint(joystick.touch.matches ? "Drag to fly · tap to roll" : "Point to steer · Space to change view");
 }
 function toggleView() {
-  if (scene.mode !== "flight") return;
+  if (scene.mode !== "flight" || (rooms?.active && arena?.position.wrecking)) return;
   scene.toggleView(hold);
   dirty = true;
-  viewHint();
+  if (!rooms?.active) viewHint();
 }
 function setHold(on) {
   hold = on;
@@ -94,9 +160,14 @@ function setHold(on) {
   dirty = true;
 }
 function roll() {
+  if (rooms?.active) {
+    if (!panel.open) rooms.roll();
+    return;
+  }
   if (!hold && !panel.open && scene.mode === "flight") scene.roll();
 }
 function reset() {
+  clearRoomStick();
   keys.clear();
   touchBoost = false;
   scene.pointerLeave();
@@ -106,9 +177,26 @@ function reset() {
 setHold(hold);
 viewHint();
 function fire() {
+  if (rooms?.active) {
+    if (!panel.open) rooms.fire();
+    return;
+  }
   if (!hold && !panel.open && scene.mode === "flight") scene.fire();
 }
 $("fire").onclick = fire;
+$("fire").onpointerdown = (e) => {
+  if (rooms?.active) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    heldFire = true;
+    fire();
+  }
+};
+$("fire").onpointerup =
+  $("fire").onpointercancel =
+  $("fire").onlostpointercapture =
+    () => {
+      heldFire = false;
+    };
 $("view").onclick = toggleView;
 $("hold").onclick = () => {
   setHold(!hold);
@@ -120,6 +208,14 @@ world.onpointermove = (e) => {
   if (e.pointerType === "touch" || hold || scene.mode !== "flight") return;
   destination = null;
   const r = world.getBoundingClientRect();
+  if (rooms?.active) {
+    const axis = (v) => (Math.abs(v) < 0.1 ? 0 : clamp(v * 1.5, -1, 1));
+    pointerStick = {
+      turn: axis((2 * (e.clientX - r.left)) / r.width - 1),
+      climb: axis(1 - (2 * (e.clientY - r.top)) / r.height),
+    };
+    return;
+  }
   scene.pointerMove(
     ((e.clientX - r.left) * scene.width) / r.width,
     ((e.clientY - r.top) * scene.height) / r.height,
@@ -129,12 +225,25 @@ world.onpointerdown = (e) => {
   if (e.pointerType === "touch" || e.button !== 0 || hold || scene.mode !== "flight") return;
   world.focus({ preventScroll: true });
   world.setPointerCapture(e.pointerId);
+  if (rooms?.active) {
+    pointerBoost = performance.now();
+    return;
+  }
   scene.press();
 };
 world.onpointerup = (e) => {
+  if (rooms?.active) {
+    if (pointerBoost && performance.now() - pointerBoost < 200) roll();
+    pointerBoost = 0;
+    return;
+  }
   if (e.pointerType !== "touch") scene.release();
 };
-world.onpointercancel = world.onpointerleave = () => scene.pointerLeave();
+world.onpointercancel = world.onpointerleave = () => {
+  pointerStick = null;
+  pointerBoost = false;
+  scene.pointerLeave();
+};
 $("boost").onpointerdown = (e) => {
   e.preventDefault();
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -160,7 +269,21 @@ const flying = new Set([
 ]);
 window.onkeydown = (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-  if(e.code==="KeyI"){if(!e.repeat)showPilot();return}
+  if (
+    e.target instanceof HTMLElement &&
+    (e.target.matches("input,textarea,select") || e.target.isContentEditable)
+  )
+    return;
+  if (e.code === "KeyJ") {
+    e.preventDefault();
+    if (!e.repeat && !panel.open) $("rooms").click();
+    return;
+  }
+  if (rooms?.active && ["KeyP", "KeyM", "KeyI", "KeyT", "KeyE"].includes(e.code)) return;
+  if (e.code === "KeyI") {
+    if (!e.repeat) showPilot();
+    return;
+  }
   const shortcuts = { KeyH: "portfolio", KeyM: "chart" };
   if (shortcuts[e.code]) {
     e.preventDefault();
@@ -185,6 +308,7 @@ window.onkeydown = (e) => {
   if (e.code === "Space" && e.target.closest("button,a")) return;
   if (flying.has(e.code)) {
     e.preventDefault();
+    pointerStick = null;
     keys.add(e.code);
   }
   if (e.code === "Space") {
@@ -193,11 +317,17 @@ window.onkeydown = (e) => {
   }
   if (e.code === "KeyE" && !e.repeat && !$("interact").hidden) $("interact").click();
   if (e.code === "KeyT" && !e.repeat && !$("depart").hidden) $("depart").click();
-  if (e.code === "KeyF") fire();
+  if (e.code === "KeyF") {
+    if (rooms?.active) heldFire = true;
+    fire();
+  }
   if (e.code === "KeyR" && !e.repeat) roll();
   if (e.code === "KeyP" && !e.repeat) setHold(!hold);
 };
-window.onkeyup = (e) => keys.delete(e.code);
+window.onkeyup = (e) => {
+  keys.delete(e.code);
+  if (e.code === "KeyF") heldFire = false;
+};
 
 function controls() {
   let stickX = 0,
@@ -217,7 +347,7 @@ function controls() {
         thrust = btn(7);
         if (btn(0) && !padRoll) roll();
         if (btn(3) && !padView) toggleView();
-        if (btn(2) && !padFire) fire();
+        if (btn(2) && (!padFire || rooms?.active)) fire();
         padFire = !!btn(2);
         padRoll = !!btn(0);
         padView = !!btn(3);
@@ -252,7 +382,7 @@ function controls() {
 }
 function openPanel(title) {
   reset();
-  panel.classList.remove("field-notes");
+  panel.classList.remove("field-notes","record-panel");
   $("panel-title").textContent = title;
   $("panel-body").replaceChildren();
   if (!panel.open) panel.showModal();
@@ -366,7 +496,7 @@ $("chart").onclick = () => {
     openPanel("Flight controls");
     element(
       "p",
-      "Fly · Pointer, stick or WASD\nBoost · Shift or hold\nView · Space\nLand / exit / board / read · E\nWalk · WASD or arrows\nTake off · T\nRoll · R   Fire · F   Pause · P\nMap · M   Pilot · I   Home · H",
+      "Fly · Pointer, stick or WASD\nBoost · Shift or hold\nView · Space\nLand / exit / board / read · E\nWalk · WASD or arrows\nTake off · T\nRoll · R   Fire · F   Pause · P\nRoom · J   Map · M   Pilot · I   Home · H",
       $("panel-body"),
     );
   };
@@ -412,6 +542,12 @@ $("depart").onclick = () => {
   updateGroundControls();
 };
 function updateGroundControls() {
+  if(rooms?.active){
+    $("interact").hidden=$("depart").hidden=true;
+    $("fire").hidden=$("boost").hidden=$("view").hidden=false;
+    $("fire").disabled=!!arena.position.wrecking;
+    return;
+  }
   const mode = scene.mode,
     field = destination || nearestField();
   const label =
@@ -451,9 +587,17 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  if (document.hidden || panel.open) return;
-  const input = controls();
-  if (!hold) {
+  if (document.hidden || (panel.open && !rooms?.active)) return;
+  const input = panel.open ? { turn: 0, climb: 0, boost: 0 } : controls();
+  let flight;
+  if (rooms?.active) {
+    if (pointerStick && !input.turn && !input.climb) Object.assign(input, pointerStick);
+    if (pointerBoost && performance.now() - pointerBoost >= 200) input.boost = 1;
+    flight = rooms.update(dt, input);
+    if (!flight) return;
+    scene.arenaFrame(flight, dt);
+    if (heldFire && !panel.open) rooms.fire();
+  } else if (!hold) {
     if (input.turn || input.climb) destination = null;
     if (destination) {
       const jet = scene.position;
@@ -470,6 +614,7 @@ function frame(now) {
   const pixels = scene.render();
   image ??= new ImageData(pixels, world.width, world.height);
   ctx.putImageData(image, 0, 0);
+  if (flight) rooms.draw(flight, scene);
   dirty = false;
 }
 document.addEventListener("visibilitychange", () => {
@@ -477,3 +622,14 @@ document.addEventListener("visibilitychange", () => {
   last = performance.now();
 });
 requestAnimationFrame(frame);
+
+let returning = false;
+try {
+  returning = !!sessionStorage.getItem("maverick.flight");
+} catch {
+  /* optional */
+}
+if (returning || new URL(location.href).searchParams.has("room"))
+  loadRooms()
+    .then((r) => r.boot())
+    .catch(() => hint("Could not load multiplayer."));

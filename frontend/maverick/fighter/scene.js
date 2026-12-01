@@ -1,3 +1,4 @@
+import { drawRescue } from '../room/effects.js'
 // Adapted from the public fighter remix by Forge · https://remix.ui8.ai/fly
 // Sprite-stack fighter scene — a small software renderer.
 //
@@ -904,6 +905,126 @@ export function createScene(initial, decorateWorld) {
     volleys.push({ x: jet.x, y: jet.y, z: jet.z, ...axes(jet), start: time, scale: jetSize() })
   }
 
+  let roomClock = 0,
+    previousView = 1
+  const traffic = new Map()
+  const tracers = []
+  function arenaFrame(frame, dt) {
+    time += dt
+    roomClock = frame.at
+    const roster = [frame.self, ...frame.others]
+    const lead = jets[0]
+    const fresh = lead.life !== frame.self.life
+    if (frame.self.downAt && !lead.wrecking) {
+      previousView = viewTarget
+      viewTarget = 1
+    }
+    if (fresh && lead.wrecking) viewTarget = previousView
+    const lx = fresh ? frame.self.x : lead.x + wrapped(frame.self.x - lead.x)
+    const ly = fresh ? frame.self.y : lead.y + wrapped(frame.self.y - lead.y)
+    jets = roster.map((p, i) => {
+      const j = i ? traffic.get(p.id) || makeJet(0, 0, 0, 0) : lead
+      if (i) traffic.set(p.id, j)
+      if (j.life !== p.life && j.life !== undefined) j.assembled = frame.at
+      j.life = p.life
+      j.id = p.id
+      j.x = lx + wrapped(p.x - frame.self.x)
+      j.y = ly + wrapped(p.y - frame.self.y)
+      j.z = p.z
+      j.yaw += wrapAngle(p.yaw - j.yaw)
+      j.pitch = p.pitch
+      j.roll = p.roll
+      j.yawRate = p.rate
+      j.vx = p.downAt ? 0 : Math.sin(j.yaw) * p.speed
+      j.vy = p.downAt ? 0 : -Math.cos(j.yaw) * p.speed
+      j.wrecking = !!p.downAt
+      j.wreck = p.downAt ? Math.max(0, (frame.at - p.downAt) / 1000) : 0
+      if (i === 0 && j.rolledAt !== p.rolledAt) camSpin = vK > .5 ? 1 : 0
+      j.rolledAt = p.rolledAt
+      const rollTime = (frame.at - p.rolledAt) / 900
+      j.stunt = p.rolledAt && rollTime >= 0 && rollTime < 1 ? rollTime : -1
+      j.stuntDir = 1
+      return j
+    })
+    for (const id of traffic.keys()) if (!frame.others.some((p) => p.id === id)) traffic.delete(id)
+    if (fresh) {
+      follow.x = lx
+      follow.y = ly
+      follow.alt = lead.z
+      chaseYaw = -lead.yaw
+      cam.yaw = -lead.yaw * p.cameraFollow
+      yawDiff = chaseYaw - cam.yaw
+    }
+    speedNow = frame.self.speed
+    boost = clamp((speedNow - 92) / 74, 0, 1)
+    climbTilt = lead.pitch
+    burn = 1
+    stepCamera(lead, dt)
+    while (tracers.length && time - tracers[0].start > 0.22) tracers.shift()
+  }
+  function trace(from, to) {
+    const source = jets.find((j) => j.id === from)
+    if (!source || source.wrecking) return
+    const target = jets.find((j) => j.id === to)
+    const dir = axes(source)
+    const x = source.x + dir.fx * 18,
+      y = source.y + dir.fy * 18,
+      z = source.z + dir.fz * 18
+    tracers.push({
+      x,
+      y,
+      z,
+      dx: target ? target.x - x : dir.fx * 250,
+      dy: target ? target.y - y : dir.fy * 250,
+      dz: target ? target.z - z : dir.fz * 250,
+      start: time,
+      hit: !!target,
+    })
+  }
+  function projected(x, y, z) {
+    return project(x, y, z) ? { x: prX, y: prY, scale: prM, depth: prV } : null
+  }
+  function screenPoint(id) {
+    const j = jets.find((j) => j.id === id)
+    if (!j || !project(j.x, j.y, j.z)) return null
+    const dx = prX - W / 2,
+      dy = prY - pivotY,
+      c = Math.cos(vRoll),
+      s = Math.sin(vRoll)
+    return { x: (W / 2 + c * dx + s * dy) / W, y: (pivotY - s * dx + c * dy) / H }
+  }
+  function arenaPixel(x, y, depth, color) {
+    if (x < colLo || x >= colHi || y < rowLo || y >= rowHi) return
+    const idx = y * W + x
+    if (depth <= zbuf[idx] + 1) fb[idx] = color
+  }
+  function drawArenaEffects() {
+    for (const t of tracers) {
+      const head = Math.min(1, (time - t.start) / 0.16)
+      for (let i = 0; i <= 28; i++) {
+        const u = Math.max(0, head - i * 0.004)
+        if (project(t.x + t.dx * u, t.y + t.dy * u, t.z + t.dz * u))
+          arenaPixel(Math.round(prX), Math.round(prY), prV, i < 8 ? core : glow)
+      }
+    }
+    for (const j of jets)
+      if (j.wrecking)
+        drawRescue(j, projected, arenaPixel, (pilot, p) => {
+          pilotArt ??= groundPilot()
+          pilotArt(
+            { yaw: pilot.yaw, phase: 0, stride: 0 },
+            p,
+            p.scale * 0.72,
+            [jetPalDim, jetPal, jetPalLit],
+            outlineCol,
+            fb,
+            zbuf,
+            W,
+            H,
+          )
+        })
+  }
+
   function drawShots() {
     for (const shot of volleys) {
       const travel = (time - shot.start) * 420 + 14 * shot.scale
@@ -1369,6 +1490,10 @@ export function createScene(initial, decorateWorld) {
       }
     }
 
+    stepCamera(lead, dt)
+  }
+
+  function stepCamera(lead, dt) {
     // the view weights glide to their goals (three soft stages each)
     const goC = viewTarget === 1 ? 1 : 0
     const goK = viewTarget === 2 ? 1 : 0
@@ -1527,16 +1652,17 @@ export function createScene(initial, decorateWorld) {
     if (p.shadow && introT > 0.3) {
       for (let j = 0; j < jets.length && j < 3; j++) {
         const jet = jets[j]
+        if (jet.wrecking) continue
         const ax = axes(jet)
-        sjx[j] = bx + (jet.x - cam.x) + sx * jet.z
-        sjy[j] = by + (jet.y - cam.y) + sy * jet.z
+        sjx[nShadow] = bx + (jet.x - cam.x) + sx * jet.z
+        sjy[nShadow] = by + (jet.y - cam.y) + sy * jet.z
         const cs = Math.cos(jet.yaw)
         const sn = Math.sin(jet.yaw)
-        srx[j] = cs
-        sry[j] = sn
-        sfx[j] = sn
-        sfy[j] = -cs
-        sic[j] = 1 / (Math.max(0.3, Math.abs(ax.cr)) * jetSize())
+        srx[nShadow] = cs
+        sry[nShadow] = sn
+        sfx[nShadow] = sn
+        sfy[nShadow] = -cs
+        sic[nShadow] = 1 / (Math.max(0.3, Math.abs(ax.cr)) * jetSize())
         nShadow++
       }
     }
@@ -1892,6 +2018,7 @@ export function createScene(initial, decorateWorld) {
   }
 
   function drawJet(j, index) {
+    if (j.wrecking && j.wreck > 1.1) return
     const c = vCos
     const s = vSin
     const q = vQ
@@ -1982,8 +2109,8 @@ export function createScene(initial, decorateWorld) {
       while (k >= 0 && sliceKey[sliceOrder[k]] < key) { sliceOrder[k + 1] = sliceOrder[k]; k-- }
       sliceOrder[k + 1] = y
     }
-    const it = introT - index * 0.25
-    const flameOn = burn > 0.02 && p.afterburner > 0.01 && spreadNow < 2.6
+    const it = j.assembled ? Math.min(3, (roomClock-j.assembled)/420) : introT - index * 0.25
+    const flameOn = !j.wrecking && burn > 0.02 && p.afterburner > 0.01 && spreadNow < 2.6
     const flick = 0.82 + 0.18 * Math.sin(time * 47 + index * 2) * Math.sin(time * 31)
     const flameLen = flameLength() * flick
     const flameWide = 1.15 * (1 + 0.22 * boost)
@@ -2118,8 +2245,10 @@ export function createScene(initial, decorateWorld) {
       const B = sliceB[y]
       const C = sliceC[y]
       for (let v = 0; v < cnt; v++) {
-        const a = A[v]
-        const b = B[v]
+        const broken = j.wreck || 0
+        const wing = Math.abs(A[v]) > 5 ? Math.sign(A[v]) : 0
+        const a = A[v] + wing * broken * 29
+        const b = B[v] + broken * (wing ? -11 : B[v] > 3 ? 16 : -18)
         const V = bV + a * rV + b * fV
         const den = 1 + q * V
         if (den < 0.2) continue
@@ -2127,7 +2256,7 @@ export function createScene(initial, decorateWorld) {
         const metal = C[v] >= 49 && mode !== 'flight' && burn < .08 ? C[v]-47 : C[v]
         const col = a < 0 ? palL[metal] : palR[metal]
         const px = vCx + m * (bU + a * rU + b * fU)
-        const py = vCy - m * (bW + a * rW + b * fW + tn * V) + drop
+        const py = vCy - m * (bW + a * rW + b * fW + tn * V) + drop + m * (48 * broken * broken - 8 * broken)
         const k = m / m0
         let x = 0
         let yy = 0
@@ -2325,6 +2454,7 @@ export function createScene(initial, decorateWorld) {
     order.sort((a, b) => a.d - b.d)
     for (const e of order) drawJet(jets[e.i], e.i)
     drawWalker()
+    if (roomClock) drawArenaEffects()
     if (rolled) {
       W = w0
       H = h0
@@ -2356,6 +2486,7 @@ export function createScene(initial, decorateWorld) {
 
   return {
     setParams,
+    arenaFrame, trace, screenPoint,
     fire,
     resize,
     pointerMove,

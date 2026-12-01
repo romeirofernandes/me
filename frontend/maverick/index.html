@@ -7,22 +7,31 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#2468b4" />
-    <title>Slipstream · Romeiro Fernandes</title>
+    <title>Maverick · Romeiro Fernandes</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main aria-label="Slipstream">
+    <main aria-label="Maverick">
       <canvas
         id="world"
         tabindex="0"
-        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. Space changes view. E lands near a runway and interacts on foot. WASD walks. P pauses."
+        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. Space changes view. J opens multiplayer. E lands near a runway and interacts on foot. WASD walks. P pauses."
       ></canvas>
       <a id="portfolio" class="back" aria-keyshortcuts="H" href="/">Portfolio <kbd>H</kbd></a>
       <nav aria-label="Flight controls">
+        <button id="rooms" aria-keyshortcuts="J" aria-haspopup="dialog">Room <kbd>J</kbd></button>
         <button id="fire" aria-keyshortcuts="F">Fire <kbd>F</kbd></button>
         <button id="hold" aria-keyshortcuts="P" aria-pressed="false"><span>Pause</span> <kbd>P</kbd></button>
         <button id="chart" aria-keyshortcuts="M" aria-haspopup="dialog">Flight map <kbd>M</kbd></button>
       </nav>
+      <aside id="room-hud" aria-label="Room instruments" hidden>
+        <canvas id="scope" width="88" height="88" aria-label="Radar showing nearby aircraft"></canvas>
+        <div class="room-readout"><strong id="room-name"></strong><span id="room-data"></span>
+          <div id="hull" role="img"><i></i><i></i><i></i></div><span id="score"></span>
+        </div>
+        <span id="room-signal"></span><span id="room-feedback" role="status"></span>
+      </aside>
+      <div id="target" aria-hidden="true" hidden><span></span></div>
       <div class="arrival">
         <button id="interact" aria-keyshortcuts="E"><span>Land</span> <kbd>E</kbd></button>
         <button id="depart" hidden aria-keyshortcuts="T">Take off <kbd>T</kbd></button>
