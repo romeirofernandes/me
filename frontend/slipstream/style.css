@@ -1,10 +1,6 @@
-@font-face {
-  font-family: "Geist Mono";
-  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
+@import "../src/styles/index.css";
+@import "../src/styles/instruments.css";
+
 :root {
   color-scheme: dark;
   --sky: #2468b4;
@@ -19,7 +15,8 @@
     monospace;
   color: #fff;
 }
-:root[data-period="afternoon"] {
+html.dark[data-period="afternoon"] {
+  --field-tone: #1c3741;
   --button: rgb(13 47 65 / 0.8);
   --button-hover: #0d2f41;
   --panel: #112931;
@@ -62,28 +59,14 @@ main {
   touch-action: none;
   cursor: crosshair;
 }
-button,
-a {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-decoration: none;
-}
-button,
-.back,
 #help {
   background: var(--button);
-  border: 0;
   border-radius: 3px;
 }
-button,
-.back {
-  padding: 8px 11px;
+button, .back, #panel-body a {
+  font-family: var(--font-sans);
 }
-button:hover,
-.back:hover {
-  background: var(--button-hover);
-}
+[hidden] { display: none !important; }
 :focus-visible {
   outline: 2px solid white;
   outline-offset: 2px;
@@ -99,7 +82,7 @@ nav {
 nav {
   right: max(12px, env(safe-area-inset-right));
   display: flex;
-  gap: 4px;
+  gap: 8px;
 }
 #help {
   position: absolute;
@@ -127,6 +110,7 @@ dialog {
   width: min(360px, calc(100% - 32px));
   max-height: 80dvh;
   overflow: auto;
+  margin: auto;
   background: var(--panel);
   color: #f5f7fb;
   border: 1px solid var(--line);
@@ -155,26 +139,13 @@ dialog p {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-dialog button,
-dialog a {
-  background: transparent;
-}
-dialog button:hover,
-dialog a:hover {
-  background: var(--button-hover);
-}
-dialog a {
-  text-decoration: underline;
-  color: var(--link);
-}
 header {
   margin-bottom: 14px;
 }
 .routes {
   width: 100%;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding: 12px 0;
+  margin: 5px 0;
+  justify-content: space-between;
   text-align: left;
 }
 small {
@@ -210,7 +181,7 @@ small {
   .touch-actions button {
     min-width: 58px;
     min-height: 48px;
-    border: 1px solid #ffffff42;
+
     touch-action: none;
     user-select: none;
   }

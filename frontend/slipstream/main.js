@@ -1,3 +1,4 @@
+import { buttonVariants } from "../src/components/ui/Button.jsx";
 import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";
@@ -5,6 +6,10 @@ import { themeForHour } from "../src/lib/daylight.js";
 import { placeStations } from "./landmarks.js";
 
 const $ = (id) => document.getElementById(id);
+const flightButton = buttonVariants({ variant: "secondary", size: "sm" });
+for (const control of document.querySelectorAll("button, .back")) {
+  control.classList.add(...flightButton.split(" "));
+}
 const world = $("world"),
   panel = $("panel"),
   ctx = world.getContext("2d", { alpha: false });
@@ -31,6 +36,7 @@ function syncDaylight() {
   const light = themeForHour(hour);
   const period = light === "day" ? (hour < 12 ? "morning" : "afternoon") : light;
   document.documentElement.dataset.period = period;
+  document.documentElement.dataset.theme = light;
   const sky = getComputedStyle(document.documentElement).getPropertyValue("--sky").trim();
   document.querySelector('meta[name="theme-color"]').content = sky;
   if (light !== params.timeOfDay) {
@@ -231,6 +237,7 @@ panel.onclick = (e) => {
 };
 function element(tag, text, parent) {
   const el = document.createElement(tag);
+  if (tag === "button" || tag === "a") el.className = flightButton;
   el.textContent = text;
   parent.append(el);
   return el;
@@ -279,7 +286,7 @@ $("chart").onclick = () => {
   nearby.onclick = () => listen(local);
   for (const station of stations) {
     const b = element("button", "", $("panel-body"));
-    b.className = "routes";
+    b.classList.add("routes");
     element("strong", station.name, b);
     element("small", station.band + " ↗", b);
     b.onclick = () => {

@@ -1,0 +1,19 @@
+/* The instruments pick up the local light while retaining a dark reading surface. */
+html.dark {
+  --field-tone: #24312d;
+  --surface: var(--field-tone);
+  --btn-from: color-mix(in srgb, var(--field-tone), white 12%);
+  --btn-to: color-mix(in srgb, var(--field-tone), white 4%);
+  --btn-offset: color-mix(in srgb, var(--field-tone), black 9%);
+  --foreground: #f1f3ef;
+  --muted-foreground: #c0c9c5;
+}
+html.dark[data-theme="sunset"] {
+  --field-tone: #302b30;
+  --primary: #f1ad87;
+  --primary-soft: #a75742;
+  --primary-strong: #7b3e35;
+}
+html.dark[data-theme="night"] {
+  --field-tone: #191f2d;
+}
