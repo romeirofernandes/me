@@ -10,8 +10,9 @@ export function campfire(){
   const root=new T.Group(), floor=ground(hearth.x,hearth.z);
   const rise=(x,z)=>{const p=plotPoint(hearth,x,z);return ground(p.x,p.z)-floor};
   root.position.set(hearth.x,floor,hearth.z);
-  const makeLog=firewood();
-  const log=(a,b,r,burnt)=>root.add(makeLog(new T.Vector3(...a),new T.Vector3(...b),r,burnt));
+  const timber=firewood();
+  let blanketSeat;
+  const log=(a,b,r,options)=>timber.add(new T.Vector3(...a),new T.Vector3(...b),r,options);
   root.add(model(p=>{
     const axis=new T.Vector3(),up=new T.Vector3(0,1,0),rotation=new T.Euler(),q=new T.Quaternion();
     function beam(a,b,r,ink){
@@ -31,7 +32,7 @@ export function campfire(){
     for(let i=0;i<5;i++){
       const angle=(i<2?0:1.38)+i*.13,r=(i%2?.22:-.21),y=.16+Math.floor(i/2)*.13;
       const dx=Math.cos(angle)*.52,dz=Math.sin(angle)*.52,x=-r*Math.sin(angle),z=r*Math.cos(angle);
-      log([x-dx,y,z-dz],[x+dx,y+.06,z+dz],.112,true);
+      log([x-dx,y,z-dz],[x+dx,y+.06,z+dz],.135,{burnt:true,split:i%2===0,roll:-1+i*.35});
       for(let k=0;k<5;k++){
         const f=-.84+k*.36;
         beam([x+dx*f,y+.103,z+dz*f],[x+dx*(f+.19),y+.117,z+dz*(f+.19)],.012,"#dc6d38");
@@ -44,7 +45,10 @@ export function campfire(){
     // Hewn log seats with checked end grain, strips of bark and low stone feet.
     for(const z of [-1.45,1.72]){
       const y=rise(0,z)+.29, length=z<0?2.05:1.85;
-      log([-length/2,y,z],[length/2,y,z],.222,false);
+      const seat=log([-length/2,y+.025,z-.06],[length/2,y-.015,z+.09],.222);
+      if(z>0)blanketSeat=seat;
+      const knot=seat(.81,-.86);
+      log(knot.toArray(),[knot.x+.15,knot.y+.09,knot.z-.13],.078);
       for(const side of [-1,1]){
         const x=side*length/2;
         p("shale",x*.65,y-.23,z,.25,.15,.24,"#787464",.11,x);
@@ -52,6 +56,31 @@ export function campfire(){
       const pos=plotPoint(hearth,0,z);
       obstacle(pos.x,pos.z,floor+y-.22,length,.45,.44,{house:hearth,x:0,z,support:true});
     }
+    // A short fallen trunk follows the slope on the open side of the circle.
+    const trunk=log([-1.63,rise(-1.63,-.72)+.17,-.72],
+      [-1.92,rise(-1.92,.82)+.15,.82],.185);
+    const fork=trunk(.72,.83);
+    log(fork.toArray(),[fork.x-.23,fork.y+.13,fork.z+.22],.084);
+    for(const t of [.25,.75]){
+      const point=trunk(t,0,0),pos=plotPoint(hearth,point.x,point.z);
+      obstacle(pos.x,pos.z,floor+point.y-.17,.38,.80,.35,
+        {house:hearth,x:point.x,z:point.z,support:true});
+    }
+    // Split rounds stacked beside the far seat, with one loose piece in front.
+    const pileX=1.62,pileZ=1.46;
+    for(const [dx,dz,height,length,radius,roll] of [
+      [-.18,0,.12,.90,.15,1.1],[.06,.04,.12,1.04,.16,2.8],
+      [.31,-.06,.12,.79,.14,.9],[-.08,-.02,.32,.87,.16,-.9],
+      [.18,.06,.31,.96,.15,2.1],[.48,-.34,.08,.67,.12,1.4]
+    ]){
+      const x=pileX+dx,z=pileZ+dz;
+      const startZ=z-length/2,endZ=z+length/2;
+      log([x+.07,rise(x+.07,startZ)+height,startZ],
+          [x-.07,rise(x-.07,endZ)+height,endZ],radius,{split:true,roll});
+    }
+    const pile=plotPoint(hearth,pileX+.12,pileZ);
+    obstacle(pile.x,pile.z,floor+rise(pileX,pileZ)-.04,.95,1.03,.45,
+      {house:hearth,x:pileX+.12,z:pileZ,support:true});
     // A little blue enamel billy hangs from a forked frame beside the fire.
     for(const side of [-1,1]){
       const z=.17+side*.57;
@@ -74,11 +103,13 @@ export function campfire(){
       const pos=plotPoint(hearth,x,z);obstacle(pos.x,pos.z,floor,.15,.15,1.08,{house:hearth,x,z});
     }
   }));
+  root.add(timber.mesh());
   const blanketGeometry=new T.PlaneGeometry(.56,.88,1,28);
   const vertices=blanketGeometry.attributes.position,uv=blanketGeometry.attributes.uv;
   for(let i=0;i<vertices.count;i++){
-    const a=(uv.getY(i)-.5)*3.8, fold=.239+.009*Math.cos(5*a);
-    vertices.setXYZ(i,-.51+vertices.getX(i),rise(0,1.72)+.29+fold*Math.cos(a),1.72+fold*Math.sin(a));
+    const a=(uv.getY(i)-.5)*3.8, fold=1.045+.016*Math.cos(5*a);
+    const point=blanketSeat((.415+vertices.getX(i))/1.85,a,fold);
+    vertices.setXYZ(i,point.x,point.y,point.z);
   }
   blanketGeometry.computeVertexNormals();
   const cloth=document.createElement("canvas");cloth.width=128;cloth.height=192;
