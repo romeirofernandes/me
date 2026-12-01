@@ -8,7 +8,7 @@ From this directory, run `npm ci` and `npm run dev`. In `../frontend`, run `npm 
 
 ## Hosting
 
-Run `npm run deploy` here to deploy the Worker and its `ROOMS` binding. Set `VITE_MAVERICK_SERVER` to the Worker's HTTPS origin in the frontend build environment, then build the frontend. A same-origin installation can instead route `/ws/maverick/*` to the Worker and omit the variable. The legacy `/slipstream/` link redirects to `/maverick/`.
+Run `npm run deploy` here to deploy the Worker and its `ROOMS` binding. `frontend/.env.production` sets `VITE_MAVERICK_SERVER` to the deployed Worker's HTTPS origin, so production builds connect to it. A same-origin installation can instead route `/ws/maverick/*` to the Worker and omit the variable. The legacy `/slipstream/` link redirects to `/maverick/`.
 
 ## Session rules
 
