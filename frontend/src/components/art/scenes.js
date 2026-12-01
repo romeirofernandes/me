@@ -23,6 +23,23 @@ function koiShape(p, av) {
   return 0;
 }
 
+// One koi, also painted onto Maverick's harbour.
+export function paintKoi(g, e) {
+  swimmer(g, e, koiShape, (cx, cy, p, v, tone) => {
+    if (tone < 0.4) {
+      g.put(cx, cy, hash(cx, cy) < 0.5 ? "'" : ":", KOI.fin);
+      return;
+    }
+    if (p > 0.86 && Math.abs(Math.abs(v) - 0.055) < 0.02) {
+      g.put(cx, cy, "o", KOI.eye, KOI.cream);
+      return;
+    }
+    const k = Math.sin(p * 10 + e.seed) * Math.cos(v * 26 + e.seed * 1.3);
+    const tile = k > 0.6 ? KOI.red : k > 0.15 ? KOI.orange : KOI.cream;
+    g.put(cx, cy, ramp(tone, cx, cy), KOI.ink, tile);
+  });
+}
+
 export const koi = {
   // Koi wear the theme: sky blues by day, coral and amber at sunset,
   // moonlit silver and gold at night.
@@ -73,19 +90,7 @@ export const koi = {
     s.ripples.draw(g, KOI.ripple);
     for (const e of s.fish) {
       wander(g, e, dt);
-      swimmer(g, e, koiShape, (cx, cy, p, v, tone) => {
-        if (tone < 0.4) {
-          g.put(cx, cy, hash(cx, cy) < 0.5 ? "'" : ":", KOI.fin);
-          return;
-        }
-        if (p > 0.86 && Math.abs(Math.abs(v) - 0.055) < 0.02) {
-          g.put(cx, cy, "o", KOI.eye, KOI.cream);
-          return;
-        }
-        const k = Math.sin(p * 10 + e.seed) * Math.cos(v * 26 + e.seed * 1.3);
-        const tile = k > 0.6 ? KOI.red : k > 0.15 ? KOI.orange : KOI.cream;
-        g.put(cx, cy, ramp(tone, cx, cy), KOI.ink, tile);
-      });
+      paintKoi(g, e);
     }
     for (const [n, pad] of s.pads.entries()) {
       const R = pad.r + Math.sin(g.t * 0.5 + n) * 0.2;
