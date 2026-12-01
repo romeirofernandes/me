@@ -118,7 +118,7 @@ export function trailMarker(site) {
       p("box",0,1.39,-.062,2.12,.41,.12,"#9d8060");
       p("box",0,1.61,-.062,2.18,.047,.16,"#78634e");
     }));
-    const plate=enamelPlate("← Balloon     Studio ↑",2.02,.32);
+    const plate=enamelPlate("Campfire ↑     Studio ↑",2.02,.32);
     plate.position.set(0,1.39,-.126);
     root.add(plate);
   }

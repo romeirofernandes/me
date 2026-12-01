@@ -25,7 +25,7 @@ const sites = [
     x: 4,
     z: -13,
     name: "Trailhead",
-    text: "West to the balloon meadow. East to the campfire and koi pond. Follow the flower beds north to the shore post and rowboat.",
+    text: "The campfire is just ahead, beside the trail. West to the balloon meadow and east to the koi pond.",
   },
   {
     x: 6,
@@ -432,8 +432,10 @@ function updateHud(hour) {
    if(!s.camp){
      message="Sit on the log to toast a marshmallow.";prompt="Sit by the fire · E";
      action=()=>{
-       Object.assign(s,campSeat,{y:ground(campSeat.x,campSeat.z),camp:{start:performance.now()/1000,bite:null},
-         vx:0,vy:0,vz:0,facing:0,yaw:.83,pitch:-.14,zoom:0,first:false,grounded:true});
+       // The chair clip settles the hips behind its root. Place the hips over the log.
+       const seated=plotPoint(campSeat,0,.50);
+       Object.assign(s,seated,{y:ground(seated.x,seated.z)+.045,camp:{start:performance.now()/1000,bite:null},
+         vx:0,vy:0,vz:0,facing:0,yaw:-2.14,pitch:-.08,zoom:0,first:false,grounded:true});
        view.textContent="First person · V";clear();
      };
    }else if(s.camp.bite!==null){

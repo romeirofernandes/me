@@ -1,5 +1,4 @@
 import {campfire} from "./camp.js";
-import {koiSchool} from "./koi.js";
 import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
@@ -60,7 +59,7 @@ export function createWorld(canvas, sites, collections) {
   world.add(land, grass, grove());
   const craft = balloon(),
     player = traveler(),
-    { jelly, sail } = wildlife();
+    { fish, jelly, sail } = wildlife();
   const boat = skiff();
   const handle=new T.Vector3();
 
@@ -91,7 +90,7 @@ export function createWorld(canvas, sites, collections) {
   craft.add(flame);
   world.add(boat.root, craft, player.root, sail);
   sail.position.set(-28, 0, 94);
-  const koi=koiSchool(), school=koi.school,
+  const school=Array.from({length:10},()=>fish.clone()),
     reef = [],
     birds = [];
   world.add(...school);
@@ -121,7 +120,7 @@ export function createWorld(canvas, sites, collections) {
     return marker;
   });
   world.traverse((o) => {
-    if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land)o.castShadow=true}
+    if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land&&!o.userData.noShadow)o.castShadow=true}
   });
   beacon.beam.castShadow=false;beacon.beam.receiveShadow=false;
   const shadowCanvas = document.createElement("canvas");
@@ -283,7 +282,7 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.rowing ? 7 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
@@ -292,14 +291,14 @@ export function createWorld(canvas, sites, collections) {
     eye.set(
       0,
       s.y +
-        (s.sleeping ? .24 : s.swimming
+        (s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
             : first
               ? 1.68
               : 1.55+2.75*flightView),
-      0,
+      s.camp && !first ? -.45 : 0,
     );
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
@@ -412,7 +411,6 @@ export function createWorld(canvas, sites, collections) {
     for(const food of s.food){
       if(food.landed&&!food.ripple){waterImpact(food,t,.44);food.ripple=true}
     }
-    koi.update(hour,t);
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under || s.y < -.8;
@@ -439,7 +437,7 @@ export function createWorld(canvas, sites, collections) {
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
-    if(s.camp)player.reachOar(0,camp.skewer.getWorldPosition(handle));
+    if(s.camp)player.reachOar(0,camp.grip.getWorldPosition(handle));
     centerGlobe(world, s);
     if(s.rowing){
       for(const [index,oar] of boat.oars.entries()){
