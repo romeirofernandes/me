@@ -28,7 +28,7 @@ export function pondLife(school,foodMeshes,s,t,dt){
  if(ground(nextX,nextZ)<-.45){p.x=nextX;p.z=nextZ}
  else{ai.x=pond.x;ai.z=pond.z;ai.until=t+2}
  p.y+=((meal?-.14:ai.depth)-p.y)*(1-Math.exp(-dt*2));p.y=Math.max(p.y,ground(p.x,p.z)+.13);
- fish.rotation.set(.06*Math.sin(t+i),ai.yaw,.07*Math.sin(t*2+i),"YXZ");fish.children[0].rotation.y=.48*Math.sin(t*(4+ai.speed*2)+i);
+ fish.rotation.set(.06*Math.sin(t+i),ai.yaw,.07*Math.sin(t*2+i),"YXZ");
  if(meal&&best<.36&&p.y>-.3)s.food.splice(s.food.indexOf(meal),1)
  });
  foodMeshes.forEach((obj,i)=>{const f=s.food[i];obj.visible=!!f;if(!f)return;const p=foodPosition(f,t);obj.position.set(p.x,p.y,p.z)})

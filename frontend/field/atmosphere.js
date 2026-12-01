@@ -13,15 +13,42 @@ export function atmosphere() {
     sun: { value: new T.Vector3() },
     light: { value: 1 },
   };
+  const layers=["near","far"].map(name=>{
+    const tex=new T.TextureLoader().load("/ascii-sky/clouds-"+name+".webp");
+    tex.wrapS=T.RepeatWrapping;
+    return tex;
+  });
+  const glyphs=document.createElement("canvas");glyphs.width=128;glyphs.height=16;
+  const ctx=glyphs.getContext("2d");ctx.font="bold 15px monospace";ctx.fillStyle="white";ctx.textAlign="center";
+  Array.from(".:+ox*#%").forEach((ch,i)=>ctx.fillText(ch,i*16+8,13));
+  const glyphMap=new T.CanvasTexture(glyphs);
   const sky = new T.Mesh(
     new T.SphereGeometry(430, 30, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: {...uniforms,sun:{value:new T.Vector3()}},
+      uniforms: {...uniforms,sun:{value:new T.Vector3()},orbit:{value:0},nearCloud:{value:layers[0]},farCloud:{value:layers[1]},glyphs:{value:glyphMap}},
       vertexShader:
         "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 dir;uniform vec3 sun;uniform float time,light;${noise}
+      fragmentShader: `varying vec3 dir;uniform vec3 sun;uniform float time,light,orbit;
+ uniform sampler2D nearCloud,farCloud,glyphs;
+ ${noise}
+ float starLayer(vec2 uv,float scale,float cutoff){
+   vec2 g=uv*scale, cell=floor(g);
+   vec2 offset=vec2(hash(cell+17.),hash(cell+85.))*.72+.14;
+   float r=length(fract(g)-offset);
+   return step(cutoff,hash(cell))*(1.-smoothstep(.012,.16,r));
+ }
+ vec3 galaxy(vec3 d){
+   vec2 uv=vec2(atan(d.x,d.z)/6.283185+.5,asin(d.y)/3.14159+.5);
+   float lat=dot(d,normalize(vec3(.32,.73,-.57)));
+   vec2 dustUV=vec2(dot(d,vec3(1.,.2,.6)),dot(d,vec3(-.5,.8,.3)))*5.;
+   float dust=fbm(dustUV*2.8),band=exp(-pow((lat+.08*(dust-.5))*5.8,2.));
+   vec3 bg=vec3(.012,.019,.047)+vec3(.16,.118,.23)*band*(.2+dust)*fbm(dustUV*9.);
+   bg+=vec3(.09,.135,.18)*exp(-abs(lat)*12.)*smoothstep(.43,.72,dust);
+   vec3 stars=vec3(.79,.84,1.)*starLayer(uv,520.,.90)+vec3(.96,.80,.63)*starLayer(uv,175.,.95);
+   return bg+stars;
+ }
  void main(){vec3 d=normalize(dir);float h=max(0.,d.y),dusk=1.-smoothstep(.0,.45,abs(sun.y));
  vec3 low=mix(vec3(.21,.23,.36),mix(vec3(.83,.9,.88),vec3(1.,.77,.62),dusk),light);
  vec3 high=mix(vec3(.045,.075,.18),vec3(.29,.59,.78),light);
@@ -43,12 +70,20 @@ export function atmosphere() {
  stars+=trail*smoothstep(0.,.12,age)*(1.-smoothstep(.66,.98,age))*(1.-light)*smoothstep(.1,.24,h);
  col+=stars;vec3 orb=sun.y<-.08?-sun:sun;float dist=length(d-orb);
  col+=vec3(.98,.76,.44)*exp(-dist*13.)*.25;col=mix(col,vec3(1.,.94,.79),1.-smoothstep(.032,.037,dist));
- vec2 p=d.xz/(.06+h)*2.+vec2(time*.051,0.);float n=fbm(p+vec2(.06*sin(time*.09+p.y),time*.011));
- float cover=smoothstep(.46,.60,n)*smoothstep(.015,.13,h);
- vec3 cloud=mix(vec3(.64,.73,.81),vec3(1.,.97,.89),smoothstep(.48,.69,n));
- col=mix(col,cloud*mix(.28,1.,light),cover*.91);
+ vec2 uv=vec2(atan(d.x,d.z)/6.283185+.5,asin(d.y)/1.5708);
+ vec2 cells=vec2(960.,85.), tile=floor(uv*cells);
+ vec2 sampleUV=(tile+.5)/cells;
+ vec2 nearMask=texture2D(nearCloud,vec2(sampleUV.x*2.+time*.0012,sampleUV.y*1.25)).rg;
+ vec2 farMask=texture2D(farCloud,vec2(sampleUV.x*2.-time*.0006,sampleUV.y*1.1)).rg;
+ float cloud=max(nearMask.r,farMask.r*.65)*smoothstep(0.,.035,d.y)*(1.-smoothstep(.78,.94,d.y));
+ float tone=max(nearMask.g,farMask.g*.7);
+ float glyph=floor(clamp(tone*4.+hash(tile)*3.,0.,7.));
+ vec2 subcell=fract(uv*cells);
+ float ink=texture2D(glyphs,vec2((glyph+subcell.x)/8.,subcell.y)).a;
+ vec3 vapor=mix(vec3(.65,.74,.82),vec3(.97,.96,.89),tone)*mix(.23,1.,light);
+ col=mix(col,vapor,cloud*(.50+.47*ink));
  float night=smoothstep(.14,.62,-sun.y);
- col*=1.-.57*night*(1.-stars)*(smoothstep(.031,.065,dist));gl_FragColor=vec4(col,1.);}`,
+ col*=1.-.57*night*(1.-stars)*(smoothstep(.031,.065,dist));if(orbit>.0)col=mix(col,galaxy(d),orbit);gl_FragColor=vec4(col,1.);}`,
     }),
   );
   const sea = new T.Mesh(

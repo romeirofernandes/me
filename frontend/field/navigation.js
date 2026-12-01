@@ -1,7 +1,7 @@
 import { ground,flightFloor,moveBalloon } from "./island.js";
 import {
   course,
-  destinations,
+  destinations, hearth,
   houses,
   plotPoint,
   winterGround,
@@ -224,7 +224,7 @@ export function chart(s, mountControls, walkingTrail) {
     const labels=[], labelScale=atlas.hidden?1:Math.max(1, .85*w/Math.max(1,c.clientWidth));
     const details = zoom>=2 ? [
       ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
-      {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
+      {...hearth,name:"Campfire"},{x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
       {x:s.boat.x,z:s.boat.z,name:"Skiff"},{x:34,z:60,name:"Jellyfish reef"},
     ] : [];
     for (const d of [...controls.pins, ...destinations,...details]) {

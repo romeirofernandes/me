@@ -128,43 +128,6 @@ export function balloon() {
   return group;
 }
 export function wildlife() {
-  const fish = model((p) => {
-    p("oval", 0, 0, 0, 0.11, 0.12, 0.32, "#e9e1c7");
-    p("oval", 0, 0.055, 0.07, 0.1, 0.085, 0.12, "#c66e3d");
-    for (const side of [-1, 1]) {
-      p(
-        "oval",
-        side * 0.112,
-        -0.025,
-        0.09,
-        0.083,
-        0.019,
-        0.079,
-        "#e8c6a2",
-        0,
-        side * 0.5,
-      );
-      p("oval", side * 0.073, 0.038, 0.223, 0.018, 0.021, 0.02, "#333638");
-    }
-    p("oval", -0.036, 0.091, -0.126, 0.053, 0.032, 0.092, "#a85238");
-    p("oval", 0, 0.123, -0.052, 0.017, 0.058, 0.105, "#e6d2b7");
-  });
-  const tail = model((p) => {
-    for (const side of [-1, 1])
-      p(
-        "oval",
-        side * 0.026,
-        side * 0.056,
-        -0.063,
-        0.025,
-        0.09,
-        0.125,
-        "#e6c69e",
-        side * 0.55,
-      );
-  });
-  tail.position.z = -0.237;
-  fish.add(tail);
   const jelly = model((p) => {
     // Four folded gonads show through the bell of a moon jelly.
     for(let lobe=0;lobe<4;lobe++){
@@ -206,5 +169,5 @@ export function wildlife() {
     p("rod", 0, 2.8, 0, 0.07, 5, 0.07, "#7c644a");
     p("tetra", 0.65, 2.8, 0, 1.5, 2.2, 0.085, "#f5edd5", 0, 0, -0.25);
   });
-  return { fish, jelly, sail };
+  return { jelly, sail };
 }

@@ -81,6 +81,8 @@ export function jettyFloor(x,z) {
   if(Math.abs(east)*scale>jetty.halfWidth || Math.abs(north)*scale>jetty.halfLength) return -Infinity;
   return (radius + height) / up - radius;
 }
+export const hearth={x:9,z:-16};
+export const campSeat=plotPoint(hearth,0,-1.45);
 export const destinations = [
   { name: "Balloon meadow", x: -10, z: 11 },
   { name: "Koi pond", x: 18, z: 5 },

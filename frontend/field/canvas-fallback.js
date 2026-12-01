@@ -1,3 +1,4 @@
+import {hearth} from "./places.js";
 import {foodPosition} from "./actions.js";
 import {colonies,jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import { radius } from "./planet.js";
@@ -44,6 +45,7 @@ const art = {
     "hhhhhhhhhh",
     " HHHHHHHH",
   ],
+  campfire:["    A","  r A","  rAA r"," rAAAr"," lhhhhl","llBBBlll"],
   koi: ["  a   w", "waaaaww", " aaaaw", "  w"],
   fan: ["p p p p"," pp pp","  ppp","   p","  lll"],
   sponge: [" A  AA"," AAA A","  AAAA","  llll"],
@@ -386,6 +388,7 @@ export function render(canvas, s, sites, t, hour) {
   }
   add(s.balloon.x, s.balloon.y, s.balloon.z, sprites.balloon, 12);
   add(s.boat.x, 0, s.boat.z, sprites.skiff, 1.25);
+  add(hearth.x,ground(hearth.x,hearth.z),hearth.z,sprites.campfire,1.4,"",.6);
   add(-28, 0.3, 94, sprites.boat, 10);
   for (let i = 0; i < 7; i++) {
     add(

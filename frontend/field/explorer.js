@@ -411,7 +411,7 @@ export function traveler() {
     const run = T.MathUtils.smoothstep(speed, 2.4, 5.3),
       move = T.MathUtils.smoothstep(speed, 0.08, 1.4);
     const climbing=!!s.basketStep;
-    const seat = s.rowing,
+    const seat = s.rowing || !!s.camp,
       land = !s.swimming && !seat && !s.riding && !climbing,
       air = land && !s.grounded;
     const weights = {
@@ -447,19 +447,19 @@ export function traveler() {
         accents[1].bone.rotateX(-.47*lead);
         accents[2].bone.rotateX(-.52*trail);
       }
-      if (seat)
+      if (s.rowing)
         for (let i = 1; i <= 2; i++)
           accents[i].bone.rotateZ(
             (i === 1 ? 1 : -1) * 0.45 * Math.sin(s.boat.phase),
           );
     }
     const pitch=water*((s.swimPitch||0)+.045*Math.sin(clock*3.65))+
-      (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(seat?.08*Math.sin(s.boat.phase):0);
-    const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(seat?-.30:0);
+      (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(s.rowing?.08*Math.sin(s.boat.phase):0);
+    const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(s.rowing?-.30:s.camp?.04:0);
     root.position.set(s.x, s.y + altitude, s.z);
     root.rotation.set(
       pitch,
-      seat ? s.boat.heading : s.riding && !climbing ? s.yaw : s.facing,
+      s.rowing ? s.boat.heading : s.riding && !climbing ? s.yaw : s.facing,
       water*extension*.095*Math.sin(2*Math.PI*stroke()),
       "YXZ",
     );

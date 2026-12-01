@@ -1,7 +1,7 @@
 import { paintBlossom } from "./blossoms.js";
 // The gutter scenes. Each one fills a single square beside a section and has a
 // palette per theme (day, sunset, night). Palette slot 0 is always "nothing".
-import { hash, makeRipples, ramp, spawn, swimmer, wander } from "./engine";
+import { hash, makeRipples, ramp, spawn, swimmer, wander } from "./engine.js";
 
 /* ------------------------------------------------------------------ */
 /* Koi pond: koi drift under lily pads; they shy from the cursor and   */
@@ -21,6 +21,22 @@ function koiShape(p, av) {
   // Pectoral fins just behind the head.
   if (p > 0.6 && p < 0.74 && av < w + (0.07 * (0.74 - p)) / 0.14) return 0.28;
   return 0;
+}
+
+export function paintKoi(g,e){
+  swimmer(g, e, koiShape, (cx, cy, p, v, tone) => {
+    if (tone < 0.4) {
+      g.put(cx, cy, hash(cx, cy) < 0.5 ? "'" : ":", KOI.fin);
+      return;
+    }
+    if (p > 0.86 && Math.abs(Math.abs(v) - 0.055) < 0.02) {
+      g.put(cx, cy, "o", KOI.eye, KOI.cream);
+      return;
+    }
+    const k = Math.sin(p * 10 + e.seed) * Math.cos(v * 26 + e.seed * 1.3);
+    const tile = k > 0.6 ? KOI.red : k > 0.15 ? KOI.orange : KOI.cream;
+    g.put(cx, cy, ramp(tone, cx, cy), KOI.ink, tile);
+  });
 }
 
 export const koi = {
@@ -73,19 +89,7 @@ export const koi = {
     s.ripples.draw(g, KOI.ripple);
     for (const e of s.fish) {
       wander(g, e, dt);
-      swimmer(g, e, koiShape, (cx, cy, p, v, tone) => {
-        if (tone < 0.4) {
-          g.put(cx, cy, hash(cx, cy) < 0.5 ? "'" : ":", KOI.fin);
-          return;
-        }
-        if (p > 0.86 && Math.abs(Math.abs(v) - 0.055) < 0.02) {
-          g.put(cx, cy, "o", KOI.eye, KOI.cream);
-          return;
-        }
-        const k = Math.sin(p * 10 + e.seed) * Math.cos(v * 26 + e.seed * 1.3);
-        const tile = k > 0.6 ? KOI.red : k > 0.15 ? KOI.orange : KOI.cream;
-        g.put(cx, cy, ramp(tone, cx, cy), KOI.ink, tile);
-      });
+      paintKoi(g,e);
     }
     for (const [n, pad] of s.pads.entries()) {
       const R = pad.r + Math.sin(g.t * 0.5 + n) * 0.2;

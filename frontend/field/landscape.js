@@ -256,7 +256,21 @@ export function grove() {
       growOak(part,solid,x,y,z,h,i);
       for(let j=0;j<5;j++){
         const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;
-        part("foliage",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j);
+        const soil=ground(bx,bz), turn=i*2.4+j*1.35;
+        if(insideHouse(bx,bz)||soil<.6)continue;
+        for(let k=0;k<7;k++){
+          const angle=turn+k*2.4;
+          if(k<3){
+            part("trunk",bx+.08*Math.sin(angle),soil+.16,bz+.08*Math.cos(angle),.024,.39,.024,"#68533e",.47,angle);
+            if((i+j)%3===1)for(let n=0;n<4;n++){
+              const f=angle+n*1.75;
+              part("oval",bx+.29*Math.sin(angle)+.04*Math.cos(f),soil+.31+.052*Math.sin(f),
+                bz+.27*Math.cos(angle)+.04*Math.sin(f),.033,.036,.034,"#994a3f");
+            }
+          }
+          part("oakLeaves",bx+.16*Math.sin(angle),soil-.025,bz+.16*Math.cos(angle),
+            .74+.16*Math.cos(k),.62+.13*Math.sin(j+k),.65,0xc4ccaa,.55+.4*Math.sin(angle),angle,.3*Math.cos(angle));
+        }
       }
     }
     // Granite ribs break through the turf in groups, with smaller fragments
@@ -271,7 +285,7 @@ export function grove() {
           ["#83877d","#787b78","#919081"][j%3],.13,j*.78,.12));
         for(let tuft=0;tuft<3;tuft++){
           const tx=x+size*Math.cos(tuft*2.4),tz=z+size*.65*Math.sin(tuft*2.4);
-          part("foliage",tx,ground(tx,tz)+.13,tz,.26,.24,.20,"#798457",.24,tuft);
+          part("oakLeaves",tx,ground(tx,tz),tz,.42,.38,.34,0xb5c398,.67,tuft*2.4,.22);
         }
       }
     }

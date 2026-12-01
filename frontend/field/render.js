@@ -1,3 +1,5 @@
+import {campfire} from "./camp.js";
+import {koiSchool} from "./koi.js";
 import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
@@ -6,7 +8,7 @@ import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
 import {course,plotPoint,roomPoint} from './places.js';
 import {cottage,pageDisplay} from "./cottages.js";
-import {houses,insideHouse,solids,offsets} from "./places.js";
+import {hearth,houses,insideHouse,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
@@ -58,7 +60,7 @@ export function createWorld(canvas, sites, collections) {
   world.add(land, grass, grove());
   const craft = balloon(),
     player = traveler(),
-    { fish, jelly, sail } = wildlife();
+    { jelly, sail } = wildlife();
   const boat = skiff();
   const handle=new T.Vector3();
 
@@ -74,9 +76,11 @@ export function createWorld(canvas, sites, collections) {
  }
  const butterflies=gardenButterflies();
  world.add(...butterflies.sprites);
+ const camp=campfire();world.add(camp.root);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
- const rr=radius+Math.max(0,ground(x,z))+1+(i%5)*.21;flies.positions.set([rr*Math.sin(x/radius)*Math.cos(z/radius),rr*Math.cos(x/radius)*Math.cos(z/radius),rr*Math.sin(z/radius)],i*3)}
+ const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
+ const rr=radius+Math.max(0,ground(fx,fz))+1+(i%5)*.21;flies.positions.set([rr*Math.sin(fx/radius)*Math.cos(fz/radius),rr*Math.cos(fx/radius)*Math.cos(fz/radius),rr*Math.sin(fz/radius)],i*3)}
  const crumbs=Array.from({length:12},()=>new T.Mesh(new T.IcosahedronGeometry(.085,0),new T.MeshLambertMaterial({color:0xe8b463})));world.add(...crumbs);
  const flame = new T.Group();
   for(let i=0;i<13;i++){const a=i*2.4,outer=i<8;
@@ -87,14 +91,10 @@ export function createWorld(canvas, sites, collections) {
   craft.add(flame);
   world.add(boat.root, craft, player.root, sail);
   sail.position.set(-28, 0, 94);
-  const school = [],
+  const koi=koiSchool(), school=koi.school,
     reef = [],
     birds = [];
-  for (let i = 0; i < 10; i++) {
-    const obj = fish.clone();
-    school.push(obj);
-    world.add(obj);
-  }
+  world.add(...school);
   world.add(reefBed());
   const halo=jellyHalo();
   for(const animal of jellyfish){
@@ -152,7 +152,7 @@ export function createWorld(canvas, sites, collections) {
     ...butterflies.sprites,
     ...school,
     ...birds,
-    ...reef,...crumbs,...interior,...markers,dock,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
+    ...reef,...crumbs,...interior,...markers,camp.root,dock,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
@@ -216,6 +216,7 @@ export function createWorld(canvas, sites, collections) {
     const theta = ((hour - 6) * Math.PI) / 12,
       day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
       night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
+    camp.update(s,t);
     beacon.update(t,day);
     butterflies.update(t,day);
     uniforms.light.value = day;
@@ -356,7 +357,8 @@ export function createWorld(canvas, sites, collections) {
       Math.hypot(camera.position.x, 58 + camera.position.y, camera.position.z) <
       58;
     sea.material.side = under ? T.BackSide : T.FrontSide;
-    sky.visible = !under && orbit < 0.98;
+    sky.visible = !under;
+    sky.material.uniforms.orbit.value=orbit;
     sky.position.copy(camera.position);
     sky.rotation.y=-(s.frameTurn||0);
     scene.background ??= new T.Color();
@@ -368,7 +370,7 @@ export function createWorld(canvas, sites, collections) {
       scene.background.multiplyScalar(dim);
       scene.fog.color.multiplyScalar(dim);
     }
-    scene.fog.density = under ? 0.067 : 0.006;
+    scene.fog.density = under ? 0.067 : .006*(1-orbit);
     craft.position.set(s.balloon.x, s.balloon.y, s.balloon.z);
     craft.rotation.z = 0.016 * Math.sin(t * 0.7);
     shadow.visible = s.grounded && !cabin && !s.riding && ground(s.x, s.z) > 0;
@@ -410,6 +412,7 @@ export function createWorld(canvas, sites, collections) {
     for(const food of s.food){
       if(food.landed&&!food.ripple){waterImpact(food,t,.44);food.ripple=true}
     }
+    koi.update(hour,t);
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under || s.y < -.8;
@@ -436,6 +439,7 @@ export function createWorld(canvas, sites, collections) {
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
+    if(s.camp)player.reachOar(0,camp.skewer.getWorldPosition(handle));
     centerGlobe(world, s);
     if(s.rowing){
       for(const [index,oar] of boat.oars.entries()){

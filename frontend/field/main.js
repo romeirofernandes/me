@@ -5,7 +5,7 @@ import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
-import {jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
+import {campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
 import { advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { mooring, row, resolveHull } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
@@ -25,7 +25,7 @@ const sites = [
     x: 4,
     z: -13,
     name: "Trailhead",
-    text: "West to the balloon meadow. East to the koi pond. Follow the flower beds north to the shore post and rowboat.",
+    text: "West to the balloon meadow. East to the campfire and koi pond. Follow the flower beds north to the shore post and rowboat.",
   },
   {
     x: 6,
@@ -141,7 +141,7 @@ $("#instructions").onclick=()=>{
 $("#return-home").onclick=()=>{
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
-    basketStep:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
+    camp:null,basketStep:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
   Object.assign(s.balloon,launch,{y:ground(launch.x,launch.z),vx:0,vz:0,vy:0,temp:354});
   Object.assign(s.boat,mooring,{speed:0,spin:0,phase:0,heave:0,heaveRate:0,roll:0,rollRate:0,left:0,right:0});
   view.textContent="First person · V";help.close();updateHud(new Date().getHours());
@@ -172,7 +172,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
-  if (!s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
+  if (!s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
     s.vy = 8.1;
     s.grounded = false;
   }
@@ -208,6 +208,10 @@ function step(dt, t) {
     if(!food.landed && t-food.born>=tossFlight)food.landed=true;
   }
   s.food=s.food.filter(food=>t-food.born<17);
+  if(s.camp){
+    if(keys.has("KeyW")||keys.has("KeyA")||keys.has("KeyS")||keys.has("KeyD")||Math.hypot(stick.x,stick.y)>.2)leaveCamp();
+    return;
+  }
   if(s.sleeping)return;
   const arrowX = axis("ArrowRight", "ArrowLeft"),
     arrowY = axis("ArrowUp", "ArrowDown");
@@ -329,6 +333,10 @@ function step(dt, t) {
     }
   }
 }
+function leaveCamp(){
+  Object.assign(s,plotPoint(campSeat,0,-.72),{camp:null});
+  s.y=ground(s.x,s.z);
+}
 function updateHud(hour) {
   const theme=hour>=6&&hour<17?"day":hour>=17&&hour<20?"sunset":"night";
   const html=document.documentElement;
@@ -418,6 +426,24 @@ function updateHud(hour) {
    prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
  if(!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
+ if(!s.riding&&!s.rowing&&!s.swimming&&!s.toss&&!s.basketStep && (s.camp||course(s,campSeat).distance<2.7)){
+   const now=performance.now()/1000;
+   place="Meadow campfire";
+   if(!s.camp){
+     message="Sit on the log to toast a marshmallow.";prompt="Sit by the fire · E";
+     action=()=>{
+       Object.assign(s,campSeat,{y:ground(campSeat.x,campSeat.z),camp:{start:performance.now()/1000,bite:null},
+         vx:0,vy:0,vz:0,facing:0,yaw:.83,pitch:-.14,zoom:0,first:false,grounded:true});
+       view.textContent="First person · V";clear();
+     };
+   }else if(s.camp.bite!==null){
+     message="Move to leave the log.";prompt="Stand up · E";action=leaveCamp;
+   }else{
+     message=now-s.camp.start<3?"Hold it over the embers. Move to stand up.":"Golden brown. Move to stand up.";
+     prompt=now-s.camp.start<3?"":"Eat marshmallow · E";
+     action=prompt?()=>{s.camp.bite=performance.now()/1000}:null;
+   }
+ }
  if(s.basketStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();
