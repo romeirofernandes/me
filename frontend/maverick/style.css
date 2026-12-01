@@ -389,19 +389,13 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
 #flight-map.expanded #chart { width: 28px; height: 28px; padding: 0; border-radius: 50%; justify-content: center; font-size: 12px; }
 #flight-map.expanded #chart kbd { display: none; }
 
-/* The call to land, read or board sits front and centre and breathes until pressed. */
+/* The call to land, read or board sits front and centre in the portfolio button's blue. */
 .arrival {
   left: 50%; right: auto; bottom: max(52px, calc(env(safe-area-inset-bottom) + 40px));
   transform: translateX(-50%); display: flex; gap: 10px; align-items: center; text-align: center;
 }
 .arrival button { height: 46px; padding-inline: 20px; border-radius: 12px; font-size: 15px; font-weight: 600; }
 .arrival button kbd { font-size: 11px; }
-#interact:not([hidden]) { animation: call 2.4s ease-in-out infinite; }
-@keyframes call {
-  0%, 100% { box-shadow: 0 6px 20px rgb(37 120 220 / .35), 0 0 0 0 rgb(120 190 255 / .55); }
-  50% { box-shadow: 0 6px 20px rgb(37 120 220 / .35), 0 0 0 9px rgb(120 190 255 / 0); }
-}
-@media (prefers-reduced-motion: reduce) { #interact:not([hidden]) { animation: none; } }
 @media (pointer: coarse), (max-width: 700px) {
   .arrival { left: 50%; right: auto; bottom: max(128px, calc(env(safe-area-inset-bottom) + 118px)); }
   #help { bottom: 186px; }
