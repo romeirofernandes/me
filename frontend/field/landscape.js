@@ -1,11 +1,10 @@
-import {leafyBough,canopyMaterial,growTree,understory} from "./botany.js";
 import { paintBlossom } from "../src/components/art/blossoms.js";
 import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
 import {insideHouse,solids,winterGround} from "./places.js";
-import {pondPoint,shoreDistance} from "./pond.js";
+import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
 
 let seed = 39182;
@@ -31,8 +30,6 @@ function weatheredStone(kind=0) {
 const shapes = {
   box: new T.BoxGeometry(1, 1, 1),
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
-  bark: new T.CylinderGeometry(.68,1,1,11,3),
-  canopy: leafyBough("broad"), fern: leafyBough("fern"),
   trunk: new T.CylinderGeometry(.52, 1, 1, 9),
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
@@ -46,7 +43,7 @@ const paint = new T.MeshLambertMaterial({
 const transform = new T.Object3D();
 // Bake each rigid model into a single vertex-colored draw.
 export function model(build) {
-  const parts = [], leaves=[];
+  const parts = [];
   function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
     const base = shapes[type],
       g = base.index ? base.toNonIndexed() : base.clone();
@@ -55,17 +52,11 @@ export function model(build) {
     transform.rotation.set(rx, ry, rz);
     transform.updateMatrix();
     g.applyMatrix4(transform.matrix);
-    const leafy=type==="canopy" || type==="fern";
-    if(!leafy)g.deleteAttribute("uv");
+    g.deleteAttribute("uv");
     const rgb = new T.Color(color),
       a = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < a.length; i += 3) {
       rgb.toArray(a,i);
-      if(type==="bark"){
-        const v=base.attributes.position, k=base.index?base.index.getX(i/3):i/3;
-        const facet=.88+.17*Math.sin(13*v.getX(k)+3*v.getZ(k)+v.getY(k)*1.7);
-        for(let c=0;c<3;c++)a[i+c]*=facet;
-      }
       if (type === "rock" || type==="shale" || type==="granite") {
         const pos = g.attributes.position;
         const band = Math.sin(21*pos.getY(i/3) + 3*pos.getZ(i/3) + Math.sin(pos.getX(i/3)*5));
@@ -77,18 +68,12 @@ export function model(build) {
       }
     }
     g.setAttribute("color", new T.BufferAttribute(a, 3));
-    (leafy?leaves:parts).push(g);
+    parts.push(g);
     return g;
   }
   build(part);
-  const timber=mergeGeometries(parts);
-  for(const p of parts)p.dispose();
-  if(!leaves.length)return new T.Mesh(timber,paint);
-  const foliage=mergeGeometries(leaves);
-  for(const p of leaves)p.dispose();
-  timber.setAttribute("uv",new T.BufferAttribute(new Float32Array(timber.attributes.position.count*2),2));
-  const mesh=new T.Mesh(mergeGeometries([timber,foliage],true),[paint,canopyMaterial()]);
-  timber.dispose();foliage.dispose();
+  const mesh = new T.Mesh(mergeGeometries(parts), paint);
+  parts.forEach((p) => p.dispose());
   return mesh;
 }
 function path(x, z) {
@@ -227,12 +212,12 @@ export function meadow() {
 // A spray of folded leaves with open space between the tips.
 function leafSpray(){
   const vertices=[];
-  for(let i=0;i<82;i++){
-    const a=i*2.39996,v=(i+.5)/82*2-1,r=Math.sqrt(1-v*v);
+  for(let i=0;i<48;i++){
+    const a=i*2.39996,v=(i+.5)/48*2-1,r=Math.sqrt(1-v*v);
     const x=r*Math.cos(a),z=r*Math.sin(a);
     const tip=[x*1.17,v+.09,z*1.17],base=[x*.64,v-.18,z*.64];
-    const l=[x*.9+.15*Math.sin(a),v-.03,z*.9-.15*Math.cos(a)];
-    const right=[x*.9-.15*Math.sin(a),v+.02,z*.9+.15*Math.cos(a)];
+    const l=[x*.9+.20*Math.sin(a),v-.03,z*.9-.20*Math.cos(a)];
+    const right=[x*.9-.20*Math.sin(a),v+.02,z*.9+.20*Math.cos(a)];
     for(const point of [base,l,tip,tip,right,base,base,tip,l,tip,base,right])vertices.push(...point);
   }
   const geo=new T.BufferGeometry();
@@ -243,24 +228,67 @@ shapes.foliage=leafSpray();
 export function grove() {
   return model((part) => {
     const solid=geometry=>solids.push(scenerySolid(geometry));
-    // Stable placement keeps the walking routes independent of the meadow atlas density.
-    let seed=51932;
-    const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-    for(let i=0;i<86;i++){
-      const a=roll()*Math.PI*2,r=31+roll()*28;
-      let x=Math.cos(a)*r,z=Math.sin(a)*r;
-      if(i===0){x=8;z=-4}
-      if(i===1){x=-12;z=-1}
-      if(i===2){x=28;z=13}
-      if(i>67){x=-91+x*.68;z=-22+z*.62}
-      const y=ground(x,z);
-      if(y<1.3 || insideHouse(x,z) || (i>2 && Math.abs(x)<13))continue;
-      const h=3.1+roll()*2.15;
-      growTree(part,solid,x,y,z,h,i);
-      for(let j=0;j<3;j++){
-        const dir=i*.73+j*2.4,bx=x+(1.5+roll())*Math.cos(dir),bz=z+(1.5+roll())*Math.sin(dir);
-        const by=ground(bx,bz);
-        if(by>.6 && !insideHouse(bx,bz))understory(part,bx,by,bz,(j+i)%3,i+j);
+    const timber=(...args)=>solid(part(...args));
+    for (let i = 0; i < 68; i++) {
+      const angle = random() * Math.PI * 2,
+        r = 33 + random() * 25,
+        x = i === 0 ? 8 : i === 1 ? -12 : Math.cos(angle) * r,
+        z = i === 0 ? -4 : i === 1 ? -1 : Math.sin(angle) * r,
+        y = ground(x, z);
+      if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
+      const h = 2 + random() * 3;
+
+
+ if(i%4===0)for(let j=0;j<3;j++){const bx=x+Math.cos(j*2)*3,bz=z+Math.sin(j*2)*3,by=ground(bx,bz);
+ if(by<1)continue;timber("trunk",bx,by+1.1,bz,.12,2.3,.15,"#7d684e");
+ for(let k=0;k<6;k++)part("foliage",bx+.57*Math.cos(k),by+2.55+.34*Math.sin(k),bz+.64*Math.sin(k),.92,.72,.89,k%2?"#749468":"#567c5b",0,k);
+ }
+ for(let j=0;j<5;j++){const bx=x+1.6+Math.sin(j)*.64,bz=z+Math.cos(j)*.58;part("foliage",bx,ground(bx,bz)+.32,bz,.58,.47,.54,j%2?"#85995b":"#648751",.2,j)}
+
+      timber("trunk", x, y+h*.38, z, .26, h*.82, .23, "#655445", .065, i, -.052);
+      for(let root=0;root<5;root++){
+        const a=root*1.257+i;
+        timber("trunk",x+.18*Math.cos(a),y+.12,z+.18*Math.sin(a),.12,.72,.11,
+          "#625644",-Math.sin(a)*.94,0,Math.cos(a)*.94);
+      }
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.4 + i,
+          reach = h * (0.12 + 0.24 * random()),
+          bx = x + Math.cos(a) * reach,
+          bz = z + Math.sin(a) * reach,
+          by = y + h * (0.65 + random() * 0.42);
+        const fork=y+h*(.43+.04*(j%4));
+        const axis=new T.Vector3(bx-x,by-fork,bz-z);
+        const angle=new T.Euler().setFromQuaternion(new T.Quaternion()
+          .setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().normalize()));
+        timber("trunk",(x+bx)/2,(fork+by)/2,(z+bz)/2,.105,axis.length(),.105,
+          "#6a5949",angle.x,angle.y,angle.z);
+        part(
+          "foliage",
+          bx,
+          by,
+          bz,
+          h * 0.31,
+          h * 0.24,
+          h * 0.32,
+          ["#56815d", "#729362", "#899d66", "#608769"][j % 4],
+          0.2,
+          a,
+          0.2,
+        );
+        for (let k = 0; k < 2; k++)
+          part(
+            "foliage",
+            bx + Math.sin(k * 2) * h * 0.19,
+            by + 0.35,
+            bz + Math.cos(k * 2) * h * 0.19,
+            h * 0.19,
+            h * 0.14,
+            h * 0.17,
+            "#839e6b",
+            0,
+            k,
+          );
       }
     }
     // Granite ribs break through the turf in groups, with smaller fragments
@@ -320,7 +348,36 @@ export function grove() {
       const thickness=.68+random()*.55;
       solid(part(i%3?"shale":"granite",x,y+.12,z,1.25,thickness*(i%3?.66:1),.90,
         i%3?"#818079":"#969389",.16,a,.13));
-      if(i%5===0 && y>2)growTree(part,solid,x+.72,ground(x+.72,z),z,3.35+roll(),i);
+      if (i % 4 === 0 && y > 2) {
+
+        timber(
+          "rod",
+          x + 0.2,
+          y + 1.1,
+          z,
+          0.17,
+          2.4,
+          0.2,
+          "#785e4e",
+          0,
+          0,
+          -0.22,
+        );
+        for (let j = 0; j < 6; j++)
+          part(
+            "foliage",
+            x + 0.52 + Math.cos(j) * 0.85,
+            y + 2.38 + 0.25 * Math.sin(j),
+            z + 0.62 * Math.sin(j),
+            1.12,
+            0.67,
+            0.96,
+            j % 2 ? "#70886b" : "#859877",
+            0,
+            j,
+            0.16,
+          );
+      }
     }
     // The rails follow the launch field slope. A windsock marks its downwind edge.
     for (let i = 0; i < 10; i++) {
