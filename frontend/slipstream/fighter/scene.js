@@ -886,9 +886,41 @@ export function createScene(initial, decorateWorld) {
   }
 
   // ── simulation
+  // Short paired arcade streaks. Capture the jet’s orientation at the moment of firing.
+  const volleys = []
+  const glow = pack(255, 160, 74)
+  const core = pack(255, 246, 184)
+  function fire() {
+    if (volleys.length && time - volleys[volleys.length - 1].start < 0.14) return
+    const jet = jets[0]
+    volleys.push({ x: jet.x, y: jet.y, z: jet.z, ...axes(jet), start: time, scale: jetSize() })
+  }
+
+  function drawShots() {
+    for (const shot of volleys) {
+      const travel = (time - shot.start) * 420 + 14 * shot.scale
+      for (const side of [-1, 1]) {
+        const across = side * 8 * shot.scale
+        for (let i = 0; i <= 18; i += 0.5) {
+          const forward = travel + i
+          if (!project(
+            shot.x + across * shot.rx + forward * shot.fx,
+            shot.y + across * shot.ry + forward * shot.fy,
+            shot.z + across * shot.rz + forward * shot.fz,
+          )) continue
+          const x = Math.round(prX), y = Math.round(prY)
+          if (x < colLo || x >= colHi || y < rowLo || y >= rowHi) continue
+          const pixel = y * W + x
+          if (prV <= zbuf[pixel] + 1) fb[pixel] = i < 10 ? glow : core
+        }
+      }
+    }
+  }
+
   function step(dtRaw) {
     const dt = clamp(dtRaw, 0, 0.05)
     time += dt
+    while (volleys.length && time - volleys[0].start > 0.85) volleys.shift()
     introT += dt
     pointerIdle += dt
     if (holding) holdT += dt
@@ -2020,6 +2052,7 @@ export function createScene(initial, decorateWorld) {
     drawSky()
     drawTrails()
     drawSmoke()
+    drawShots()
     // far jets first
     const order = jets.map((j, i) => ({ i, d: (j.x - cam.x) * vSin + (j.y - cam.y) * vCos }))
     order.sort((a, b) => a.d - b.d)
@@ -2055,6 +2088,7 @@ export function createScene(initial, decorateWorld) {
 
   return {
     setParams,
+    fire,
     resize,
     pointerMove,
     pointerLeave,

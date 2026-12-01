@@ -24,6 +24,7 @@ let dirty = true,
   touchBoost = false,
   padView = false,
   padRoll = false,
+  padFire = false,
   padBlocked = false;
 let image,
   hintTimer,
@@ -74,7 +75,7 @@ function viewHint() {
   hint(
     joystick.touch.matches
       ? "Drag to fly · tap stick to roll · View for " + next
-      : "Move to steer · click to roll · hold to boost · Space for " + next,
+      : "Move to steer · click to roll · hold to boost · F to fire · Space for " + next,
   );
 }
 function toggleView() {
@@ -84,6 +85,7 @@ function toggleView() {
 }
 function setHold(on) {
   hold = on;
+  $("fire").disabled = on;
   $("hold").textContent = hold ? "Resume" : "Pause";
   $("hold").setAttribute("aria-pressed", String(on));
   dirty = true;
@@ -100,6 +102,10 @@ function reset() {
 }
 setHold(hold);
 viewHint();
+function fire() {
+  if (!hold && !panel.open) scene.fire();
+}
+$("fire").onclick = fire;
 $("view").onclick = toggleView;
 $("hold").onclick = () => {
   setHold(!hold);
@@ -160,6 +166,7 @@ window.onkeydown = (e) => {
     e.preventDefault();
     if (!e.repeat) toggleView();
   }
+  if (e.code === "KeyF") fire();
   if (e.code === "KeyP" && !e.repeat) setHold(!hold);
 };
 window.onkeyup = (e) => keys.delete(e.code);
@@ -182,10 +189,12 @@ function controls() {
         thrust = btn(7);
         if (btn(0) && !padRoll) roll();
         if (btn(3) && !padView) toggleView();
+        if (btn(2) && !padFire) fire();
+        padFire = !!btn(2);
         padRoll = !!btn(0);
         padView = !!btn(3);
       } else {
-        padView = padRoll = false;
+        padView = padRoll = padFire = false;
       }
     } catch {
       padBlocked = true;
@@ -312,7 +321,7 @@ $("chart").onclick = () => {
     openPanel("Flight controls");
     element(
       "p",
-      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, RT for thrust and Y to change view.",
+      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. F fires, Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, X to fire, RT for thrust and Y to change view.",
       $("panel-body"),
     );
   };
