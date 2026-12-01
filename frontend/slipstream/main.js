@@ -9,7 +9,10 @@ import { placeStations } from "./landmarks.js";
 const $ = (id) => document.getElementById(id);
 const flightButton = buttonVariants({ variant: "secondary", size: "sm" });
 for (const control of document.querySelectorAll("button, .back")) {
-  control.classList.add(...flightButton.split(" "));
+  const style = control.matches(".back, nav button")
+    ? buttonVariants({ variant: control.id === "portfolio" ? "primary" : "secondary", size: "md" })
+    : flightButton;
+  control.classList.add(...style.split(" "));
 }
 const world = $("world"),
   panel = $("panel"),

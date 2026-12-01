@@ -74,15 +74,22 @@ button, .back, #panel-body a {
 .back,
 nav {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(18px, env(safe-area-inset-top));
 }
 .back {
-  left: max(12px, env(safe-area-inset-left));
+  left: max(18px, env(safe-area-inset-left));
 }
 nav {
-  right: max(12px, env(safe-area-inset-right));
+  right: max(18px, env(safe-area-inset-right));
   display: flex;
-  gap: 8px;
+  gap: 12px;
+}
+.back, nav button {
+  min-height: 46px;
+  padding-inline: 18px;
+  gap: 9px;
+  border-radius: 10px;
+  font-size: 15px;
 }
 #help {
   position: absolute;
@@ -212,14 +219,32 @@ small {
 #panel-body > :is(button,a) { justify-self: start; }
 .routes small { margin-bottom: 5px; }
 @media (pointer: coarse), (max-width: 700px) {
-  #pilot { bottom: auto; top: max(58px, calc(env(safe-area-inset-top) + 48px)); }
+  #pilot { bottom: auto; top: calc(max(18px, env(safe-area-inset-top)) + 60px); }
   #help { top: auto; bottom: 120px; }
 }
 
 kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; border: 1px solid currentColor; border-radius: 3px; }
 @media (max-width: 620px) {
-  nav { flex-wrap: wrap; justify-content: end; max-width: calc(100% - 135px); }
-  nav button { padding-inline: 8px; }
+  .back { left: max(12px, env(safe-area-inset-left)); }
+  #pilot {
+    top: max(18px, env(safe-area-inset-top));
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+  }
+  nav {
+    top: calc(max(18px, env(safe-area-inset-top)) + 59px);
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    gap: 9px;
+  }
+  nav button { flex: 1; padding-inline: 9px; gap: 6px; }
+}
+@media (max-width: 380px) {
+  #pilot {
+    top: calc(max(18px, env(safe-area-inset-top)) + 118px);
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+  }
 }
 @media (pointer: coarse) { kbd { display: none; } }
 
