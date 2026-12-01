@@ -1,0 +1,70 @@
+// Twenty snapshots per second go to every pilot. Tuples omit repeated property
+// names and round only the transmitted pose; simulation precision stays intact.
+const rounded = (value) => Math.round(value * 100) / 100;
+const rotation = (value) => Math.round(value * 1000) / 1000;
+export function packPilot(p) {
+  return [
+    p.id,
+    p.name,
+    p.life,
+    p.score,
+    p.hp,
+    p.downAt,
+    p.shield,
+    p.rolledAt,
+    p.lock,
+    p.tracking,
+    rounded(p.x),
+    rounded(p.y),
+    rounded(p.z),
+    rotation(p.yaw),
+    rotation(p.pitch),
+    rotation(p.roll),
+    rounded(p.speed),
+    rotation(p.rate),
+    rounded(p.vz),
+  ];
+}
+export function unpackPilot([
+  id,
+  name,
+  life,
+  score,
+  hp,
+  downAt,
+  shield,
+  rolledAt,
+  lock,
+  tracking,
+  x,
+  y,
+  z,
+  yaw,
+  pitch,
+  roll,
+  speed,
+  rate,
+  vz,
+]) {
+  return {
+    id,
+    name,
+    life,
+    score,
+    hp,
+    downAt,
+    shield,
+    rolledAt,
+    lock,
+    tracking,
+    x,
+    y,
+    z,
+    yaw,
+    pitch,
+    roll,
+    speed,
+    rate,
+    vz,
+  };
+}

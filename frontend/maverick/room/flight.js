@@ -1,0 +1,92 @@
+// Both the worker and the browser fly this model. Only the worker owns the clock,
+// hull, locks and score. One repeat is exactly one tile of the original terrain.
+export const SIZE = 2048;
+export const STEP = 0.05;
+export const REENTRY = 4200;
+export const SHIELD = 2200;
+export const COOLDOWN = 360;
+export const DWELL = 340;
+export const neutral = { turn: 0, climb: 0, boost: 0 };
+export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+export const delta = (d) => d - SIZE * Math.round(d / SIZE);
+export const angle = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+export const wrap = (x) => ((x % SIZE) + SIZE) % SIZE;
+
+export function spawn(players, slot, now) {
+  const other = players.find((p) => !p.downAt);
+  let yaw = other?.yaw ?? 0,
+    x = 1024,
+    y = 1024;
+  if (other) {
+    const distance = 175 + (slot % 4) * 20;
+    // Try several entries around the pack. Respawns favour open air so two
+    // parachutes returning together do not materialise on the same wing.
+    let best = -1;
+    for (let i = 0; i < 8; i++) {
+      const heading = other.yaw + (slot > 1 ? slot * 2.4 : 0) + (i * Math.PI) / 4;
+      const cx = wrap(other.x - Math.sin(heading) * distance);
+      const cy = wrap(other.y + Math.cos(heading) * distance);
+      const clear = Math.min(
+        ...players.filter((p) => !p.downAt).map((p) => Math.hypot(delta(p.x - cx), delta(p.y - cy))),
+      );
+      if (clear > best + 0.01) {
+        best = clear;
+        x = cx;
+        y = cy;
+        yaw = angle(heading);
+      }
+    }
+  }
+  return {
+    x,
+    y,
+    z: other ? clamp(other.z + 6, 64, 175) : 84,
+    yaw,
+    pitch: 0,
+    roll: 0,
+    speed: 92,
+    rate: 0,
+    vz: 0,
+    hp: 3,
+    downAt: 0,
+    shield: now + SHIELD,
+    rolledAt: 0,
+    life: slot,
+  };
+}
+export function fly(p, input, dt) {
+  if (p.downAt) return;
+  const ease = 1 - Math.exp(-dt * 4.5);
+  p.rate += (input.turn * 1.6 - p.rate) * ease;
+  p.speed += (92 * (1 + input.boost * 0.8) - p.speed) * (1 - Math.exp(-dt * 3));
+  p.vz += (input.climb * 54 - p.vz) * ease;
+  p.yaw = angle(p.yaw + p.rate * dt);
+  p.x = wrap(p.x + Math.sin(p.yaw) * p.speed * dt);
+  p.y = wrap(p.y - Math.cos(p.yaw) * p.speed * dt);
+  p.z = clamp(p.z + p.vz * dt, 54, 205);
+  if ((p.z === 54 && p.vz < 0) || (p.z === 205 && p.vz > 0)) p.vz = 0;
+  p.pitch = Math.atan2(p.vz, p.speed);
+  p.roll += (p.rate * 0.56 - p.roll) * ease;
+}
+
+export function sight(pilot, roster, now) {
+  if (pilot.downAt || pilot.shield > now) return null;
+  let best = null,
+    cost = Infinity;
+  for (const p of roster) {
+    if (p.id === pilot.id || p.downAt || p.shield > now || (p.rolledAt && now - p.rolledAt < 550))
+      continue;
+    const x = delta(p.x - pilot.x),
+      y = delta(p.y - pilot.y);
+    const range = Math.hypot(x, y);
+    const bearing = Math.abs(angle(Math.atan2(x, -y) - pilot.yaw));
+    const elevation = Math.abs(Math.atan2(p.z - pilot.z, range) - pilot.pitch);
+    if (range < 10 || range > 350 || bearing > 0.31 || elevation > 0.24) continue;
+    const weight = bearing + elevation * 0.65 + range / 2200;
+    if (weight < cost) {
+      best = p;
+      cost = weight;
+    }
+  }
+  return best;
+}
