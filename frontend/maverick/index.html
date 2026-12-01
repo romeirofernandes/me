@@ -34,10 +34,15 @@
       </section>
       <aside id="room-hud" aria-label="Room instruments" hidden>
         <canvas id="scope" width="88" height="88" aria-label="Radar showing nearby aircraft"></canvas>
-        <div class="room-readout"><strong id="room-name"></strong><span id="room-data"></span>
-          <div id="hull" role="img"><i></i><i></i><i></i></div><span id="score"></span>
+        <div class="room-readout">
+          <div class="room-code">
+            <small>Room</small><strong id="room-name"></strong>
+            <button id="room-copy" aria-keyshortcuts="C" aria-label="Copy invite link">Copy <kbd>C</kbd></button>
+          </div>
+          <div class="room-stats"><span id="room-pilots"></span><span id="room-ping"></span></div>
+          <div class="room-vitals"><div id="hull" role="img"><i></i><i></i><i></i></div><span id="score"></span></div>
         </div>
-        <span id="room-signal"></span><span id="room-feedback" role="status"></span>
+        <p class="room-line"><span id="room-signal"></span><span id="room-feedback" role="status"></span></p>
       </aside>
       <div id="target" aria-hidden="true" hidden><span></span></div>
       <div id="jet-marker" hidden>Your jet</div>

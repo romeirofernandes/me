@@ -296,6 +296,11 @@ window.onkeydown = (e) => {
     if (!e.repeat && panel.hidden) $("rooms").click();
     return;
   }
+  if (rooms?.active && e.code === "KeyC") {
+    e.preventDefault();
+    if (!e.repeat) rooms.copy();
+    return;
+  }
   if (rooms?.active && ["KeyP", "KeyM", "KeyI", "KeyT", "KeyE"].includes(e.code)) return;
   if (e.code === "KeyI") {
     if (!e.repeat) showPilot();

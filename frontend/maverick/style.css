@@ -228,28 +228,16 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
 .room-status:empty {display:none}
 .room-status {margin:0}
 .flight-record {width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
-#room-hud {position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 10px;padding:6px 10px 6px 5px;background:#081828d9;color:#e2eff5;border:1px solid #91afbc66;border-radius:5px;font:11px/1.35 var(--font-mono,monospace);pointer-events:none}
-#scope {width:66px;height:66px;grid-row:span 2}
-.room-readout {display:grid;grid-template-columns:auto auto;gap:5px 9px;align-items:center}
-#room-name {letter-spacing:.09em}
-#room-data,#score {color:#c2d0d7}
-#room-signal,#room-feedback {grid-column:2;color:#ffdc99}
-#room-feedback:empty,#room-signal:empty {display:none}
-#hull {display:flex;gap:3px} #hull i {display:block;width:12px;height:5px;background:#95cbd4}
-#hull[data-hp="0"] i,#hull[data-hp="1"] i:nth-child(n+2),#hull[data-hp="2"] i:last-child {background:#526574}
 #target {position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:30px;color:#dce9ed;border:1px dashed currentColor;border-radius:4px;filter:drop-shadow(0 1px 1px #15202e)}
 #target[data-locked="true"] {color:#ffce78;border-style:solid}
 #target span {position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font:11px/1.6 var(--font-mono,monospace)}
 @media (pointer:coarse),(max-width:640px){
-  #room-hud {bottom:max(90px,env(safe-area-inset-bottom));left:12px}
-  #scope {width:49px;height:49px}
   nav {gap:5px;max-width:calc(100% - 110px);flex-wrap:wrap;justify-content:flex-end}
   nav button {padding-inline:9px}
 }
 
 @media (pointer:coarse),(max-width:640px){
   .in-room #fire {position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(75px,env(safe-area-inset-bottom));min-width:80px;height:44px}
-  .in-room #room-hud {top:calc(max(18px,env(safe-area-inset-top)) + 46px);bottom:auto}
 }
 .flight-record {max-height:52dvh;object-fit:contain}
 #roster {display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin:0;font-variant-numeric:tabular-nums}
@@ -403,7 +391,7 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
 
 /* Logbook sits bottom-left, out of the way of the portfolio button. */
 #panel, #panel.field-notes { inset: auto auto max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); max-height: calc(100dvh - 96px); }
-.in-room #panel { bottom: max(104px, env(safe-area-inset-bottom)); }
+.in-room #panel { bottom: max(164px, env(safe-area-inset-bottom)); }
 #panel .page figure { margin: 0 0 4px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff14; }
 #panel .page figure img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
 #panel .page figure.loaded img { opacity: 1; }
@@ -417,4 +405,40 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
 @media (max-width: 640px) {
   #panel, #panel.field-notes { inset: auto 10px max(10px, env(safe-area-inset-bottom)); }
   #panel .page figure { aspect-ratio: 2 / 1; }
+}
+
+/* Room instruments: one card in the bottom-left, matching the map. */
+#room-hud {
+  position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 2;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 14px;
+  min-width: 260px; padding: 12px 14px 12px 12px; border-radius: 16px;
+  background: var(--surface); color: var(--foreground); box-shadow: var(--card-shadow);
+  font: 13px/1.3 var(--font-sans); pointer-events: none;
+}
+#scope { width: 76px; height: 76px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff1a; }
+.room-readout { display: grid; gap: 7px; min-width: 0; }
+.room-code { display: flex; align-items: baseline; gap: 8px; }
+.room-code small { font: 600 10px/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--muted-foreground); }
+#room-name { font: 600 17px/1 var(--font-mono, monospace); letter-spacing: .12em; }
+#room-copy { pointer-events: auto; margin-left: auto; height: 24px; padding: 0 8px; gap: 5px; border-radius: 7px; font-size: 12px; align-self: center; }
+#room-copy kbd { font-size: 9.5px; }
+.room-stats { display: flex; gap: 12px; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+#room-ping::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: 1px; opacity: .8; }
+#room-ping[data-quality="good"]::before { background: #6fd39a; opacity: 1; }
+#room-ping[data-quality="fair"]::before { background: #f0c46a; opacity: 1; }
+#room-ping[data-quality="poor"]::before { background: #ef7a6a; opacity: 1; }
+.room-vitals { display: flex; align-items: center; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+#hull { display: flex; gap: 3px; }
+#hull i { display: block; width: 18px; height: 6px; border-radius: 3px; background: #7fd0dc; }
+#hull[data-hp="0"] i, #hull[data-hp="1"] i:nth-child(n+2), #hull[data-hp="2"] i:last-child { background: #ffffff1f; }
+#hull[data-hp="1"] i:first-child { background: #ef7a6a; }
+#score { color: var(--muted-foreground); }
+.room-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 12.5px; font-weight: 550; color: #ffd68c; }
+.room-line:not(:has(:not(:empty))) { display: none; }
+#room-feedback { color: #9fe0b5; }
+#room-signal:empty, #room-feedback:empty { display: none; }
+@media (pointer: coarse), (max-width: 640px) {
+  #room-hud { left: 12px; right: auto; top: calc(max(12px, env(safe-area-inset-top)) + 50px); bottom: auto; min-width: 0; gap: 8px 10px; padding: 9px 11px 9px 9px; border-radius: 14px; }
+  #scope { width: 54px; height: 54px; }
+  #room-name { font-size: 14px; }
 }

@@ -25,6 +25,34 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     hud = $("room-hud"),
     target = $("target");
   const resume = previousFlight();
+  function inviteLink() {
+    const url = new URL(location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("room", client.code);
+    return url.href;
+  }
+  function flash(message) {
+    feedbackUntil = performance.now() + 2200;
+    $("room-feedback").textContent = message;
+  }
+  // Copy the invite link, which carries the room code, from the HUD button or C.
+  async function copyInvite() {
+    if (!client?.code) return false;
+    try {
+      await navigator.clipboard.writeText(inviteLink());
+      flash("Invite link copied · " + client.code);
+      return true;
+    } catch {
+      flash("Room code · " + client.code);
+      return false;
+    }
+  }
+  $("room-copy").onclick = (e) => {
+    e.currentTarget.blur();
+    world.focus({ preventScroll: true });
+    copyInvite();
+  };
   const invitation = () => new URL(location.href).searchParams.get("room")?.toUpperCase() || "";
   function inviteInAddress(code) {
     const url = new URL(location.href);
@@ -160,17 +188,8 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
       root,
     );
     const copy = action("Copy invite", root, async () => {
-      const url = new URL(location.href);
-      url.search = "";
-      url.hash = "";
-      url.searchParams.set("room", client.code);
-      try {
-        await navigator.clipboard.writeText(url.href);
-        copy.textContent = "Invite copied";
-      } catch {
-        const input = field("Invite link", url.href, 200, root);
-        input.select();
-      }
+      if (await copyInvite()) copy.textContent = "Invite copied";
+      else field("Invite link", inviteLink(), 200, root).select();
     });
     action("Leave & save flight", root, () => {
       photo = photograph(world);
@@ -245,7 +264,11 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     const cx = 44,
       radius = 39;
     pen.clearRect(0, 0, 88, 88);
-    pen.strokeStyle = "#d7e8eb59";
+    pen.fillStyle = "#06121c";
+    pen.beginPath();
+    pen.arc(cx, cx, 43, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = "#d7e8eb33";
     pen.lineWidth = 1;
     for (const r of [19, 39]) {
       pen.beginPath();
@@ -291,7 +314,9 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     radar(p, frame.others);
     if (client.ready && performance.now() > feedbackUntil) text($("room-feedback"), "");
     const count = frame.others.length + 1;
-    text($("room-data"), count + " / 8  ·  " + (client.ping ?? "—") + " ms");
+    text($("room-pilots"), count + " / 8 pilots");
+    text($("room-ping"), (client.ping ?? "—") + " ms");
+    $("room-ping").dataset.quality = client.ping == null ? "" : client.ping < 120 ? "good" : client.ping < 250 ? "fair" : "poor";
     text($("score"), p.score + " takedown" + (p.score === 1 ? "" : "s"));
     const hull = $("hull");
     hull.dataset.hp = String(p.hp);
@@ -331,5 +356,6 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     roll() {
       client?.roll();
     },
+    copy: copyInvite,
   };
 }
