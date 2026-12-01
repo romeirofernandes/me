@@ -4,7 +4,7 @@ import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
-import {insideHouse,solids,winterGround} from "./places.js";
+import {hearth,insideHouse,solids,winterGround} from "./places.js";
 import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
 
@@ -93,7 +93,14 @@ export function model(build) {
   return mesh;
 }
 function path(x, z) {
-  return Math.abs(x - (2 + 3.5 * Math.sin(z * 0.105)));
+  const trail=Math.abs(x-(2+3.5*Math.sin(z*.105)));
+  if(Math.abs(z-hearth.z)>7 || Math.abs(x-hearth.x)>7)return trail;
+  // A short, worn spur leaves the main trail and opens into the fire clearing.
+  const f=Math.max(0,Math.min(1,((x+1)*3.6+(z+15)*5.8)/(3.6**2+5.8**2)));
+  const spur=Math.hypot(x+1-3.6*f,z+15-5.8*f);
+  const clearing=Math.hypot(x-hearth.x,(z-hearth.z)*.92)-1.12;
+  return Math.min(trail,spur+.56,clearing);
+
 }
 export function terrain() {
   // Sample parallels at roughly metre spacing, with one vertex at each pole.

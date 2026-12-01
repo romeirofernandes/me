@@ -120,7 +120,7 @@ export function createWorld(canvas, sites, collections) {
     return marker;
   });
   world.traverse((o) => {
-    if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land)o.castShadow=true}
+    if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land&&!o.userData.noShadow)o.castShadow=true}
   });
   beacon.beam.castShadow=false;beacon.beam.receiveShadow=false;
   const shadowCanvas = document.createElement("canvas");
@@ -282,7 +282,7 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.rowing ? 7 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
@@ -291,14 +291,14 @@ export function createWorld(canvas, sites, collections) {
     eye.set(
       0,
       s.y +
-        (s.sleeping ? .24 : s.swimming
+        (s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
             : first
               ? 1.68
               : 1.55+2.75*flightView),
-      0,
+      s.camp && !first ? -.45 : 0,
     );
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
@@ -437,7 +437,7 @@ export function createWorld(canvas, sites, collections) {
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
-    if(s.camp)player.reachOar(0,camp.skewer.getWorldPosition(handle));
+    if(s.camp)player.reachOar(0,camp.grip.getWorldPosition(handle));
     centerGlobe(world, s);
     if(s.rowing){
       for(const [index,oar] of boat.oars.entries()){

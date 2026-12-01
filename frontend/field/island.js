@@ -1,7 +1,7 @@
 import { radius, travel, wrap, rotateVelocity } from "./planet.js";
 import {pond,shoreDistance} from "./pond.js";
 export {pond} from "./pond.js";
-import {houses,roomPoint,solids,offsets} from "./places.js";
+import {hearth,houses,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -57,6 +57,12 @@ export function ground(x, z) {
       const weight = 1 - pathEdge * pathEdge * (3 - 2 * pathEdge);
       height += (grade - height) * weight;
     }
+  }
+  if(Math.abs(x-hearth.x)<5 && Math.abs(z-hearth.z)<5){
+    const [e,n,up]=roomPoint(hearth,x,z);
+    const t=Math.max(0,Math.min(1,(Math.hypot(e,n)-2.15)/1.55));
+    const level=(radius+relief(hearth.x,hearth.z))/up-radius;
+    height=level+(height-level)*t*t*(3-2*t);
   }
   return height;
 }
