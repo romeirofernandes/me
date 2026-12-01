@@ -67,7 +67,9 @@ button, .back, #panel-body a {
   font-family: var(--font-sans);
 }
 [hidden] { display: none !important; }
-:focus-visible {
+/* Rings only while someone is moving through the controls with Tab, never after a click or shortcut. */
+:focus-visible { outline: none; }
+html[data-tabbing] :focus-visible {
   outline: 2px solid white;
   outline-offset: 2px;
 }
@@ -112,7 +114,7 @@ nav {
 .touch-actions {
   display: none;
 }
-dialog {
+#panel {
   width: min(360px, calc(100% - 32px));
   max-height: 80dvh;
   overflow: auto;
@@ -123,9 +125,7 @@ dialog {
   border-radius: 5px;
   padding: 18px;
 }
-dialog::backdrop {
-  background: #08112266;
-}
+
 header,
 .routes,
 .pages {
@@ -140,7 +140,7 @@ h3 {
   font-weight: 550;
   margin: 0;
 }
-dialog p {
+#panel p {
   line-height: 1.65;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -218,8 +218,7 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
   .arrival {left:12px;right:auto;bottom:max(88px,env(safe-area-inset-bottom))}
   #help {top:auto;bottom:145px}
 }
-dialog.field-notes { margin: auto auto max(14px, env(safe-area-inset-bottom)); max-height: 46dvh; }
-dialog.field-notes::backdrop { background: transparent; }
+
 
 .room-form, .room-form label {display:grid; gap:8px}
 .room-form {gap:16px}
@@ -247,7 +246,7 @@ dialog.field-notes::backdrop { background: transparent; }
   nav {gap:5px;max-width:calc(100% - 110px);flex-wrap:wrap;justify-content:flex-end}
   nav button {padding-inline:9px}
 }
-dialog.record-panel {width:min(520px,calc(100% - 32px))}
+
 @media (pointer:coarse),(max-width:640px){
   .in-room #fire {position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(75px,env(safe-area-inset-bottom));min-width:80px;height:44px}
   .in-room #room-hud {top:calc(max(18px,env(safe-area-inset-top)) + 46px);bottom:auto}
@@ -272,7 +271,7 @@ dialog.record-panel {width:min(520px,calc(100% - 32px))}
 #panel.record-panel { width: min(520px, calc(100% - 32px)); }
 #panel header { margin-bottom: 20px; }
 #panel h2 { font: 600 19px/1.3 var(--font-sans); }
-#panel #close { height: 32px; padding-inline: 10px; }
+
 .room-form { gap: 16px; }
 .room-form label { position: relative; gap: 6px; }
 .room-form input { border-radius: 8px; height: 40px; padding-inline: 12px; border-color: #748398; }
@@ -286,18 +285,99 @@ dialog.record-panel {width:min(520px,calc(100% - 32px))}
   color: #edf3fd; font: 12px var(--font-sans); box-shadow: 0 1px 4px #0005;
 }
 #jet-marker::before { content: "➤"; display: inline-block; margin-right: 5px; transform: rotate(var(--bearing)); }
-@media (prefers-reduced-motion: no-preference) {
-  #panel[open] { animation: panel-arrive 160ms cubic-bezier(.2,0,0,1); }
-  #panel[open]::backdrop { animation: backdrop-arrive 120ms ease-out; }
-  @keyframes panel-arrive { from { opacity: 0; transform: translateY(5px); } }
-  @keyframes backdrop-arrive { from { opacity: 0; } }
-}
+
 @media (prefers-reduced-motion: reduce) {
   :is(button, .back, #panel a) { transition-duration: 0s; scale: 1; }
 }
 
-.room-form input:focus-visible { outline-color: var(--link); outline-width: 2px; outline-offset: 1px; }
+.room-form input:focus { outline: none; border-color: var(--link); }
 @media (max-width: 490px) {
   body:not(.in-room) nav { display: grid; grid-template-columns: repeat(2, max-content); gap: 7px; }
   #hold { min-width: 0; }
+}
+
+/* Map: a live corner chart that opens in place into the whole archipelago. */
+#flight-map {
+  position: absolute; right: max(18px, env(safe-area-inset-right)); top: 68px; z-index: 2;
+  display: grid; gap: 7px; width: min(212px, 40vw); padding: 7px;
+  border-radius: 14px; background: var(--surface); color: var(--foreground);
+  box-shadow: var(--card-shadow); font: 13px/1.3 var(--font-sans);
+  transition: width .22s cubic-bezier(.2,0,0,1);
+}
+#flight-map.expanded { width: min(380px, calc(100% - 24px)); max-height: calc(100dvh - 140px); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#chart { width: 100%; height: 30px; justify-content: space-between; padding-inline: 10px; border-radius: 7px; }
+#map-view { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 7px; cursor: zoom-in; touch-action: manipulation; box-shadow: inset 0 0 0 1px #ffffff14; }
+#flight-map.expanded #map-view { aspect-ratio: 1; }
+#map-status { margin: 0 3px; font-size: 12px; color: var(--muted-foreground); }
+#map-status:empty { display: none; }
+#destinations { display: grid; gap: 2px; }
+.map-route {
+  display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center;
+  width: 100%; padding: 7px 8px; border-radius: 7px; text-align: left; color: inherit;
+  background: transparent; border: 0; cursor: pointer; font: inherit;
+}
+.map-route b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 600 11px var(--font-mono, monospace); background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff26; }
+.map-route span { display: grid; gap: 1px; }
+.map-route strong { font-weight: 550; }
+.map-route small, .map-route em { font-size: 11.5px; font-style: normal; color: var(--muted-foreground); }
+.map-route em { font-variant-numeric: tabular-nums; }
+.map-route:is(:hover, :focus-visible) { background: #ffffff0f; }
+.map-route.selected b, .map-route:hover b { background: #f6cc7f; color: #1b2a31; box-shadow: none; }
+.map-route:disabled { cursor: default; opacity: .62; }
+.map-route:disabled:hover { background: transparent; }
+.in-room #flight-map { display: none; }
+
+/* Logbook: a side sheet that leaves the world in play. */
+#panel, #panel.field-notes {
+  position: fixed; inset: 70px auto auto max(18px, env(safe-area-inset-left)); z-index: 3; margin: 0;
+  display: flex; flex-direction: column;
+  width: min(400px, calc(100% - 36px)); max-height: calc(100dvh - 92px); padding: 0; overflow: hidden;
+  color: #eef2f8; border: 1px solid #ffffff1c; border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: 0 24px 64px #02081259, 0 2px 6px #0204103d, inset 0 1px #ffffff12;
+}
+#panel.record-panel { width: min(520px, calc(100% - 36px)); }
+#panel:focus { outline: none; }
+#panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 0; padding: 18px 18px 14px 22px; border-bottom: 1px solid #ffffff12; }
+#panel header > div { display: grid; gap: 3px; min-width: 0; }
+#panel-eyebrow { font: 600 10.5px/1.2 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--link); }
+#panel h2 { font: 600 20px/1.25 var(--font-sans); letter-spacing: -.015em; }
+#panel #close {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border-radius: 50%; border: 0; background: #ffffff10; color: #dfe6ef; font: 13px/1 var(--font-sans);
+  box-shadow: none; cursor: pointer; transition: background .15s;
+}
+#panel #close:hover { background: #ffffff22; }
+#panel-body { display: grid; gap: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#panel-body > :not(.page, .pages) { margin: 0 22px; }
+#panel-body > :not(.page, .pages):first-child { margin-top: 18px; }
+#panel-body > :not(.page, .pages):last-child { margin-bottom: 22px; }
+#panel-body > :not(.page, .pages) + :not(.page, .pages) { margin-top: 12px; }
+#panel .page { display: grid; gap: 10px; padding: 18px 22px 20px; }
+#panel .page h3 { font: 600 16.5px/1.35 var(--font-sans); color: #fff; }
+#panel .page p { margin: 0; font-size: 14px; line-height: 1.65; color: #c8d2df; }
+#panel .page a { justify-self: start; margin-top: 4px; }
+#panel .pages {
+  position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between;
+  margin: 0; padding: 10px 14px; border-top: 1px solid #ffffff12;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+}
+#panel .pages > button { width: 34px; height: 34px; padding: 0; border-radius: 50%; justify-content: center; }
+#panel .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 70%; }
+#panel .dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 4px; background: #ffffff38; cursor: pointer; transition: width .2s, background .2s; }
+#panel .dots button[aria-current="true"] { width: 20px; background: var(--link); }
+#panel .dots button:hover { background: #ffffff70; }
+@media (prefers-reduced-motion: no-preference) {
+  #panel:not([hidden]) { animation: sheet-in 200ms cubic-bezier(.2,0,0,1); }
+  @keyframes sheet-in { from { opacity: 0; transform: translateX(-10px); } }
+}
+@media (max-width: 640px) {
+  #flight-map { right: 12px; top: 102px; width: 150px; }
+  #flight-map.expanded { width: min(360px, calc(100% - 24px)); }
+  #panel, #panel.field-notes { inset: auto 10px max(10px, env(safe-area-inset-bottom)); width: auto; max-height: 64dvh; border-radius: 18px; }
+  @media (prefers-reduced-motion: no-preference) {
+    #panel:not([hidden]) { animation-name: sheet-up; }
+    @keyframes sheet-up { from { opacity: 0; transform: translateY(12px); } }
+  }
 }

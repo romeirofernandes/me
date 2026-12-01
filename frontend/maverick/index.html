@@ -19,11 +19,16 @@
       ></canvas>
       <a id="portfolio" class="back" aria-keyshortcuts="H" href="/">Portfolio <kbd>H</kbd></a>
       <nav aria-label="Flight controls">
-        <button id="rooms" aria-keyshortcuts="J" aria-haspopup="dialog">Room <kbd>J</kbd></button>
+        <button id="rooms" aria-keyshortcuts="J" aria-controls="panel">Room <kbd>J</kbd></button>
         <button id="fire" aria-keyshortcuts="F">Fire <kbd>F</kbd></button>
         <button id="hold" aria-keyshortcuts="P" aria-pressed="false"><span>Pause</span> <kbd>P</kbd></button>
-        <button id="chart" aria-keyshortcuts="M" aria-haspopup="dialog">Flight map <kbd>M</kbd></button>
       </nav>
+      <section id="flight-map" aria-label="Map">
+        <button id="chart" aria-expanded="false" aria-controls="destinations" aria-keyshortcuts="M"><span>Map</span> <kbd>M</kbd></button>
+        <canvas id="map-view" role="img" aria-label="Map of the islands around your jet. Open it to choose a place to fly to."></canvas>
+        <p id="map-status" role="status"></p>
+        <div id="destinations" hidden></div>
+      </section>
       <aside id="room-hud" aria-label="Room instruments" hidden>
         <canvas id="scope" width="88" height="88" aria-label="Radar showing nearby aircraft"></canvas>
         <div class="room-readout"><strong id="room-name"></strong><span id="room-data"></span>
@@ -47,13 +52,13 @@
         <button id="view">View</button><button id="boost">Boost</button>
       </div>
     </main>
-    <dialog id="panel" aria-labelledby="panel-title">
+    <aside id="panel" hidden tabindex="-1" aria-labelledby="panel-title">
       <header>
-        <h2 id="panel-title"></h2>
-        <button id="close" aria-keyshortcuts="Escape" aria-label="Close panel">Close <kbd>Esc</kbd></button>
+        <div><small id="panel-eyebrow"></small><h2 id="panel-title"></h2></div>
+        <button id="close" aria-keyshortcuts="Escape" aria-label="Close" title="Close · Esc">✕</button>
       </header>
       <div id="panel-body"></div>
-    </dialog>
+    </aside>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

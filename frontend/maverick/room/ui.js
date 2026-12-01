@@ -10,7 +10,7 @@ const text = (node, value) => {
   if (node.textContent !== value) node.textContent = value;
 };
 
-export function mountRooms({ panel, openPanel, element, world, start, stop, trace }) {
+export function mountRooms({ panel, openPanel, closePanel, element, world, start, stop, trace }) {
   let client,
     photo,
     fileURL,
@@ -33,7 +33,7 @@ export function mountRooms({ panel, openPanel, element, world, start, stop, trac
     history.replaceState(history.state, "", url);
   }
   const open = (title, page) => {
-    openPanel(title);
+    openPanel(title, title === "Multiplayer" ? "" : "Multiplayer");
     screen = page;
   };
   const action = (label, parent, fn) => {
@@ -94,7 +94,7 @@ export function mountRooms({ panel, openPanel, element, world, start, stop, trac
         if (type === "ready") {
           pending = false;
           screen = "";
-          if (panel.open) panel.close();
+          if (!panel.hidden) closePanel();
           hud.hidden = false;
           start();
           inviteInAddress(client.code);
@@ -111,7 +111,7 @@ export function mountRooms({ panel, openPanel, element, world, start, stop, trac
           }
         } else if (type === "state") {
           latest = data;
-          if (screen === "room" && panel.open) roster();
+          if (screen === "room" && !panel.hidden) roster();
         } else if (type === "retry") {
           $("room-feedback").textContent = "Reconnecting…";
         } else if (type === "end") {
@@ -125,7 +125,7 @@ export function mountRooms({ panel, openPanel, element, world, start, stop, trac
             inviteInAddress(null);
             stop();
             summary(ended, data);
-          } else if (panel.open || options.token) lobby(data || "Room closed.", options);
+          } else if (!panel.hidden || options.token) lobby(data || "Room closed.", options);
         }
       });
     } catch {
@@ -195,7 +195,7 @@ export function mountRooms({ panel, openPanel, element, world, start, stop, trac
     if (reason) element("small", reason, root);
     try {
       const blob = await postcard(capture, ended.name, ended.score || 0);
-      if (!record.isConnected || !panel.open || screen !== "summary") return;
+      if (!record.isConnected || panel.hidden || screen !== "summary") return;
       if (fileURL) URL.revokeObjectURL(fileURL);
       fileURL = URL.createObjectURL(blob);
       const img = document.createElement("img");

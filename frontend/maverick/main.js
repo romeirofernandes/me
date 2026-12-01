@@ -3,6 +3,7 @@ import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";
 import { themeForHour } from "../src/lib/daylight.js";
+import { mountFlightMap } from "./map.js";
 import { landingRange } from "./fighter/approach.js";
 import { placeStations } from "./landmarks.js";
 
@@ -14,6 +15,11 @@ for (const control of document.querySelectorAll("button, .back")) {
     : flightButton;
   control.classList.add(...style.split(" "));
 }
+// Keyboard users still get focus rings, but only once they press Tab.
+addEventListener("keydown", (e) => {
+  if (e.key === "Tab") document.documentElement.dataset.tabbing = "";
+}, true);
+addEventListener("pointerdown", () => delete document.documentElement.dataset.tabbing, true);
 const world = $("world"),
   panel = $("panel"),
   ctx = world.getContext("2d", { alpha: false });
@@ -39,6 +45,7 @@ async function loadRooms() {
       mountRooms({
         panel,
         openPanel,
+        closePanel,
         element,
         world,
         start() {
@@ -164,10 +171,10 @@ function setHold(on) {
 }
 function roll() {
   if (rooms?.active) {
-    if (!panel.open) rooms.roll();
+    if (panel.hidden) rooms.roll();
     return;
   }
-  if (!hold && !panel.open && scene.mode === "flight") scene.roll();
+  if (!hold && panel.hidden && scene.mode === "flight") scene.roll();
 }
 function reset() {
   clearRoomStick();
@@ -181,10 +188,10 @@ setHold(hold);
 viewHint();
 function fire() {
   if (rooms?.active) {
-    if (!panel.open) rooms.fire();
+    if (panel.hidden) rooms.fire();
     return;
   }
-  if (!hold && !panel.open && scene.mode === "flight") scene.fire();
+  if (!hold && panel.hidden && scene.mode === "flight") scene.fire();
 }
 $("fire").onclick = fire;
 $("fire").onpointerdown = (e) => {
@@ -208,8 +215,8 @@ $("hold").onclick = () => {
 joystick.touch.addEventListener("change", viewHint);
 window.addEventListener("blur", reset);
 world.onpointermove = (e) => {
-  if (e.pointerType === "touch" || hold || scene.mode !== "flight") return;
-  destination = null;
+  if (!panel.hidden || e.pointerType === "touch" || hold || scene.mode !== "flight") return;
+  if (destination) return;
   const r = world.getBoundingClientRect();
   if (rooms?.active) {
     const axis = (v) => (Math.abs(v) < 0.1 ? 0 : clamp(v * 1.5, -1, 1));
@@ -225,6 +232,8 @@ world.onpointermove = (e) => {
   );
 };
 world.onpointerdown = (e) => {
+  if (!panel.hidden) { closePanel(); return; }
+  destination = null;
   if (e.pointerType === "touch" || e.button !== 0 || hold || scene.mode !== "flight") return;
   world.focus({ preventScroll: true });
   world.setPointerCapture(e.pointerId);
@@ -271,6 +280,11 @@ const flying = new Set([
   "ShiftRight",
 ]);
 window.onkeydown = (e) => {
+  if (e.code === "Escape") {
+    if (!panel.hidden) closePanel();
+    else flightMap.collapse();
+    return;
+  }
   if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
   if (
     e.target instanceof HTMLElement &&
@@ -279,7 +293,7 @@ window.onkeydown = (e) => {
     return;
   if (e.code === "KeyJ") {
     e.preventDefault();
-    if (!e.repeat && !panel.open) $("rooms").click();
+    if (!e.repeat && panel.hidden) $("rooms").click();
     return;
   }
   if (rooms?.active && ["KeyP", "KeyM", "KeyI", "KeyT", "KeyE"].includes(e.code)) return;
@@ -293,14 +307,13 @@ window.onkeydown = (e) => {
     if (!e.repeat) $(shortcuts[e.code]).click();
     return;
   }
-  if (panel.open) {
-    const number = /^Digit([1-5])$/.exec(e.code);
-    if (number && panel.querySelector(".flight-chart")) {
-      panel.querySelectorAll(".routes button")[Number(number[1]) - 1]?.click();
-      return;
-    }
+  if (!rooms?.active && panel.hidden && flightMap.shortcut(e.code)) {
+    e.preventDefault();
+    return;
+  }
+  if (!panel.hidden) {
     if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
-      const pages = panel.querySelectorAll(".pages button");
+      const pages = panel.querySelectorAll(".pages > button");
       if (pages.length) {
         e.preventDefault();
         pages[e.code === "ArrowLeft" ? 0 : 1].click();
@@ -383,30 +396,25 @@ function controls() {
     ),
   };
 }
-function openPanel(title) {
+function openPanel(title, eyebrow = "") {
   reset();
   panel.classList.remove("field-notes","record-panel");
   $("panel-title").textContent = title;
+  $("panel-eyebrow").textContent = eyebrow;
+  $("panel-eyebrow").hidden = !eyebrow;
   $("panel-body").replaceChildren();
-  if (!panel.open) panel.showModal();
+  flightMap.collapse();
+  panel.hidden = false;
+  panel.focus({ preventScroll: true });
 }
-$("close").onclick = () => panel.close();
-panel.onclose = () => {
+function closePanel() {
+  if (panel.hidden) return;
+  panel.hidden = true;
+  panel.dispatchEvent(new Event("close"));
   dirty = true;
   world.focus({ preventScroll: true });
-};
-panel.onclick = (e) => {
-  if (e.target === panel) {
-    const r = panel.getBoundingClientRect();
-    if (
-      e.clientX < r.left ||
-      e.clientX > r.right ||
-      e.clientY < r.top ||
-      e.clientY > r.bottom
-    )
-      panel.close();
-  }
-};
+}
+$("close").onclick = closePanel;
 function element(tag, text, parent, variant = "secondary") {
   const el = document.createElement(tag);
   if (tag === "button" || tag === "a") el.className = buttonVariants({ variant, size: "md" });
@@ -418,18 +426,31 @@ const pageByStation = new Map();
 function showPilot(){listen(stations.find(station=>station.band==="About me"))}
 
 function listen(station) {
-  openPanel(station.band + " · " + station.name);
+  openPanel(station.name, station.band);
   panel.classList.toggle("field-notes", scene.atDesk && station === airfield);
   const root = $("panel-body"),
     pages = station.pages;
-  const title = element("h3", "", root),
-    copy = element("p", "", root),
-    link = element("a", "Open ↗", root);
+  const page = element("article", "", root);
+  page.className = "page";
+  const title = element("h3", "", page),
+    copy = element("p", "", page),
+    link = element("a", "Open ↗", page, "primary");
   const nav = element("div", "", root);
   nav.className = "pages";
-  const prev = element("button", "← Prev", nav),
-    count = element("span", "", nav),
-    next = element("button", "Next →", nav);
+  nav.hidden = pages.length < 2;
+  const prev = element("button", "←", nav),
+    dots = element("div", "", nav),
+    next = element("button", "→", nav);
+  prev.setAttribute("aria-label", "Previous");
+  next.setAttribute("aria-label", "Next");
+  dots.className = "dots";
+  const marks = pages.map((p, i) => {
+    const dot = document.createElement("button");
+    dot.setAttribute("aria-label", p.title + " · " + (i + 1) + " of " + pages.length);
+    dot.onclick = () => show(i);
+    dots.append(dot);
+    return dot;
+  });
   function show(n) {
     n = (n + pages.length) % pages.length;
     pageByStation.set(station, n);
@@ -442,77 +463,28 @@ function listen(station) {
       link.target = p.link.startsWith("mailto:") ? "_self" : "_blank";
       link.rel = "noopener";
     }
-    count.textContent = n + 1 + " / " + pages.length;
+    marks.forEach((m, i) => m.setAttribute("aria-current", String(i === n)));
     prev.onclick = () => show(n - 1);
     next.onclick = () => show(n + 1);
+    page.scrollTop = 0;
   }
   show(pageByStation.get(station) || 0);
-  const map = element("button", "Flight map", root);
-  map.onclick = () => $("chart").click();
 }
-$("chart").onclick = () => {
-  openPanel("Flight map");
-  const map = element("canvas", "", $("panel-body"));
-  map.width = map.height = 168;
-  map.className = "flight-chart";
-  map.setAttribute("aria-label", "Island chart. The gold triangle marks your position; numbered runways match the destinations below.");
-  const pen = map.getContext("2d");
-  const size = scene.worldSize;
-  const xy = value => ((value % size + size) % size) / size * map.width;
-  const shades = ["#193847", "#254b58", "#416672", "#65888b", "#ada889", "#aaa086", "#647e68", "#526e60", "#718b70"];
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
-    pen.fillStyle = shades[scene.terrainAt(x * size / map.width, y * size / map.height)] || "#849080";
-    pen.fillRect(x, y, 1, 1);
-  }
-  pen.font = "bold 9px monospace";
-  stations.forEach((station, i) => {
-    const x = xy(station.x), y = xy(station.y);
-    pen.fillStyle = "#172732";
-    pen.fillRect(x - 4, y - 6, 9, 11);
-    pen.fillStyle = "#fff";
-    pen.fillText(String(i + 1), x - 2, y + 3);
-  });
-  pen.save();
-  const marker = scene.groundPosition || scene.position;
-  pen.translate(xy(marker.x), xy(marker.y));
-  pen.rotate(marker.yaw);
-  pen.fillStyle = "#ffcb67";
-  pen.beginPath(); pen.moveTo(0,-5); pen.lineTo(3,4); pen.lineTo(-3,4); pen.closePath(); pen.fill();
-  pen.restore();
-  for (const [i, station] of stations.entries()) {
-    const row = element("div", "", $("panel-body"));
-    row.className = "routes";
-    const entry = element("div", "", row);
-    element("small", (i + 1) + " · " + station.name, entry);
-    element("strong", station.band, entry);
-    const fly = element("button", "Set course", row);
-    fly.setAttribute("aria-keyshortcuts", String(i + 1));
-    fly.disabled = scene.mode !== "flight";
-    fly.setAttribute("aria-label", "Fly to " + station.name);
-    fly.onclick = () => {
-      panel.close();
-      routeTo(station);
-    };
-  }
-  const manual = element("button", "Controls", $("panel-body"));
-  manual.onclick = () => {
-    openPanel("Flight controls");
-    element(
-      "p",
-      "Fly · Pointer, stick or WASD\nBoost · Shift or hold\nView · Space\nLand / exit / board / read · E\nWalk · WASD or arrows\nTake off · T\nRoll · R   Fire · F   Pause · P\nRoom · J   Map · M   Pilot · I   Home · H",
-      $("panel-body"),
-    );
-  };
-};
+const flightMap = mountFlightMap(solo, stations, station => {
+  if (!panel.hidden) closePanel();
+  routeTo(station);
+  world.focus({ preventScroll: true });
+});
 
 function nearestField() {
   return stations.reduce((best, field) => (distance(field) < distance(best) ? field : best));
 }
 function routeTo(station) {
+  if (scene.mode !== "flight") return;
   destination = station;
   reset();
   setHold(false);
-  hint("Course set · " + station.name);
+  hint(station.name + " · E to land on approach");
 }
 function arrive(station) {
   if (!scene.landAt(station)) return;
@@ -596,8 +568,9 @@ function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   if (document.hidden) return;
-  if (panel.open && !rooms?.active && !dirty) return;
-  const input = panel.open ? { turn: 0, climb: 0, boost: 0 } : controls();
+  if (!rooms?.active) flightMap.update(destination);
+
+  const input = !panel.hidden ? { turn: 0, climb: 0, boost: 0 } : controls();
   let flight;
   if (rooms?.active) {
     if (pointerStick && !input.turn && !input.climb) Object.assign(input, pointerStick);
@@ -605,8 +578,8 @@ function frame(now) {
     flight = rooms.update(dt, input);
     if (!flight) return;
     scene.arenaFrame(flight, dt);
-    if (heldFire && !panel.open) rooms.fire();
-  } else if (!hold && !panel.open) {
+    if (heldFire && panel.hidden) rooms.fire();
+  } else if (!hold) {
     if (input.turn || input.climb) destination = null;
     if (destination) {
       const jet = scene.position;
