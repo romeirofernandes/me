@@ -9,39 +9,65 @@ function headOn() {
     b = match.join("b", "Kestrel", 1000);
   Object.assign(a, { x: 5, y: 65, z: 90, yaw: 0, shield: 0 });
   Object.assign(b, { x: 5, y: SIZE - 60, z: 90, yaw: 0, shield: 0 });
-  for (let i = 0; i < 10; i++) match.tick(0.05, 2000 + i * 50);
-  return { match, a, b };
+  const shots = [];
+  for (let i = 0; i < 10; i++) shots.push(...match.tick(0.05, 2000 + i * 50));
+  return { match, a, b, shots };
 }
-test("a stable forward lock works across the seam and three eligible hits score once", () => {
-  const { match, a, b } = headOn();
+function run(match, from, to, shots = []) {
+  for (let now = from; now <= to; now += 50) shots.push(...match.tick(0.05, now));
+  return shots;
+}
+test("a held lock across the seam fires on its own and three hits score once", () => {
+  const { match, a, b, shots } = headOn();
   assert.equal(a.lock, b.id);
-  assert.equal(match.fire("a", "made-up", 2500).to, null);
-  assert.equal(match.fire("a", "b", 2510), null);
-  for (const now of [2900, 3300, 3700]) assert.equal(match.fire("a", "b", now).to, "b");
+  assert.equal(shots.length, 1);
+  assert.equal(shots[0].from, "a");
+  assert.equal(shots[0].to, "b");
+  // Keep b dead ahead of a while the guns cycle.
+  Object.assign(b, { x: 5, y: SIZE - 60 });
+  run(match, 2500, 3400, shots);
+  const hits = shots.filter((s) => s.to === "b");
+  assert.equal(hits.length, 3);
+  assert.ok(hits.at(-1).down);
   assert.equal(a.score, 1);
   assert.equal(b.hp, 0);
-  assert.equal(match.fire("b", "a", 3800), null);
-  assert.equal(match.fire("a", "b", 4200).to, null);
-  assert.equal(a.score, 1);
+  // Only a downed pilot's attacker scores; nothing fires at the wreck.
+  assert.equal(match.fire("b", "a", 3500), null);
+  assert.ok(!run(match, 3450, 3600).some((s) => s.to === "b"));
   const life = b.life;
   match.tick(0.05, b.downAt + REENTRY);
   assert.notEqual(b.life, life);
   assert.equal(b.downAt, 0);
   assert.equal(b.hp, 3);
-  assert.equal(match.fire("a", "b", 8100).to, null);
+  assert.equal(a.score, 1);
 });
-test("turning away, evasive rolls and protection break a lock", () => {
+test("guns never fire outside the envelope, and rolls or protection break a lock", () => {
   const { match, a, b } = headOn();
   match.roll(b.id, 2500);
-  assert.equal(match.fire("a", "b", 2510).to, null);
-  match.tick(0.05, 2550);
+  assert.equal(match.tick(0.05, 2550).length, 0);
   assert.equal(a.lock, null);
   match.roll(b.id, 2600);
   assert.equal(b.rolledAt, 2500);
   b.rolledAt = 0;
+  // Turned away: no lock, no shots, however long it lasts.
   a.yaw = Math.PI;
-  match.tick(0.05, 3000);
-  assert.equal(match.fire("a", "b", 3010).to, null);
+  assert.equal(run(match, 3000, 4000).length, 0);
+  // Beside rather than ahead: still nothing.
+  Object.assign(a, { x: 5, y: 65, yaw: Math.PI / 2 });
+  Object.assign(b, { x: 5, y: SIZE - 60, yaw: Math.PI / 2 });
+  assert.equal(run(match, 4100, 5000).length, 0);
+  // A shielded target cannot be locked.
+  Object.assign(a, { yaw: 0 });
+  Object.assign(b, { x: 5, y: SIZE - 60, yaw: 0, shield: 9000 });
+  assert.equal(run(match, 5100, 6000).length, 0);
+});
+test("every pilot in a room flies a different livery, and freed liveries are reused", () => {
+  const m = new Match();
+  for (let i = 0; i < 8; i++) m.join(String(i), "Pilot " + i, 1000);
+  assert.equal(new Set([...m.players.values()].map((p) => p.color)).size, 8);
+  const freed = m.players.get("3").color;
+  m.remove("3");
+  assert.equal(m.join("9", "Late", 1000).color, freed);
 });
 test("room capacity, name uniqueness and replayed input", () => {
   const m = new Match(),
@@ -61,9 +87,9 @@ test("room capacity, name uniqueness and replayed input", () => {
 });
 test("positions wrap, altitude stays bounded and overlapping jets fly through each other", () => {
   const { match, a, b } = headOn();
-  Object.assign(a, { x: 0, y: 2, z: 54, yaw: 0 });
-  Object.assign(b, { x: 0, y: 2, z: 54, yaw: 0 });
-  match.tick(0.05, 4000);
+  Object.assign(a, { x: 0, y: 2, z: 54, yaw: 0, hp: 3 });
+  Object.assign(b, { x: 0, y: 2, z: 54, yaw: 0, hp: 3 });
+  assert.equal(match.tick(0.05, 4000).length, 0);
   assert.equal(a.y, b.y);
   assert.ok(a.y > 2000);
   assert.equal(a.hp, 3);

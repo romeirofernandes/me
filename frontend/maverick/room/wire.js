@@ -23,6 +23,7 @@ export function packPilot(p) {
     rounded(p.speed),
     rotation(p.rate),
     rounded(p.vz),
+    p.color,
   ];
 }
 export function unpackPilot([
@@ -45,6 +46,7 @@ export function unpackPilot([
   speed,
   rate,
   vz,
+  color = 0,
 ]) {
   return {
     id,
@@ -66,5 +68,6 @@ export function unpackPilot([
     speed,
     rate,
     vz,
+    color,
   };
 }

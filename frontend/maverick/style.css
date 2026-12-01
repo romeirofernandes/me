@@ -415,7 +415,7 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
   background: var(--surface); color: var(--foreground); box-shadow: var(--card-shadow);
   font: 13px/1.3 var(--font-sans); pointer-events: none;
 }
-#scope { width: 76px; height: 76px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff1a; }
+#scope { width: 96px; height: 96px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff1a; }
 .room-readout { display: grid; gap: 7px; min-width: 0; }
 .room-code { display: flex; align-items: baseline; gap: 8px; }
 .room-code small { font: 600 10px/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--muted-foreground); }
@@ -439,6 +439,6 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
 #room-signal:empty, #room-feedback:empty { display: none; }
 @media (pointer: coarse), (max-width: 640px) {
   #room-hud { left: 12px; right: auto; top: calc(max(12px, env(safe-area-inset-top)) + 50px); bottom: auto; min-width: 0; gap: 8px 10px; padding: 9px 11px 9px 9px; border-radius: 14px; }
-  #scope { width: 54px; height: 54px; }
+  #scope { width: 68px; height: 68px; }
   #room-name { font-size: 14px; }
 }

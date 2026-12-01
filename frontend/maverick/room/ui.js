@@ -1,5 +1,5 @@
 import { previousFlight, RoomClient } from "./client.js";
-import { angle, delta, REENTRY } from "./flight.js";
+import { angle, delta, LIVERIES, LOCK_BEARING, LOCK_RANGE, REENTRY } from "./flight.js";
 import { photograph, postcard } from "./postcard.js";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -19,7 +19,6 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     screen = "",
     lastHud = 0,
     feedbackUntil = 0,
-    visibleTarget = null,
     leavingForHome = false;
   const root = $("panel-body"),
     hud = $("room-hud"),
@@ -129,7 +128,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
           $("room-name").textContent = client.code;
           $("room-feedback").textContent = "";
         } else if (type === "shot") {
-          if (data.from !== client.id) trace(data.from, data.to);
+          trace(data.from, data.to);
           if (data.to && (data.from === client.id || data.to === client.id)) {
             feedbackUntil = performance.now() + 1500;
             $("room-feedback").textContent = data.from === client.id ? "Hit confirmed" : "Hull hit";
@@ -184,7 +183,9 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     const touch = matchMedia("(pointer:coarse), (max-width:640px)").matches;
     element(
       "small",
-      touch ? "Hold Fire on a lock. Tap the stick to evade." : "Hold F on a lock. Press R to evade.",
+      touch
+        ? "Guns fire on their own once a jet sits in the radar wedge. Tap the stick to roll clear."
+        : "Guns fire on their own once a jet sits in the radar wedge. Press R to roll clear.",
       root,
     );
     const copy = action("Copy invite", root, async () => {
@@ -260,41 +261,75 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
 
   const scope = $("scope"),
     pen = scope.getContext("2d");
+  // Heading-up radar. The rim is 1.6 times gun range; the wedge is the exact firing envelope the
+  // worker uses, so a blip inside it while the jets share an altitude band is about to be hit.
   function radar(p, others) {
     const cx = 44,
-      radius = 39;
+      rim = 40,
+      scale = rim / (LOCK_RANGE * 1.6),
+      gun = LOCK_RANGE * scale;
+    // Drawn at twice the pixel density for a crisp scope.
+    pen.setTransform(2, 0, 0, 2, 0, 0);
     pen.clearRect(0, 0, 88, 88);
     pen.fillStyle = "#06121c";
     pen.beginPath();
     pen.arc(cx, cx, 43, 0, Math.PI * 2);
     pen.fill();
-    pen.strokeStyle = "#d7e8eb33";
+    pen.strokeStyle = "#d7e8eb26";
     pen.lineWidth = 1;
-    for (const r of [19, 39]) {
+    for (const r of [gun, rim]) {
       pen.beginPath();
       pen.arc(cx, cx, r, 0, Math.PI * 2);
       pen.stroke();
     }
+    const locked = !!p.lock,
+      tracking = !!p.tracking;
     pen.beginPath();
-    pen.moveTo(cx, 6);
-    pen.lineTo(cx, cx);
+    pen.moveTo(cx, cx);
+    pen.arc(cx, cx, gun, -Math.PI / 2 - LOCK_BEARING, -Math.PI / 2 + LOCK_BEARING);
+    pen.closePath();
+    pen.fillStyle = locked ? "#ffc85a55" : tracking ? "#ffc85a2e" : "#9dd9e21c";
+    pen.fill();
+    pen.strokeStyle = locked ? "#ffc85acc" : "#9dd9e255";
     pen.stroke();
     for (const o of others) {
       const x = delta(o.x - p.x),
         y = delta(o.y - p.y),
         distance = Math.hypot(x, y);
       const bearing = angle(Math.atan2(x, -y) - p.yaw),
-        r = Math.min(radius - 2, (distance / 750) * radius);
+        r = Math.min(rim - 3, distance * scale);
       const px = cx + Math.sin(bearing) * r,
         py = cx - Math.cos(bearing) * r;
-      pen.fillStyle = o.downAt ? "#a1aeb7" : o.id === p.lock ? "#ffd070" : "#e9eeef";
-      pen.fillRect(px - 2, py - 2, 4, 4);
+      const colour = LIVERIES[o.color]?.dot || "#e9eeef";
+      pen.globalAlpha = o.downAt ? 0.35 : 1;
+      pen.fillStyle = "#06121c";
+      pen.fillRect(px - 3.5, py - 3.5, 7, 7);
+      pen.fillStyle = colour;
+      pen.fillRect(px - 2.5, py - 2.5, 5, 5);
+      // Altitude: a tick above or below the blip when the other jet is well clear of yours.
+      const dz = o.z - p.z;
+      if (Math.abs(dz) > 18) {
+        const dir = Math.sign(dz);
+        pen.beginPath();
+        pen.moveTo(px - 2.5, py - dir * 5);
+        pen.lineTo(px + 2.5, py - dir * 5);
+        pen.lineTo(px, py - dir * 8);
+        pen.fill();
+      }
+      if (o.id === p.lock || o.id === p.tracking) {
+        pen.strokeStyle = o.id === p.lock ? "#ffc85a" : "#ffc85a99";
+        pen.setLineDash(o.id === p.lock ? [] : [2, 2]);
+        pen.strokeRect(px - 5.5, py - 5.5, 11, 11);
+        pen.setLineDash([]);
+      }
+      pen.globalAlpha = 1;
     }
-    pen.fillStyle = "#9dd9e2";
+    pen.fillStyle = LIVERIES[p.color]?.dot || "#9dd9e2";
     pen.beginPath();
-    pen.moveTo(44, 39);
-    pen.lineTo(47, 47);
-    pen.lineTo(41, 47);
+    pen.moveTo(44, 38);
+    pen.lineTo(48, 48);
+    pen.lineTo(44, 45.5);
+    pen.lineTo(40, 48);
     pen.fill();
   }
   function draw(frame, scene) {
@@ -302,11 +337,11 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
       obj = frame.others.find((o) => o.id === (p.lock || p.tracking));
     const pos = obj && scene.screenPoint(obj.id);
     target.hidden = !pos || pos.x < 0.03 || pos.x > 0.97 || pos.y < 0.06 || pos.y > 0.94 || !!p.downAt;
-    visibleTarget = target.hidden ? null : obj.id;
     if (!target.hidden) {
       target.style.left = pos.x * 100 + "%";
       target.style.top = pos.y * 100 + "%";
       target.dataset.locked = String(!!p.lock);
+      target.style.color = p.lock ? "" : LIVERIES[obj.color]?.dot || "";
       text(target.firstElementChild, obj.name);
     }
     if (performance.now() - lastHud < 95) return;
@@ -329,11 +364,11 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
           ? "Spawn shield"
           : count === 1
             ? "Waiting for a wingmate"
-            : p.lock && visibleTarget
-              ? "Lock · Fire"
-              : p.tracking && visibleTarget
-                ? "Acquiring…"
-                : "";
+            : p.lock
+              ? "Locked · firing"
+              : p.tracking
+                ? "Locking on…"
+                : "Get a jet inside the radar wedge";
     text($("room-signal"), status);
   }
   return {
@@ -349,10 +384,8 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     },
     update: (dt, input) => client?.update(dt, input),
     draw,
-    fire() {
-      const target = visibleTarget === client?.self?.lock ? visibleTarget : null;
-      if (client?.fire(target)) trace(client.id, target);
-    },
+    // Guns are automatic in rooms: the worker fires whenever a lock holds.
+    fire() {},
     roll() {
       client?.roll();
     },

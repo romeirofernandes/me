@@ -1,4 +1,5 @@
 import { drawRescue } from '../room/effects.js'
+import { LIVERIES } from '../room/flight.js'
 // Adapted from the public fighter remix by Forge · https://remix.ui8.ai/fly
 // Sprite-stack fighter scene — a small software renderer.
 //
@@ -284,6 +285,9 @@ export function createScene(initial, decorateWorld) {
   const jetPal = new Uint32Array(96)
   const jetPalLit = new Uint32Array(96) // one tone up, for surfaces turned to the sun
   const jetPalDim = new Uint32Array(96) // one tone down, for surfaces turned away
+  const ownLivery = { pal: jetPal, lit: jetPalLit, dim: jetPalDim }
+  // In a room every seat flies its own livery, painted with the same lighting as the solo jet.
+  const liveries = LIVERIES.map(() => ({ pal: new Uint32Array(96), lit: new Uint32Array(96), dim: new Uint32Array(96) }))
   let outlineCol = 0
   const topLit = new Uint32Array(NMAT)
   const topShade = new Uint32Array(NMAT)
@@ -304,13 +308,13 @@ export function createScene(initial, decorateWorld) {
   let sunX = 0.45
   let sunY = 0.3
 
-  function rebuildPalettes() {
+  function paintJet(colors, out) {
     const tod = p.timeOfDay
     // jet: recolour each family from its key tone
     const keys = {
-      0: { key: 4, col: parseColor(p.bodyColor, [84, 89, 105]), def: [84, 89, 105] },
-      1: { key: 3, col: parseColor(p.accentColor, [240, 88, 14]), def: [240, 88, 14] },
-      2: { key: 3, col: parseColor(p.canopyColor, [30, 140, 160]), def: [30, 140, 160] },
+      0: { key: 4, col: parseColor(colors.body, [84, 89, 105]), def: [84, 89, 105] },
+      1: { key: 3, col: parseColor(colors.accent, [240, 88, 14]), def: [240, 88, 14] },
+      2: { key: 3, col: parseColor(colors.canopy, [30, 140, 160]), def: [30, 140, 160] },
     }
     const keyLum = {}
     for (const row of JET_PALETTE) {
@@ -338,14 +342,20 @@ export function createScene(initial, decorateWorld) {
         }
         c = grade(c, tod, jetAmount)
       }
-      jetPal[idx] = pack(c[0], c[1], c[2])
+      out.pal[idx] = pack(c[0], c[1], c[2])
     }
     for (const row of JET_PALETTE) {
       const idx = row[0]
       const fam = row[4]
-      jetPalLit[idx] = fam < 3 && jetPal[idx + 1] ? jetPal[idx + 1] : jetPal[idx]
-      jetPalDim[idx] = fam < 3 && ((idx - 1) & 15) > 0 ? jetPal[idx - 1] : jetPal[idx]
+      out.lit[idx] = fam < 3 && out.pal[idx + 1] ? out.pal[idx + 1] : out.pal[idx]
+      out.dim[idx] = fam < 3 && ((idx - 1) & 15) > 0 ? out.pal[idx - 1] : out.pal[idx]
     }
+  }
+
+  function rebuildPalettes() {
+    const tod = p.timeOfDay
+    paintJet({ body: p.bodyColor, accent: p.accentColor, canopy: p.canopyColor }, ownLivery)
+    LIVERIES.forEach((colors, i) => paintJet(colors, liveries[i]))
     cockpit = null // repainted in the new colours shortly
     cockpitDue = 0.3
     const oc = tod === 'night' ? [44, 64, 118] : grade([13, 15, 26], tod, 0.3)
@@ -928,6 +938,7 @@ export function createScene(initial, decorateWorld) {
       if (j.life !== p.life && j.life !== undefined) j.assembled = frame.at
       j.life = p.life
       j.id = p.id
+      j.livery = p.color
       j.x = lx + wrapped(p.x - frame.self.x)
       j.y = ly + wrapped(p.y - frame.self.y)
       j.z = p.z
@@ -2067,6 +2078,7 @@ export function createScene(initial, decorateWorld) {
     const ly = -sunY
     const lz = 1.1
     const ll = Math.sqrt(lx * lx + ly * ly + lz * lz)
+    const livery = liveries[j.livery] || ownLivery
     const night = p.timeOfDay === 'night'
     const litAt = night ? 0.74 : 0.9
     const dimAt = night ? 0.4 : 0.66
@@ -2075,7 +2087,7 @@ export function createScene(initial, decorateWorld) {
       const ny = ax.uy + side * 0.4 * ax.ry
       const nz2 = ax.uz + side * 0.4 * ax.rz
       const b = (nx * lx + ny * ly + nz2 * lz) / (ll * Math.sqrt(nx * nx + ny * ny + nz2 * nz2))
-      return b > litAt ? jetPalLit : b < dimAt ? jetPalDim : jetPal
+      return b > litAt ? livery.lit : b < dimAt ? livery.dim : livery.pal
     }
     const palL = lit(-1)
     const palR = lit(1)

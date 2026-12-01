@@ -173,7 +173,7 @@ export class FlightRoom {
     }
     const dt = Math.min(0.15, (now - this.lastTick) / 1000);
     this.lastTick = now;
-    this.match.tick(dt, now);
+    for (const shot of this.match.tick(dt, now)) this.broadcast(shot);
     if (this.peers.size)
       this.broadcast({ type: "state", at: now, players: this.match.roster().map(packPilot) });
   }

@@ -557,8 +557,8 @@ $("depart").onclick = () => {
 function updateGroundControls() {
   if(rooms?.active){
     $("interact").hidden=$("depart").hidden=true;
-    $("fire").hidden=$("boost").hidden=$("view").hidden=false;
-    $("fire").disabled=!!arena.position.wrecking;
+    $("fire").hidden=true;
+    $("boost").hidden=$("view").hidden=false;
     return;
   }
   const mode = scene.mode,

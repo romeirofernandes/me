@@ -95,12 +95,11 @@ test(
       (m) =>
         m.type === "state" && m.players.some((p) => p.id === guest.ack.id && p.lock === host.ack.id),
     );
+    // The guest never presses fire: the worker shoots while the lock holds.
     for (let i = 0; i < 3; i++) {
-      guest.send({ type: "fire", target: host.ack.id });
-      const shot = await host.wait((m) => m.type === "shot");
+      const shot = await host.wait((m) => m.type === "shot" && m.from === guest.ack.id);
       assert.equal(shot.to, host.ack.id);
       if (i === 2) assert.ok(shot.down);
-      if (i < 2) await delay(390);
     }
     const impact = await host.wait((m) => m.type === "state" && m.players.some((p) => p.downAt));
     assert.equal(impact.players.find((p) => p.id === guest.ack.id).score, 1);

@@ -5,7 +5,23 @@ export const STEP = 0.05;
 export const REENTRY = 4200;
 export const SHIELD = 2200;
 export const COOLDOWN = 360;
-export const DWELL = 340;
+export const DWELL = 300;
+// The firing envelope. A target must sit inside this cone ahead of the nose, held for DWELL,
+// before the worker fires on its own. The radar draws the same cone.
+export const LOCK_RANGE = 380;
+export const LOCK_BEARING = 0.4;
+export const LOCK_ELEVATION = 0.3;
+// One livery per seat, so every jet in a room reads differently. `dot` marks it on the radar.
+export const LIVERIES = [
+  { body: "#545969", accent: "#f0580e", canopy: "#1e8ca0", dot: "#ff8a4c" },
+  { body: "#2c5aa0", accent: "#ffd166", canopy: "#9be7ff", dot: "#6fa8ff" },
+  { body: "#9b2c35", accent: "#ffe08a", canopy: "#1e8ca0", dot: "#ff5d6c" },
+  { body: "#3f7a4a", accent: "#f8f4e3", canopy: "#ffb703", dot: "#6fdc8c" },
+  { body: "#6b3fa0", accent: "#ff8ad8", canopy: "#74f2ce", dot: "#c38bff" },
+  { body: "#c9d3de", accent: "#e63946", canopy: "#1d3557", dot: "#f4f7fb" },
+  { body: "#2a2a33", accent: "#3ae374", canopy: "#ff4d4d", dot: "#3ae374" },
+  { body: "#b88a1e", accent: "#222831", canopy: "#4cc9f0", dot: "#ffcf4a" },
+];
 export const neutral = { turn: 0, climb: 0, boost: 0 };
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const delta = (d) => d - SIZE * Math.round(d / SIZE);
@@ -81,7 +97,7 @@ export function sight(pilot, roster, now) {
     const range = Math.hypot(x, y);
     const bearing = Math.abs(angle(Math.atan2(x, -y) - pilot.yaw));
     const elevation = Math.abs(Math.atan2(p.z - pilot.z, range) - pilot.pitch);
-    if (range < 10 || range > 350 || bearing > 0.31 || elevation > 0.24) continue;
+    if (range < 10 || range > LOCK_RANGE || bearing > LOCK_BEARING || elevation > LOCK_ELEVATION) continue;
     const weight = bearing + elevation * 0.65 + range / 2200;
     if (weight < cost) {
       best = p;

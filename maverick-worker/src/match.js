@@ -21,7 +21,9 @@ export class Match {
     if ([...this.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase()))
       throw Error("That callsign is already flying.");
     if (this.players.size >= 8) throw Error("This room has eight pilots.");
+    const taken = new Set([...this.players.values()].map((p) => p.color));
     const player = {
+      color: [0, 1, 2, 3, 4, 5, 6, 7].find((c) => !taken.has(c)),
       id,
       name,
       score: 0,
@@ -100,6 +102,14 @@ export class Match {
         s.lockUntil = now + 140;
       }
     }
+    // Guns fire on their own while a lock holds; the lock already proves the angle and range.
+    const shots = [];
+    for (const p of roster) {
+      if (!p.lock) continue;
+      const shot = this.fire(p.id, p.lock, now);
+      if (shot) shots.push(shot);
+    }
+    return shots;
   }
   fire(id, requested, now) {
     const p = this.players.get(id),
