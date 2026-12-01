@@ -195,3 +195,23 @@ small {
     transition: none;
   }
 }
+
+#pilot {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  height: auto;
+  padding: 6px 12px 6px 6px;
+  gap: 9px;
+  text-align: left;
+}
+#pilot img { border-radius: 4px; }
+#pilot span, .routes > div { display: grid; justify-items: start; }
+#pilot small, .routes small { font-size: 11px; color: var(--muted-foreground); }
+#panel-body { display: grid; gap: 12px; }
+#panel-body > :is(button,a) { justify-self: start; }
+.routes small { margin-bottom: 5px; }
+@media (pointer: coarse), (max-width: 700px) {
+  #pilot { bottom: auto; top: max(58px, calc(env(safe-area-inset-top) + 48px)); }
+  #help { top: auto; bottom: 120px; }
+}

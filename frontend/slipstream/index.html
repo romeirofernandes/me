@@ -20,8 +20,12 @@
       <a class="back" href="/">← Portfolio</a>
       <nav aria-label="Flight controls">
         <button id="hold" aria-pressed="false">Pause</button>
-        <button id="chart" aria-haspopup="dialog">Places</button>
+        <button id="chart" aria-haspopup="dialog">Flight map</button>
       </nav>
+      <button id="pilot" aria-haspopup="dialog">
+        <img id="pilot-portrait" width="32" height="32" alt="" />
+        <span><small>About the pilot</small><strong id="pilot-name"></strong></span>
+      </button>
       <p id="help" role="status"></p>
       <div
         id="stick"

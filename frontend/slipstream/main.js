@@ -1,6 +1,7 @@
 import { buttonVariants } from "../src/components/ui/Button.jsx";
 import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
+import { profile } from "../src/content/profile.js";
 import { stations } from "./stations.js";
 import { themeForHour } from "../src/lib/daylight.js";
 import { placeStations } from "./landmarks.js";
@@ -243,6 +244,10 @@ function element(tag, text, parent) {
   return el;
 }
 const pageByStation = new Map();
+$("pilot-name").textContent = profile.name;
+$("pilot-portrait").src = profile.avatar;
+$("pilot").onclick = () => listen(stations.find((station) => station.band === "About me"));
+
 function listen(station) {
   openPanel(station.band + " · " + station.name);
   const root = $("panel-body"),
@@ -272,9 +277,11 @@ function listen(station) {
     next.onclick = () => show(n + 1);
   }
   show(pageByStation.get(station) || 0);
+  const map = element("button", "Flight map", root);
+  map.onclick = () => $("chart").click();
 }
 $("chart").onclick = () => {
-  openPanel("Places");
+  openPanel("Flight map");
   const local = stations.reduce((best, p) =>
     distance(p) < distance(best) ? p : best,
   );
@@ -285,11 +292,15 @@ $("chart").onclick = () => {
   );
   nearby.onclick = () => listen(local);
   for (const station of stations) {
-    const b = element("button", "", $("panel-body"));
-    b.classList.add("routes");
-    element("strong", station.name, b);
-    element("small", station.band + " ↗", b);
-    b.onclick = () => {
+    const row = element("div", "", $("panel-body"));
+    row.className = "routes";
+    const entry = element("div", "", row);
+    element("small", station.name, entry);
+    const read = element("button", station.band, entry);
+    read.onclick = () => listen(station);
+    const fly = element("button", "Fly here", row);
+    fly.setAttribute("aria-label", "Fly to " + station.name);
+    fly.onclick = () => {
       destination = station;
       panel.close();
       setHold(false);

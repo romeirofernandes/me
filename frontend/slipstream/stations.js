@@ -32,9 +32,9 @@ export const stations = [
   },
   {
     name: "Logbook Shoal",
-    band: "Journal",
+    band: "About me",
     pages: [
-      { title: "From Bombay", text: profile.bio.join("\n\n") },
+      { title: profile.name, text: [profile.role + " · " + profile.location, ...profile.bio].join("\n\n") },
       {
         title: "Résumé",
         text: profile.role + " · " + profile.location,
