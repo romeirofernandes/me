@@ -1475,6 +1475,15 @@ export function createScene(initial, decorateWorld) {
   }
 
   // whatever the ground left empty: sky above the horizon, haze below it
+  // Fixed directions on the sky dome keep the same stars in sight through a turn.
+  const starRandom = mulberry32(3191)
+  const starField = Array.from({ length: 520 }, () => {
+    const angle = starRandom() * Math.PI * 2
+    const elevation = 0.045 + starRandom() * 1.05
+    const light = (42 + starRandom() ** 3 * 92) * Math.min(1, elevation * 5)
+    return { x: Math.sin(angle), y: Math.cos(angle), height: Math.tan(elevation),
+      color: pack(35 + light, 46 + light, 69 + light) }
+  })
   function drawSky() {
     if (vC === 0 && vK === 0) return
     const _fb = fb
@@ -1511,8 +1520,17 @@ export function createScene(initial, decorateWorld) {
       }
     }
     const span = frameH * 0.75
-    const starOff = ((vYaw * focal) | 0) & 4095
-    const stars = tod === 'night'
+    if (tod === 'night' && hz > rowLo) {
+      for (const star of starField) {
+        const depth = -(star.x * vSin + star.y * vCos)
+        if (depth <= 0.1) continue
+        const x = Math.round(vCx + focal * (star.x * vCos - star.y * vSin) / depth)
+        const y = Math.round(horizon - focal * star.height / depth)
+        if (x < colLo || x >= colHi || y < rowLo || y >= rowHi) continue
+        const o = y * W + x
+        if (!_fb[o]) _fb[o] = star.color
+      }
+    }
     for (let y = rowLo; y < rowHi; y++) {
       let o = y * W
       o += colLo
@@ -1524,7 +1542,7 @@ export function createScene(initial, decorateWorld) {
           const edge = (t - b - 0.7) * 3.4
           if (edge > 0 && edge * 16 > BAYER[((y & 3) << 2) | (x & 3)]) b++
           if (b >= NSKY) b = NSKY - 1
-          _fb[o] = stars && b > 1 && hash8(((x + starOff) & 4095) * 73 + y * 9973) < 2 ? sunCol : skyPal[b]
+          _fb[o] = skyPal[b]
         }
       } else {
         for (let x = colLo; x < colHi; x++, o++) if (_fb[o] === 0) _fb[o] = hazeCol
