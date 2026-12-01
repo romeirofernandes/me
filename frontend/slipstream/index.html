@@ -17,15 +17,15 @@
         tabindex="0"
         aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. F fires. Space changes view. P pauses."
       ></canvas>
-      <a class="back" href="/">← Portfolio</a>
+      <a id="portfolio" class="back" aria-keyshortcuts="H" href="/">← Portfolio <kbd>H</kbd></a>
       <nav aria-label="Flight controls">
-        <button id="fire" title="Fire · F">Fire</button>
-        <button id="hold" aria-pressed="false">Pause</button>
-        <button id="chart" aria-haspopup="dialog">Flight map</button>
+        <button id="fire" aria-keyshortcuts="F">Fire <kbd>F</kbd></button>
+        <button id="hold" aria-keyshortcuts="P" aria-pressed="false"><span>Pause</span> <kbd>P</kbd></button>
+        <button id="chart" aria-keyshortcuts="M" aria-haspopup="dialog">Flight map <kbd>M</kbd></button>
       </nav>
-      <button id="pilot" aria-haspopup="dialog">
+      <button id="pilot" aria-keyshortcuts="I" aria-haspopup="dialog">
         <img id="pilot-portrait" width="32" height="32" alt="" />
-        <span><small>About the pilot</small><strong id="pilot-name"></strong></span>
+        <span><small>About the pilot</small><strong id="pilot-name"></strong></span><kbd>I</kbd>
       </button>
       <p id="help" role="status"></p>
       <div
@@ -40,7 +40,7 @@
     <dialog id="panel" aria-labelledby="panel-title">
       <header>
         <h2 id="panel-title"></h2>
-        <button id="close" aria-label="Close panel">Close</button>
+        <button id="close" aria-keyshortcuts="Escape" aria-label="Close panel">Close <kbd>Esc</kbd></button>
       </header>
       <div id="panel-body"></div>
     </dialog>

@@ -215,3 +215,10 @@ small {
   #pilot { bottom: auto; top: max(58px, calc(env(safe-area-inset-top) + 48px)); }
   #help { top: auto; bottom: 120px; }
 }
+
+kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; border: 1px solid currentColor; border-radius: 3px; }
+@media (max-width: 620px) {
+  nav { flex-wrap: wrap; justify-content: end; max-width: calc(100% - 135px); }
+  nav button { padding-inline: 8px; }
+}
+@media (pointer: coarse) { kbd { display: none; } }

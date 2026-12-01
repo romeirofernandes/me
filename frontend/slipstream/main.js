@@ -86,7 +86,7 @@ function toggleView() {
 function setHold(on) {
   hold = on;
   $("fire").disabled = on;
-  $("hold").textContent = hold ? "Resume" : "Pause";
+  $("hold").querySelector("span").textContent = hold ? "Resume" : "Pause";
   $("hold").setAttribute("aria-pressed", String(on));
   dirty = true;
 }
@@ -156,7 +156,23 @@ const flying = new Set([
   "ShiftRight",
 ]);
 window.onkeydown = (e) => {
-  if (panel.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const shortcuts = { KeyH: "portfolio", KeyM: "chart", KeyI: "pilot" };
+  if (shortcuts[e.code]) {
+    e.preventDefault();
+    if (!e.repeat) $(shortcuts[e.code]).click();
+    return;
+  }
+  if (panel.open) {
+    if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      const pages = panel.querySelectorAll(".pages button");
+      if (pages.length) {
+        e.preventDefault();
+        pages[e.code === "ArrowLeft" ? 0 : 1].click();
+      }
+    }
+    return;
+  }
   if (e.code === "Space" && e.target.closest("button,a")) return;
   if (flying.has(e.code)) {
     e.preventDefault();
@@ -167,6 +183,7 @@ window.onkeydown = (e) => {
     if (!e.repeat) toggleView();
   }
   if (e.code === "KeyF") fire();
+  if (e.code === "KeyR" && !e.repeat) roll();
   if (e.code === "KeyP" && !e.repeat) setHold(!hold);
 };
 window.onkeyup = (e) => keys.delete(e.code);
@@ -321,7 +338,7 @@ $("chart").onclick = () => {
     openPanel("Flight controls");
     element(
       "p",
-      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. F fires, Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, X to fire, RT for thrust and Y to change view.",
+      "Move to steer · click to roll · hold to boost.\n\nWASD or arrows fly. In chase and cockpit, down climbs and up dives. I opens the pilot bio, M opens the map and H returns to the portfolio. Tab and Enter select a control. Left and right turn pages, and Esc closes the panel. R rolls, F fires, Shift boosts, Space changes view and P pauses.\n\nOn touch, drag the joystick to fly or tap its centre to roll. On a controller, use the left stick, A to roll, X to fire, RT for thrust and Y to change view.",
       $("panel-body"),
     );
   };
