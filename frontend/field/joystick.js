@@ -1,8 +1,10 @@
+import {arcadeStick} from "./arcade-stick.js";
 // Keep the stick's reference heading for the whole drag. Turning the camera
 // must never feed back into the direction the thumb is requesting.
 export function mountJoystick(base, player, onTap) {
-  const knob = base.firstElementChild;
-  const touch = matchMedia("(pointer: coarse)");
+  const draw = arcadeStick(base);
+  draw(0,0);
+  const touch = matchMedia("(pointer: coarse), (max-width: 640px)");
   const stick = { x: 0, y: 0, lift: 0, heading: 0, engaged: false };
   let pointer = null, bounds, timer, moved, vertical;
 
@@ -14,7 +16,7 @@ export function mountJoystick(base, player, onTap) {
     Object.assign(stick, { x: 0, y: 0, lift: 0, engaged: false });
     delete base.dataset.active;
     delete base.dataset.vertical;
-    knob.style.transform = "";
+    draw(0,0);
   }
   function move(e) {
     if (e.pointerId !== pointer) return;
@@ -28,7 +30,7 @@ export function mountJoystick(base, player, onTap) {
     stick.x = vertical ? 0 : dx * magnitude;
     stick.y = vertical ? 0 : dy * magnitude;
     stick.lift = vertical ? dy * magnitude : 0;
-    knob.style.transform = 'translate('+dx*Math.min(1,radius)*travel+'px,'+(-dy*Math.min(1,radius)*travel)+'px)';
+    draw(dx*Math.min(1,radius),-dy*Math.min(1,radius));
   }
   base.onpointerdown = e => {
     if (pointer !== null || e.button !== 0) return;
