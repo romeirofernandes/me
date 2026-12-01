@@ -15,10 +15,14 @@ export function Footer() {
     <footer className="screen-line-top px-4 py-6">
       <div className="flex flex-col items-center justify-between gap-2 font-mono text-xs text-faint-foreground sm:flex-row">
         <p>© {year} {profile.name}</p>
-        <a href="/field/" data-sound="navigation.forward" className="group relative text-primary">
-          the globe
-          <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
-        </a>
+        <nav aria-label="Explore the portfolio" className="flex items-center gap-4">
+          {[["/field/", "the globe"], ["/slipstream/", "slipstream"]].map(([href, label]) => (
+            <a key={href} href={href} data-sound="navigation.forward" className="group relative text-primary">
+              {label}
+              <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
+            </a>
+          ))}
+        </nav>
         <p>
           crafted by{" "}
           <a
