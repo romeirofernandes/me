@@ -225,7 +225,7 @@ export function chart(s, mountControls, walkingTrail) {
     const details = zoom>=2 ? [
       ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
       {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
-      ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="jeep"?"Trail Jeep":v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
+      ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="jeep"?v.name:v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
     ] : [];
     for (const d of [...controls.pins, ...destinations,...details]) {
       if(px(d.x)<0||py(d.z)<0||px(d.x)>w||py(d.z)>h)continue;

@@ -15,7 +15,7 @@ function nameTag(name){
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
   sprite.scale.set(2.48,.43,1);return sprite;
 }
-export function visitorModels(world,chassis){
+export function visitorModels(world,trucks){
   const models=new Map();
   function remove(id,m){
     m.actor.root.parent.removeFromParent();m.actor.dispose();
@@ -39,7 +39,7 @@ export function visitorModels(world,chassis){
         riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.mode==="sit",grounded:p.mode!=="jump",
         yaw:p.facing,facing:v?.heading??p.facing};
       m.actor.update(pose,p.speed||0,dt);m.anchor();
-      if(pose.driving)seatExplorer(m.actor.root,chassis,p.seat);
+      if(pose.driving)seatExplorer(m.actor.root,trucks[v.id].root,p.seat);
     }
   }};
 }

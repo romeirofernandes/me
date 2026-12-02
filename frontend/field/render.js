@@ -1,3 +1,4 @@
+import {motorpool} from "./motorpool.js";
 import {jeep,seatExplorer} from "./jeep.js";
 import {visitorModels} from "./visitor-models.js";
 import {campfire} from "./camp.js";
@@ -64,10 +65,10 @@ export function createWorld(canvas, sites, collections) {
     { fish, jelly, sail } = wildlife();
   let boat = skiff();
   const boats={reed:boat,heron:skiff(),tern:skiff()}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
-  const truck=jeep();
-  const extraFleet=[truck.root,boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
+  const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
+  const extraFleet=[...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
   world.add(...extraFleet);
-  const visitors=visitorModels(world,truck.root);
+  const visitors=visitorModels(world,trucks);
   const handle=new T.Vector3();
 
   const beacon=lighthouse();world.add(beacon.root);
@@ -212,7 +213,8 @@ export function createWorld(canvas, sites, collections) {
     const dt = prev < 0 ? 0 : Math.min(0.1, t - prev);
     prev = t;
     craft=balloons[s.balloon.id];boat=boats[s.boat.id];
-    truck.update(s.jeep,T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1));
+    const truck=trucks[s.jeep.id],darkness=T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1);
+    for(const [id,model] of Object.entries(trucks))model.update(s.fleet[id],darkness);
     for(const v of Object.values(s.fleet)){
       if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
       if(v.kind==="boat"){

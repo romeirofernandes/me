@@ -1,3 +1,4 @@
+import {motorpool} from "./motorpool.js";
 import {parkJeep} from "./driving.js";
 import {ground} from "./island.js";
 import {course,plotPoint} from "./places.js";
@@ -5,7 +6,7 @@ import {radius} from "./planet.js";
 
 export function createFleet(){
   const places=[
-    ["jeep","jeep",-2.8,-12,-.84],
+    ...motorpool.map(c=>[c.id,"jeep",c.x,c.z,c.heading]),
     ["reed","boat",12,74,1.57],["heron","boat",20,74,.9],["tern","boat",4,76,-.6],
     ["amber","balloon",-10,11,0],["saffron","balloon",-24,14,0],["copper","balloon",-19,-2,0],
   ];
@@ -13,7 +14,7 @@ export function createFleet(){
     id,kind,x,z,heading,y:kind==="boat"?0:ground(x,z),seats:Array(kind==="boat"?1:2).fill(null),
     temp:354,vy:0,vx:0,vz:0,speed:0,spin:0,phase:0,steer:0,pitch:0,roll:0,heave:0,
   }]));
-  parkJeep(fleet.jeep);
+  for(const car of motorpool){const v=fleet[car.id];v.name=car.name;v.revision=0;parkJeep(v)}
   return fleet;
 }
 
