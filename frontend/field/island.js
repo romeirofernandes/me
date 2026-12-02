@@ -95,7 +95,8 @@ export function flightFloor(x, z) {
 export function moveBalloon(b,east,north) {
   const next = {x:b.x,z:b.z,y:b.y};
   const angle = travel(next,east,north);
-  if (flightFloor(next.x,next.z) > Math.max(b.y,flightFloor(b.x,b.z))+.025) return 0;
+  b.blocked = flightFloor(next.x,next.z) > Math.max(b.y,flightFloor(b.x,b.z))+.025;
+  if (b.blocked) return 0;
   Object.assign(b,next);
   rotateVelocity(b,angle);
   return angle;
@@ -104,18 +105,23 @@ export function balloonStep(b, heat, vent, dt, t) {
   const ambient = 290,
     volume = 2200,
     mass = 480;
-  b.temp += ((heat && !vent ? 16 : 0) - (b.temp - ambient) * (vent ? 0.32 : 0.014)) * dt;
+  b.temp += ((heat && !vent ? 16 : 0) - (b.temp - ambient) * 0.014) * dt;
+  if (vent) {
+    // The pilot meters the parachute vent: hot air escapes until buoyancy and drag
+    // settle into a gentle sink. The valve can only cool the envelope, never heat it.
+    // When the sink runs too fast the pilot closes the vent and gives the burner a short blast.
+    const neutral = ambient / (1 - mass / (1.21 * volume));
+    const target = Math.min(395, Math.max(ambient + 8, neutral - 9.2 - 9 * (b.vy + 1.65)));
+    b.autoBurn = b.temp < target - 1.5;
+    if (b.autoBurn) b.temp += 16 * dt;
+    else if (b.temp > target) b.temp += (target - b.temp) * (1 - Math.exp(-2.6 * dt));
+  } else b.autoBurn = false;
   b.temp = Math.min(405, b.temp);
   const lift = 1.21 * volume * (1 - ambient / b.temp);
   b.vy +=
     (((lift - mass) * 9.81 - 280 * b.vy - 40 * b.vy * Math.abs(b.vy)) /
       (mass + (1.21 * volume * ambient) / b.temp)) *
     dt;
-  if (vent) {
-    // Meter the vent against the neutral temperature so releasing it arrests the sink.
-    b.temp = ambient / (1 - mass / (1.21 * volume));
-    b.vy += (-1.65 - b.vy) * (1 - Math.exp(-3.2 * dt));
-  }
   const [wx, wz] = wind(b.y, t);
   const free = Math.min(1, Math.max(0, b.y - ground(b.x, b.z)));
   // Project a continuous wind vector onto the local tangent at either pole.
@@ -123,11 +129,20 @@ export function balloonStep(b, heat, vent, dt, t) {
   const east=wx*Math.cos(lon)-wz*Math.sin(lon);
   const north=wz*Math.cos(lat)-Math.sin(lat)*(wx*Math.sin(lon)+wz*Math.cos(lon));
   const angle=moveBalloon(b,(east*free+(b.vx||0))*dt,(north*free+(b.vz||0))*dt);
+  if(b.blocked){
+    // The basket meets a roof or rock: lose most of the horizontal momentum and bounce off.
+    const hit=Math.hypot(b.vx||0,b.vz||0);
+    if(hit>.6)b.bump=hit;
+    b.vx=-.3*(b.vx||0);b.vz=-.3*(b.vz||0);
+  }
   b.y += b.vy * dt;
   const floor = flightFloor(b.x,b.z);
   if (b.y < floor) {
     b.y = floor;
     b.vy = 0;
+    // Basket friction on the ground.
+    b.vx = (b.vx || 0) * Math.exp(-5 * dt);
+    b.vz = (b.vz || 0) * Math.exp(-5 * dt);
   }
   return angle;
 }

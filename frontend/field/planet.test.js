@@ -132,11 +132,16 @@ test("the hull pushes a swimmer outside its beam at any heading",()=>{
 
 test("venting a fully heated balloon arrests its climb and meters the descent", () => {
   const craft={...launch,y:43,vy:3,temp:405};
-  for(let i=0;i<120;i++)balloonStep(craft,false,true,1/60,i/60);
-  assert.ok(craft.vy< -1 && craft.vy> -2);
+  // A 2.7 t balloon cannot reverse instantly: the climb stops within a few seconds,
+  // then vent and burner blasts hold a steady sink without overshooting.
+  for(let i=0;i<240;i++)balloonStep(craft,false,true,1/60,i/60);
+  assert.ok(craft.vy<0 && craft.vy> -1);
   const altitude=craft.y;
-  for(let i=0;i<360;i++)balloonStep(craft,false,true,1/60,i/60);
-  assert.ok(craft.y>altitude-11 && craft.y<altitude-8);
+  let fastest=0;
+  for(let i=0;i<720;i++){balloonStep(craft,false,true,1/60,i/60);fastest=Math.min(fastest,craft.vy)}
+  assert.ok(craft.vy< -1.4 && craft.vy> -2,"settles into a gentle sink");
+  assert.ok(fastest> -2.2,"never plummets");
+  assert.ok(craft.y<altitude-10 && craft.y>altitude-24);
 });
 
 test("both blades submerge on the drive and clear the water on recovery",async()=>{

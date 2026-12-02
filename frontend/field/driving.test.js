@@ -14,7 +14,8 @@ test("the trail Jeep accelerates, steers under load and stops under braking",()=
   for(let i=0;i<30;i++)drive(v,-1,0,false,1/60);
   assert.ok(v.speed<0);
   const before={...v};drive(v,-1,0,false,1/60,()=>true);
-  assert.equal(v.speed,0);assert.equal(v.x,before.x);assert.equal(v.z,before.z);
+  assert.ok(v.speed>0 && v.speed<.25*Math.abs(before.speed),"rebounds off the obstacle");
+  assert.equal(v.x,before.x);assert.equal(v.z,before.z);
 });
 test("each seat occupies its own space and the walker clears the Jeep body",()=>{
   const fleet=createFleet();

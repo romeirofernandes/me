@@ -39,7 +39,7 @@ export function row(b, forward, turn, dt) {
   b.spin += (turn * 3.6 * stroke - 1.9 * b.spin) * dt;
   const heading=b.heading+b.spin*dt;
   if(hullClear(b,heading)) b.heading=heading;
-  else b.spin=0;
+  else b.spin*=-.3;
   // Linearized hydrostatic righting moment with damping from the hull.
   b.clock = (b.clock || 0) + dt;
   const wave =
@@ -65,7 +65,11 @@ export function row(b, forward, turn, dt) {
     b.x = next.x;
     b.z = next.z;
     b.heading += correction;
-  } else b.speed = 0;
+  } else {
+    // The hull knocks against the shore or jetty and bounces back a little.
+    if (Math.abs(b.speed) > .7) b.bump = Math.abs(b.speed);
+    b.speed *= -.25;
+  }
   return b.speed ? correction : 0;
 }
 export function poseOar(oar,index,boat) {

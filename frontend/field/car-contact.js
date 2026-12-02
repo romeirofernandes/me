@@ -74,10 +74,11 @@ export function impact(a,b,hit){
   const mass=1+Number(mobile)+(hit.arm**2+(mobile?hit.otherArm**2:0))/inertia;
   const impulse=-(1+(closing< -2?.13:0))*closing/mass;
   a.hold=false;
+  a.impact=Math.max(a.impact||0,-closing);
   a.vx+=nx*impulse;a.vz+=nz*impulse;a.spin+=hit.arm*impulse/inertia;
   a.speed=a.vx*Math.sin(a.heading)+a.vz*Math.cos(a.heading);
   if(mobile){
-    b.hold=false;
+    b.hold=false;b.impact=Math.max(b.impact||0,-closing);
     b.vx-=impulse*(nx*cs-nz*sn);b.vz-=impulse*(nz*cs+nx*sn);
     b.spin-=hit.otherArm*impulse/inertia;
     b.speed=b.vx*Math.sin(b.heading)+b.vz*Math.cos(b.heading);

@@ -70,7 +70,13 @@ export function drive(v,gas,turn,brake,dt,obstructed){
     resolveBody(body,.34,1.38);
     blocked=Math.abs(body.x-p.x)+Math.abs(body.z-p.z)>.002 || obstructed?.(body);
   }
-  if(blocked){v.speed=v.vx=v.vz=v.turnRate=v.spin=0;return 0}
+  if(blocked){
+    // An inelastic bounce off whatever stopped the car. The hit speed drives the crash sound.
+    const hit=Math.abs(speed);
+    if(hit>1.2)v.impact=Math.max(v.impact||0,hit);
+    v.speed=-.18*speed;v.vx=v.speed*sn;v.vz=v.speed*cs;v.turnRate=v.spin=0;v.throttle*=.3;
+    return 0;
+  }
   Object.assign(v,{x:next.x,z:next.z,heading:next.heading,vx:next.vx,vz:next.vz,speed});
   rotateVelocity(v,correction);
   v.clock=((v.clock||0)+dt)%1000;
