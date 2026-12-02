@@ -15,7 +15,7 @@
       <div class="instrument">
         <span id="heading">N 000°</span><span id="altitude"></span>
       </div>
-    <button id="identity" aria-haspopup="dialog">Explorer</button>
+    <button id="identity" aria-haspopup="dialog">Explorer · P</button>
     </header>
     <section class="map-panel" aria-label="Navigation">
       <div class="map-heading">
@@ -42,14 +42,16 @@
       <div class="controls">
         <button id="globe">Globe · G</button
         ><button id="view">First person · V</button
-        ><button id="action" hidden></button><button id="swap" hidden>Switch seat</button><a id="visit" hidden>Visit ↗</a>
+        ><button id="action" hidden></button><button id="swap" hidden>Switch seat · F</button><a id="visit" hidden>Visit ↗</a>
       </div>
     </footer>
-    <dialog id="identity-dialog">
-      <form method="dialog"><h2>Your explorer</h2>
-        <label>Name tag<input id="explorer-name" maxlength="22" required autocomplete="nickname"></label>
-        <label>Outfit<select id="explorer-look"><option>Ranger</option><option>Mountaineer</option><option>Naturalist</option><option>Navigator</option></select></label>
-        <small id="presence" role="status"></small><button>Done</button>
+    <dialog id="identity-dialog" aria-labelledby="identity-title">
+      <form method="dialog">
+        <div class="help-heading"><h2 id="identity-title">Your explorer</h2><kbd>P</kbd></div>
+        <label class="identity-field"><span>Name tag</span><input id="explorer-name" maxlength="22" required autocomplete="nickname" spellcheck="false"></label>
+        <div class="identity-field"><span>Outfit</span><div id="explorer-look"></div></div>
+        <small id="presence" role="status"></small>
+        <button class="identity-done">Done</button>
       </form></dialog>
     <button id="instructions" aria-haspopup="dialog">Instructions</button>
     <dialog id="help-dialog" aria-labelledby="help-title">
@@ -65,10 +67,12 @@
         <div><dt>Move</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
         <div><dt>Look around</dt><dd>Click and move the mouse, or drag on touch</dd></div>
         <div><dt>Release mouse</dt><dd><kbd>Esc</kbd></dd></div>
-        <div><dt>Jump · swim up · heat balloon</dt><dd><kbd>Space</kbd></dd></div>
-        <div><dt>Swim down · vent balloon</dt><dd><kbd>Shift</kbd></dd></div>
+        <div><dt>Jump · swim up · climb in balloon</dt><dd><kbd>Space</kbd></dd></div>
+        <div><dt>Swim down · descend in balloon</dt><dd><kbd>Shift</kbd></dd></div>
         <div><dt>Jeep throttle · steering · brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> · <kbd>A</kbd> <kbd>D</kbd> · <kbd>Space</kbd></dd></div>
         <div><dt>Interact · board</dt><dd><kbd>E</kbd></dd></div>
+        <div><dt>Passenger seat · take controls</dt><dd><kbd>F</kbd></dd></div>
+        <div><dt>Explorer card</dt><dd><kbd>P</kbd></dd></div>
         <div><dt>Camera · globe · map</dt><dd><kbd>V</kbd> <kbd>G</kbd> <kbd>M</kbd></dd></div>
       </dl>
       <button id="sound" type="button" aria-pressed="true">Music on</button>

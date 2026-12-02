@@ -1,5 +1,6 @@
 import {sweepCars,impact} from "./car-contact.js";
 import {wrap} from "./planet.js";
+import {mountOutfit} from "./chart-controls.jsx";
 
 export function islandSession(s,onSeat,onLost){
   let saved;
@@ -8,9 +9,15 @@ export function islandSession(s,onSeat,onLost){
   let custom=!!saved&&typeof saved.name==="string" && Number.isInteger(saved.look)&&saved.look>=0&&saved.look<4;
   s.profile=custom?{name:saved.name.slice(0,22),look:saved.look}:{name:"Explorer "+Math.floor(100+Math.random()*900),look};
   const dialog=document.querySelector("#identity-dialog"),name=document.querySelector("#explorer-name"),
-    outfit=document.querySelector("#explorer-look"),status=document.querySelector("#presence");
-  name.value=s.profile.name;outfit.selectedIndex=s.profile.look;
-  document.querySelector("#identity").onclick=()=>{document.exitPointerLock?.();dialog.showModal()};
+    status=document.querySelector("#presence");
+  const outfit=mountOutfit(document.querySelector("#explorer-look"),s.profile.look);
+  name.value=s.profile.name;
+  document.querySelector("#identity").onclick=()=>{document.exitPointerLock?.();if(!dialog.open)dialog.showModal()};
+  dialog.addEventListener("click",e=>{
+    if(e.target!==dialog)return;
+    const b=dialog.getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
+  });
   dialog.addEventListener("close",()=>{
     custom=true;
     s.profile={name:name.value.trim().slice(0,22)||"Explorer",look:outfit.selectedIndex};

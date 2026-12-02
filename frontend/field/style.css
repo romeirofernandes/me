@@ -358,12 +358,28 @@ html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
   display: none;
 }
 
-#identity-dialog {width:min(300px,85vw);color:var(--foreground);background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
-#identity-dialog form,#identity-dialog label {display:grid;gap:6px}
-#identity-dialog form {gap:14px}
-#identity-dialog input,#identity-dialog select {width:100%;font:inherit;background:var(--background);border:1px solid var(--border);border-radius:6px;padding:7px;color:var(--foreground)}
-#identity-dialog::backdrop {background:#0e171a70}
+#identity-dialog{
+  --surface:color-mix(in srgb,var(--field-tone),#1d2024 68%);
+  --foreground:#f1f0eb;--muted-foreground:#b9bbb7;
+  margin:auto;width:min(340px,calc(100vw - 24px));padding:20px;overflow:visible;
+  color:var(--foreground);background:var(--surface);
+  border:1px solid #ffffff21;border-radius:16px;box-shadow:0 16px 70px #0006;
+}
+#identity-dialog::backdrop{background:#0c101974}
+#identity-dialog form{display:grid;gap:16px}
+#identity-dialog .help-heading{margin:0}
+.identity-field{display:grid;gap:6px}
+.identity-field>span{font-weight:550;font-size:12px;color:var(--muted-foreground)}
+#explorer-name{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:#ffffff09;border:1px solid #ffffff20;border-radius:7px;padding:7px 10px;outline:none;transition:border-color .15s,background .15s}
+#explorer-name:focus{border-color:#ffffff55;background:#ffffff10}
+#explorer-look .glide-select{display:block}
+#explorer-look .glide-select__trigger{width:100%;height:36px;justify-content:space-between;border:1px solid #ffffff20;border-radius:7px}
+#explorer-look .glide-select__menu{background:#2a3031}
+.outfit-option{display:inline-flex;align-items:center;gap:8px}
+.outfit-swatch{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff30}
+#presence{color:var(--muted-foreground);font-size:12px}
+#presence:empty{display:none}
+#identity-dialog .identity-done{justify-self:end;background:#dedfd4;color:#252a28;border-color:transparent;border-radius:7px;min-width:84px}
+#identity-dialog .identity-done:hover{filter:brightness(1.08)}
 header {column-gap:8px}
-#identity-dialog {margin:auto;background:#26312e;color:#f5f3e8}
-#identity-dialog input,#identity-dialog select {background:#33403a;color:inherit}
 @media(max-width:550px){header #identity{position:absolute;right:0}}

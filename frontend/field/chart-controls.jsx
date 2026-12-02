@@ -7,7 +7,7 @@ import { destinations } from "./places";
 
 export function mountControls(s, guide, close) {
   for (const el of document.querySelectorAll(
-    "header a,header button,#identity-dialog button,footer button,footer a,nav button,#expand,#instructions,#help-dialog button",
+    "header a,header button,#identity-dialog .identity-done,footer button,footer a,nav button,#expand,#instructions,#help-dialog button",
   )) {
     el.className = buttonVariants({
       variant: el.id === "action" ? "primary" : "secondary",
@@ -100,5 +100,47 @@ export function mountControls(s, guide, close) {
       if (!destinations.includes(d) && !pins.includes(d)) pins.push(d);
       show(d);
     },
+  };
+}
+
+// Outfit picker for the explorer card. Colours match the canvas and felt hat of each look.
+const outfits = [
+  ["Ranger", "#687455", "#8b7657"],
+  ["Mountaineer", "#a75841", "#5e5145"],
+  ["Naturalist", "#487a82", "#b6a583"],
+  ["Navigator", "#4e628b", "#52646a"],
+];
+export function mountOutfit(el, initial) {
+  const root = createRoot(el);
+  const state = { index: initial };
+  function Picker({ index }) {
+    return (
+      <GlideSelect
+        options={outfits.map(([name, coat, hat]) => ({
+          value: name,
+          label: (
+            <span className="outfit-option">
+              <span className="outfit-swatch" style={{ background: `linear-gradient(135deg, ${hat} 0 45%, ${coat} 45%)` }} />
+              {name}
+            </span>
+          ),
+        }))}
+        value={outfits[index][0]}
+        onChange={(name) => {
+          state.index = outfits.findIndex(([n]) => n === name);
+          root.render(<Picker index={state.index} />);
+        }}
+        ariaLabel="Outfit" size="md" menuWidth={200}
+        surfaceColor="#ffffff0d"
+        highlightColor="#ffffff1a"
+        textColor="var(--foreground)"
+        accentColor="#e3e3d8"
+      />
+    );
+  }
+  root.render(<Picker index={initial} />);
+  return {
+    get selectedIndex() { return state.index; },
+    set selectedIndex(i) { state.index = i; root.render(<Picker index={i} />); },
   };
 }
