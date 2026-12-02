@@ -1,0 +1,120 @@
+import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
+import {ground} from "../../frontend/field/island.js";
+import {course} from "../../frontend/field/places.js";
+import {radius} from "../../frontend/field/planet.js";
+
+function position(p){
+  return p && Number.isFinite(p.x)&&Math.abs(p.x)<=Math.PI*radius &&
+    Number.isFinite(p.z)&&Math.abs(p.z)<=Math.PI*radius/2 &&
+    Number.isFinite(p.y)&&p.y>=-30&&p.y<=110;
+}
+function profile(p,data){
+  p.name=String(data.name||"Explorer").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,"").trim().slice(0,22)||"Explorer";
+  p.look=Number.isInteger(data.look)&&data.look>=0&&data.look<4?data.look:0;
+}
+const motion={heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
+export class IslandRoom {
+  moorings=createFleet();
+  fleet=createFleet();
+  peers=new Map();
+  changed=new Set();
+  timer=null;
+  fetch(){
+    const {0:client,1:ws}=new WebSocketPair();ws.accept();
+    if(this.peers.size>=40){ws.close(1013,"Island full");return new Response(null,{status:101,webSocket:client})}
+    const p={id:crypto.randomUUID(),x:0,z:-15,y:ground(0,-15),facing:0,mode:"walk",vehicle:null,seat:-1};
+    const peer={p,ready:false,seen:Date.now(),messages:0};
+    this.peers.set(ws,peer);
+    ws.addEventListener("message",e=>this.message(ws,peer,e.data));
+    ws.addEventListener("close",()=>this.drop(ws));
+    ws.addEventListener("error",()=>this.drop(ws));
+    this.timer??=setInterval(()=>this.tick(),100);
+    return new Response(null,{status:101,webSocket:client});
+  }
+  release(p){
+    const v=this.fleet[p.vehicle];
+    if(v && v.seats[p.seat]===p.id){this.changed.add(v.id);v.seats[p.seat]=null;if(p.seat===0)v.speed=v.spin=v.vx=v.vy=v.vz=0}
+    p.vehicle=null;p.seat=-1;p.mode="walk";
+  }
+  drop(ws){
+    const peer=this.peers.get(ws);if(!peer)return;
+    const v=this.fleet[peer.p.vehicle];
+    this.release(peer.p);this.peers.delete(ws);
+    if(v?.kind==="balloon"&&v.seats.every(id=>id===null)&&v.y-Math.max(0,ground(v.x,v.z))>1){
+      Object.assign(v,this.moorings[v.id],{seats:[null,null]});
+    }try{ws.close()}catch{}
+    if(!this.peers.size){clearInterval(this.timer);this.timer=null;this.changed.clear();this.fleet=createFleet()}
+  }
+  message(ws,peer,raw){
+    if(!this.peers.has(ws))return;
+    if(typeof raw!=="string"||raw.length>2000||++peer.messages>22){this.drop(ws);return}
+    let m;try{m=JSON.parse(raw)}catch{return}
+    if(!m||typeof m!=="object")return;
+    peer.seen=Date.now();const p=peer.p;
+    if(!peer.ready){
+      if(m.type!=="join")return;
+      profile(p,m);
+      if(!m.custom){
+        const used=new Set([...this.peers.values()].filter(other=>other.ready).map(other=>other.p.look));
+        if(used.has(p.look))p.look=[0,1,2,3].find(i=>!used.has(i))??p.look;
+      }
+      peer.ready=true;
+      ws.send(JSON.stringify({type:"welcome",id:p.id,look:p.look,fleet:this.fleet}));return;
+    }
+    if(m.type==="profile"){profile(p,m);return}
+    const v=this.fleet[p.vehicle];
+    if(m.type==="board"||m.type==="swap"){
+      const next=m.type==="swap"?v:Object.hasOwn(this.fleet,m.vehicle)?this.fleet[m.vehicle]:null;
+      let seat=-1;
+      if(m.type==="swap"&&next?.seats.length===2)seat=1-p.seat;
+      else if(!v&&next&&course(p,next).distance<4.2&&Math.abs(p.y-next.y)<3)seat=next.seats.indexOf(null);
+      if(seat>=0&&next.seats[seat]===null){
+        this.release(p);peer.driven=Date.now();this.changed.add(next.id);next.seats[seat]=p.id;p.vehicle=next.id;p.seat=seat;
+        Object.assign(p,onboardPoint(next,seat));
+      }
+      ws.send(JSON.stringify({type:"seat",vehicle:p.vehicle,seat:p.seat,state:this.fleet[p.vehicle]}));return;
+    }
+    if(m.type==="leave"){this.release(p);return}
+    if(m.type!=="move"||!position(m))return;
+    if(v&&p.seat===0&&m.drive?.id===v.id&&position(m.drive)){
+      const now=Date.now(), elapsed=Math.min(2,(now-(peer.driven??now))/1000);
+      peer.driven=now;
+      const next=m.drive,range=(v.kind==="jeep"?30:22)*elapsed+1.2;
+      const pedestrian=v.kind==="jeep" && [...this.peers.values()].some(other=>
+        other!==peer && other.ready && other.p.vehicle!==v.id && Math.abs(other.p.y-next.y)<1.6 &&
+        course(next,other.p).distance<.83 && course(next,other.p).distance<course(v,other.p).distance-.01);
+      if(course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian){
+        ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
+      }else{
+        this.changed.add(v.id);
+        Object.assign(v,{x:next.x,y:next.y,z:next.z});
+        for(const [key,limit] of Object.entries(motion))
+          if(Number.isFinite(next[key])&&Math.abs(next[key])<=limit)v[key]=next[key];
+      }
+    }
+    if(v)Object.assign(p,onboardPoint(v,p.seat));
+    else {
+      Object.assign(p,{x:m.x,y:m.y,z:m.z});
+      for(const other of this.peers.values())if(other!==peer&&other.ready)separate(p,other.p,.58);
+      if(course(m,p).distance>.015)ws.send(JSON.stringify({type:"nudge",x:p.x,z:p.z}));
+    }
+    p.facing=Number.isFinite(m.facing)?m.facing:0;
+    p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
+    p.mode=v?v.kind:["walk","swim","sit","jump"].includes(m.mode)?m.mode:"walk";
+  }
+  tick(){
+    const players=[];
+    for(const [ws,peer] of this.peers){
+      peer.messages=0;
+      if(Date.now()-peer.seen>(peer.ready?90000:6000)){this.drop(ws);continue}
+      if(peer.ready){
+        const v=this.fleet[peer.p.vehicle];if(v)Object.assign(peer.p,onboardPoint(v,peer.p.seat));
+        players.push(peer.p);
+      }
+    }
+    const fleet=Object.fromEntries(Array.from(this.changed,id=>[id,this.fleet[id]]));
+    this.changed.clear();
+    const msg=JSON.stringify({type:"state",players,fleet});
+    for(const [ws,peer] of this.peers)if(peer.ready)try{ws.send(msg)}catch{this.drop(ws)}
+  }
+}

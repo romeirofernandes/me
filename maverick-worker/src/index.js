@@ -3,12 +3,18 @@ import { packPilot } from "../../frontend/maverick/room/wire.js";
 import { Match } from "./match.js";
 import { STEP, neutral } from "../../frontend/maverick/room/flight.js";
 
+export {IslandRoom} from "./island.js";
+
 const app = new Hono();
 app.get("/ws/maverick/:code", (c) => {
   if (c.req.header("Upgrade")?.toLowerCase() !== "websocket") return c.text("WebSocket required", 426);
   const code = c.req.param("code");
   if (!/^[A-Z0-9]{6}$/.test(code)) return c.text("Invalid room code", 400);
   return c.env.ROOMS.get(c.env.ROOMS.idFromName(code)).fetch(c.req.raw);
+});
+app.get("/ws/globe",c=>{
+  if(c.req.header("Upgrade")?.toLowerCase()!=="websocket")return c.text("WebSocket required",426);
+  return c.env.ISLAND.get(c.env.ISLAND.idFromName("paradise-falls")).fetch(c.req.raw);
 });
 export default app;
 
