@@ -193,7 +193,7 @@ export function jeep(spec,number){
     if(r<60){g.strokeStyle="#d7a26a";g.lineWidth=4;g.beginPath();g.moveTo(cx,96);g.lineTo(cx+18,61);g.stroke()}
     g.fillStyle="#e9dbc4";g.font="14px sans-serif";g.fillText(label,cx,121);
   }
-  g.fillStyle="#c8c5af";g.font="600 19px monospace";g.fillText("PARADISE FALLS",615,91);
+  g.fillStyle="#c8c5af";g.font="600 19px monospace";g.fillText("JUMANJI",615,91);
   g.font="15px monospace";g.fillText("4 × 4   /   0"+number,615,119);
   const gaugeMap=new T.CanvasTexture(panel);gaugeMap.colorSpace=T.SRGBColorSpace;
   const gauges=new T.Mesh(new T.PlaneGeometry(.88,.22),new T.MeshStandardMaterial({map:gaugeMap}));

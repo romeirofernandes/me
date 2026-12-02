@@ -104,7 +104,7 @@ let draw;
 try {
   draw = createWorld(canvas, sites,collections);
 } catch (error) {
-  console.warn("Paradise Falls switched to its Canvas renderer", error);
+  console.warn("Jumanji switched to its Canvas renderer", error);
   const replacement = canvas.cloneNode();
   canvas.replaceWith(replacement);
   canvas = replacement;
