@@ -70,14 +70,6 @@ export function placeStations(material, size, startX, startY, heights) {
     if (!Number.isFinite(best))
       [station.x, station.y] = nearest(aimX, aimY, (m) => m >= 6 && m <= 8);
   }
-  const studio = stations[0];
-  paintBlossom(pen(studio.x - 38, studio.y + 24, [0, 11, 15, 4, 5, 8]), 0, 0, 0, {
-    ink: 1,
-    white: 2,
-    centre: 3,
-    petalA: 4,
-    petalB: 5,
-  });
   const harbour = stations[1];
   const [x, y] = nearest(harbour.x, harbour.y, (m) => m < 2);
   paintKoi(
@@ -91,12 +83,17 @@ export function placeStations(material, size, startX, startY, heights) {
     const level = Math.max(3, heights[index(station.x, station.y)]);
     const at = (x, y) => index(station.x + x, station.y + y);
     for (let y = -end - 31; y <= end + 31; y++)
-      for (let x = -49; x <= 120; x++) {
+      for (let x = i === 0 ? -96 : -49; x <= 120; x++) {
         const runway = Math.hypot(Math.max(0, Math.abs(x) - 20), Math.max(0, Math.abs(y) - end - 3));
         const apron = Math.hypot(Math.max(0, Math.abs(x - 43) - 48), Math.max(0, Math.abs(y) - 25));
         // A ragged grassy shoulder tapers into the existing coast.
         const noise = 2 * Math.sin(y * 0.11 + x * 0.05) + 2 * Math.sin(x * 0.21 - y * 0.07);
-        const shoulder = Math.min(runway, apron);
+        // The painted blossom occupies x=-63..-24, y=-8..31. Grade its lawn
+        // into the runway shoulder so a pilot can cross it from either side.
+        const lawn = i === 0
+          ? Math.hypot(Math.max(0, Math.abs(x + 42) - 26), Math.max(0, Math.abs(y - 12) - 24))
+          : Infinity;
+        const shoulder = Math.min(runway, apron, lawn);
         const edge = shoulder + noise * Math.min(1, shoulder / 8);
         if (edge >= 24) continue;
         const o = at(x, y),
@@ -162,4 +159,13 @@ export function placeStations(material, size, startX, startY, heights) {
     stencil(identifier, -3, end - 26, 17);
     stencil(identifier, 3, 26 - end, 17, -1);
   }
+  // Stamp the petals on the finished turf, using walkable ground materials.
+  const studio = stations[0];
+  paintBlossom(pen(studio.x - 47, studio.y + 24, [0, 7, 15, 4, 5, 8]), 0, 0, 0, {
+    ink: 1,
+    white: 2,
+    centre: 3,
+    petalA: 4,
+    petalB: 5,
+  });
 }
