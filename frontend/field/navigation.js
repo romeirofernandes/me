@@ -225,7 +225,7 @@ export function chart(s, mountControls, walkingTrail) {
     const details = zoom>=2 ? [
       ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
       {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
-      {x:s.boat.x,z:s.boat.z,name:"Skiff"},{x:34,z:60,name:"Jellyfish reef"},
+      ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="jeep"?"Trail Jeep":v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
     ] : [];
     for (const d of [...controls.pins, ...destinations,...details]) {
       if(px(d.x)<0||py(d.z)<0||px(d.x)>w||py(d.z)>h)continue;
@@ -247,9 +247,11 @@ export function chart(s, mountControls, walkingTrail) {
         g.fillStyle="#3a302b";g.beginPath();g.arc(0,-10,2,0,2*Math.PI);g.fill();g.restore();
       } else g.fillRect(px(d.x) - 2, py(d.z) - 2, 4, 4);
     }
-    if (!s.riding) {
-      const x = px(s.balloon.x),
-        y = py(s.balloon.z);
+    for(const other of s.visitors.values()){
+      g.fillStyle="#9fdbc9";g.beginPath();g.arc(px(other.x),py(other.z),3,0,2*Math.PI);g.fill();
+    }
+    for(const balloon of Object.values(s.fleet).filter(v=>v.kind==="balloon" && v!==s.vehicle)){
+      const x=px(balloon.x),y=py(balloon.z);
       g.fillStyle = "#ffc477";
       g.strokeStyle = "#60412e";
       g.beginPath();

@@ -1,3 +1,4 @@
+import {clone as cloneRig} from "three/addons/utils/SkeletonUtils.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -126,13 +127,13 @@ function waterClip(model, tread) {
   );
 }
 
-function outfit(scene) {
+function outfit(scene,look) {
   for (const name of ["Head", "Cape", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"])
     scene.getObjectByName("Rogue_" + name).visible = false;
 
   const chest = scene.getObjectByName("chest"), skull = scene.getObjectByName("head");
-  const canvas = 0x687455, collar = 0x47513e, leather = 0x694631;
-  const skin = 0xb97953, beard = 0x46362e, brass = 0xc5a268;
+  const canvas = [0x687455,0xa75841,0x487a82,0x4e628b][look], collar = [0x47513e,0x74473c,0x34595a,0x334063][look], leather = 0x694631;
+  const skin = [0xb97953,0x925c43,0xd9a67c,0xae795f][look], beard = [0x46362e,0x352c29,0x74533b,0x3e3025][look], brass = 0xc5a268;
   // Fit each piece in the joint's rest frame. The arm bones point along local Y.
   function surface(parent, geometry, color, x, y, z) {
     const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({color, roughness: .9}));
@@ -285,7 +286,7 @@ function outfit(scene) {
   roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
   const hat=new T.Group();
   hat.position.y=.292;
-  const felt=new T.MeshStandardMaterial({color:0x8b7657,roughness:.98});
+  const felt=new T.MeshStandardMaterial({color:[0x8b7657,0x5e5145,0xb6a583,0x52646a][look],roughness:.98});
   const brim=new T.Mesh(new T.CylinderGeometry(.34,.35,.025,32),felt);
   brim.scale.set(.82,1,.80);
   const crownShape=new T.CylinderGeometry(.195,.255,.15,32,4);
@@ -306,6 +307,7 @@ function outfit(scene) {
   band.scale.copy(dome.scale);
   hat.add(brim,dome,band);
   hat.rotation.z=-.07;
+  brim.scale.multiplyScalar([1,.83,1.13,.94][look]);
   skull.add(hat);
   chest.add(pack);
   // All clothing on a given joint moves together. Bake its colors and transforms
@@ -339,6 +341,18 @@ function outfit(scene) {
     parts.forEach(g=>g.dispose());
   });
 }
+let source;
+const outfits=new Map();
+function dressed(look){
+  source??=new GLTFLoader().loadAsync(explorerUrl);
+  if(!outfits.has(look))outfits.set(look,source.then(gltf=>{
+    const scene=cloneRig(gltf.scene);
+    const clips=[...gltf.animations,waterClip(scene,false),waterClip(scene,true)];
+    outfit(scene,look);
+    return {scene,clips};
+  }));
+  return outfits.get(look);
+}
 export function traveler() {
   const root = new T.Group();
   let mixer,
@@ -367,13 +381,14 @@ export function traveler() {
   }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
-  new GLTFLoader().load(explorerUrl, ({ scene, animations }) => {
-    const clips = [
-      ...animations,
-      waterClip(scene, false),
-      waterClip(scene, true),
-    ];
-    outfit(scene);
+  let currentLook=-1,currentRig,removed=false;
+  function changeLook(look){
+    currentLook=look;
+    dressed(look).then(template=>{
+    if(currentLook!==look||removed)return;
+    if(currentRig){mixer.stopAllAction();mixer.uncacheRoot(currentRig);root.remove(currentRig)}
+    const scene=cloneRig(template.scene),clips=template.clips;
+    currentRig=scene;accents.length=arms.length=0;
     for(const side of ["r","l"])arms.push({
       hand:scene.getObjectByName("handslot"+side),
       joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
@@ -402,7 +417,10 @@ export function traveler() {
       }),
     );
   });
+  }
   function update(s, speed, dt) {
+    const look=s.profile?.look??s.look??0;
+    if(currentLook!==look)changeLook(look);
     const gain = 1 - Math.exp(-dt * 9);
     water += (Number(s.swimming) - water) * gain;
     extension +=
@@ -411,11 +429,11 @@ export function traveler() {
     const run = T.MathUtils.smoothstep(speed, 2.4, 5.3),
       move = T.MathUtils.smoothstep(speed, 0.08, 1.4);
     const climbing=!!s.basketStep;
-    const seat = s.rowing || !!s.camp,
+    const seat = s.riding && !climbing || s.driving || s.rowing || !!s.camp,
       land = !s.swimming && !seat && !s.riding && !climbing,
       air = land && !s.grounded;
     const weights = {
-      Idle: s.riding && !climbing ? 1 : land && !air ? 1 - move : 0,
+      Idle: land && !air ? 1 - move : 0,
       Walking_A: land && !air ? move * (1 - run) : 0,
       Running_A: land && !air ? move * run : 0,
       Jump_Idle: Number(air||climbing),
@@ -459,7 +477,7 @@ export function traveler() {
     root.position.set(s.x, s.y + altitude, s.z);
     root.rotation.set(
       pitch,
-      s.rowing ? s.boat.heading : s.riding && !climbing ? s.yaw : s.facing,
+      s.rowing ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
       water*extension*.095*Math.sin(2*Math.PI*stroke()),
       "YXZ",
     );
@@ -477,5 +495,5 @@ export function traveler() {
     target.lerp(gripPosition,1-weight);
     reachOar(0,target);
   }
-  return { root, update, stroke, reachOar, tossPose };
+  return { root, update, stroke, reachOar, tossPose,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
 }

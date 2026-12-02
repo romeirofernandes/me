@@ -1,7 +1,7 @@
 import {envelopeProfile} from "./places.js";
 import * as T from "three";
 import { model } from "./landscape.js";
-export function balloon() {
+export function balloon(palette=["#f3ca83","#d86f47","#b84537"]) {
   const group = new T.Group(),
     verts = [],
     colors = [], uvs=[];
@@ -32,11 +32,7 @@ export function balloon() {
         return [rib * Math.cos(a), y + 1.05, rib * Math.sin(a)];
       }
       const shade =
-        Math.floor(k / 4) % 3 === 0
-          ? "#f3ca83"
-          : Math.floor(k / 4) % 3 === 1
-            ? "#d86f47"
-            : "#b84537";
+        palette[Math.floor(k / 4) % 3];
       const color = new T.Color(
         j === 4 || j === 24 ? "#e9ac6c" : shade,
       ).multiplyScalar(k % 4 === 0 ? 0.86 : 1);
@@ -117,6 +113,7 @@ export function balloon() {
             "#d0a571",
           );
       }
+      p("box",0,.71,-.29,1.32,.09,.49,"#b08b63");
       p("box", 0, 0.08, 0, 1.4, 0.15, 1.35, "#9b724d");
       for(const side of [-1,1]){
         p("rod",side*.635,2.42,0,.028,1.28,.028,"#615b4f",Math.PI/2);

@@ -45,6 +45,7 @@ const art = {
     "hhhhhhhhhh",
     " HHHHHHHH",
   ],
+  jeep:["    llllll","    l    l","  hlllllll"," lllllllAl"," llBllllBl","  kk   kk"],
   campfire:["    A","  r A","  rAA r"," rAAAr"," lhhhhl","llBBBlll"],
   koi: ["  a   w", "waaaaww", " aaaaw", "  w"],
   fan: ["p p p p"," pp pp","  ppp","   p","  lll"],
@@ -386,8 +387,11 @@ export function render(canvas, s, sites, t, hour) {
       g.beginPath();g.moveTo(x,y);g.lineTo(x+sweep,y-2);g.lineTo(x+sweep,y+4);g.fill();
     }]);
   }
-  add(s.balloon.x, s.balloon.y, s.balloon.z, sprites.balloon, 12);
-  add(s.boat.x, 0, s.boat.z, sprites.skiff, 1.25);
+  for(const v of Object.values(s.fleet)){
+    const balloon=v.kind==="balloon",jeep=v.kind==="jeep";
+    add(v.x,v.y,v.z,balloon?sprites.balloon:jeep?sprites.jeep:sprites.skiff,balloon?12:jeep?2:1.25);
+  }
+  for(const p of s.visitors.values())add(p.x,p.y,p.z,sprites.explorer,1.85,p.name);
   add(hearth.x,ground(hearth.x,hearth.z),hearth.z,sprites.campfire,1.4,"",.6);
   add(-28, 0.3, 94, sprites.boat, 10);
   for (let i = 0; i < 7; i++) {

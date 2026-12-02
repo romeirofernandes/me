@@ -7,7 +7,7 @@ import { destinations } from "./places";
 
 export function mountControls(s, guide, close) {
   for (const el of document.querySelectorAll(
-    "header a,footer button,footer a,nav button,#expand,#instructions,#help-dialog button",
+    "header a,header button,#identity-dialog button,footer button,footer a,nav button,#expand,#instructions,#help-dialog button",
   )) {
     el.className = buttonVariants({
       variant: el.id === "action" ? "primary" : "secondary",
@@ -63,7 +63,7 @@ export function mountControls(s, guide, close) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={pins.includes(target)}
+            disabled={pins.includes(target)||s.seat===1}
             onClick={() => {
               s.trail = [];
               s.marker = null;

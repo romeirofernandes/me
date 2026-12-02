@@ -357,3 +357,13 @@ kbd{font:500 11px var(--font-mono,monospace);display:inline-block;border:1px sol
 html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
   display: none;
 }
+
+#identity-dialog {width:min(300px,85vw);color:var(--foreground);background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+#identity-dialog form,#identity-dialog label {display:grid;gap:6px}
+#identity-dialog form {gap:14px}
+#identity-dialog input,#identity-dialog select {width:100%;font:inherit;background:var(--background);border:1px solid var(--border);border-radius:6px;padding:7px;color:var(--foreground)}
+#identity-dialog::backdrop {background:#0e171a70}
+header {column-gap:8px}
+#identity-dialog {margin:auto;background:#26312e;color:#f5f3e8}
+#identity-dialog input,#identity-dialog select {background:#33403a;color:inherit}
+@media(max-width:550px){header #identity{position:absolute;right:0}}

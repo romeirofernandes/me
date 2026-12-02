@@ -1,3 +1,4 @@
+import {onboardPoint} from "./fleet.js";
 import {course,plotPoint,roomPoint} from "./places.js";
 import {ground} from "./island.js";
 import {pond,pondPoint} from "./pond.js";
@@ -24,7 +25,9 @@ export function advanceBasketStep(s,dt){
   const progress=Math.min(1,step.elapsed/1.08);
   const u=step.boarding?progress:1-progress;
   const blend=u*u*(3-2*u);
-  const point=plotPoint(b,step.east*(1-blend),step.north*(1-blend));
+  const seat=s.vehicle ? onboardPoint(b,s.seat) : b;
+  const [seatX,seatZ]=roomPoint(b,seat.x,seat.z);
+  const point=plotPoint(b,step.east*(1-blend)+seatX*blend,step.north*(1-blend)+seatZ*blend);
   const lift=Math.sin(Math.PI*u);
   // Lift the leading foot above the rim before crossing it.
   Object.assign(s,point,{y:(1-blend)*step.outside.y+blend*(b.y+.3)+1.35*lift});

@@ -9,7 +9,7 @@ export function atmosphere() {
   const uniforms = {
     impacts:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,-20))},
     strength:{value:new Float32Array(8)},
-    time: { value: 0 }, hullInverse:{value:new T.Matrix4()},
+    time: { value: 0 }, hullInverse:{value:Array.from({length:3},()=>new T.Matrix4())},
     sun: { value: new T.Vector3() },
     light: { value: 1 },
   };
@@ -110,7 +110,8 @@ export function atmosphere() {
    float angle=frequency*dot(point,axis)-sqrt(9.81*frequency)*time+phase;
    return axis*(frequency*amplitude*cos(angle));
  }
- uniform vec3 sun; uniform mat4 hullInverse;void main(){vec3 hull=(hullInverse*vec4(p,1.)).xyz;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.37,time*.92));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
+ uniform vec3 sun; uniform mat4 hullInverse[3];void main(){for(int boat=0;boat<3;boat++){vec3 hull=(hullInverse[boat]*vec4(p,1.)).xyz;
+ if(abs(hull.z)>1.9||abs(hull.x)>.9)continue;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;}vec2 q=local.xz+local.y*.32;float n=fbm(q*vec2(.21,1.7)+vec2(time*.37,time*.92));float farFade=smoothstep(15.,120.,distance(cameraPosition,p));vec3 c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade);
  float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));c=mix(c,vec3(.32,.61,.53),pond*.72);vec3 radial=normalize(local);
  vec3 slope=waveSlope(local,vec3(.8,.23,.4),.95,.082,1.2*n);
  slope+=waveSlope(local,vec3(.74,-.48,.62),2.3,.031,2.1*n);

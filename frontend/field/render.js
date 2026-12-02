@@ -1,3 +1,5 @@
+import {jeep,seatExplorer} from "./jeep.js";
+import {visitorModels} from "./visitor-models.js";
 import {campfire} from "./camp.js";
 import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
@@ -57,10 +59,15 @@ export function createWorld(canvas, sites, collections) {
     land = terrain();
   land.receiveShadow = true;
   world.add(land, grass, grove());
-  const craft = balloon(),
-    player = traveler(),
+  let craft = balloon();
+  const player = traveler(),
     { fish, jelly, sail } = wildlife();
-  const boat = skiff();
+  let boat = skiff();
+  const boats={reed:boat,heron:skiff(),tern:skiff()}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
+  const truck=jeep();
+  const extraFleet=[truck.root,boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
+  world.add(...extraFleet);
+  const visitors=visitorModels(world,truck.root);
   const handle=new T.Vector3();
 
   const beacon=lighthouse();world.add(beacon.root);
@@ -151,7 +158,7 @@ export function createWorld(canvas, sites, collections) {
     ...butterflies.sprites,
     ...school,
     ...birds,
-    ...reef,...crumbs,...interior,...markers,camp.root,dock,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
+    ...extraFleet,...reef,...crumbs,...interior,...markers,camp.root,dock,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
   ]);
   const anchors = [];
   for (const obj of [...world.children]) {
@@ -189,6 +196,7 @@ export function createWorld(canvas, sites, collections) {
     desired = new T.Vector3(),
     target = new T.Vector3(),
     eye = new T.Vector3();
+  const upAxis=new T.Vector3(0,1,0);
   let prev = -1;
   return function draw(s, t, hour) {
     const w = canvas.clientWidth,
@@ -203,6 +211,20 @@ export function createWorld(canvas, sites, collections) {
     }
     const dt = prev < 0 ? 0 : Math.min(0.1, t - prev);
     prev = t;
+    craft=balloons[s.balloon.id];boat=boats[s.boat.id];
+    truck.update(s.jeep,T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1));
+    for(const v of Object.values(s.fleet)){
+      if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
+      if(v.kind==="boat"){
+        const b=boats[v.id];
+        const occupied=v.seats[0]!==null;
+        b.root.position.set(v.x,occupied?v.heave:.04*Math.sin(t*2),v.z);
+        b.root.rotation.set(.035*Math.sin(t*1.7),v.heading,occupied?v.roll:.04*Math.cos(t*1.3),"YXZ");
+        b.oars.forEach((o,i)=>poseOar(o,i,v));
+      }
+    }
+    if(flame.parent!==craft){craft.add(flame,firelight)}
+    visitors.update(s,t,dt);
     sock.update(t,dt);
     for(const obj of interior)obj.userData.update?.(s,dt);
     while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
@@ -282,7 +304,7 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.driving ? 6.1 : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
@@ -291,7 +313,7 @@ export function createWorld(canvas, sites, collections) {
     eye.set(
       0,
       s.y +
-        (s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
+        (s.driving ? (first?1.15:1.45) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
@@ -351,6 +373,7 @@ export function createWorld(canvas, sites, collections) {
       );
       target.lerp(new T.Vector3(0, -58, 0), orbit);
     }
+    camera.up.set(0,1,0);
     camera.lookAt(target);
     const under =
       Math.hypot(camera.position.x, 58 + camera.position.y, camera.position.z) <
@@ -387,20 +410,8 @@ export function createWorld(canvas, sites, collections) {
     );
     flame.children.forEach((m,i)=>{const oscillation=.5+.5*Math.sin(t*17+i*2.3+Math.sin(t*9+i));m.scale.y=.22+oscillation*.42;m.position.y=m.scale.y;m.rotation.z=.13*Math.sin(t*11+i);m.rotation.x=.1*Math.cos(t*13+i)});
     firelight.intensity=s.burner?5+.8*Math.sin(t*21):.65;
-    boat.root.position.set(
-      s.boat.x,
-      s.rowing ? s.boat.heave || 0 : 0.04 * Math.sin(t * 2),
-      s.boat.z,
-    );
-    boat.root.rotation.set(
-      0.035 * Math.sin(t * 1.7),
-      s.boat.heading,
-      s.rowing ? s.boat.roll || 0 : 0.04 * Math.cos(t * 1.3),
-      "YXZ",
-    );
-    boat.oars.forEach((oar,index)=>poseOar(oar,index,s.boat));
     player.root.visible = !first;
-    if (speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
+    if (!s.driving && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
       s.facing +=
         Math.atan2(Math.sin(facing - s.facing), Math.cos(facing - s.facing)) *
@@ -437,14 +448,33 @@ export function createWorld(canvas, sites, collections) {
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
     disturbWater(s,t,speed);
     anchors.forEach((update) => update());
+    if(s.driving&&s.seat===0){
+      for(const [i,x] of [-.58,-.28].entries())player.reachOar(i,truck.root.localToWorld(handle.set(x,1.24,.045)));
+    }
     if(s.camp)player.reachOar(0,camp.grip.getWorldPosition(handle));
     centerGlobe(world, s);
+    if(s.driving){
+      seatExplorer(player.root,truck.root,s.seat);
+      if(first){
+        const side=s.seat===0?-.43:.43,look=s.yaw-s.jeep.heading;
+        const base=eye.set(side,1.61,-.36);
+        camera.position.copy(truck.root.localToWorld(desired.copy(base)));
+        target.set(Math.sin(look)*Math.cos(s.pitch),Math.sin(s.pitch),Math.cos(look)*Math.cos(s.pitch)).add(base);
+        truck.root.localToWorld(target);
+        camera.up.copy(truck.root.localToWorld(base.add(upAxis))).sub(camera.position).normalize();
+        camera.lookAt(target);
+      }
+    }
+
     if(s.rowing){
       for(const [index,oar] of boat.oars.entries()){
         handle.set(index ? -.39 : .39,0,0);
         player.reachOar(index,oar.localToWorld(handle));
       }
     }
-    boat.root.updateWorldMatrix(true,false);uniforms.hullInverse.value.copy(boat.root.matrixWorld).invert();renderer.render(scene,camera);
+    Object.values(boats).forEach((b,i)=>{
+      b.root.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.root.matrixWorld).invert();
+    });
+    renderer.render(scene,camera);
   };
 }

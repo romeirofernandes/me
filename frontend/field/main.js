@@ -1,3 +1,6 @@
+import {drive,jeepContact,wheelPoint} from "./driving.js";
+import {createFleet,onboardPoint,separate} from "./fleet.js";
+import {islandSession} from "./visitors.js";
 import {startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {mountMusic} from "./sound.js";
@@ -6,14 +9,14 @@ import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
 import {campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
-import { advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
-import { mooring, row, resolveHull } from "./rowing.js";
+import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
+import { row, resolveHull } from "./rowing.js";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
 import { profile,socials } from "../src/content/profile.js";
 import {shoreDistance} from "./pond.js";
-import { ground, launch, balloonStep } from "./island.js";
+import { ground, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
@@ -60,19 +63,47 @@ const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food
   rowing: false,
   swimming: false,
   grounded: true,
-  boat: { ...mooring, speed: 0, spin: 0, phase: 0 },
   vx: 0,
   vy: 0,
   vz: 0,
-  balloon: { ...launch, y: ground(launch.x, launch.z), vy: 0, temp: 354 },
 };
 
+s.fleet=createFleet();
+s.jeep=s.fleet.jeep;
+s.boat=s.fleet.reed;s.balloon=s.fleet.amber;
+s.vehicle=null;s.seat=-1;
+const session=islandSession(s,enterVehicle,()=>exitVehicle(true));
+function enterVehicle(v,seat){
+  const boarding=s.vehicle!==v;
+  Object.assign(s,{vehicle:v,seat,driving:v.kind==="jeep",swimming:false,grounded:false,vx:0,vy:0,vz:0,camp:null});
+  if(v.kind==="balloon"){
+    s.balloon=v;
+    if(boarding)startBasketStep(s,true);
+  }else{
+    if(v.kind==="boat"){s.boat=v;s.rowing=true}
+    Object.assign(s,onboardPoint(v,seat),{yaw:v.heading,facing:v.heading,pitch:0,zoom:0});
+  }
+  if(seat!==0)s.route=null;
+}
+function exitVehicle(lost=false){
+  const v=s.vehicle;if(!v)return;
+  const side=s.seat===0?-1:1;
+  if(!lost)session.release();
+  if(v.kind==="jeep"&&s.seat===0)v.speed=v.vx=v.vz=0;
+  Object.assign(s,{vehicle:null,seat:-1,driving:false,riding:false,rowing:false,basketStep:null,burner:false,route:null});
+  Object.assign(s,wheelPoint(v,side*(v.kind==="balloon"?2:1.65),0));
+  s.y=ground(s.x,s.z);s.vx=s.vy=s.vz=0;s.grounded=false;
+  if(v.kind==="boat")s.y=Math.max(-.72,s.y);
+}
+function nearest(kind){
+  return Object.values(s.fleet).filter(v=>v.kind===kind).sort((a,b)=>course(s,a).distance-course(s,b).distance)[0];
+}
 const updateMap=chart(s,mountControls,walkingTrail);
 let draw;
 try {
   draw = createWorld(canvas, sites,collections);
 } catch (error) {
-  console.warn("Field Station switched to its Canvas renderer", error);
+  console.warn("Paradise Falls switched to its Canvas renderer", error);
   const replacement = canvas.cloneNode();
   canvas.replaceWith(replacement);
   canvas = replacement;
@@ -127,7 +158,9 @@ const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
   if(action) interact();
   else jump();
 });
+$("#swap").onclick=()=>{if(s.vehicle)session.claim(s.vehicle,true);$("#swap").blur()};
 $("#map-dialog").addEventListener("beforetoggle",clear);
+$("#identity-dialog").addEventListener("beforetoggle",clear);
 function clear() {
   releaseStick();
   keys.clear();
@@ -139,11 +172,12 @@ $("#instructions").onclick=()=>{
   clear();document.exitPointerLock?.();help.showModal();
 };
 $("#return-home").onclick=()=>{
+  exitVehicle();
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
     camp:null,basketStep:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
-  Object.assign(s.balloon,launch,{y:ground(launch.x,launch.z),vx:0,vz:0,vy:0,temp:354});
-  Object.assign(s.boat,mooring,{speed:0,spin:0,phase:0,heave:0,heaveRate:0,roll:0,rollRate:0,left:0,right:0});
+
+
   view.textContent="First person · V";help.close();updateHud(new Date().getHours());
 };
 help.onclick=e=>{
@@ -151,7 +185,7 @@ help.onclick=e=>{
 };
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
-  if(help.open||e.defaultPrevented)return;
+  if(help.open||$("#identity-dialog").open||e.defaultPrevented)return;
   if(e.code==="KeyM"&&!e.repeat){$("#expand").click();clear();return}
   if(!$("#atlas").hidden){if(e.code==="Escape")$("#expand").click();return}
   if(e.target.closest?.("select,input,summary"))return;
@@ -172,7 +206,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
-  if (!s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
+  if (!s.vehicle && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
     s.vy = 8.1;
     s.grounded = false;
   }
@@ -202,7 +236,12 @@ document.addEventListener("visibilitychange", () => {
 });
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function step(dt, t) {
-  if(s.basketStep){advanceBasketStep(s,dt);return}
+  if(s.basketStep){
+    const leaving=!s.basketStep.boarding;
+    advanceBasketStep(s,dt);
+    if(leaving&&!s.basketStep){session.release();s.vehicle=null;s.seat=-1}
+    return;
+  }
   if(s.toss)advanceToss(s,t);
   for(const food of s.food){
     if(!food.landed && t-food.born>=tossFlight)food.landed=true;
@@ -222,8 +261,29 @@ function step(dt, t) {
   const bearing = stick.engaged ? stick.heading + (s.frameTurn || 0) : s.yaw;
   const rise = keys.has("Space") || stick.lift > .12;
   const sink = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lift < -.12;
+  if(s.vehicle && s.seat===1){
+    Object.assign(s,onboardPoint(s.vehicle,1));s.facing=s.vehicle.heading;
+    return;
+  }
+  if(s.driving){
+    const obstacle=body=>{
+      for(const peer of s.visitors.values())if(peer.vehicle!=="jeep" && separate({...body},peer,.58))return true;
+      for(const v of Object.values(s.fleet))if(v!==s.jeep && Math.abs(v.y-body.y)<2 && course(v,body).distance<1.15)return true;
+      return false;
+    };
+    const angle=drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged),dt,obstacle);
+    s.yaw+=angle;
+    Object.assign(s,onboardPoint(s.jeep,s.seat),{facing:s.jeep.heading});
+    return;
+  }
   if (s.rowing) {
-    transportView(s,row(s.boat, forward, side, dt));
+    const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
+    const turn=row(b,forward,side,dt);
+    const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
+    if(Object.values(s.fleet).some(v=>v!==b&&v.kind==="boat"&&touches(v)) ||
+       [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
+      Object.assign(b,before,{speed:0,spin:0});
+    }else transportView(s,turn);
     Object.assign(s, {
       x: s.boat.x,
       z: s.boat.z,
@@ -234,8 +294,9 @@ function step(dt, t) {
   }
   if (s.riding) {
     const b = s.balloon;
+    const before={x:b.x,y:b.y,z:b.z};
     if (rise || sink) s.route = null;
-    if(s.route){flyRoute(s,dt);return}
+    if(s.route){flyRoute(s,dt);avoidBalloons(b,before);Object.assign(s,onboardPoint(b,s.seat));return}
     const blend = 1 - Math.exp(-dt * 1.5),
       mag = 6 / Math.max(1, Math.hypot(side, forward));
     b.vx =
@@ -257,9 +318,9 @@ function step(dt, t) {
       dt,
       t,
     );
-    transportView(s,turn);
+    if(!avoidBalloons(b,before))transportView(s,turn);
     if (b.y > 68) b.temp = Math.min(b.temp, 353 - (b.y - 68) * 1.2);
-    Object.assign(s, { x: b.x, z: b.z, y: b.y + 0.3 });
+    Object.assign(s,onboardPoint(b,s.seat));
     return;
   }
   const swim = s.swimming;
@@ -274,8 +335,13 @@ function step(dt, t) {
   advanceWalker(s,dt);
   const preX=s.x,preZ=s.z;
   const contact=resolveBody(s);
-  resolveHull(s,s.boat);
-  resolveBalloon(s,s.balloon);
+  for(const v of Object.values(s.fleet)){
+    if(v.kind==="jeep")jeepContact(s,v);
+    else if(v.kind==="boat")resolveHull(s,v);
+    else resolveBalloon(s,v);
+  }
+  for(const peer of s.visitors.values())separate(s,peer,.58);
+
   if(preX!==s.x||preZ!==s.z){
     const angle=bearingChange(preX,preZ,s.x,s.z);
     transportView(s,angle);rotateVelocity(s,angle);
@@ -333,6 +399,16 @@ function step(dt, t) {
     }
   }
 }
+function avoidBalloons(b,before){
+  for(const other of Object.values(s.fleet)){
+    if(other===b||other.kind!=="balloon")continue;
+    const gap=p=>Math.hypot(course(p,other).distance*(1+Math.max(0,p.y)/radius),(p.y-other.y)*.85);
+    if(gap(b)<7.2 && gap(b)<gap(before)){
+      Object.assign(b,before,{vx:0,vy:0,vz:0});s.route=null;return true;
+    }
+  }
+  return false;
+}
 function leaveCamp(){
   Object.assign(s,plotPoint(campSeat,0,-.72),{camp:null});
   s.y=ground(s.x,s.z);
@@ -366,40 +442,16 @@ function updateHud(hour) {
       ? "Write a letter ↗"
       : "Open " + near.name + " ↗";
   }
-  if (s.rowing) {
-    place = "Rowboat";
-    message = touch.matches ? "Push to row. Move sideways to turn." : "W / S to row ahead or back. A / D to pull on one oar.";
-    prompt = "Leave boat · E";
-    action = () => {
-      s.rowing = false;
-      Object.assign(s,plotPoint(s,1.55*Math.cos(s.boat.heading),-1.55*Math.sin(s.boat.heading)));
-      s.boat.speed = s.boat.spin = 0;
-      s.grounded = false;
-      s.vy = 0;
-    };
-  } else if (!s.riding && course(s,s.boat).distance < 3.4 && Math.abs(s.y)<2.4) {
-    place = "Rowboat landing";
-    prompt = "Take the oars · E";
-    action = () => {
-      s.rowing = true;
-      s.swimming = false;
-      s.vx = s.vy = s.vz = 0;
-    };
-  } else if (s.riding) {
-    place = "Balloon meadow / airborne";
-    message = touch.matches ? "Hold the joystick centre, then slide up to heat or down to vent." : "WASD to steer. Space to fire the burner. Hold Shift to descend slowly.";
-    if(s.balloon.y - ground(s.x,s.z) > 1) message += " Steer clear of roofs to disembark.";
-    if (s.balloon.y - Math.max(0, ground(s.x, s.z)) < 1) {
-      prompt = "Step out · E";
-      action = () => startBasketStep(s,false);
+  if(!s.vehicle){s.boat=nearest("boat");s.balloon=nearest("balloon")}
+  if (s.vehicle) {
+    place=s.vehicle.kind==="jeep"?"Trail Jeep":s.vehicle.kind==="boat"?"Rowboat":"Balloon";
+    message=s.seat===1?"Passenger seat":s.driving?(touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
+      s.rowing?"Row forward or back and steer with the oars.":(touch.matches?"Hold the centre and slide to climb or descend.":"Space to climb. Shift to descend. WASD to steer.");
+    if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
+    else if(!s.riding || s.balloon.y-Math.max(0,ground(s.balloon.x,s.balloon.z))<1){
+      prompt="Step out · E";
+      action=()=>s.riding?startBasketStep(s,false):exitVehicle();
     }
-  } else if (course(s,s.balloon).distance < 3 && Math.abs(s.y-s.balloon.y)<2) {
-    place = "Balloon meadow";
-    prompt = "Climb aboard · E";
-    action = () => {
-      document.activeElement?.blur();
-      startBasketStep(s,true);
-    };
   } else if (near?.name === "Sundial") {
     prompt = "Turn the dial · E";
     action = () => {
@@ -418,15 +470,15 @@ function updateHud(hour) {
           ? "Jellyfish reef"
           : "Open sea";
   const house=insideHouse(s.x,s.z);
- if(!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
+ if(!s.vehicle&&!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
  const [east,north]=roomPoint(house,s.x,s.z),upstairs=s.y-ground(s.x,s.z)>2.8;
  if(s.sleeping){
    prompt="Wake up · E";action=()=>{s.sleeping=false;s.first=s.beforeSleep;Object.assign(s,plotPoint(house,-.65,2.1));s.y=ground(s.x,s.z)+3.26;clear()};
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
    prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
- if(!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
- if(!s.riding&&!s.rowing&&!s.swimming&&!s.toss&&!s.basketStep && (s.camp||course(s,campSeat).distance<2.7)){
+ if(!s.vehicle&&!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
+ if(!s.vehicle&&!s.riding&&!s.rowing&&!s.swimming&&!s.toss&&!s.basketStep && (s.camp||course(s,campSeat).distance<2.7)){
    const now=performance.now()/1000;
    place="Meadow campfire";
    if(!s.camp){
@@ -446,6 +498,22 @@ function updateHud(hour) {
      action=prompt?()=>{s.camp.bite=performance.now()/1000}:null;
    }
  }
+ if(!s.vehicle&&!s.camp&&!s.sleeping&&!s.toss){
+   const choices=[s.jeep,s.boat,s.balloon].filter(v=>Math.abs(s.y-v.y)<2.7 && course(s,v).distance<(v.kind==="jeep"?3.65:3.35));
+   choices.sort((a,b)=>course(s,a).distance-course(s,b).distance);
+   const v=choices[0];
+   if(v){
+     const seat=v.seats.indexOf(null);
+     place=v.kind==="jeep"?"Trail Jeep":v.kind==="boat"?"Rowboat":"Balloon meadow";
+     prompt=seat<0?"":(seat===1?"Ride along":v.kind==="jeep"?"Drive the Jeep":v.kind==="boat"?"Take the oars":"Climb aboard")+" · E";
+     message=seat<0?"All seats occupied":"";
+     action=seat<0?null:()=>session.claim(v);
+   }
+ }
+ const swap=$("#swap");
+ swap.hidden=!s.vehicle||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;
+ swap.textContent=s.seat===1?"Take controls":"Passenger seat";
+
  if(s.basketStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();
@@ -473,12 +541,13 @@ let last = 0,
   lastHud = -1;
 function frame(ms) {
   const t = ms / 1000;
-  acc += Math.min(0.1, t - last);
+  const frameDt=t-last;
+  acc += Math.min(0.1, frameDt);
   last = t;
   while (acc >= 1 / 60) {
     const height = s.y;
     step(1 / 60, t);
-    if(touch.matches && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
+    if(touch.matches && !s.driving && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
   }
@@ -488,6 +557,7 @@ function frame(ms) {
     updateHud(hour);
     lastHud = t;
   }
+  session.update(t,Math.min(.1,frameDt));
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }
