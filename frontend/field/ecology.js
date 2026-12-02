@@ -41,7 +41,7 @@ export function fireflies(){
 
 // Four-frame sprites from Romeiro's ASCII Garden T3 theme.
 export function gardenButterflies() {
-  const kinds = ["claude","openai","gemini","opencode"];
+  const kinds = ["copper","silver","azure","lilac"];
   const materials = kinds.map(kind => {
     const map = new T.TextureLoader().load(new URL(`./assets/butterfly-${kind}.png`,import.meta.url).href);
     map.colorSpace = T.SRGBColorSpace;
