@@ -73,10 +73,16 @@ export function spawn(players, slot, now) {
 export function fly(p, input, dt) {
   if (p.downAt) return;
   const ease = 1 - Math.exp(-dt * 4.5);
-  p.rate += (input.turn * 1.6 - p.rate) * ease;
+  // Keep fine stick movements precise, with more authority at full deflection.
+  const targetRate = input.turn * (0.72 + 0.28 * Math.abs(input.turn)) * 1.85;
+  const easingOut = p.rate * targetRate < 0 || Math.abs(targetRate) < Math.abs(p.rate);
+  const response = easingOut ? 9 : 5.8;
+  const rateChange = (targetRate - p.rate) * (1 - Math.exp(-dt * response));
+  p.rate += rateChange;
+  // Integrate the turn over the timestep used by either prediction or the worker.
+  p.yaw = angle(p.yaw + targetRate * dt - rateChange / response);
   p.speed += (92 * (1 + input.boost * 0.8) - p.speed) * (1 - Math.exp(-dt * 3));
   p.vz += (input.climb * 54 - p.vz) * ease;
-  p.yaw = angle(p.yaw + p.rate * dt);
   p.x = wrap(p.x + Math.sin(p.yaw) * p.speed * dt);
   p.y = wrap(p.y - Math.cos(p.yaw) * p.speed * dt);
   p.z = clamp(p.z + p.vz * dt, 54, 205);

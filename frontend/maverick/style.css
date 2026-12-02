@@ -441,3 +441,8 @@ kbd { font: 10px var(--font-mono, monospace); opacity: .8; padding: 1px 3px; bor
   #scope { width: 68px; height: 68px; }
   #room-name { font-size: 14px; }
 }
+
+.record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.record-panel .flight-record { width: calc(100% - 44px); image-rendering: auto; }
+.record-panel small[role="status"]:empty { display: none; }
+#panel-body .record-actions { margin-bottom: 18px; }

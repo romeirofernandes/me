@@ -100,3 +100,19 @@ test("positions wrap, altitude stays bounded and overlapping jets fly through ea
   for (let i = 0; i < 500; i++) fly(a, { ...neutral, climb: 1 }, 0.05);
   assert.equal(a.z, 205);
 });
+
+test("steering and release keep the same heading at worker and browser frame rates", () => {
+  const seat = new Match().join("pilot", "Test", 1000);
+  const flights = [20, 60, 120].map(hz => {
+    const jet = { ...seat };
+    for (const turn of [0.2, 1, 0]) {
+      for (let frame = 0; frame < hz / 2; frame++) fly(jet, { ...neutral, turn }, 1 / hz);
+    }
+    return jet;
+  });
+  for (const jet of flights) {
+    assert.ok(jet.yaw > 0.8 && jet.yaw < 1.2);
+    assert.ok(jet.rate < 0.03);
+    assert.ok(Math.abs(jet.yaw - flights[0].yaw) < 1e-8);
+  }
+});

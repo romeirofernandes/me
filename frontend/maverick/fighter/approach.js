@@ -2,7 +2,9 @@
 // a straight leg. Distance along the path drives both position and heading.
 const TAU = 2 * Math.PI;
 const radius = 76;
-const leadIn = 160;
+export const runwayHalfLength = 132;
+const rollout = runwayHalfLength - 36;
+const leadIn = 245;
 export const landingRange = 360;
 const turnAngle = (from, to, side) => (((side * (to - from)) % TAU) + TAU) % TAU;
 
@@ -21,7 +23,7 @@ export function landingPath(jet, x, y) {
   const start = { x: jet.x, y: jet.y, yaw: jet.yaw };
   let best;
   for (const heading of [0, Math.PI]) {
-    const gate = straight({ x, y, yaw: heading }, -leadIn - 48);
+    const gate = straight({ x, y, yaw: heading }, -leadIn - rollout);
     for (const a of [-1, 1])
       for (const b of [-1, 1]) {
         const dx =
@@ -42,7 +44,7 @@ export function landingPath(jet, x, y) {
         best = {
           entry,
           touchdown: entry + leadIn,
-          end: entry + leadIn + 48,
+          end: entry + leadIn + rollout,
           at(distance) {
             if (distance < first) return arc(start, a, distance);
             if (distance < first + line) return straight(join, distance - first);

@@ -5,6 +5,7 @@ import { stations } from "./stations.js";
 import { themeForHour } from "../src/lib/daylight.js";
 import { mountFlightMap } from "./map.js";
 import { landingRange } from "./fighter/approach.js";
+import { flightAudio } from "./audio.js";
 import { placeStations } from "./landmarks.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +26,8 @@ const world = $("world"),
   ctx = world.getContext("2d", { alpha: false });
 let hold = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const params = { ...DEFAULT_PARAMS, intro: !hold, timeOfDay: themeForHour(new Date().getHours()) };
-const solo = createScene(params, placeStations);
+const { play: sound, setEngine } = flightAudio($("sound"));
+const solo = createScene(params, placeStations, sound);
 let scene = solo,
   rooms,
   mounting,
@@ -51,7 +53,7 @@ async function loadRooms() {
         start() {
           if (scene === solo) {
             savedHold = hold;
-            arena = createScene({ ...params, intro: false, view: "chase", trails: false });
+            arena = createScene({ ...params, intro: false, view: "chase", trails: false }, undefined, sound);
             scene = arena;
             reset();
             setHold(false);
@@ -216,10 +218,10 @@ joystick.touch.addEventListener("change", viewHint);
 window.addEventListener("blur", reset);
 world.onpointermove = (e) => {
   if (!panel.hidden || e.pointerType === "touch" || hold || scene.mode !== "flight") return;
-  if (destination) return;
+  if (destination && !rooms?.active) return;
   const r = world.getBoundingClientRect();
   if (rooms?.active) {
-    const axis = (v) => (Math.abs(v) < 0.1 ? 0 : clamp(v * 1.5, -1, 1));
+    const axis = (v) => Math.sign(v) * clamp((Math.abs(v) - 0.055) / 0.76, 0, 1);
     pointerStick = {
       turn: axis((2 * (e.clientX - r.left)) / r.width - 1),
       climb: axis(1 - (2 * (e.clientY - r.top)) / r.height),
@@ -306,7 +308,7 @@ window.onkeydown = (e) => {
     if (!e.repeat) showPilot();
     return;
   }
-  const shortcuts = { KeyH: "portfolio", KeyM: "chart" };
+  const shortcuts = { KeyH: "portfolio", KeyM: "chart", KeyV: "sound" };
   if (shortcuts[e.code]) {
     e.preventDefault();
     if (!e.repeat) $(shortcuts[e.code]).click();
@@ -610,7 +612,10 @@ function frame(now) {
     if (pointerStick && !input.turn && !input.climb) Object.assign(input, pointerStick);
     if (pointerBoost && performance.now() - pointerBoost >= 200) input.boost = 1;
     flight = rooms.update(dt, input);
-    if (!flight) return;
+    if (!flight) {
+      setEngine(0);
+      return;
+    }
     scene.arenaFrame(flight, dt);
     if (heldFire && panel.hidden) rooms.fire();
   } else if (!hold) {
@@ -625,6 +630,7 @@ function frame(now) {
     scene.setKeys(input.turn, input.climb, false, input.boost);
     scene.step(dt);
   }
+  setEngine(hold ? 0 : scene.enginePower);
   updateGroundControls();
   if (hold && !dirty) return;
   const pixels = scene.render();

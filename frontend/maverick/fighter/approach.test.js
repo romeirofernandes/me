@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { landingPath } from "./approach.js";
+import { landingPath, runwayHalfLength } from "./approach.js";
 import { createScene, DEFAULT_PARAMS } from "./scene.js";
 
 test("final intercepts either threshold without a backwards step or a position cut", () => {
@@ -23,13 +23,14 @@ test("final intercepts either threshold without a backwards step or a position c
       }
       const end = path.at(path.end),
         touchdown = path.at(path.touchdown);
-      assert.ok(Math.abs(touchdown.x) < 1e-6 && Math.abs(Math.abs(touchdown.y) - 48) < 1e-6);
+      assert.ok(Math.abs(touchdown.x) < 1e-6 && Math.abs(Math.abs(touchdown.y) - (runwayHalfLength - 36)) < 1e-6);
       assert.ok(Math.hypot(end.x, end.y) < 1e-6);
     }
 });
 
 test("landing, collision, boarding and departure keep one aircraft in the world", () => {
   let field;
+  const sounds = [];
   const scene = createScene(
     { ...DEFAULT_PARAMS, intro: false },
     (materials, size, x, y, heights) => {
@@ -40,6 +41,7 @@ test("landing, collision, boarding and departure keep one aircraft in the world"
         for (let i = 32; i < 38; i++)
           heights[((y + j) & (size - 1)) * size + ((field.x + i) & (size - 1))] = 15;
     },
+    cue => sounds.push(cue),
   );
   const jet = scene.position;
   assert.equal(scene.landAt({ x: jet.x + 500, y: jet.y }), false);
@@ -79,4 +81,9 @@ test("landing, collision, boarding and departure keep one aircraft in the world"
   assert.equal(scene.mode, "flight");
   assert.equal(scene.position, jet);
   assert.ok(jet.z > parked[2]);
+  scene.roll();
+  scene.roll();
+  scene.fire();
+  scene.fire();
+  assert.deepEqual(sounds, ["landing", "takeoff", "roll", "fire"]);
 });

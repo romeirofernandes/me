@@ -1,6 +1,7 @@
 import { paintKoi } from "../src/components/art/scenes.js";
 import { paintBlossom } from "../src/components/art/blossoms.js";
 import { glyphs } from "./fighter/glyphs.js";
+import { runwayHalfLength as end } from "./fighter/approach.js";
 import { stations } from "./stations.js";
 
 // Render a few portfolio glyphs into the existing material map once. The
@@ -55,7 +56,7 @@ export function placeStations(material, size, startX, startY, heights) {
         if (material[index(x, y)] < 4) continue;
         let cost = Math.hypot(dx, dy) * 0.03;
         for (const rx of [-20, 0, 20, 65])
-          for (const ry of [-80, -36, 0, 36, 80]) {
+          for (const ry of [-end, -end / 2, -36, 0, 36, end / 2, end]) {
             if (rx === 65 && Math.abs(ry) > 36) continue;
             const o = index(x + rx, y + ry);
             cost += material[o] < 4 ? 14 : Math.abs(heights[o] - center) * 0.1;
@@ -89,9 +90,9 @@ export function placeStations(material, size, startX, startY, heights) {
   for (const [i, station] of stations.entries()) {
     const level = Math.max(3, heights[index(station.x, station.y)]);
     const at = (x, y) => index(station.x + x, station.y + y);
-    for (let y = -113; y <= 113; y++)
+    for (let y = -end - 31; y <= end + 31; y++)
       for (let x = -49; x <= 120; x++) {
-        const runway = Math.hypot(Math.max(0, Math.abs(x) - 20), Math.max(0, Math.abs(y) - 85));
+        const runway = Math.hypot(Math.max(0, Math.abs(x) - 20), Math.max(0, Math.abs(y) - end - 3));
         const apron = Math.hypot(Math.max(0, Math.abs(x - 43) - 48), Math.max(0, Math.abs(y) - 25));
         // A ragged grassy shoulder tapers into the existing coast.
         const noise = 2 * Math.sin(y * 0.11 + x * 0.05) + 2 * Math.sin(x * 0.21 - y * 0.07);
@@ -105,11 +106,11 @@ export function placeStations(material, size, startX, startY, heights) {
           const seed = Math.imul(x + 239, 6749) ^ Math.imul(y + 323, 19661);
           material[o] = (seed & 15) === 0 ? 8 : Math.floor((x + y * 0.12) / 5) & 1 ? 6 : 7;
         }
-        if (Math.abs(x) <= 18 && Math.abs(y) <= 82) {
+        if (Math.abs(x) <= 18 && Math.abs(y) <= end) {
           const threshold =
-            Math.abs(y) > 64 && Math.abs(y) < 75 && Math.abs(x) % 6 < 3 && Math.abs(x) > 3;
+            Math.abs(y) > end - 18 && Math.abs(y) < end - 7 && Math.abs(x) % 6 < 3 && Math.abs(x) > 3;
           const line =
-            Math.abs(x) === 17 || (Math.abs(x) < 1 && Math.abs(y) < 56 && (y + 90) % 17 < 8);
+            Math.abs(x) === 17 || (Math.abs(x) < 1 && Math.abs(y) < end - 26 && (y + end) % 17 < 8);
           material[o] = line || threshold ? 17 : 19;
         }
         if (x >= 18 && x < 45 && Math.abs(y) < 6) material[o] = Math.abs(y) === 5 ? 14 : 20;
@@ -137,7 +138,7 @@ export function placeStations(material, size, startX, startY, heights) {
             material[o] = 18;
           }
         }
-        if (Math.abs(x) === 21 && (y + 72) % 18 === 0 && Math.abs(y) <= 73) {
+        if (Math.abs(x) === 21 && (y + end - 6) % 18 === 0 && Math.abs(y) <= end - 6) {
           heights[o] = level + 1;
           material[o] = 18;
         }
@@ -158,7 +159,7 @@ export function placeStations(material, size, startX, startY, heights) {
     }
     stencil(station.band, 27, 10, 21);
     const identifier = String(i + 1).padStart(2, "0");
-    stencil(identifier, -3, 56, 17);
-    stencil(identifier, 3, -56, 17, -1);
+    stencil(identifier, -3, end - 26, 17);
+    stencil(identifier, 3, 26 - end, 17, -1);
   }
 }

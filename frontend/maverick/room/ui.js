@@ -214,7 +214,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     );
     if (reason) element("small", reason, root);
     try {
-      const blob = await postcard(capture, ended.name, ended.score || 0);
+      const blob = await postcard(capture, ended.name, ended.score || 0, LIVERIES[ended.self?.color]?.dot);
       if (!record.isConnected || panel.hidden || screen !== "summary") return;
       if (fileURL) URL.revokeObjectURL(fileURL);
       fileURL = URL.createObjectURL(blob);
@@ -224,11 +224,26 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
       img.src = fileURL;
       root.prepend(img);
       const file = new File([blob], "maverick-flight.png", { type: "image/png" });
-      const download = element("a", "Save PNG", root);
+      const actions = element("div", "", root);
+      actions.className = "record-actions";
+      if (navigator.clipboard?.write && window.ClipboardItem && (ClipboardItem.supports?.("image/png") ?? true)) {
+        const copy = element("button", "Copy image", actions, "primary");
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            status.textContent = "Image copied";
+          } catch {
+            status.textContent = "Clipboard unavailable. Use Save PNG.";
+          }
+        };
+      }
+      const status = element("small", "", root);
+      status.setAttribute("role", "status");
+      const download = element("a", "Save PNG", actions);
       download.href = fileURL;
       download.download = file.name;
       if (navigator.canShare?.({ files: [file] }))
-        action("Share snapshot", root, async () => {
+        action("Share snapshot", actions, async () => {
           try {
             await navigator.share({ files: [file], title: "Maverick flight record" });
           } catch (e) {

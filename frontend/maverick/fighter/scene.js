@@ -237,7 +237,7 @@ function makeJet(x, y, z, yaw) {
   }
 }
 
-export function createScene(initial, decorateWorld) {
+export function createScene(initial, decorateWorld, sound = () => {}) {
   let p = { ...initial }
 
   // ── the jet's slices as lists of voxels
@@ -881,6 +881,7 @@ export function createScene(initial, decorateWorld) {
   function startRoll() {
     const lead = jets[0]
     if (lead.stunt >= 0) return
+    sound("roll")
     const dir = lead.yawRate >= 0 ? 1 : -1
     camSpin = vK > 0.5 ? 1 : 0
     jets.forEach((j, i) => {
@@ -912,6 +913,7 @@ export function createScene(initial, decorateWorld) {
   function fire() {
     if (volleys.length && time - volleys[volleys.length - 1].start < 0.14) return
     const jet = jets[0]
+    sound("fire")
     volleys.push({ x: jet.x, y: jet.y, z: jet.z, ...axes(jet), start: time, scale: jetSize() })
   }
 
@@ -950,7 +952,10 @@ export function createScene(initial, decorateWorld) {
       j.vy = p.downAt ? 0 : -Math.cos(j.yaw) * p.speed
       j.wrecking = !!p.downAt
       j.wreck = p.downAt ? Math.max(0, (frame.at - p.downAt) / 1000) : 0
-      if (i === 0 && j.rolledAt !== p.rolledAt) camSpin = vK > .5 ? 1 : 0
+      if (i === 0 && p.rolledAt && p.rolledAt !== j.rolledAt && frame.at - p.rolledAt < 900) {
+        camSpin = vK > .5 ? 1 : 0
+        sound("roll")
+      }
       j.rolledAt = p.rolledAt
       const rollTime = (frame.at - p.rolledAt) / 900
       j.stunt = p.rolledAt && rollTime >= 0 && rollTime < 1 ? rollTime : -1
@@ -971,12 +976,13 @@ export function createScene(initial, decorateWorld) {
     climbTilt = lead.pitch
     burn = 1
     stepCamera(lead, dt)
-    while (tracers.length && time - tracers[0].start > 0.22) tracers.shift()
+    while (tracers.length && time - tracers[0].start > 0.48) tracers.shift()
   }
   function trace(from, to) {
     const source = jets.find((j) => j.id === from)
     if (!source || source.wrecking) return
     const target = jets.find((j) => j.id === to)
+    sound("fire", source === jets[0] ? 1 : target === jets[0] ? 0.52 : 0.2)
     const dir = axes(source)
     const x = source.x + dir.fx * 18,
       y = source.y + dir.fy * 18,
@@ -989,7 +995,8 @@ export function createScene(initial, decorateWorld) {
       dy: target ? target.y - y : dir.fy * 250,
       dz: target ? target.z - z : dir.fz * 250,
       start: time,
-      hit: !!target,
+      target: target?.id,
+      life: target?.life,
     })
   }
   function projected(x, y, z) {
@@ -1011,7 +1018,22 @@ export function createScene(initial, decorateWorld) {
   }
   function drawArenaEffects() {
     for (const t of tracers) {
-      const head = Math.min(1, (time - t.start) / 0.16)
+      const age = time - t.start
+      if (age >= 0.12 && t.target) {
+        const j = jets.find((jet) => jet.id === t.target && jet.life === t.life)
+        if (j && project(j.x, j.y, j.z)) {
+          const cx = prX, cy = prY, depth = prV - 18
+          const phase = Math.min(1, (age - 0.12) / 0.36)
+          const radius = clamp(prM * 20, 5, 17) * (0.25 + Math.sqrt(phase))
+          for (let spoke = 0; spoke < 7; spoke++) {
+            const a = spoke * 2.4 + t.start
+            for (let r = radius * (0.3 + phase * 0.7); r <= radius; r += 0.7)
+              arenaPixel(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), depth, phase < 0.35 ? core : glow)
+          }
+        }
+      }
+      if (age > 0.16) continue
+      const head = Math.min(1, age / 0.12)
       for (let i = 0; i <= 28; i++) {
         const u = Math.max(0, head - i * 0.004)
         if (project(t.x + t.dx * u, t.y + t.dy * u, t.z + t.dz * u))
@@ -1091,9 +1113,10 @@ export function createScene(initial, decorateWorld) {
     const rolling = d >= p.touchdown
     const goal = d < p.entry ? 63 : 36
     a.speed = rolling
-      ? Math.sqrt(2 * 13.5 * Math.max(0, p.end - d))
+      ? 36 * Math.sqrt(Math.max(0, p.end - d) / (p.end - p.touchdown))
       : a.speed + (goal - a.speed) * (1 - Math.exp(-dt * 1.6))
     a.distance = Math.min(p.end, d + Math.max(0.65, a.speed) * dt)
+    if (!rolling && a.distance >= p.touchdown) sound("landing")
     const next = p.at(a.distance)
     const rate = wrapAngle(next.yaw - j.yaw) / Math.max(0.001, dt)
     j.vx = (next.x - j.x) / Math.max(0.001, dt)
@@ -1180,6 +1203,7 @@ export function createScene(initial, decorateWorld) {
     if (mode !== 'parked') return
     departure = 0
     mode = 'departing'
+    sound("takeoff")
     viewTarget = 1
     walker = null
   }
@@ -2530,6 +2554,12 @@ export function createScene(initial, decorateWorld) {
       wCock.fill(0)
     },
     get mode() { return mode },
+    get enginePower() {
+      if (jets[0].wrecking) return 0
+      const onFinal = mode === 'landing' && approach.distance < approach.path.touchdown
+      if (mode !== 'flight' && mode !== 'departing' && !onFinal) return 0
+      return clamp(speedNow / (p.speed * 1.8), 0, 1)
+    },
     get readyToLand() { return mode==='flight' && introT>=1.9 },
     get groundPosition() { return walker },
     get atDesk() { return mode === 'walking' && Math.hypot(walker.x - jets[0].x - 43, walker.y - jets[0].y) < 15 },
