@@ -495,5 +495,12 @@ export function traveler() {
     target.lerp(gripPosition,1-weight);
     reachOar(0,target);
   }
-  return { root, update, stroke, reachOar, tossPose,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
+  // A point just in front of the lips, in world coordinates, and a nod for chewing.
+  function mouth(out){
+    if(!accents.length)return root.localToWorld(out.set(0,1.42,.24));
+    accents[0].bone.updateWorldMatrix(true,false);
+    return accents[0].bone.localToWorld(out.set(0,.075,.235));
+  }
+  function nod(angle){accents[0]?.bone.rotateX(angle)}
+  return { root, update, stroke, reachOar, tossPose,mouth,nod,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
 }

@@ -134,9 +134,10 @@ export function campfire(){
   sweet.position.y=1.06;skewer.add(sweet);root.add(skewer);
   const up=new T.Vector3(0,1,0),direction=new T.Vector3();
   const grip=new T.Object3D();skewer.add(grip);
-  const roastDir=new T.Vector3(.21,-.23,.97).normalize(),biteDir=new T.Vector3(.48,.74,-.47).normalize();
-  const mouth=new T.Vector3(0,1.40,-1.32), tip=new T.Vector3();
-  const toasted=new T.Color(0xcd9562);
+  const roastDir=new T.Vector3(.21,-.23,.97).normalize(),eatDir=new T.Vector3(.12,.38,-.92).normalize();
+  const mouth=new T.Vector3(), tip=new T.Vector3(), roastTip=new T.Vector3();
+  const raw=new T.Color(0xfff1df),golden=new T.Color(0xdfa365),charred=new T.Color(0x7d5232);
+  const bites=[.95,1.55,2.15];
   function update(s,t){
     for(let i=0;i<dots.count;i++){
       const f=(t*.54+i*.731)%1,a=i*2.4+t*.6;
@@ -146,16 +147,44 @@ export function campfire(){
     fire.clock.value=t;
     light.intensity=7.4+.72*Math.sin(t*6)+.48*Math.cos(t*9);
     skewer.visible=!!s.camp;
-    if(!s.camp)return;
-    const bite=s.camp.bite===null?0:T.MathUtils.smoothstep(t-s.camp.bite,0,.65);
-    sweet.visible=bite<.92;
-    sweet.material.color.set(0xffead2).lerp(toasted,Math.min(1,(t-s.camp.start)/3));
-    tip.copy(stickStart).addScaledVector(roastDir,1.06);tip.y+=rise(0,-1.45);
-    tip.lerp(mouth,bite);tip.y+=.24*Math.sin(bite*Math.PI);
-    direction.copy(roastDir).lerp(biteDir,bite).normalize();
-    skewer.position.copy(tip).addScaledVector(direction,-1.06);
-    grip.position.y=.59*bite;
-    skewer.quaternion.setFromUnitVectors(up,direction);
   }
-  return {root,grip,update};
+  // Seconds since the first bite, mapped to how far the stick has come up, the bites taken and the chewing.
+  function eating(s,t){
+    if(!s.camp||s.camp.bite===null)return {lift:0,taken:0,chew:0,push:0};
+    const u=t-s.camp.bite;
+    const lift=T.MathUtils.smoothstep(u,0,.75)*(1-T.MathUtils.smoothstep(u,2.75,3.4));
+    let taken=0,push=0;
+    for(const at of bites){
+      const k=u-at;
+      if(k>0)taken++;
+      push=Math.max(push,Math.exp(-(((k+.06)/.11)**2)));
+    }
+    const chew=u>bites[0]&&u<3.2?.5+.5*Math.sin((u-bites[0])*15):0;
+    return {lift,taken,chew:chew*(1-T.MathUtils.smoothstep(u,2.8,3.2)),push};
+  }
+  // The skewer is posed after the explorer, so the bite lands on the actual mouth.
+  function hold(s,t,head){
+    if(!s.camp)return 0;
+    const {lift,taken,chew,push}=eating(s,t);
+    const cooked=Math.min(1,(t-s.camp.start)/3.2),burnt=T.MathUtils.smoothstep(t-s.camp.start,7,12);
+    sweet.material.color.copy(raw).lerp(golden,cooked).lerp(charred,burnt*.75);
+    const left=1-taken/bites.length;
+    sweet.visible=left>.01;
+    sweet.scale.set(1,Math.max(.05,left),1);
+    sweet.position.y=1.06-.075*(1-left);
+    root.updateWorldMatrix(true,false);
+    root.worldToLocal(mouth.copy(head));
+    roastTip.copy(stickStart).addScaledVector(roastDir,1.06);roastTip.y+=rise(0,-1.45)+.03*Math.sin(t*1.7);
+    tip.copy(roastTip).lerp(mouth,lift);
+    tip.addScaledVector(eatDir,-.07*(1-push)*lift+.02*push*lift);
+    tip.y+=.22*Math.sin(Math.PI*Math.min(1,lift))*(1-lift);
+    direction.copy(roastDir).lerp(eatDir,lift).normalize();
+    skewer.position.copy(tip).addScaledVector(direction,-(sweet.position.y));
+    // Choke up on the stick so the hand stays within reach while eating.
+    grip.position.y=.52*lift;
+    skewer.quaternion.setFromUnitVectors(up,direction);
+    return .16*chew+.1*push*lift;
+  }
+  function finished(s,t){return s.camp?.bite!=null && t-s.camp.bite>3.4}
+  return {root,grip,update,hold,finished};
 }
