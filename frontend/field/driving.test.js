@@ -69,3 +69,27 @@ test("a bumper sweep follows the driven arc across a pole",()=>{
   const hit=sweepCars(jeep,next,[courier]);
   assert.ok(hit && hit.time>.30 && hit.time<.35);
 });
+
+import {waterline} from "./driving.js";
+import {ground} from "./island.js";
+test("the Jeep floats at the waterline and keeps driving across open sea",()=>{
+  const {jeep}=createFleet();
+  Object.assign(jeep,{x:-40,z:68,heading:-Math.PI/2,hold:false,vx:0,vz:0,speed:0});
+  assert.ok(ground(jeep.x,jeep.z)<-1.5);
+  jeep.y=waterline;
+  for(let i=0;i<150;i++)drive(jeep,1,0,false,1/60);
+  assert.ok(jeep.speed>2,"propeller drives the hull");
+  assert.ok(jeep.float>.9);
+  assert.ok(Math.abs(jeep.y-waterline)<.15,"rides at the waterline");
+  const heading=jeep.heading;
+  for(let i=0;i<60;i++)drive(jeep,1,1,false,1/60);
+  assert.ok(Math.abs(jeep.heading-heading)>.2,"rudder steers afloat");
+});
+test("a Jeep pointing down a steep bank can reverse out",()=>{
+  const {jeep}=createFleet();
+  Object.assign(jeep,{heading:0,hold:false,vx:0,vz:0,speed:0,pitch:.6});
+  const start={...jeep};
+  for(let i=0;i<120;i++)drive(jeep,-1,0,false,1/60);
+  assert.ok(jeep.speed<-1);
+  assert.ok(course(start,jeep).distance>1);
+});

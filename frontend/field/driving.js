@@ -8,13 +8,19 @@ export function wheelPoint(v,side,length){
   const sn=Math.sin(v.heading),cs=Math.cos(v.heading),scale=1+v.y/radius;
   return plotPoint(v,(side*cs+length*sn)/scale,(length*cs-side*sn)/scale);
 }
+// Afloat, the chassis rides at this height with its tyres folded into floats.
+export const waterline=-.46;
+// 0 with all four tyres on the ground, 1 once the hull is fully supported by water.
+export const wetness=floor=>Math.min(1,Math.max(0,(-.12-floor)/.5));
 function contact(v){
-  const heights=axles.map(([side,length])=>{
+  const floors=axles.map(([side,length])=>{
     const p=wheelPoint(v,side,length);return ground(p.x,p.z);
   });
+  const heights=floors.map(h=>Math.max(h,waterline));
   return {height:heights.reduce((a,b)=>a+b)/4,
     pitch:-Math.atan2(heights[0]+heights[1]-heights[2]-heights[3],4.54),
-    roll:Math.atan2(heights[1]+heights[3]-heights[0]-heights[2],3.48),heights};
+    roll:Math.atan2(heights[1]+heights[3]-heights[0]-heights[2],3.48),heights,
+    float:floors.reduce((a,h)=>a+wetness(h),0)/4};
 }
 export function parkJeep(v){
   const c=contact(v);v.hold=true;v.y=c.height;v.pitch=c.pitch;v.roll=c.roll;
@@ -36,26 +42,30 @@ export function drive(v,gas,turn,brake,dt,obstructed){
     v.speed=v.vx=v.vz=v.spin=v.turnRate=v.throttle=0;
     v.steer+=(turn*.53-v.steer)*(1-Math.exp(-dt*9));return 0;
   }
-  const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
-  const longitudinal=v.vx*sn+v.vz*cs, lateral=(v.vx*cs-v.vz*sn)*Math.exp(-dt*(brake?3:9));
+  const sn=Math.sin(v.heading),cs=Math.cos(v.heading),wet=contact(v).float;
+  // Tyres grip on land. Afloat, the hull slides sideways and a propeller pushes and steers.
+  const longitudinal=v.vx*sn+v.vz*cs, lateral=(v.vx*cs-v.vz*sn)*Math.exp(-dt*(brake?3:9-7.2*wet));
   v.steer+=(turn*.53/(1+.037*Math.abs(longitudinal))-v.steer)*(1-Math.exp(-9*dt));
   v.throttle=(v.throttle||0)+(gas-(v.throttle||0))*(1-Math.exp(-dt*(gas?7:13)));
   const throttle=brake?0:v.throttle;
-  const thrust=throttle*(longitudinal*throttle<0?17:throttle<0?4.8:9.4);
-  let speed=longitudinal+(thrust+8*Math.sin(v.pitch)-.038*longitudinal*Math.abs(longitudinal))*dt;
-  const friction=(brake?22:gas?.55:2.6)*dt;
+  // Reverse is geared low but strong, so a nose-down Jeep can always back out.
+  const thrust=throttle*(longitudinal*throttle<0?17:throttle<0?8.6:9.4)*(1-.42*wet);
+  let speed=longitudinal+(thrust+4.6*Math.sin(v.pitch)*(1-wet)-(.038+.11*wet)*longitudinal*Math.abs(longitudinal))*dt;
+  const friction=(brake?22-14*wet:gas?.55:2.6-1.6*wet)*dt;
   speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-friction);
   v.spin*=Math.exp(-3.8*dt);
-  const targetYaw=speed*Math.tan(v.steer)/2.27;
+  const targetYaw=speed*Math.tan(v.steer)/2.27+wet*throttle*Math.tan(v.steer)*.9;
   v.turnRate=(v.turnRate||0)+(targetYaw-(v.turnRate||0))*(1-Math.exp(-dt*9));
   const yaw=(v.turnRate+v.spin)*dt,heading=v.heading+yaw;
   const next={...v,heading,vx:speed*Math.sin(heading)+lateral*cs,vz:speed*Math.cos(heading)-lateral*sn};
   const correction=travel(next,next.vx*dt,next.vz*dt);next.heading+=correction;
 
   const c=contact(next);
-  let blocked=c.heights.some(h=>h<-.19)||c.height-v.y>.63;
+  // A wall of ground counts only when the car is driving into it. Moves that lower the nose always pass.
+  let blocked=c.height-v.y>.63 && c.height>contact(v).height;
   for(const [side,length] of bumperProbes){
     if(blocked)break;
+    if(length*speed<0)continue;
     const p=wheelPoint(next,side,length*1.22),body={...p,y:c.height+.08,vx:0,vz:0};
     resolveBody(body,.34,1.38);
     blocked=Math.abs(body.x-p.x)+Math.abs(body.z-p.z)>.002 || obstructed?.(body);
@@ -63,11 +73,14 @@ export function drive(v,gas,turn,brake,dt,obstructed){
   if(blocked){v.speed=v.vx=v.vz=v.turnRate=v.spin=0;return 0}
   Object.assign(v,{x:next.x,z:next.z,heading:next.heading,vx:next.vx,vz:next.vz,speed});
   rotateVelocity(v,correction);
-  v.vy+=(88*(c.height-v.y)-13*v.vy)*dt;
+  v.clock=((v.clock||0)+dt)%1000;
+  const swell=c.float*(.045*Math.sin(v.clock*1.9+v.x*.3)+.02*Math.sin(v.clock*3.1+v.z*.5));
+  v.vy+=(88*(c.height+swell-v.y)-13*v.vy)*dt;
   v.y=Math.max(c.height-.10,v.y+v.vy*dt);
+  v.float=c.float;
   const gain=1-Math.exp(-8*dt);
-  v.pitch+=(c.pitch-.005*thrust-v.pitch)*gain;
-  v.roll+=(c.roll+Math.max(-.095,Math.min(.095,yaw/dt*speed*.012))-v.roll)*gain;
+  v.pitch+=(c.pitch-.005*thrust+c.float*(.05*throttle+.025*Math.sin(v.clock*1.6))-v.pitch)*gain;
+  v.roll+=(c.roll+Math.max(-.095,Math.min(.095,yaw/dt*speed*.012))+c.float*.03*Math.sin(v.clock*1.3+1)-v.roll)*gain;
   v.phase=(v.phase+speed*dt/.42)%(Math.PI*2);
   return yaw+correction;
 }

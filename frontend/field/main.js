@@ -10,7 +10,8 @@ import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
 import {campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
-import { row, resolveHull } from "./rowing.js";
+import { row, resolveHull, boatDesigns } from "./rowing.js";
+const boatName=v=>boatDesigns[v.id]?boatDesigns[v.id].name[0]+boatDesigns[v.id].name.slice(1).toLowerCase()+" rowboat":"Rowboat";
 import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
@@ -203,6 +204,8 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat && e.code === "KeyG") globeView();
   if (!e.repeat && e.code === "KeyV") view.click();
   if (!e.repeat && e.code === "KeyE") interact();
+  if (!e.repeat && e.code === "KeyF" && !$("#swap").hidden) $("#swap").click();
+  if (!e.repeat && e.code === "KeyP") { e.preventDefault(); clear(); $("#identity").click(); return; }
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -447,8 +450,8 @@ function updateHud(hour) {
   }
   if(!s.vehicle){s.jeep=nearest("jeep");s.boat=nearest("boat");s.balloon=nearest("balloon")}
   if (s.vehicle) {
-    place=s.vehicle.kind==="jeep"?s.vehicle.name:s.vehicle.kind==="boat"?"Rowboat":"Balloon";
-    message=s.seat===1?"Passenger seat":s.driving?(touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
+    place=s.vehicle.kind==="jeep"?s.vehicle.name:s.vehicle.kind==="boat"?boatName(s.vehicle):"Balloon";
+    message=s.seat===1?"Passenger seat":s.driving?(s.jeep.float>.5?"Afloat on the floats. W / S drives the propeller, A / D works the rudder.":touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
       s.rowing?"Row forward or back and steer with the oars.":(touch.matches?"Hold the centre and slide to climb or descend.":"Space to climb. Shift to descend. WASD to steer.");
     if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
     else if(!s.riding || s.balloon.y-Math.max(0,ground(s.balloon.x,s.balloon.z))<1){
@@ -494,7 +497,10 @@ function updateHud(hour) {
        view.textContent="First person · V";clear();
      };
    }else if(s.camp.bite!==null){
-     message="Move to leave the log.";prompt="Stand up · E";action=leaveCamp;
+     const done=now-s.camp.bite>3.4;
+     message=done?"Gooey. Move to leave the log.":"Mmm.";
+     prompt=done?"Toast another · E":"";
+     action=done?()=>{s.camp.start=performance.now()/1000;s.camp.bite=null}:null;
    }else{
      message=now-s.camp.start<3?"Hold it over the embers. Move to stand up.":"Golden brown. Move to stand up.";
      prompt=now-s.camp.start<3?"":"Eat marshmallow · E";
@@ -507,7 +513,7 @@ function updateHud(hour) {
    const v=choices[0];
    if(v){
      const seat=v.seats.indexOf(null);
-     place=v.kind==="jeep"?v.name:v.kind==="boat"?"Rowboat":"Balloon meadow";
+     place=v.kind==="jeep"?v.name:v.kind==="boat"?boatName(v):"Balloon meadow";
      prompt=seat<0?"":(seat===1?"Ride along":v.kind==="jeep"?"Drive "+v.name:v.kind==="boat"?"Take the oars":"Climb aboard")+" · E";
      message=seat<0?"All seats occupied":"";
      action=seat<0?null:()=>session.claim(v);
@@ -515,7 +521,7 @@ function updateHud(hour) {
  }
  const swap=$("#swap");
  swap.hidden=!s.vehicle||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;
- swap.textContent=s.seat===1?"Take controls":"Passenger seat";
+ swap.textContent=(s.seat===1?"Take controls":"Passenger seat")+" · F";
 
  if(s.basketStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";

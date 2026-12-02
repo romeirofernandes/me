@@ -15,6 +15,7 @@ function nameTag(name){
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
   sprite.scale.set(2.48,.43,1);return sprite;
 }
+const hand=new T.Vector3();
 export function visitorModels(world,trucks){
   const models=new Map();
   function remove(id,m){
@@ -39,7 +40,10 @@ export function visitorModels(world,trucks){
         riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.mode==="sit",grounded:p.mode!=="jump",
         yaw:p.facing,facing:v?.heading??p.facing};
       m.actor.update(pose,p.speed||0,dt);m.anchor();
-      if(pose.driving)seatExplorer(m.actor.root,trucks[v.id].root,p.seat);
+      if(pose.driving){
+        seatExplorer(m.actor.root,trucks[v.id].root,p.seat);
+        if(p.seat===0)for(let i=0;i<2;i++)m.actor.reachOar(i,trucks[v.id].grip(i,hand));
+      }
     }
   }};
 }

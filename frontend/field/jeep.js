@@ -1,7 +1,7 @@
 import * as T from "three";
 import {coachwork,roadWheel,wheelArch,headlamp,underbodyShade} from "./coachwork.js";
 import {ground} from "./island.js";
-import {axles,wheelPoint} from "./driving.js";
+import {axles,wheelPoint,wetness} from "./driving.js";
 
 export function jeep(spec,number){
   const root=new T.Group(), chassis=new T.Group();
@@ -213,27 +213,72 @@ export function jeep(spec,number){
   const glass=new T.Mesh(new T.PlaneGeometry(1.57,.63),new T.MeshStandardMaterial({color:0xa4c8c9,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));
   glass.position.set(0,1.60,.335);glass.rotation.x=-.32;chassis.add(glass);
   const spare=tire.clone();spare.rotation.y=Math.PI/2;spare.position.set(.22,1.10,-1.76);chassis.add(spare);
+  // Amphibious kit: each tyre folds flat on its hub and a striped collar inflates around it.
+  const collarCanvas=document.createElement("canvas");collarCanvas.width=256;collarCanvas.height=16;
+  const cg=collarCanvas.getContext("2d");cg.fillStyle="#efe3c4";cg.fillRect(0,0,256,16);
+  cg.fillStyle=spec.id==="alpine"?"#4f6b78":"#c4523c";
+  for(let i=0;i<8;i++)cg.fillRect(i*32,0,12,16);
+  const collarMap=new T.CanvasTexture(collarCanvas);collarMap.colorSpace=T.SRGBColorSpace;collarMap.wrapS=T.RepeatWrapping;
+  const collarMaterial=new T.MeshStandardMaterial({map:collarMap,roughness:.45});
+  const collarGeometry=new T.TorusGeometry(.44,.135,14,40);
+  const valveGeometry=new T.CylinderGeometry(.018,.018,.07,8),valveMaterial=new T.MeshStandardMaterial({color:0x3b3d38,roughness:.6});
   const wheels=axles.map(([x,z])=>{
-    const pivot=new T.Group(),wheel=tire.clone();pivot.position.set(x,.42,z);pivot.add(wheel);chassis.add(pivot);return {pivot,wheel};
+    const pivot=new T.Group(),fold=new T.Group(),wheel=tire.clone();
+    pivot.position.set(x,.42,z);fold.add(wheel);pivot.add(fold);chassis.add(pivot);
+    const collar=new T.Mesh(collarGeometry,collarMaterial);collar.rotation.y=Math.PI/2;
+    const valve=new T.Mesh(valveGeometry,valveMaterial);valve.position.set(0,.44,0);valve.rotation.z=Math.PI/2;
+    collar.add(valve);fold.add(collar);collar.visible=false;
+    return {pivot,fold,wheel,collar,side:Math.sign(x)};
   });
+  // Propeller and rudder drop from under the rear bumper when the hull lifts.
+  const drive=new T.Group();drive.position.set(0,.5,-1.72);chassis.add(drive);
+  const strut=new T.Mesh(new T.BoxGeometry(.07,.42,.09),new T.MeshStandardMaterial({color:0x42453c,roughness:.5,metalness:.4}));
+  strut.position.y=-.21;drive.add(strut);
+  const rudder=new T.Mesh(new T.BoxGeometry(.025,.24,.2),strut.material);rudder.position.set(0,-.33,-.13);drive.add(rudder);
+  const screw=new T.Group();screw.position.set(0,-.38,.02);drive.add(screw);
+  const blade=new T.Mesh(new T.BoxGeometry(.06,.19,.012),new T.MeshStandardMaterial({color:0xc59a5c,roughness:.3,metalness:.7}));
+  blade.position.y=.09;
+  for(let i=0;i<3;i++){const arm=new T.Group();arm.rotation.z=i*Math.PI*2/3;const b=blade.clone();b.rotation.y=.5;arm.add(b);screw.add(arm)}
+  screw.add(new T.Mesh(new T.SphereGeometry(.035,10,8),blade.material));
+  let afloat=0,turning=0;
   const headlights=new T.SpotLight(0xffe4ab,0,22,.54,.54,1.2);
   headlights.position.set(0,1.12,1.82);headlights.target.position.set(0,-.90,14);
   chassis.add(headlights,headlights.target);
   const lamps=[-.60,.60].map(x=>{
     const lamp=headlamp();lamp.position.set(x,1.18,1.859);chassis.add(lamp);return lamp;
   });
-  return {root,update(v,darkness){
+  // Hands hold the rim at ten and two and turn with it, sliding once the wheel passes a quarter turn.
+  function grip(index,out,turn=steering.rotation.z){
+    const a=(index?Math.PI/6:Math.PI*5/6)+T.MathUtils.clamp(turn,-1.1,1.1);
+    root.updateWorldMatrix(true,true);
+    return column.localToWorld(out.set(.183*Math.cos(a),.183*Math.sin(a),-.02));
+  }
+  return {root,grip,update(v,darkness){
     const lit=darkness>.05 && v.seats.some(Boolean);
     headlights.intensity=lit?34*darkness:0;lamps.forEach(lamp=>lamp.material.emissive.setHex(lit?0xffe1ab:0));headlights.visible=lit;
     root.position.set(v.x,v.y,v.z);root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");
     steering.rotation.z=-v.steer*3.15;
     dial.rotation.z=2.33-Math.min(1,Math.abs(v.speed)*3.6/60)*4.66;
-    wheels.forEach(({pivot,wheel},i)=>{
-      const [x,z]=axles[i],p=wheelPoint(v,x,z);
+    const floors=axles.map(([x,z])=>{const p=wheelPoint(v,x,z);return ground(p.x,p.z)});
+    const target=floors.reduce((a,h)=>a+wetness(h),0)/4;
+    afloat+=(target-afloat)*.08;
+    const fold=T.MathUtils.smoothstep(afloat,.05,.6),inflate=T.MathUtils.smoothstep(afloat,.3,.9);
+    wheels.forEach(({pivot,fold:hinge,wheel,collar,side},i)=>{
+      const [x,z]=axles[i];
       const plane=v.y+x*Math.sin(v.roll)-z*Math.sin(v.pitch);
-      pivot.position.y=.42+T.MathUtils.clamp(ground(p.x,p.z)-plane,-.17,.17);
-      pivot.rotation.y=i<2?v.steer:0;wheel.rotation.x=v.phase;
+      pivot.position.y=.42+T.MathUtils.clamp(floors[i]-plane,-.17,.17)*(1-fold)+.06*fold;
+      pivot.position.x=x+side*.2*fold;
+      pivot.rotation.y=i<2?v.steer*(1-fold):0;
+      hinge.rotation.z=-side*fold*Math.PI/2;
+      wheel.rotation.x=v.phase*(1-fold);
+      collar.visible=inflate>.01;
+      collar.scale.setScalar(.82+.18*inflate);
+      collar.rotation.x=inflate*.6;
     });
+    drive.visible=fold>.02;drive.rotation.x=(1-fold)*-1.4;
+    turning+=(Math.abs(v.throttle||0)*(v.throttle<0?-1:1)*fold*28-turning)*.1;
+    screw.rotation.z+=turning*.016;
+    rudder.rotation.y=-v.steer*1.2*fold;
   }};
 }
 

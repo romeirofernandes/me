@@ -63,8 +63,8 @@ export function createWorld(canvas, sites, collections) {
   let craft = balloon();
   const player = traveler(),
     { fish, jelly, sail } = wildlife();
-  let boat = skiff();
-  const boats={reed:boat,heron:skiff(),tern:skiff()}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
+  let boat = skiff("reed");
+  const boats={reed:boat,heron:skiff("heron"),tern:skiff("tern")}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
   const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
   const extraFleet=[...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
   world.add(...extraFleet);
@@ -168,6 +168,7 @@ export function createWorld(canvas, sites, collections) {
   }
   world.add(sea,flies.group);
   // Store impacts in the sea's own coordinates so a wake stays behind the mover.
+  const jeepWake={};
   let nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
   function waterImpact(contact,t,effort){
       const lat=contact.z/radius,lon=contact.x/radius;
@@ -449,14 +450,24 @@ export function createWorld(canvas, sites, collections) {
     });
     sail.rotation.z = 0.035 * Math.sin(t * 0.7);
     disturbWater(s,t,speed);
-    anchors.forEach((update) => update());
-    if(s.driving&&s.seat===0){
-      for(const [i,x] of [-.58,-.28].entries())player.reachOar(i,truck.root.localToWorld(handle.set(x,1.24,.045)));
+    // Floating Jeeps leave a wake from the propeller and a bow wave at speed.
+    for(const v of Object.values(s.fleet)){
+      if(v.kind!=="jeep"||!(v.float>.5)||Math.abs(v.speed)<.8||t<(jeepWake[v.id]||0))continue;
+      jeepWake[v.id]=t+.9/Math.min(5,Math.abs(v.speed));
+      const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
+      for(const [side,along,effort] of [[0,-1.9,.5],[-.9,1.7,.3],[.9,1.7,.3]])
+        waterImpact(plotPoint(v,side*cs+along*sn,along*cs-side*sn),t,effort*Math.min(1,Math.abs(v.speed)/4));
     }
-    if(s.camp)player.reachOar(0,camp.grip.getWorldPosition(handle));
+    anchors.forEach((update) => update());
     centerGlobe(world, s);
+    if(s.camp){
+      player.root.updateWorldMatrix(true,true);
+      player.nod(camp.hold(s,t,player.mouth(handle)));
+      player.reachOar(0,camp.grip.getWorldPosition(handle));
+    }
     if(s.driving){
       seatExplorer(player.root,truck.root,s.seat);
+      if(s.seat===0)for(let i=0;i<2;i++)player.reachOar(i,truck.grip(i,handle));
       if(first){
         const side=s.seat===0?-.43:.43,look=s.yaw-s.jeep.heading;
         const base=eye.set(side,1.61,-.36);
@@ -475,7 +486,7 @@ export function createWorld(canvas, sites, collections) {
       }
     }
     Object.values(boats).forEach((b,i)=>{
-      b.root.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.root.matrixWorld).invert();
+      b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });
     renderer.render(scene,camera);
   };
