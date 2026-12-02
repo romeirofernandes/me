@@ -100,7 +100,7 @@ export function islandSounds(button){
 
   // Per-frame state used to detect events between frames.
   const memory={distance:0,surface:"grass",afloat:0,burner:false,phase:0,swimming:false,grounded:true,vy:0,
-    impacts:new WeakMap(),crackle:0,food:new WeakSet(),vehicle:null,seat:-1,pages:"",balloonFloor:true,boatSpeed:0};
+    crackle:0,food:new WeakSet(),vehicle:null,seat:-1,pages:"",balloonFloor:true,boatSpeed:0};
 
   function surface(s){
     if(insideHouse(s.x,s.z)||Number.isFinite(jettyFloor(s.x,s.z)))return "wood";
@@ -142,7 +142,7 @@ export function islandSounds(button){
       return;
     }
     last=t;
-    const jeep=s.driving?s.jeep:null,driver=jeep&&s.seat===0;
+    const jeep=s.driving?s.jeep:null;
     // Boarding and leaving: seat creak and a door-latch clunk.
     if(s.vehicle!==memory.vehicle||s.seat!==memory.seat){
       const kind=(s.vehicle||memory.vehicle)?.kind;
