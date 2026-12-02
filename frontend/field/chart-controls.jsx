@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import GlideSelect from "./vendor/GlideSelect";
 import SlingSlider from "./vendor/SlingSlider";
 import { Button, buttonVariants } from "../src/components/ui/Button.jsx";
 import { destinations } from "./places";
+import { cast } from "./explorer.js";
 
 export function mountControls(s, guide, close) {
   for (const el of document.querySelectorAll(
@@ -21,10 +22,23 @@ export function mountControls(s, guide, close) {
     const [speed, setSpeed] = useState(s.cruise);
     const options = [...destinations, ...pins],
       target = options.find((d) => d.name === name) || selected;
+    // [ and ] step through destinations while the map is open.
+    useEffect(() => {
+      function step(e) {
+        if (document.querySelector("#atlas").hidden || e.target.closest?.("input")) return;
+        const by = e.code === "BracketRight" ? 1 : e.code === "BracketLeft" ? -1 : 0;
+        if (!by) return;
+        e.preventDefault();
+        const at = options.findIndex((d) => d.name === name);
+        select(options[(at + by + options.length) % options.length].name);
+      }
+      window.addEventListener("keydown", step);
+      return () => window.removeEventListener("keydown", step);
+    });
     return (
       <>
         <div className="map-field">
-          <span>Destination</span>
+          <span>Destination · [ ]</span>
           <GlideSelect
             options={options.map((d) => d.name)}
             value={name}
@@ -53,16 +67,18 @@ export function mountControls(s, guide, close) {
         <div className="map-actions">
           <Button
             size="sm"
+            data-key="KeyF"
             onClick={() => {
               guide(target);
               close();
             }}
           >
-            Follow trail
+            Follow trail · F
           </Button>
           <Button
             size="sm"
             variant="secondary"
+            data-key="KeyB"
             disabled={pins.includes(target)||s.seat===1}
             onClick={() => {
               s.trail = [];
@@ -71,11 +87,12 @@ export function mountControls(s, guide, close) {
               close();
             }}
           >
-            Fly by balloon
+            Fly by balloon · B
           </Button>
           <Button
             size="sm"
             variant="secondary"
+            data-key="KeyC"
             onClick={() => {
               s.route = null;
               s.trail = [];
@@ -83,7 +100,7 @@ export function mountControls(s, guide, close) {
               close();
             }}
           >
-            Clear route
+            Clear route · C
           </Button>
         </div>
       </>
@@ -103,14 +120,10 @@ export function mountControls(s, guide, close) {
   };
 }
 
-// Outfit picker for the explorer card. Colours match the canvas and felt hat of each look.
-const outfits = [
-  ["Ranger", "#687455", "#8b7657"],
-  ["Mountaineer", "#a75841", "#5e5145"],
-  ["Naturalist", "#487a82", "#b6a583"],
-  ["Navigator", "#4e628b", "#52646a"],
-];
-export function mountOutfit(el, initial) {
+// Character picker for the explorer card. Each swatch shows skin over coat colour.
+const hex = (n) => "#" + n.toString(16).padStart(6, "0");
+const outfits = cast.map((c) => [c.name, hex(c.coat), hex(c.skin)]);
+export function mountOutfit(el, initial, onPick) {
   const root = createRoot(el);
   const state = { index: initial };
   function Picker({ index }) {
@@ -118,6 +131,7 @@ export function mountOutfit(el, initial) {
       <GlideSelect
         options={outfits.map(([name, coat, hat]) => ({
           value: name,
+          tag: String(outfits.findIndex(([n]) => n === name) + 1),
           label: (
             <span className="outfit-option">
               <span className="outfit-swatch" style={{ background: `linear-gradient(135deg, ${hat} 0 45%, ${coat} 45%)` }} />
@@ -129,6 +143,7 @@ export function mountOutfit(el, initial) {
         onChange={(name) => {
           state.index = outfits.findIndex(([n]) => n === name);
           root.render(<Picker index={state.index} />);
+          onPick?.(state.index);
         }}
         ariaLabel="Outfit" size="md" menuWidth={200}
         surfaceColor="#ffffff0d"

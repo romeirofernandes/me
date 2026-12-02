@@ -127,13 +127,25 @@ function waterClip(model, tread) {
   );
 }
 
+// Four explorers on one rig: same height, stride and physics, different people.
+export const cast = [
+  { name: "Ranger", skin: 0xb97953, coat: 0x687455, collar: 0x47513e, trousers: 0x514d3e, hair: 0x46362e,
+    face: "beard", style: "short", hat: "bush", felt: 0x8b7657, pack: "big" },
+  { name: "Scout", skin: 0xd9a67c, coat: 0xa75841, collar: 0x74473c, trousers: 0x3f4a52, hair: 0x5a3020,
+    face: "clean", lips: 0xa8615a, style: "ponytail", hat: "cap", felt: 0x2f4a47, pack: "small", slim: true, earrings: true },
+  { name: "Professor", skin: 0xe2b597, coat: 0x4e628b, collar: 0x334063, trousers: 0x6b5d4c, hair: 0xdcd6cb,
+    face: "moustache", style: "fringe", hat: "flat", felt: 0x6e6252, pack: "satchel", glasses: true, scarf: 0xb8453a },
+  { name: "Naturalist", skin: 0x7a4b35, coat: 0x487a82, collar: 0x34595a, trousers: 0x5b5040, hair: 0x231b17,
+    face: "clean", lips: 0x5e3428, style: "curly", hat: "none", headband: 0xd9a441, pack: "big", bandana: 0xc0532f },
+];
 function outfit(scene,look) {
   for (const name of ["Head", "Cape", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"])
     scene.getObjectByName("Rogue_" + name).visible = false;
 
   const chest = scene.getObjectByName("chest"), skull = scene.getObjectByName("head");
-  const canvas = [0x687455,0xa75841,0x487a82,0x4e628b][look], collar = [0x47513e,0x74473c,0x34595a,0x334063][look], leather = 0x694631;
-  const skin = [0xb97953,0x925c43,0xd9a67c,0xae795f][look], beard = [0x46362e,0x352c29,0x74533b,0x3e3025][look], brass = 0xc5a268;
+  const who = cast[look] || cast[0];
+  const canvas = who.coat, collar = who.collar, leather = 0x694631, trousers = who.trousers;
+  const skin = who.skin, beard = who.hair, brass = 0xc5a268;
   // Fit each piece in the joint's rest frame. The arm bones point along local Y.
   function surface(parent, geometry, color, x, y, z) {
     const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({color, roughness: .9}));
@@ -156,8 +168,8 @@ function outfit(scene,look) {
     return surface(parent, new RoundedBoxGeometry(w,h,d,1,.009),color,x,y,z);
   }
   const hips = scene.getObjectByName("hips");
-  oval(hips, 0x514d3e, 0,.105,0,.255,.139,.165);
-  profile(chest, canvas, [[0,-.39],[.24,-.39],[.249,-.31],[.234,-.21],
+  oval(hips, trousers, 0,.105,0,.255,.139,.165);
+  const torso = profile(chest, canvas, [[0,-.39],[.24,-.39],[.249,-.31],[.234,-.21],
     [.275,-.045],[.31,.08],[.299,.13],[.245,.17],[.122,.207],[0,.207]], .70);
   profile(chest, leather, [[.245,-.34],[.255,-.335],[.25,-.28],[.24,-.275]], .72);
   patch(chest, brass, 0,-.307,.18,.073,.048,.018);
@@ -174,9 +186,9 @@ function outfit(scene,look) {
     oval(scene.getObjectByName("wrist"+suffix),skin,0,.038,0,.054,.076,.054);
     const thigh=scene.getObjectByName("upperleg"+suffix);
     const shin=scene.getObjectByName("lowerleg"+suffix);
-    profile(thigh,0x514d3e,[[0,-.09],[.096,-.085],[.124,-.02],[.12,.082],
+    profile(thigh,trousers,[[0,-.09],[.096,-.085],[.124,-.02],[.12,.082],
       [.098,.218],[.09,.261],[0,.267]],1.14);
-    oval(shin,0x514d3e,0,.051,0,.096,.126,.107);
+    oval(shin,trousers,0,.051,0,.096,.126,.107);
     profile(shin,leather,[[0,.07],[.104,.075],[.102,.102],[.087,.113],[.079,.176],[0,.18]],1.12);
     const foot=scene.getObjectByName("foot"+suffix);
     const boot=new T.Group();
@@ -231,20 +243,73 @@ function outfit(scene,look) {
     oval(hand,skin,0,.04,-.047,.035,.054,.03);
   }
 
+  if (who.slim) torso.scale.x = .92;
   oval(chest,skin,0,.214,0,.102,.126,.091);
   profile(skull,skin,[[0,-.009],[.099,-.005],[.142,.043],[.167,.125],
     [.17,.226],[.157,.301],[.112,.351],[0,.367]],.91);
   for(const side of [-1,1]){
     oval(skull,skin,side*.161,.149,-.002,.03,.051,.027);
-    oval(skull,beard,side*.059,.193,.138,.036,.011,.008).rotation.z=side*.10;
+    oval(skull,beard,side*.059,.196,.138,.034,who.slim?.007:.011,.008).rotation.z=side*(who.slim?-.14:.10);
     oval(skull,0x2c2823,side*.060,.164,.143,.013,.012,.009);
-    oval(skull,beard,side*.133,.101,.057,.034,.086,.061);
+    if(who.face==="beard")oval(skull,beard,side*.133,.101,.057,.034,.086,.061);
+    if(who.earrings)oval(skull,brass,side*.166,.098,.004,.012,.018,.012);
   }
   oval(skull,skin,0,.128,.15,.03,.047,.04);
-  oval(skull,beard,0,.048,.061,.148,.065,.092);
-  for(const side of [-1,1])
-    oval(skull,beard,side*.028,.084,.147,.039,.015,.014).rotation.z=side*.15;
-  patch(skull,0x77503d,0,.063,.154,.049,.009,.007);
+  if(who.face==="beard"){
+    oval(skull,beard,0,.048,.061,.148,.065,.092);
+    for(const side of [-1,1])
+      oval(skull,beard,side*.028,.084,.147,.039,.015,.014).rotation.z=side*.15;
+    patch(skull,0x77503d,0,.063,.154,.049,.009,.007);
+  }else if(who.face==="moustache"){
+    for(const side of [-1,1])
+      oval(skull,beard,side*.03,.086,.142,.042,.017,.016).rotation.z=side*.28;
+    oval(skull,beard,0,.032,.115,.045,.04,.035);
+    patch(skull,0x8a5040,0,.064,.139,.04,.008,.007);
+  }else{
+    // Lips and a soft chin where the beard would be.
+    oval(skull,who.lips,0,.069,.136,.034,.011,.012);
+    oval(skull,skin,0,.03,.1,.07,.045,.05);
+  }
+  if(who.glasses){
+    const rim=new T.MeshStandardMaterial({color:0x2a2622,roughness:.4,metalness:.5});
+    for(const side of [-1,1]){
+      const lens=new T.Mesh(new T.TorusGeometry(.036,.006,6,20),rim);
+      lens.position.set(side*.06,.166,.157);skull.add(lens);
+      const arm=new T.Mesh(new T.BoxGeometry(.006,.006,.15),rim);
+      arm.position.set(side*.098,.17,.085);arm.rotation.y=side*-.18;skull.add(arm);
+    }
+    const bridge=new T.Mesh(new T.BoxGeometry(.05,.006,.006),rim);bridge.position.set(0,.172,.16);skull.add(bridge);
+  }
+  // Hair under (or instead of) the hat.
+  if(who.style==="ponytail"){
+    oval(skull,beard,0,.252,-.03,.176,.128,.158);
+    oval(skull,beard,0,.17,-.075,.166,.135,.105);
+    oval(skull,beard,0,.3,.085,.15,.05,.075).rotation.x=-.35;
+    for(const side of [-1,1])oval(skull,beard,side*.15,.17,.03,.035,.09,.06);
+    [[.25,-.18,.058],[.2,-.215,.052],[.145,-.23,.046],[.09,-.225,.038],[.045,-.21,.03]].forEach(([y,z,r])=>oval(skull,beard,0,y,z,r,r*1.15,r));
+    const tie=surface(skull,new T.TorusGeometry(.04,.012,6,16),who.felt,0,.235,-.19);tie.rotation.x=.9;
+  }else if(who.style==="fringe"){
+    for(const side of [-1,1])oval(skull,beard,side*.152,.2,-.035,.04,.075,.1);
+    oval(skull,beard,0,.205,-.13,.135,.075,.055);
+  }else if(who.style==="curly"){
+    for(let i=0;i<34;i++){
+      const a=i*2.399,y=1-(i+.5)/34*.62,r=Math.sqrt(1-y*y);
+      const x=Math.cos(a)*r,z=Math.sin(a)*r;
+      if(z>.45&&y<.62)continue;
+      const size=.052+.014*Math.sin(i*1.7);
+      oval(skull,beard,x*.165,.215+y*.165,z*.155-.012,size,size,size);
+    }
+    const band=surface(skull,new T.TorusGeometry(.168,.017,8,32),who.headband,0,.29,-.005);
+    band.rotation.x=Math.PI/2;band.scale.set(1,.92,1);
+  }
+  if(who.scarf){
+    const wrap=surface(chest,new T.TorusGeometry(.108,.042,10,24),who.scarf,0,.175,.012);
+    wrap.rotation.x=Math.PI/2;wrap.scale.set(1,.85,1);
+    patch(chest,who.scarf,.07,.03,.175,.07,.2,.03).rotation.z=-.12;
+  }
+  if(who.bandana){
+    const knot=oval(chest,who.bandana,0,.15,.125,.072,.05,.03);knot.rotation.x=.6;
+  }
   const pack = new T.Group();
   const panel = (w, h, d, r, color, x, y, z) => {
     const m = new T.Mesh(
@@ -284,31 +349,48 @@ function outfit(scene,look) {
   for(const x of [-.16,.16]) roll(.087,.038,0x674933,x,.28,-.25,Math.PI/2);
   roll(.045,.36,0xe6c796,.246,-.02,-.29,-.13);
   roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
-  const hat=new T.Group();
-  hat.position.y=.292;
-  const felt=new T.MeshStandardMaterial({color:[0x8b7657,0x5e5145,0xb6a583,0x52646a][look],roughness:.98});
-  const brim=new T.Mesh(new T.CylinderGeometry(.34,.35,.025,32),felt);
-  brim.scale.set(.82,1,.80);
-  const crownShape=new T.CylinderGeometry(.195,.255,.15,32,4);
-  const verts=crownShape.attributes.position;
-  for(let i=0;i<verts.count;i++){
-    const x=verts.getX(i), y=verts.getY(i), z=verts.getZ(i);
-    const upper=T.MathUtils.smoothstep(y,-.025,.075);
-    verts.setXYZ(i,x*(1-.17*upper*Math.max(0,z/.20)),
-      y-.029*upper*Math.exp(-95*x*x),z);
+  if(who.hat==="bush"){
+    const hat=new T.Group();
+    hat.position.y=.292;
+    const felt=new T.MeshStandardMaterial({color:who.felt,roughness:.98});
+    const brim=new T.Mesh(new T.CylinderGeometry(.34,.35,.025,32),felt);
+    brim.scale.set(.82,1,.80);
+    const crownShape=new T.CylinderGeometry(.195,.255,.15,32,4);
+    const verts=crownShape.attributes.position;
+    for(let i=0;i<verts.count;i++){
+      const x=verts.getX(i), y=verts.getY(i), z=verts.getZ(i);
+      const upper=T.MathUtils.smoothstep(y,-.025,.075);
+      verts.setXYZ(i,x*(1-.17*upper*Math.max(0,z/.20)),
+        y-.029*upper*Math.exp(-95*x*x),z);
+    }
+    crownShape.computeVertexNormals();
+    const dome=new T.Mesh(crownShape,felt);
+    dome.position.y=.076;
+    const band=new T.Mesh(new T.CylinderGeometry(.247,.257,.045,22),
+      new T.MeshStandardMaterial({color:0x574337}));
+    band.position.y=.027;
+    dome.scale.set(.77,1,.72);
+    band.scale.copy(dome.scale);
+    hat.add(brim,dome,band);
+    hat.rotation.z=-.07;
+    skull.add(hat);
+  }else if(who.hat==="cap"){
+    oval(skull,who.felt,0,.285,-.005,.183,.105,.172);
+    const bill=oval(skull,who.felt,0,.285,.2,.13,.016,.1);bill.rotation.x=-.2;
+    oval(skull,0xe8dcc0,0,.39,-.005,.018,.012,.018);
+  }else if(who.hat==="flat"){
+    oval(skull,who.felt,0,.33,.02,.198,.066,.212).rotation.x=-.06;
+    oval(skull,who.felt,0,.3,.17,.13,.014,.075).rotation.x=-.18;
+    oval(skull,0x4b4238,0,.375,.03,.022,.012,.022);
   }
-  crownShape.computeVertexNormals();
-  const dome=new T.Mesh(crownShape,felt);
-  dome.position.y=.076;
-  const band=new T.Mesh(new T.CylinderGeometry(.247,.257,.045,22),
-    new T.MeshStandardMaterial({color:0x574337}));
-  band.position.y=.027;
-  dome.scale.set(.77,1,.72);
-  band.scale.copy(dome.scale);
-  hat.add(brim,dome,band);
-  hat.rotation.z=-.07;
-  brim.scale.multiplyScalar([1,.83,1.13,.94][look]);
-  skull.add(hat);
+  if(who.pack==="small")pack.scale.setScalar(.8);
+  if(who.pack==="satchel"){
+    pack.visible=false;
+    patch(hips,leather,.21,.02,.04,.075,.22,.27).rotation.z=.12;
+    patch(hips,0x4e3626,.255,.08,.04,.012,.1,.2);
+    patch(chest,leather,0,-.08,.168,.045,.56,.018).rotation.z=.72;
+    patch(chest,leather,0,-.08,-.24,.045,.56,.018).rotation.z=-.72;
+  }
   chest.add(pack);
   // All clothing on a given joint moves together. Bake its colors and transforms
   // into one draw per joint before starting the animation mixer.

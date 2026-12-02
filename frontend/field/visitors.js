@@ -10,7 +10,14 @@ export function islandSession(s,onSeat,onLost){
   s.profile=custom?{name:saved.name.slice(0,22),look:saved.look}:{name:"Explorer "+Math.floor(100+Math.random()*900),look};
   const dialog=document.querySelector("#identity-dialog"),name=document.querySelector("#explorer-name"),
     status=document.querySelector("#presence");
-  const outfit=mountOutfit(document.querySelector("#explorer-look"),s.profile.look);
+  const outfit=mountOutfit(document.querySelector("#explorer-look"),s.profile.look,look=>setLook(look,false));
+  // Characters switch the moment they are picked, from the card or with keys 1 to 4.
+  function setLook(look,sync=true){
+    if(!(look>=0&&look<4))return;
+    custom=true;s.profile={...s.profile,look};
+    if(sync)outfit.selectedIndex=look;
+    send({type:"profile",...s.profile});try{localStorage.setItem("paradise.explorer",JSON.stringify(s.profile))}catch{/* storage can be blocked */}
+  }
   name.value=s.profile.name;
   document.querySelector("#identity").onclick=()=>{document.exitPointerLock?.();if(!dialog.open)dialog.showModal()};
   dialog.addEventListener("click",e=>{
@@ -101,7 +108,7 @@ export function islandSession(s,onSeat,onLost){
       drive:s.vehicle&&s.seat===0?proposal:undefined});
   }
   let lastImpact=-Infinity;
-  return {claim,carContact(from,v){
+  return {claim,setLook,carContact(from,v){
     const hit=sweepCars(from,v,Object.values(s.fleet));
     if(!hit)return;
     // Submit the unconstrained motion so the Worker can apply one impulse to both owners.
