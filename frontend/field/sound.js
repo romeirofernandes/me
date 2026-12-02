@@ -13,7 +13,7 @@ export function mountMusic(button) {
     }
   }
   function label() {
-    button.textContent = enabled ? "Music on" : "Music off";
+    button.textContent = (enabled ? "Music on" : "Music off") + " · N";
     button.setAttribute("aria-pressed", String(enabled));
   }
   button.onclick = () => {

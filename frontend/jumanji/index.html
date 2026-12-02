@@ -11,7 +11,7 @@
       aria-label="Explore Romeiro's island using WASD to walk and arrow keys to look"
     ></canvas>
     <header>
-      <a href="/" aria-label="Return to portfolio">← Portfolio</a>
+      <a href="/" aria-label="Return to portfolio" aria-keyshortcuts="B">← Portfolio · B</a>
       <div class="instrument">
         <span id="heading">N 000°</span><span id="altitude"></span>
       </div>
@@ -20,7 +20,7 @@
     <section class="map-panel" aria-label="Navigation">
       <div class="map-heading">
         <h2 id="map-title">World map</h2>
-        <div class="chart-zoom" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level">1×</output><button id="zoom-in" aria-label="Zoom in">+</button></div>
+        <div class="chart-zoom" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out" title="Zoom out · −" aria-keyshortcuts="-">−</button><output id="zoom-level">1×</output><button id="zoom-in" aria-label="Zoom in" title="Zoom in · +" aria-keyshortcuts="+">+</button></div>
         <button id="expand" aria-expanded="false">World map · M</button>
       </div>
       <canvas
@@ -48,15 +48,16 @@
     <dialog id="identity-dialog" aria-labelledby="identity-title">
       <form method="dialog">
         <div class="help-heading"><h2 id="identity-title">Your explorer</h2><kbd>P</kbd></div>
+        <p class="identity-hint">Pick a character with <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>, anywhere on the island.</p>
         <label class="identity-field"><span>Name tag</span><input id="explorer-name" maxlength="22" required autocomplete="nickname" spellcheck="false"></label>
-        <div class="identity-field"><span>Outfit</span><div id="explorer-look"></div></div>
+        <div class="identity-field"><span>Character</span><div id="explorer-look"></div></div>
         <small id="presence" role="status"></small>
-        <button class="identity-done">Done</button>
+        <button class="identity-done">Done · Enter</button>
       </form></dialog>
-    <button id="instructions" aria-haspopup="dialog">Instructions</button>
+    <button id="instructions" aria-haspopup="dialog" aria-keyshortcuts="I">Instructions · I</button>
     <dialog id="help-dialog" aria-labelledby="help-title">
       <div class="help-heading"><h2 id="help-title">Instructions</h2>
-        <form method="dialog"><button autofocus>Close</button></form></div>
+        <form method="dialog"><button autofocus>Close · Esc</button></form></div>
       <dl class="touch-help">
         <div><dt>Move and steer</dt><dd>Drag the joystick. Push farther to go faster. The camera follows.</dd></div>
         <div><dt>Interact or jump</dt><dd>Tap the centre for the nearby action, or to jump in open ground.</dd></div>
@@ -72,11 +73,16 @@
         <div><dt>Jeep throttle · steering · brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> · <kbd>A</kbd> <kbd>D</kbd> · <kbd>Space</kbd></dd></div>
         <div><dt>Interact · board</dt><dd><kbd>E</kbd></dd></div>
         <div><dt>Passenger seat · take controls</dt><dd><kbd>F</kbd></dd></div>
-        <div><dt>Explorer card</dt><dd><kbd>P</kbd></dd></div>
+        <div><dt>Explorer card · character</dt><dd><kbd>P</kbd> · <kbd>1</kbd>–<kbd>4</kbd></dd></div>
+        <div><dt>Open the nearby link</dt><dd><kbd>O</kbd></dd></div>
+        <div><dt>Map: trail · balloon · clear</dt><dd><kbd>F</kbd> <kbd>B</kbd> <kbd>C</kbd></dd></div>
+        <div><dt>Map: destination · zoom</dt><dd><kbd>[</kbd> <kbd>]</kbd> · <kbd>−</kbd> <kbd>+</kbd></dd></div>
+        <div><dt>Instructions · music · trailhead</dt><dd><kbd>I</kbd> <kbd>N</kbd> <kbd>T</kbd></dd></div>
+        <div><dt>Back to portfolio</dt><dd><kbd>B</kbd></dd></div>
         <div><dt>Camera · globe · map</dt><dd><kbd>V</kbd> <kbd>G</kbd> <kbd>M</kbd></dd></div>
       </dl>
-      <button id="sound" type="button" aria-pressed="true">Music on</button>
-      <button id="return-home">Return to trailhead</button>
+      <button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="N">Music on · N</button>
+      <button id="return-home" aria-keyshortcuts="T">Return to trailhead · T</button>
     </dialog>
     <div id="joystick" role="group" aria-label="Movement joystick"></div>
     <script type="module" src="../field/main.js"></script>

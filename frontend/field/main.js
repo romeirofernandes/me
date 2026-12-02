@@ -187,9 +187,39 @@ help.onclick=e=>{
 };
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
-  if(help.open||$("#identity-dialog").open||e.defaultPrevented)return;
+  if(e.defaultPrevented)return;
+  const typing=e.target.closest?.("input,textarea");
+  // Every button on screen has a key, so nobody has to leave mouse look to press it.
+  if(help.open){
+    if(e.repeat||typing)return;
+    const button={KeyN:"#sound",KeyT:"#return-home"}[e.code];
+    if(button){e.preventDefault();$(button).click()}
+    else if(e.code==="KeyI"){e.preventDefault();help.close()}
+    return;
+  }
+  const card=$("#identity-dialog");
+  if(card.open){
+    if(e.repeat||typing&&e.code!=="Enter")return;
+    if(/^Digit[1-4]$/.test(e.code)){e.preventDefault();session.setLook(Number(e.code.slice(5))-1)}
+    else if(e.code==="Enter"||e.code==="KeyP"){e.preventDefault();card.close()}
+    return;
+  }
   if(e.code==="KeyM"&&!e.repeat){$("#expand").click();clear();return}
-  if(!$("#atlas").hidden){if(e.code==="Escape")$("#expand").click();return}
+  if(!$("#atlas").hidden){
+    if(e.code==="Escape")$("#expand").click();
+    else if(!e.repeat&&!typing){
+      const zoom={Equal:"#zoom-in",NumpadAdd:"#zoom-in",Minus:"#zoom-out",NumpadSubtract:"#zoom-out"}[e.code];
+      const button=zoom?$(zoom):$("#map-dialog [data-key='"+e.code+"']");
+      if(button&&!button.disabled){e.preventDefault();button.click()}
+    }
+    return;
+  }
+  if(!e.repeat&&!typing){
+    if(/^Digit[1-4]$/.test(e.code)){session.setLook(Number(e.code.slice(5))-1);return}
+    if(e.code==="KeyI"){e.preventDefault();$("#instructions").click();return}
+    if(e.code==="KeyO"&&!visit.hidden){visit.click();return}
+    if(e.code==="KeyB"){location.href="/";return}
+  }
   if(e.target.closest?.("select,input,summary"))return;
   if (e.target.closest?.("button,a") && ["Space", "Enter"].includes(e.code))
     return;
@@ -447,6 +477,7 @@ function updateHud(hour) {
     visit.textContent = near.url.startsWith("mailto")
       ? "Write a letter ↗"
       : "Open " + near.name + " ↗";
+    visit.textContent += " · O";
   }
   if(!s.vehicle){s.jeep=nearest("jeep");s.boat=nearest("boat");s.balloon=nearest("balloon")}
   if (s.vehicle) {
@@ -482,7 +513,7 @@ function updateHud(hour) {
    prompt="Wake up · E";action=()=>{s.sleeping=false;s.first=s.beforeSleep;Object.assign(s,plotPoint(house,-.65,2.1));s.y=ground(s.x,s.z)+3.26;clear()};
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
    prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
- } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗"}}}
+ } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗ · O"}}}
  if(!s.vehicle&&!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
  if(!s.vehicle&&!s.riding&&!s.rowing&&!s.swimming&&!s.toss&&!s.basketStep && (s.camp||course(s,campSeat).distance<2.7)){
    const now=performance.now()/1000;
