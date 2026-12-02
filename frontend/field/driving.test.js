@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createFleet,separate,onboardPoint} from "./fleet.js";
 import {drive,jeepContact,wheelPoint} from "./driving.js";
+import {travel,radius} from "./planet.js";
 import {course} from "./places.js";
 
 test("the trail Jeep accelerates, steers under load and stops under braking",()=>{
@@ -23,5 +24,48 @@ test("each seat occupies its own space and the walker clears the Jeep body",()=>
   }
   const v=fleet.jeep,p={...wheelPoint(v,.8,-.2),y:v.y};
   assert.ok(jeepContact(p,v));assert.ok(!jeepContact(p,v,.26));
+  const distant={x:v.x+150,z:v.z,y:v.y};assert.equal(jeepContact(distant,v),false);
   const peer={...p};assert.ok(separate(p,peer,.6));assert.ok(course(p,peer).distance>.49);
+});
+
+import {impact,sweepCars} from "./car-contact.js";
+import {motorpool} from "./motorpool.js";
+test("five distinct two-seat cars start on dry ground outside each other's bodies",()=>{
+  const fleet=createFleet(),cars=motorpool.map(c=>fleet[c.id]);
+  assert.equal(cars.length,5);assert.equal(new Set(cars.map(c=>c.name)).size,5);
+  for(const car of cars){
+    assert.equal(car.seats.length,2);assert.ok(car.y>0);
+    assert.equal(sweepCars(car,car,cars),null);
+  }
+});
+test("sweeps stop a car crossing a parked bumper between snapshots, including across the date line",()=>{
+  const {jeep,courier}=createFleet();
+  Object.assign(jeep,{x:Math.PI*58-3,z:0,y:0,heading:Math.PI/2,vx:12,vz:0});
+  Object.assign(courier,wheelPoint(jeep,0,5.8),{y:0,heading:jeep.heading});
+  const next={...jeep,...wheelPoint(jeep,0,12)};
+  const hit=sweepCars(jeep,next,[courier]);assert.ok(hit.time>0&&hit.time<.25);
+  impact(next,courier,hit);
+  assert.equal(courier.vx,0);assert.ok(next.vx<0);assert.ok(course(next,courier).distance>3.99);
+  assert.equal(sweepCars(next,{...next,...wheelPoint(next,0,-.25)},[courier]),null);
+  assert.equal(sweepCars(jeep,{...jeep,...wheelPoint(jeep,0,12)},[{...courier,y:4}]),null);
+});
+test("occupied bumpers exchange momentum and an offset impact produces yaw",()=>{
+  const {jeep:a,courier:b}=createFleet();Object.assign(a,{heading:0,vx:0,vz:8,y:0,z:0,x:0});
+  Object.assign(b,wheelPoint(a,.71,4.7),{heading:Math.PI,vz:-3,y:0,seats:["guest",null]});
+  const next={...a,...wheelPoint(a,0,1.4)},hit=sweepCars(a,next,[b]);
+  assert.ok(hit);impact(next,b,hit);
+  assert.ok(b.vz>0 && next.vz<8);
+  assert.ok(Math.abs(b.vz+next.vz-5)<.01);
+  assert.ok(Math.abs(next.spin)>.1);assert.ok(Math.abs(b.spin)>.1);
+});
+
+test("a bumper sweep follows the driven arc across a pole",()=>{
+  const {jeep,courier}=createFleet();
+  Object.assign(jeep,{x:0,z:radius*Math.PI/2-4,y:0,heading:0});
+  Object.assign(courier,{x:jeep.x,z:jeep.z,y:0,heading:0});
+  courier.heading+=travel(courier,0,8);
+  const next={...jeep};
+  next.heading+=travel(next,0,12);
+  const hit=sweepCars(jeep,next,[courier]);
+  assert.ok(hit && hit.time>.30 && hit.time<.35);
 });

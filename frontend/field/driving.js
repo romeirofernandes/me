@@ -17,11 +17,12 @@ function contact(v){
     roll:Math.atan2(heights[1]+heights[3]-heights[0]-heights[2],3.48),heights};
 }
 export function parkJeep(v){
-  const c=contact(v);v.y=c.height;v.pitch=c.pitch;v.roll=c.roll;
+  const c=contact(v);v.hold=true;v.y=c.height;v.pitch=c.pitch;v.roll=c.roll;
 }
 export function jeepContact(body,v,margin=.28){
   if(body.y>v.y+1.85||body.y+1.65<v.y)return false;
   const [e,n]=roomPoint(v,body.x,body.z),cs=Math.cos(v.heading),sn=Math.sin(v.heading),scale=1+v.y/radius;
+  if(!Number.isFinite(e))return false;
   const x=(e*cs-n*sn)*scale,z=(e*sn+n*cs)*scale;
   const dx=1.01+margin-Math.abs(x),dz=1.88+margin-Math.abs(z);
   if(dx<=0||dz<=0)return false;
@@ -29,19 +30,28 @@ export function jeepContact(body,v,margin=.28){
   return true;
 }
 export function drive(v,gas,turn,brake,dt,obstructed){
+  if(Math.abs(gas)>.025 || Math.hypot(v.vx,v.vz)>.35)v.hold=false;
+  else if(brake && Math.hypot(v.vx,v.vz)<.1)v.hold=true;
+  if(v.hold){
+    v.speed=v.vx=v.vz=v.spin=v.turnRate=v.throttle=0;
+    v.steer+=(turn*.53-v.steer)*(1-Math.exp(-dt*9));return 0;
+  }
   const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
   const longitudinal=v.vx*sn+v.vz*cs, lateral=(v.vx*cs-v.vz*sn)*Math.exp(-dt*(brake?3:9));
   v.steer+=(turn*.53/(1+.037*Math.abs(longitudinal))-v.steer)*(1-Math.exp(-9*dt));
-  const thrust=gas*(longitudinal*gas<0?17:gas<0?4.8:9.4);
+  v.throttle=(v.throttle||0)+(gas-(v.throttle||0))*(1-Math.exp(-dt*(gas?7:13)));
+  const throttle=brake?0:v.throttle;
+  const thrust=throttle*(longitudinal*throttle<0?17:throttle<0?4.8:9.4);
   let speed=longitudinal+(thrust+8*Math.sin(v.pitch)-.038*longitudinal*Math.abs(longitudinal))*dt;
   const friction=(brake?22:gas?.55:2.6)*dt;
   speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-friction);
-  const yaw=speed*Math.tan(v.steer)/2.27*dt,heading=v.heading+yaw;
+  v.spin*=Math.exp(-3.8*dt);
+  const targetYaw=speed*Math.tan(v.steer)/2.27;
+  v.turnRate=(v.turnRate||0)+(targetYaw-(v.turnRate||0))*(1-Math.exp(-dt*9));
+  const yaw=(v.turnRate+v.spin)*dt,heading=v.heading+yaw;
   const next={...v,heading,vx:speed*Math.sin(heading)+lateral*cs,vz:speed*Math.cos(heading)-lateral*sn};
   const correction=travel(next,next.vx*dt,next.vz*dt);next.heading+=correction;
-  if(!gas && Math.abs(speed)<.015 && Math.abs(lateral)<.015){
-    v.speed=v.vx=v.vz=0;return 0;
-  }
+
   const c=contact(next);
   let blocked=c.heights.some(h=>h<-.19)||c.height-v.y>.63;
   for(const [side,length] of bumperProbes){
@@ -50,7 +60,7 @@ export function drive(v,gas,turn,brake,dt,obstructed){
     resolveBody(body,.34,1.38);
     blocked=Math.abs(body.x-p.x)+Math.abs(body.z-p.z)>.002 || obstructed?.(body);
   }
-  if(blocked){v.speed=v.vx=v.vz=0;return 0}
+  if(blocked){v.speed=v.vx=v.vz=v.turnRate=v.spin=0;return 0}
   Object.assign(v,{x:next.x,z:next.z,heading:next.heading,vx:next.vx,vz:next.vz,speed});
   rotateVelocity(v,correction);
   v.vy+=(88*(c.height-v.y)-13*v.vy)*dt;

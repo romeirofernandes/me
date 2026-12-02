@@ -1,3 +1,4 @@
+import {sweepCars,impact} from "./car-contact.js";
 import {wrap} from "./planet.js";
 
 export function islandSession(s,onSeat,onLost){
@@ -87,12 +88,19 @@ export function islandSession(s,onSeat,onLost){
     if(swap)v.seats[s.seat]=null;
     v.seats[seat]="local";onSeat(v,seat);
   }
-  function transmit(){
+  function transmit(proposal=s.vehicle){
     send({type:"move",x:s.x,y:s.y,z:s.z,facing:s.facing,speed:Math.hypot(s.vx,s.vz),
       mode:s.swimming?"swim":s.camp||s.sleeping?"sit":s.grounded?"walk":"jump",
-      drive:s.vehicle&&s.seat===0?s.vehicle:undefined});
+      drive:s.vehicle&&s.seat===0?proposal:undefined});
   }
-  return {claim,release(){
+  let lastImpact=-Infinity;
+  return {claim,carContact(from,v){
+    const hit=sweepCars(from,v,Object.values(s.fleet));
+    if(!hit)return;
+    // Submit the unconstrained motion so the Worker can apply one impulse to both owners.
+    if(ready && performance.now()-lastImpact>65){transmit(v);lastImpact=performance.now()}
+    impact(v,ready?{...hit.other}:hit.other,hit);
+  },release(){
     if(s.vehicle)s.vehicle.seats[s.seat]=null;
     if(ready){transmit();send({type:"leave"})}
   },update(t,dt){

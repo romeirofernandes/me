@@ -1,3 +1,4 @@
+import {sweepCars,impact} from "../../frontend/field/car-contact.js";
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
 import {ground} from "../../frontend/field/island.js";
 import {course} from "../../frontend/field/places.js";
@@ -83,13 +84,27 @@ export class IslandRoom {
       const pedestrian=v.kind==="jeep" && [...this.peers.values()].some(other=>
         other!==peer && other.ready && other.p.vehicle!==v.id && Math.abs(other.p.y-next.y)<1.6 &&
         course(next,other.p).distance<.83 && course(next,other.p).distance<course(v,other.p).distance-.01);
-      if(course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian){
+      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{
         this.changed.add(v.id);
+        const before={...v};
         Object.assign(v,{x:next.x,y:next.y,z:next.z});
         for(const [key,limit] of Object.entries(motion))
           if(Number.isFinite(next[key])&&Math.abs(next[key])<=limit)v[key]=next[key];
+        if(v.kind==="jeep"){
+          v.hold=next.hold===true && Math.hypot(v.vx,v.vz)<.1;
+          const hit=sweepCars(before,v,Object.values(this.fleet));
+          if(hit){
+            impact(v,hit.other,hit);
+            const affected=hit.other.seats[0]?[v,hit.other]:[v];
+            for(const car of affected){
+              car.revision++;this.changed.add(car.id);
+              for(const [owner,driver] of this.peers)if(driver.p.id===car.seats[0])
+                owner.send(JSON.stringify({type:"correct",vehicle:car.id,state:car}));
+            }
+          }
+        }
       }
     }
     if(v)Object.assign(p,onboardPoint(v,p.seat));

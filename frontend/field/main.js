@@ -76,6 +76,7 @@ const session=islandSession(s,enterVehicle,()=>exitVehicle(true));
 function enterVehicle(v,seat){
   const boarding=s.vehicle!==v;
   Object.assign(s,{vehicle:v,seat,driving:v.kind==="jeep",swimming:false,grounded:false,vx:0,vy:0,vz:0,camp:null});
+  if(v.kind==="jeep"){s.jeep=v;if(seat===0 && Math.abs(v.speed)<.1)v.hold=true}
   if(v.kind==="balloon"){
     s.balloon=v;
     if(boarding)startBasketStep(s,true);
@@ -267,12 +268,14 @@ function step(dt, t) {
   }
   if(s.driving){
     const obstacle=body=>{
-      for(const peer of s.visitors.values())if(peer.vehicle!=="jeep" && separate({...body},peer,.58))return true;
-      for(const v of Object.values(s.fleet))if(v!==s.jeep && Math.abs(v.y-body.y)<2 && course(v,body).distance<1.15)return true;
+      for(const peer of s.visitors.values())if(s.fleet[peer.vehicle]?.kind!=="jeep" && separate({...body},peer,.58))return true;
+      for(const v of Object.values(s.fleet))if(v.kind!=="jeep" && Math.abs(v.y-body.y)<2 && course(v,body).distance<1.15)return true;
       return false;
     };
-    const angle=drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged),dt,obstacle);
-    s.yaw+=angle;
+    const before={...s.jeep};
+    drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged),dt,obstacle);
+    session.carContact(before,s.jeep);
+    s.yaw+=s.jeep.heading-before.heading;
     Object.assign(s,onboardPoint(s.jeep,s.seat),{facing:s.jeep.heading});
     return;
   }
@@ -442,9 +445,9 @@ function updateHud(hour) {
       ? "Write a letter ↗"
       : "Open " + near.name + " ↗";
   }
-  if(!s.vehicle){s.boat=nearest("boat");s.balloon=nearest("balloon")}
+  if(!s.vehicle){s.jeep=nearest("jeep");s.boat=nearest("boat");s.balloon=nearest("balloon")}
   if (s.vehicle) {
-    place=s.vehicle.kind==="jeep"?"Trail Jeep":s.vehicle.kind==="boat"?"Rowboat":"Balloon";
+    place=s.vehicle.kind==="jeep"?s.vehicle.name:s.vehicle.kind==="boat"?"Rowboat":"Balloon";
     message=s.seat===1?"Passenger seat":s.driving?(touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
       s.rowing?"Row forward or back and steer with the oars.":(touch.matches?"Hold the centre and slide to climb or descend.":"Space to climb. Shift to descend. WASD to steer.");
     if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
@@ -504,8 +507,8 @@ function updateHud(hour) {
    const v=choices[0];
    if(v){
      const seat=v.seats.indexOf(null);
-     place=v.kind==="jeep"?"Trail Jeep":v.kind==="boat"?"Rowboat":"Balloon meadow";
-     prompt=seat<0?"":(seat===1?"Ride along":v.kind==="jeep"?"Drive the Jeep":v.kind==="boat"?"Take the oars":"Climb aboard")+" · E";
+     place=v.kind==="jeep"?v.name:v.kind==="boat"?"Rowboat":"Balloon meadow";
+     prompt=seat<0?"":(seat===1?"Ride along":v.kind==="jeep"?"Drive "+v.name:v.kind==="boat"?"Take the oars":"Climb aboard")+" · E";
      message=seat<0?"All seats occupied":"";
      action=seat<0?null:()=>session.claim(v);
    }

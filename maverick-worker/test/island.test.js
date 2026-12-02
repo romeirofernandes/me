@@ -38,3 +38,19 @@ test("visitors share presence, exclusive seats and driver handoff in the public 
   for(const u of [a,b,c])room.drop(u.ws);
   assert.equal(room.peers.size,0);
 });
+
+test("the room resolves a two-driver impact once and rejects pre-impact updates from either owner",()=>{
+  const room=new IslandRoom(),{jeep:a,courier:b}=room.fleet;
+  Object.assign(a,{x:0,z:0,y:0,heading:0,vz:10});Object.assign(b,{x:0,z:4.4,y:0,heading:Math.PI,vz:-4});
+  function driver(v,id){
+    const events=[],ws={send:raw=>events.push(JSON.parse(raw))},peer={p:{id,vehicle:v.id,seat:0},ready:true,messages:0,driven:Date.now()};
+    v.seats[0]=id;room.peers.set(ws,peer);
+    return {events,send:drive=>room.message(ws,peer,JSON.stringify({type:"move",x:v.x,z:v.z,y:0,drive}))};
+  }
+  const host=driver(a,"one"),guest=driver(b,"two"),old={...b};
+  host.send({...a,z:.70});
+  assert.equal(a.revision,1);assert.equal(b.revision,1);assert.ok(b.vz>0);
+  assert.equal(host.events.at(-1).state.revision,1);assert.equal(guest.events.at(-1).state.revision,1);
+  guest.send({...old,z:4.1});
+  assert.equal(b.z,4.4);assert.equal(b.revision,1);assert.ok(b.vz>0);
+});
