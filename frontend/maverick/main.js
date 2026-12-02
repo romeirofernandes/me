@@ -94,7 +94,7 @@ $("rooms").onclick = async () => {
     hint("Could not load multiplayer. Try again.");
   }
 };
-const joystick = mountJoystick($("stick"), scene.position, roll);
+const joystick = mountJoystick($("stick"), scene.position, roll, { quickTap: true });
 const keys = new Set();
 let dirty = true,
   destination = null,
@@ -153,7 +153,7 @@ function viewHint() {
     return;
   }
   if (scene.mode !== "flight") return;
-  hint(joystick.touch.matches ? "Drag to fly · tap to roll" : "Point to steer · Space to change view");
+  hint(joystick.touch.matches ? "Drag to fly · tap the stick to roll" : "Point to steer · Space to change view");
 }
 function canChangeView() {
   return scene.mode === "flight" || scene.mode === "landing" || scene.mode === "departing";

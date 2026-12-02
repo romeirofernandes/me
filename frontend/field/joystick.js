@@ -1,12 +1,14 @@
 import {arcadeStick} from "./arcade-stick.js";
 // Keep the stick's reference heading for the whole drag. Turning the camera
 // must never feed back into the direction the thumb is requesting.
-export function mountJoystick(base, player, onTap) {
+// `quickTap` (Maverick) counts any short, still touch as a tap wherever the thumb lands,
+// since a flying thumb rarely finds the exact centre. The globe keeps centre-only taps.
+export function mountJoystick(base, player, onTap, { quickTap = false } = {}) {
   const draw = arcadeStick(base);
   draw(0,0);
   const touch = matchMedia("(pointer: coarse), (max-width: 640px)");
   const stick = { x: 0, y: 0, lift: 0, heading: 0, engaged: false };
-  let pointer = null, bounds, timer, moved, vertical;
+  let pointer = null, bounds, timer, moved, vertical, start;
 
   function reset() {
     const id = pointer;
@@ -24,7 +26,8 @@ export function mountJoystick(base, player, onTap) {
     const x = vertical ? 0 : (e.clientX - bounds.left - bounds.width / 2) / travel;
     const y = (bounds.top + bounds.height / 2 - e.clientY) / travel;
     const radius = Math.hypot(x, y);
-    if (radius > .22) { moved = true; clearTimeout(timer); }
+    const drift = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) : 0;
+    if (quickTap ? drift > 12 : radius > .22) { moved = true; clearTimeout(timer); }
     const magnitude = Math.min(1, Math.max(0, (radius - .17) / .83));
     const dx = x / (radius || 1), dy = y / (radius || 1);
     stick.x = vertical ? 0 : dx * magnitude;
@@ -41,6 +44,7 @@ export function mountJoystick(base, player, onTap) {
     stick.heading = player.yaw - (player.frameTurn || 0);
     stick.engaged = true;
     moved = vertical = false;
+    start = { x: e.clientX, y: e.clientY, at: performance.now() };
     base.dataset.active = "";
     if (player.riding || player.swimming) {
       timer = setTimeout(() => { vertical = true; base.dataset.vertical = ""; }, 320);
@@ -50,7 +54,7 @@ export function mountJoystick(base, player, onTap) {
   base.onpointermove = move;
   base.onpointerup = e => {
     if (e.pointerId !== pointer) return;
-    const tap = !moved && !vertical;
+    const tap = !moved && !vertical && (!quickTap || performance.now() - start.at < 320);
     reset();
     if (tap) onTap();
   };
