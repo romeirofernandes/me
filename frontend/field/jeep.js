@@ -81,15 +81,17 @@ export function jeep(spec,number){
         const z=-.476-(height-1.16)*.18;
         bar([side*.43-.225,height,z],[side*.43+.225,height,z],.005,"#ab8f72");
       }
-      box(side*1.029,1.513,.248,.103,.143,.013,"#b4c5c1");
       bar([x,1.26,.44],[x,1.92,.23],.042,rim);
       bar([x,1.09,-1.41],[x,1.91,-.74],.05,iron);
       bar([x,1.91,-.74],[x,1.19,-.69],.05,iron);
       bar([x,1.40,.39],[x*1.24,1.48,.28],.021,iron);
-      box(x*1.24,1.51,.28,.13,.17,.055,rim);
+      box(x*1.24,1.51,.28,.215,.165,.05,rim);
     }
     bar([-.83,1.92,.23],[.83,1.92,.23],.044,rim);
     bar([0,1.29,.43],[0,1.92,.23],.017,rim);
+    // Rear-view mirror hung from the windscreen header.
+    bar([0,1.92,.25],[0,1.835,.275],.011,iron);
+    box(0,1.80,.275,.32,.095,.035,rim);
     bar([-.83,1.295,.429],[.83,1.295,.429],.034,rim);
     for(const side of [-1,1]){
       bar([side*.788,1.315,.419],[side*.788,1.878,.241],.012,rubber);
@@ -247,13 +249,31 @@ export function jeep(spec,number){
   const lamps=[-.60,.60].map(x=>{
     const lamp=headlamp();lamp.position.set(x,1.18,1.859);chassis.add(lamp);return lamp;
   });
+  // Working mirrors: each glass shows what a camera at the glass sees behind the car.
+  // Render targets are created the first time someone sits in this Jeep.
+  const mirrors=[[-1.029,1.51,.2535,.185,.135,-1],[1.029,1.51,.2535,.185,.135,1],[0,1.80,.2555,.29,.074,0]].map(([x,y,z,w,h,side])=>{
+    // Facing back, the plane already reverses left and right as a mirror does.
+    const geometry=new T.PlaneGeometry(w,h);
+    const glass=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0x6f7c80}));
+    glass.position.set(x,y,z);glass.rotation.y=Math.PI;glass.userData.noShadow=true;chassis.add(glass);
+    const eye=new T.Object3D(),aim=new T.Object3D();
+    eye.position.set(x,y,z-.02);aim.position.set(x+side*1.2,y-(side?1.55:1.35),z-8);chassis.add(eye,aim);
+    return {glass,eye,aim,size:[Math.round(w*900),Math.round(h*900)],target:null};
+  });
+  function mirrorTarget(m){
+    if(!m.target){
+      m.target=new T.WebGLRenderTarget(...m.size,{samples:2});m.target.texture.colorSpace=T.SRGBColorSpace;
+      m.glass.material.map=m.target.texture;m.glass.material.color.setHex(0xd8e0e2);m.glass.material.needsUpdate=true;
+    }
+    return m.target;
+  }
   // Hands hold the rim at ten and two and turn with it, sliding once the wheel passes a quarter turn.
   function grip(index,out,turn=steering.rotation.z){
     const a=(index?Math.PI/6:Math.PI*5/6)+T.MathUtils.clamp(turn,-1.1,1.1);
     root.updateWorldMatrix(true,true);
     return column.localToWorld(out.set(.183*Math.cos(a),.183*Math.sin(a),-.02));
   }
-  return {root,grip,update(v,darkness){
+  return {root,grip,mirrors,mirrorTarget,update(v,darkness){
     const lit=darkness>.05 && v.seats.some(Boolean);
     headlights.intensity=lit?34*darkness:0;lamps.forEach(lamp=>lamp.material.emissive.setHex(lit?0xffe1ab:0));headlights.visible=lit;
     root.position.set(v.x,v.y,v.z);root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");

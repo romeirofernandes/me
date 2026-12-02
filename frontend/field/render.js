@@ -199,6 +199,8 @@ export function createWorld(canvas, sites, collections) {
     target = new T.Vector3(),
     eye = new T.Vector3();
   const upAxis=new T.Vector3(0,1,0);
+  const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,160),look=new T.Vector3(),target2=new T.Vector3();
+  let mirrorTurn=0;
   let prev = -1;
   return function draw(s, t, hour) {
     const w = canvas.clientWidth,
@@ -488,6 +490,20 @@ export function createWorld(canvas, sites, collections) {
     Object.values(boats).forEach((b,i)=>{
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });
+    // Refresh one mirror of the occupied Jeep per frame, from whichever seat.
+    if(s.vehicle?.kind==="jeep" && (first||s.zoom<6)){
+      const m=truck.mirrors[mirrorTurn++%truck.mirrors.length];
+      const target=truck.mirrorTarget(m);
+      mirrorCamera.aspect=m.size[0]/m.size[1];mirrorCamera.fov=m.size[0]/m.size[1]>2?13:27;mirrorCamera.updateProjectionMatrix();
+      m.eye.getWorldPosition(mirrorCamera.position);
+      m.aim.getWorldPosition(handle);
+      mirrorCamera.up.copy(truck.root.localToWorld(look.set(0,1,0))).sub(truck.root.getWorldPosition(target2)).normalize();
+      mirrorCamera.lookAt(handle);
+      const skyAt=sky.position.clone();sky.position.copy(mirrorCamera.position);
+      m.glass.visible=false;
+      renderer.setRenderTarget(target);renderer.render(scene,mirrorCamera);renderer.setRenderTarget(null);
+      m.glass.visible=true;sky.position.copy(skyAt);
+    }
     renderer.render(scene,camera);
   };
 }
