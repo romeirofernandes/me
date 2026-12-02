@@ -4,6 +4,7 @@ import {islandSession} from "./visitors.js";
 import {startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {mountMusic} from "./sound.js";
+import {islandSounds} from "./sfx.js";
 import {mountJoystick,followTravel} from "./joystick.js";
 import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
@@ -22,6 +23,7 @@ import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
 mountMusic($("#sound"));
+const sounds=islandSounds($("#effects"));
 let canvas = $("canvas");
 const keys = new Set();
 const sites = [
@@ -192,7 +194,7 @@ window.addEventListener("keydown", (e) => {
   // Every button on screen has a key, so nobody has to leave mouse look to press it.
   if(help.open){
     if(e.repeat||typing)return;
-    const button={KeyN:"#sound",KeyT:"#return-home"}[e.code];
+    const button={KeyN:"#sound",KeyK:"#effects",KeyT:"#return-home"}[e.code];
     if(button){e.preventDefault();$(button).click()}
     else if(e.code==="KeyI"){e.preventDefault();help.close()}
     return;
@@ -217,6 +219,8 @@ window.addEventListener("keydown", (e) => {
   if(!e.repeat&&!typing){
     if(/^Digit[1-4]$/.test(e.code)){session.setLook(Number(e.code.slice(5))-1);return}
     if(e.code==="KeyI"){e.preventDefault();$("#instructions").click();return}
+    if(e.code==="KeyN"){$("#sound").click();return}
+    if(e.code==="KeyK"){$("#effects").click();return}
     if(e.code==="KeyO"&&!visit.hidden){visit.click();return}
     if(e.code==="KeyB"){location.href="/";return}
   }
@@ -318,7 +322,9 @@ function step(dt, t) {
     const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
     if(Object.values(s.fleet).some(v=>v!==b&&v.kind==="boat"&&touches(v)) ||
        [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
-      Object.assign(b,before,{speed:0,spin:0});
+      // Hulls bump and bounce apart rather than stopping dead.
+      const hit=Math.abs(b.speed);
+      Object.assign(b,before,{speed:-.3*b.speed,spin:-.3*b.spin,bump:hit>.6?hit:0});
     }else transportView(s,turn);
     Object.assign(s, {
       x: s.boat.x,
@@ -354,6 +360,7 @@ function step(dt, t) {
       dt,
       t,
     );
+    if(sink)s.burner=!!b.autoBurn;
     if(!avoidBalloons(b,before))transportView(s,turn);
     if (b.y > 68) b.temp = Math.min(b.temp, 353 - (b.y - 68) * 1.2);
     Object.assign(s,onboardPoint(b,s.seat));
@@ -440,7 +447,11 @@ function avoidBalloons(b,before){
     if(other===b||other.kind!=="balloon")continue;
     const gap=p=>Math.hypot(course(p,other).distance*(1+Math.max(0,p.y)/radius),(p.y-other.y)*.85);
     if(gap(b)<7.2 && gap(b)<gap(before)){
-      Object.assign(b,before,{vx:0,vy:0,vz:0});s.route=null;return true;
+      // Envelopes bump: reflect the approaching velocity with a soft, fabric-like restitution.
+      const q=course(other,b),ny=(b.y-other.y)/7.2,nx=Math.sin(q.bearing),nz=Math.cos(q.bearing),n=Math.hypot(nx,ny,nz)||1;
+      const closing=((b.vx||0)*nx+b.vy*ny+(b.vz||0)*nz)/n;
+      if(closing<0){const j=-1.3*closing/n;b.vx=(b.vx||0)+j*nx;b.vy+=j*ny;b.vz=(b.vz||0)+j*nz;if(-closing>.5)b.bump=-closing}
+      Object.assign(b,{x:before.x,y:before.y,z:before.z});s.route=null;return true;
     }
   }
   return false;
@@ -598,6 +609,7 @@ function frame(ms) {
     lastHud = t;
   }
   session.update(t,Math.min(.1,frameDt));
+  sounds.update(s,t,Math.min(.1,frameDt));
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }
