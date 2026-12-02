@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paradise Falls · Romeiro Fernandes</title>
+    <link rel="stylesheet" href="../field/style.css" />
+  </head>
+  <body>
+    <canvas
+      aria-label="Explore Romeiro's island using WASD to walk and arrow keys to look"
+    ></canvas>
+    <header>
+      <a href="/" aria-label="Return to portfolio">← Portfolio</a>
+      <div class="instrument">
+        <span id="heading">N 000°</span><span id="altitude"></span>
+      </div>
+    <button id="identity" aria-haspopup="dialog">Explorer</button>
+    </header>
+    <section class="map-panel" aria-label="Navigation">
+      <div class="map-heading">
+        <h2 id="map-title">World map</h2>
+        <div class="chart-zoom" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level">1×</output><button id="zoom-in" aria-label="Zoom in">+</button></div>
+        <button id="expand" aria-expanded="false">World map · M</button>
+      </div>
+      <canvas
+        id="chart"
+        width="720"
+        height="360"
+        aria-label="World map. Open the map to select a landmark or place a marker."
+      ></canvas>
+      <div id="atlas" hidden>
+        <p>Choose a landmark or click the map to drop a pin.</p>
+        <div id="map-controls"></div>
+      </div>
+      <span id="route-status"></span>
+    </section>
+    <dialog id="map-dialog" aria-labelledby="map-title"></dialog>
+    <footer>
+      <small id="location"></small>
+      <p id="caption" aria-live="polite"></p>
+      <div class="controls">
+        <button id="globe">Globe · G</button
+        ><button id="view">First person · V</button
+        ><button id="action" hidden></button><button id="swap" hidden>Switch seat</button><a id="visit" hidden>Visit ↗</a>
+      </div>
+    </footer>
+    <dialog id="identity-dialog">
+      <form method="dialog"><h2>Your explorer</h2>
+        <label>Name tag<input id="explorer-name" maxlength="22" required autocomplete="nickname"></label>
+        <label>Outfit<select id="explorer-look"><option>Ranger</option><option>Mountaineer</option><option>Naturalist</option><option>Navigator</option></select></label>
+        <small id="presence" role="status"></small><button>Done</button>
+      </form></dialog>
+    <button id="instructions" aria-haspopup="dialog">Instructions</button>
+    <dialog id="help-dialog" aria-labelledby="help-title">
+      <div class="help-heading"><h2 id="help-title">Instructions</h2>
+        <form method="dialog"><button autofocus>Close</button></form></div>
+      <dl class="touch-help">
+        <div><dt>Move and steer</dt><dd>Drag the joystick. Push farther to go faster. The camera follows.</dd></div>
+        <div><dt>Interact or jump</dt><dd>Tap the centre for the nearby action, or to jump in open ground.</dd></div>
+        <div><dt>Swim or fly vertically</dt><dd>Hold the centre until it shows ↕, then slide up or down.</dd></div>
+        <div><dt>Look around</dt><dd>Drag the scenery while stopped.</dd></div>
+      </dl>
+      <dl class="keyboard-help">
+        <div><dt>Move</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>Look around</dt><dd>Click and move the mouse, or drag on touch</dd></div>
+        <div><dt>Release mouse</dt><dd><kbd>Esc</kbd></dd></div>
+        <div><dt>Jump · swim up · heat balloon</dt><dd><kbd>Space</kbd></dd></div>
+        <div><dt>Swim down · vent balloon</dt><dd><kbd>Shift</kbd></dd></div>
+        <div><dt>Jeep throttle · steering · brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> · <kbd>A</kbd> <kbd>D</kbd> · <kbd>Space</kbd></dd></div>
+        <div><dt>Interact · board</dt><dd><kbd>E</kbd></dd></div>
+        <div><dt>Camera · globe · map</dt><dd><kbd>V</kbd> <kbd>G</kbd> <kbd>M</kbd></dd></div>
+      </dl>
+      <button id="sound" type="button" aria-pressed="true">Music on</button>
+      <button id="return-home">Return to trailhead</button>
+    </dialog>
+    <div id="joystick" role="group" aria-label="Movement joystick"></div>
+    <script type="module" src="../field/main.js"></script>
+  </body>
+</html>

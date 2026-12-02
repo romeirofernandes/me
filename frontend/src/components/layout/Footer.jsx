@@ -16,7 +16,7 @@ export function Footer() {
       <div className="flex flex-col items-center justify-between gap-2 font-mono text-xs text-faint-foreground sm:flex-row">
         <p>© {year} {profile.name}</p>
         <nav aria-label="Explore the portfolio" className="flex items-center gap-4">
-          {[["/field/", "the globe"], ["/maverick/", "maverick"]].map(([href, label]) => (
+          {[["/globe/", "paradise falls"], ["/maverick/", "maverick"]].map(([href, label]) => (
             <a key={href} href={href} data-sound="navigation.forward" className="group relative text-foreground">
               {label}
               <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
