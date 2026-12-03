@@ -316,3 +316,19 @@ test("the planted koi bank meets the water around the entire pond",async()=>{
     assert.ok(at(1.18)>0);
   }
 });
+
+test("each skiff has an open launch path while the other crews are still at the jetty",async()=>{
+  const {createFleet}=await import("./fleet.js");
+  const boats=Object.values(createFleet()).filter(v=>v.kind==="boat");
+  for(const moored of boats){
+    const boat={...moored};
+    for(let i=0;i<90;i++){
+      const before={...boat};row(boat,1,0,1/60);
+      for(const other of boats)if(other!==moored){
+        const gap=course(boat,other).distance;
+        assert.ok(gap>=2.35 || gap>=course(before,other).distance,moored.id+" rows into "+other.id);
+      }
+    }
+    assert.ok(course(boat,moored).distance>5,moored.id+" cannot clear its berth");
+  }
+});

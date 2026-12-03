@@ -7,7 +7,7 @@ import {radius} from "./planet.js";
 export function createFleet(){
   const places=[
     ...motorpool.map(c=>[c.id,"jeep",c.x,c.z,c.heading]),
-    ["reed","boat",12,74,1.57],["heron","boat",20,74,.9],["tern","boat",4,76,-.6],
+    ["reed","boat",12,74,1.57],["heron","boat",20,71,2.35],["tern","boat",4,76,-1.57],
     ["amber","balloon",-10,11,0],["saffron","balloon",-24,14,0],["copper","balloon",-19,-2,0],
   ];
   const fleet=Object.fromEntries(places.map(([id,kind,x,z,heading])=>[id,{
