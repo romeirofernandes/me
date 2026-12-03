@@ -1,5 +1,5 @@
 import {sweepsLandingPost} from "../../frontend/field/driving.js";
-import {sweepCars,impact} from "../../frontend/field/car-contact.js";
+import {sweepCars,impact,pedestrianShove,settleParkedCar} from "../../frontend/field/car-contact.js";
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
 import {ground} from "../../frontend/field/island.js";
 import {shoreDistance} from "../../frontend/field/pond.js";
@@ -118,10 +118,7 @@ export class IslandRoom {
       const now=Date.now(), elapsed=Math.min(2,(now-(peer.driven??now))/1000);
       peer.driven=now;
       const next=m.drive,range=(v.kind==="jeep"?30:22)*elapsed+1.2;
-      const pedestrian=v.kind==="jeep" && [...this.peers.values()].some(other=>
-        other!==peer && other.ready && other.p.vehicle!==v.id && Math.abs(other.p.y-next.y)<1.6 &&
-        course(next,other.p).distance<.83 && course(next,other.p).distance<course(v,other.p).distance-.01);
-      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian ||
+      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 ||
           (v.kind==="jeep" && sweepsLandingPost(v,next))){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{
@@ -135,13 +132,22 @@ export class IslandRoom {
           v.hold=next.hold===true && Math.hypot(v.vx,v.vz)<.1;
           const hit=sweepCars(before,v,Object.values(this.fleet));
           if(hit){
-            impact(v,hit.other,hit);
-            const affected=hit.other.seats[0]?[v,hit.other]:[v];
+            const burst=impact(v,hit.other,hit);
+            if(burst && burst.strength>1)this.broadcastImpact({...burst,car:v.id,other:hit.other.id});
+            const affected=[v,hit.other];
             for(const car of affected){
               car.revision++;this.changed.add(car.id);
               for(const [owner,driver] of this.peers)if(driver.p.id===car.seats[0])
                 owner.send(JSON.stringify({type:"correct",vehicle:car.id,state:car}));
             }
+          }
+          for(const target of this.peers.values()){
+            const walker=target.p;
+            if(!target.ready || walker.vehicle || walker.mode==="sleep" || now<(target.bumpUntil||0))continue;
+            const shove=pedestrianShove(before,v,walker);
+            if(!shove)continue;
+            target.bumpUntil=now+1100;
+            this.broadcastImpact({car:v.id,walker:walker.id,x:walker.x,y:walker.y+.85,z:walker.z,...shove});
           }
           if(v.seats[1]){
             for(const [socket,rider] of this.peers)if(rider.p.id===v.seats[1]){
@@ -172,8 +178,18 @@ export class IslandRoom {
     }else {delete p.swimPitch;delete p.swimLift}
     activity(peer,m,p.sampleTime);
   }
+  broadcastImpact(event){
+    const message=JSON.stringify({type:"impact",...event});
+    for(const [socket,peer] of this.peers)if(peer.ready){
+      try{socket.send(message)}catch{this.drop(socket)}
+    }
+  }
   tick(){
-    const players=[],time=Date.now()/1000;
+    const players=[],time=Date.now()/1000,cars=Object.values(this.fleet);
+    for(const car of cars)if(car.recoiling){
+      for(let i=0;i<6 && car.recoiling;i++)settleParkedCar(car,cars,1/60);
+      car.sampleTime=time;this.changed.add(car.id);
+    }
     for(const [ws,peer] of this.peers){
       peer.messages=0;
       if(Date.now()-peer.seen>(peer.ready?90000:6000)){this.drop(ws);continue}

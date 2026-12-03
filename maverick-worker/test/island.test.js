@@ -229,3 +229,23 @@ test("the room shares car and skiff entry and exit positions until their seats a
     assert.equal(p.x,out.x);assert.equal(p.vehicle,null);assert.equal(v.seats[0],null);
   }
 });
+
+test("a Jeep keeps moving and everyone sees one shove per contact",()=>{
+  const room=new IslandRoom(),car=room.fleet.jeep;
+  Object.assign(car,{x:0,z:0,y:0,heading:0,vz:8,speed:8,seats:["driver","rider"]});
+  function visitor(id,vehicle,seat,z){
+    const events=[],socket={send:m=>events.push(JSON.parse(m))};
+    const peer={p:{id,vehicle,seat,x:.2,z,y:0},ready:true,messages:0,driven:Date.now()};
+    room.peers.set(socket,peer);
+    return {events,move:next=>room.message(socket,peer,JSON.stringify({type:"move",x:0,y:0,z:next,drive:{...car,z:next}}))};
+  }
+  const driver=visitor("driver","jeep",0,0),rider=visitor("rider","jeep",1,0);
+  const walker=visitor("walker",null,-1,2.5);
+  driver.move(.7);driver.move(1.1);
+  assert.equal(car.z,1.1);assert.equal(car.speed,8);
+  for(const v of [driver,rider,walker]){
+    const hits=v.events.filter(e=>e.type==="impact");
+    assert.equal(hits.length,1);assert.equal(hits[0].walker,"walker");
+    assert.ok(hits[0].vy>5 && hits[0].vz>0);
+  }
+});

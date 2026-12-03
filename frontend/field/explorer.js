@@ -505,6 +505,9 @@ export function traveler() {
   function update(s, speed, dt) {
     const look=s.profile?.look??s.look??0;
     if(currentLook!==look)changeLook(look);
+    const age=s.stumble && !s.vehicle && !s.driving && !s.rowing?(performance.now()/1000-s.stumble.start)/.78:1;
+    const flail=Math.sin(Math.PI*Math.min(1,Math.max(0,age)));
+    const twist=s.stumble?.twist||0;
     const gain = 1 - Math.exp(-dt * 9);
     water += (Number(s.swimming) - water) * gain;
     extension +=
@@ -560,6 +563,12 @@ export function traveler() {
         accents[1].bone.rotateX(-.47*lead);
         accents[2].bone.rotateX(-.52*trail);
       }
+      if(flail>0){
+        accents[1].bone.rotateZ(1.45*flail);
+        accents[2].bone.rotateZ(-1.23*flail);
+        accents[3].bone.rotateX(-.86*flail);
+        accents[6].bone.rotateX(.74*flail);
+      }
       if(transfer){
         const lift=Math.sin(Math.PI*transfer.progress);
         const knee=s.seat===1?5:3;
@@ -578,9 +587,9 @@ export function traveler() {
     const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(s.rowing?-.30*settled:s.camp?.04:0);
     root.position.set(s.x, s.y + altitude, s.z);
     root.rotation.set(
-      pitch,
+      pitch-.34*flail,
       s.rowing && !transfer ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
-      water*extension*.095*Math.sin(2*Math.PI*stroke()),
+      water*extension*.095*Math.sin(2*Math.PI*stroke())+.95*twist*flail,
       "YXZ",
     );
   }

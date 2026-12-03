@@ -152,7 +152,7 @@ canvas.addEventListener(
   { passive: false },
 );
 function interact(){
-  if(!action||s.basketStep||s.vehicleStep||s.toss)return;
+  if(!action||s.stumble||s.basketStep||s.vehicleStep||s.toss)return;
   action();
 }
 act.onclick = () => {
@@ -182,7 +182,7 @@ $("#return-home").onclick=()=>{
   exitVehicle();
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
-    camp:null,basketStep:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
+    camp:null,basketStep:null,stumble:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
 
 
   view.textContent="First person · V";help.close();updateHud(new Date().getHours());
@@ -288,6 +288,8 @@ function advanceBoat(forward,side,dt){
   }else transportView(s,turn);
 }
 function step(dt, t) {
+  session.stepParked(dt);
+  if(s.stumble && t-s.stumble.start>.85)s.stumble=null;
   if(s.vehicleStep){
     if(s.rowing)advanceBoat(0,0,dt);
     if(advanceVehicleStep(s,dt)){
@@ -327,7 +329,6 @@ function step(dt, t) {
   }
   if(s.driving){
     const obstacle=body=>{
-      for(const peer of s.visitors.values())if(s.fleet[peer.vehicle]?.kind!=="jeep" && separate({...body},peer,.58))return true;
       for(const v of Object.values(s.fleet))if(v.kind!=="jeep" && Math.abs(v.y-body.y)<2 && course(v,body).distance<1.15)return true;
       return false;
     };
@@ -382,7 +383,7 @@ function step(dt, t) {
   }
   const swim = s.swimming;
   const speed = (swim ? 4.2 : 8) / Math.max(1, Math.hypot(forward, side));
-  const blend = 1 - Math.exp(-dt * (swim ? 1.3 : 10));
+  const blend = 1 - Math.exp(-dt * (s.stumble && !s.grounded ? .9 : swim ? 1.3 : 10));
   s.vx +=
     ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * speed - s.vx) *
     blend;
@@ -611,6 +612,7 @@ function frame(ms) {
   const frameDt=t-last;
   acc += Math.min(0.1, frameDt);
   last = t;
+  while(s.impacts.length && t-s.impacts[0].start>.7)s.impacts.shift();
   session.sample(t);
   while (acc >= 1 / 60) {
     const height = s.y;

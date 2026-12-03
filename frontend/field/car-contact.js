@@ -1,4 +1,5 @@
 import {bearingChange,radius,travel} from "./planet.js";
+import {drive} from "./driving.js";
 import {course,roomPoint} from "./places.js";
 
 // A separating-axis test in the moving car's tangent plane. Dimensions include
@@ -62,25 +63,60 @@ export function sweepCars(from,to,cars){
   return earliest;
 }
 
-// Equal-mass occupied cars exchange an impulse at the contact patch. A parked
-// car holds its parking brake. Tangential velocity survives a glancing impact.
+// Test the accepted path of the bumper against an explorer in its tangent plane.
+export function pedestrianShove(from,to,p){
+  const [x,z]=roomPoint(from,p.x,p.z),end=roomPoint(from,to.x,to.z);
+  if(!Number.isFinite(x)||!Number.isFinite(end[0]))return null;
+  const scale=1+from.y/radius, dx=end[0]*scale,dz=end[1]*scale;
+  const distance=Math.hypot(dx,dz),speed=Math.hypot(to.vx,to.vz);
+  if(distance<.001 || speed<.3 || Math.hypot(x,z)*scale>distance+2.85)return null;
+  const turn=Math.atan2(Math.sin(to.heading-from.heading),Math.cos(to.heading-from.heading));
+  const steps=Math.max(1,Math.ceil((distance+2.3*Math.abs(turn))/.25));
+  for(let i=0;i<=steps;i++){
+    const u=i/steps,y=from.y+(to.y-from.y)*u;
+    if(p.y>y+1.65 || p.y+1.55<y)continue;
+    const ex=x*scale-dx*u,ez=z*scale-dz*u,h=from.heading+turn*u;
+    const sn=Math.sin(h),cs=Math.cos(h),side=ex*cs-ez*sn;
+    if(Math.abs(side)>width+.38 || Math.abs(ex*sn+ez*cs)>length+.38 || ex*dx+ez*dz<0)continue;
+    const push=Math.min(11,2+speed*.78),out=(side>=0?1:-1)*Math.min(6,1.6+speed*.36);
+    return {vx:dx/distance*push+cs*out,vz:dz/distance*push-sn*out,
+      vy:Math.min(8.8,2.4+speed*.50),twist:Math.sign(out),strength:speed};
+  }
+  return null;
+}
+
+// A springy bumper separates occupied cars. An empty Jeep gives briefly against its brake.
 export function impact(a,b,hit){
   Object.assign(a,hit.safe);
   const [nx,nz]=hit.normal,cs=Math.cos(hit.rotation),sn=Math.sin(hit.rotation);
   const bx=b.vx*cs+b.vz*sn,bz=b.vz*cs-b.vx*sn;
   const mobile=b.seats[0]!=null, inertia=(width*width+length*length)/3;
   const closing=(a.vx-bx)*nx+(a.vz-bz)*nz+a.spin*hit.arm-b.spin*hit.otherArm;
-  if(closing>=0)return;
-  const mass=1+Number(mobile)+(hit.arm**2+(mobile?hit.otherArm**2:0))/inertia;
-  const impulse=-(1+(closing< -2?.13:0))*closing/mass;
+  if(closing>=0)return null;
+  const inverseMass=mobile?1:.28;
+  const mass=1+inverseMass+(hit.arm**2+inverseMass*hit.otherArm**2)/inertia;
+  const impulse=-(1+(closing< -1?.82:0))*closing/mass;
   a.hold=false;
-  a.impact=Math.max(a.impact||0,-closing);
   a.vx+=nx*impulse;a.vz+=nz*impulse;a.spin+=hit.arm*impulse/inertia;
   a.speed=a.vx*Math.sin(a.heading)+a.vz*Math.cos(a.heading);
-  if(mobile){
-    b.hold=false;b.impact=Math.max(b.impact||0,-closing);
-    b.vx-=impulse*(nx*cs-nz*sn);b.vz-=impulse*(nz*cs+nx*sn);
-    b.spin-=hit.otherArm*impulse/inertia;
-    b.speed=b.vx*Math.sin(b.heading)+b.vz*Math.cos(b.heading);
+  b.hold=false;
+  b.vx-=impulse*(nx*cs-nz*sn)*inverseMass;b.vz-=impulse*(nz*cs+nx*sn)*inverseMass;
+  b.spin-=hit.otherArm*impulse*inverseMass/inertia;
+  b.speed=b.vx*Math.sin(b.heading)+b.vz*Math.cos(b.heading);
+  if(!mobile)b.recoiling=true;
+  const contactPoint={x:a.x,y:a.y,z:a.z};
+  const face=extent(axes(a.heading),hit.normal);
+  travel(contactPoint,-nx*face+hit.tangent[0]*hit.arm,-nz*face+hit.tangent[1]*hit.arm);
+  return {...contactPoint,y:a.y+.76,strength:-closing};
+}
+
+export function settleParkedCar(car,fleet,dt){
+  if(car.seats[0]!=null){car.recoiling=false;return}
+  const before={...car};
+  drive(car,0,0,true,dt);
+  const hit=sweepCars(before,car,fleet);
+  if(hit)Object.assign(car,hit.safe);
+  if(hit || Math.hypot(car.vx,car.vz)<.18){
+    car.vx=car.vz=car.speed=car.spin=0;car.hold=true;car.recoiling=false;
   }
 }

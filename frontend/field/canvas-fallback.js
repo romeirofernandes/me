@@ -1,4 +1,5 @@
-import {hearth} from "./places.js";
+import {impactFrame,flashDuration} from "./impact-flash.js";
+import {hearth,houses,plotPoint} from "./places.js";
 import {foodPosition,seatBlend} from "./actions.js";
 import {colonies,jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import { radius } from "./planet.js";
@@ -35,6 +36,8 @@ const art = {
     "  kk kk",
   ],
   stepping:["   hhh","  hhhhh","   ppm","   rrrr","  lbbblp","  pbBbb","   bb kk","   k","  kk"],
+  tumbling:["       kk","  hhh bbkk"," hhhhbb p","  ppprbl","  p   l"],
+  snowman:["     kk","    kkkk","   wwkk","   wkwk","   wwa"," h rrww  h","  hwwwrrh","   wwkww","  wwwkwww"," wwwwwwwww"],
   seated:["   hhh","  hhhhh","   ppm","   rrrr","  lbbblp","   bBbb","   k  k","  kk kk"],
   windingUp:["   hhh","  hhhhh"," A ppm"," p rrrr","  lbbbl","   bBb p","   bbb","   k k","  kk kk"],
   throwing:["   hhh","  hhhhh","   ppm    p","   rrrr ll","  lbbbll","  pbBb","   bbb","   k k","  kk kk"],
@@ -383,6 +386,14 @@ export function render(canvas, s, sites, t, hour) {
       p.kind === "dial" ? "" : p.name,
     ),
   );
+  for(const lodge of houses)if(lodge.winter){
+    const p=plotPoint(lodge,-6.3,-2);
+    add(p.x,ground(p.x,p.z),p.z,sprites.snowman,2.13);
+  }
+  for(const event of s.impacts){
+    const u=(t-event.start)/flashDuration;
+    if(u>=0 && u<1)add(event.x,event.y-.35,event.z,impactFrame(u),1.5+.55*u);
+  }
   const towerY=ground(26,58);
   add(26,towerY-.38,58,sprites.lighthouse,9.25);
   const lantern=camera(26,towerY+7.4,58);
@@ -405,6 +416,7 @@ export function render(canvas, s, sites, t, hour) {
       const u=p.vehicleStep?.progress??p.climb??1;
       img=u<.78?sprites.stepping:sprites.seated;height-=.45*seatBlend(u);
     }
+    if(p.stumble && t-p.stumble.start<.65)img=sprites.tumbling;
     if(p.toss)img=p.toss.released?sprites.throwing:sprites.windingUp;
     if(p.camp){
       const bite=p.camp.bite;

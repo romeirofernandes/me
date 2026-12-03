@@ -1,3 +1,4 @@
+import {impactFrame,flashDuration} from "./impact-flash.js";
 import {seatBlend} from "./actions.js";
 import {motorpool} from "./motorpool.js";
 import {jeep,seatExplorer} from "./jeep.js";
@@ -172,6 +173,24 @@ export function createWorld(canvas, sites, collections) {
     else bend(obj);
   }
   world.add(sea,flies.group);
+  const sparks=[],frames=new Map();
+  function drawImpact(event,t,index,viewer){
+    const age=(t-event.start)/flashDuration;
+    if(age<0 || age>=1 || course(event,viewer).distance>48)return index;
+    if(!sparks[index]){
+      const sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,toneMapped:false}));
+      sparks[index]={sprite,anchor:mobileAnchor(world,sprite)};
+    }
+    const {sprite,anchor}=sparks[index],frame=impactFrame(age);
+    if(!frames.has(frame)){
+      const map=new T.CanvasTexture(frame);map.colorSpace=T.SRGBColorSpace;frames.set(frame,map);
+    }
+    sprite.visible=true;sprite.material.map=frames.get(frame);
+    sprite.material.opacity=1-age*age;
+    sprite.scale.setScalar(.8+Math.min(event.strength,14)*.087+age*.6);
+    sprite.position.set(event.x,event.y+.23*age,event.z);anchor();
+    return index+1;
+  }
   // Store impacts in the sea's own coordinates so a wake stays behind the mover.
   const jeepWake={};
   let nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
@@ -224,6 +243,20 @@ export function createWorld(canvas, sites, collections) {
     craft=balloons[s.balloon.id];boat=boats[s.boat.id];
     const truck=trucks[s.jeep.id],darkness=T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1);
     for(const [id,model] of Object.entries(trucks))model.update(s.fleet[id],darkness);
+    let visibleSparks=0;
+    for(const event of s.impacts){
+      visibleSparks=drawImpact(event,t,visibleSparks,s);
+      if(!event.other)continue;
+      const u=(t-event.start)/.32;
+      if(u<0 || u>=1)continue;
+      const kick=Math.sin(2*Math.PI*u)*(1-u)**2*Math.min(event.strength/10,1);
+      for(const id of [event.car,event.other]){
+        const car=s.fleet[id],direction=course(car,event).bearing-car.heading;
+        trucks[id].root.rotation.x+=.105*kick*Math.cos(direction);
+        trucks[id].root.rotation.z-=.11*kick*Math.sin(direction);
+      }
+    }
+    for(let i=visibleSparks;i<sparks.length;i++)sparks[i].sprite.visible=false;
     for(const v of Object.values(s.fleet)){
       if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
       if(v.kind==="boat"){

@@ -223,6 +223,16 @@ export function islandSounds(button){
       if(b.bump){impact("wicker",b.bump);b.bump=0}
     }else memory.balloonFloor=true;
 
+    for(const event of s.impacts){
+      if(event.heard)continue;
+      event.heard=true;
+      const volume=clamp(1-course(s,event).distance/26,0,1);
+      if(volume<=0)continue;
+      if(event.walker){
+        tone({frequency:195,to:550,volume:.18*volume,decay:.12,type:"triangle"});
+        tone({frequency:465,to:130,volume:.11*volume,decay:.2,delay:.10});
+      }else impact("metal",event.strength*volume);
+    }
     // Car impacts on any Jeep near the listener.
     for(const v of Object.values(s.fleet)){
       if(v.kind==="jeep"&&v.impact){

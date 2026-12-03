@@ -1,4 +1,4 @@
-import {sweepCars,impact} from "./car-contact.js";
+import {sweepCars,impact,settleParkedCar} from "./car-contact.js";
 import {remoteIsland} from "./remote-island.js";
 import {mountOutfit} from "./chart-controls.jsx";
 
@@ -34,6 +34,18 @@ export function islandSession(s,onSeat,onLost){
   s.visitors=new Map();
   function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}
   const remote=remoteIsland(s);
+  s.impacts=[];
+  function showImpact(event){
+    const start=performance.now()/1000;
+    s.impacts.push({...event,start});
+    if(s.impacts.length>12)s.impacts.shift();
+    const person=event.walker===id && event.walker?s:s.visitors.get(event.walker);
+    if(person && !person.vehicle){
+      person.stumble={start,twist:event.twist};
+      if(person===s)Object.assign(s,{vx:event.vx,vz:event.vz,vy:event.vy,grounded:false,
+        swimming:false,camp:null,toss:null});
+    }
+  }
   function connect(){
     const url=new URL("/ws/globe",import.meta.env.VITE_MAVERICK_SERVER||location.origin);
     url.protocol=url.protocol==="https:"?"wss:":"ws:";
@@ -57,6 +69,8 @@ export function islandSession(s,onSeat,onLost){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
+      }else if(m.type==="impact"){
+        showImpact(m);
       }else if(m.type==="nudge"&&!s.vehicle){
         s.x=m.x;s.z=m.z;
       }else if(m.type==="state"){
@@ -100,7 +114,12 @@ export function islandSession(s,onSeat,onLost){
     if(!hit)return;
     // Submit the unconstrained motion so the Worker can apply one impulse to both owners.
     if(ready && performance.now()-lastImpact>65){transmit(v);lastImpact=performance.now()}
-    impact(v,ready?{...hit.other}:hit.other,hit);
+    const burst=impact(v,ready?{...hit.other}:hit.other,hit);
+    if(!ready && burst && burst.strength>1)showImpact({...burst,car:v.id,other:hit.other.id});
+  },stepParked(dt){
+    if(ready)return;
+    const fleet=Object.values(s.fleet);
+    for(const car of fleet)if(car.recoiling)settleParkedCar(car,fleet,dt);
   },release(){
     if(s.vehicle)s.vehicle.seats[s.seat]=null;
     if(ready){transmit();send({type:"leave"})}
