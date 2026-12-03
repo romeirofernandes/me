@@ -2,8 +2,8 @@ import {seatExplorer} from "./jeep.js";
 import * as T from "three";
 import {traveler} from "./explorer.js";
 import {mobileAnchor} from "./globe.js";
-import {course} from "./places.js";
-import {onboardPoint} from "./fleet.js";
+import {course,plotPoint} from "./places.js";
+import {gripOars} from "./rowing.js";
 
 function nameTag(name){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=88;
@@ -16,7 +16,7 @@ function nameTag(name){
   sprite.scale.set(2.48,.43,1);return sprite;
 }
 const hand=new T.Vector3();
-export function visitorModels(world,trucks,camp){
+export function visitorModels(world,trucks,camp,boats){
   const models=new Map();
   function remove(id,m){
     m.skewer?.dispose();
@@ -37,10 +37,19 @@ export function visitorModels(world,trucks,camp){
         m.name=p.name;m.tag=nameTag(p.name);m.tag.position.y=2.25;m.actor.root.add(m.tag);
       }
       const v=s.fleet[p.vehicle];
-      const pose={...p,...(v?onboardPoint(v,p.seat):{}),driving:v?.kind==="jeep",rowing:v?.kind==="boat",
+      const pose={...p,basketStep:Number.isFinite(p.climb)?{flightView:p.climb}:null,driving:v?.kind==="jeep",rowing:v?.kind==="boat",
         riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.camp??(p.mode==="sit"),grounded:p.mode!=="jump",
-        yaw:p.facing,facing:v?.heading??p.facing};
-      m.actor.update(pose,p.speed||0,dt);m.anchor();
+        yaw:p.facing,facing:Number.isFinite(p.climb)?p.facing:v?.heading??p.facing};
+      m.actor.update(pose,p.speed||0,dt);
+      if(p.mode==="sleep"){
+        // The pillow is at the north end of the bed. The root is at the pillow.
+        m.actor.root.rotation.set(-Math.PI/2,Math.PI,0,"YXZ");
+        const feet=plotPoint(p,0,-1.25);
+        m.actor.root.position.x=feet.x;m.actor.root.position.z=feet.z;
+        m.actor.root.position.y+=.17;
+      }
+      m.anchor();
+      if(pose.rowing)gripOars(m.actor,boats[v.id].oars,hand);
       m.actor.tossPose(pose,t);
       if(p.camp){
         m.skewer??=camp.createSkewer();

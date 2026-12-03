@@ -14,7 +14,7 @@ import {hearth,houses,insideHouse,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
-import { skiff, poseOar } from "./rowing.js";
+import { gripOars, skiff, poseOar } from "./rowing.js";
 import * as T from "three";
 import { terrain, meadow, grove } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
@@ -83,7 +83,7 @@ export function createWorld(canvas, sites, collections) {
  const butterflies=gardenButterflies();
  world.add(...butterflies.sprites);
  const camp=campfire();world.add(camp.root);
- const visitors=visitorModels(world,trucks,camp);
+ const visitors=visitorModels(world,trucks,camp,boats);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
@@ -95,7 +95,11 @@ export function createWorld(canvas, sites, collections) {
  const radius=outer?.085:.054;tongue.scale.set(radius,.38,radius);tongue.position.set(Math.cos(a)*(outer?.075:.03),.36,Math.sin(a)*(outer?.075:.03));flame.add(tongue)}
  const firelight=new T.PointLight(0xffb365,1.5,5);firelight.position.y=2.85;craft.add(firelight);
   flame.position.set(0, 2.67, 0);
-  craft.add(flame);
+  const flames={};
+  for(const [id,balloon] of Object.entries(balloons)){
+    flames[id]=flame.clone();
+    balloon.add(flames[id]);
+  }
   world.add(boat.root, craft, player.root, sail);
   sail.position.set(-28, 0, 94);
   const school=Array.from({length:10},()=>fish.clone()),
@@ -228,7 +232,7 @@ export function createWorld(canvas, sites, collections) {
         b.oars.forEach((o,i)=>poseOar(o,i,v));
       }
     }
-    if(flame.parent!==craft){craft.add(flame,firelight)}
+    if(firelight.parent!==craft)craft.add(firelight);
     sock.update(t,dt);
     for(const obj of interior)obj.userData.update?.(s,dt);
     while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
@@ -409,11 +413,15 @@ export function createWorld(canvas, sites, collections) {
         ground(s.x, s.z - 0.1) - ground(s.x, s.z + 0.1),
       ).normalize(),
     );
-    flame.scale.setScalar(
-      s.burner ? 0.92 + 0.16 * Math.sin(t * 24) : 0.40 + 0.05 * Math.sin(t * 9),
-    );
-    flame.children.forEach((m,i)=>{const oscillation=.5+.5*Math.sin(t*17+i*2.3+Math.sin(t*9+i));m.scale.y=.22+oscillation*.42;m.position.y=m.scale.y;m.rotation.z=.13*Math.sin(t*11+i);m.rotation.x=.1*Math.cos(t*13+i)});
-    firelight.intensity=s.burner?5+.8*Math.sin(t*21):.65;
+    for(const [id,jet] of Object.entries(flames)){
+      const lit=id===s.vehicle?.id && s.seat===0?s.burner:s.fleet[id].burner;
+      jet.scale.setScalar(lit?.92+.16*Math.sin(t*24):.40+.05*Math.sin(t*9));
+      jet.children.forEach((tongue,i)=>{
+        const pulse=.5+.5*Math.sin(t*17+i*2.3+Math.sin(t*9+i));
+        tongue.scale.y=.22+pulse*.42;tongue.position.y=tongue.scale.y;tongue.rotation.z=.13*Math.sin(t*11+i);
+      });
+      if(id===s.balloon.id)firelight.intensity=lit?5+.8*Math.sin(t*21):.65;
+    }
     player.root.visible = !first;
     if (!s.driving && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
@@ -485,12 +493,7 @@ export function createWorld(canvas, sites, collections) {
       }
     }
 
-    if(s.rowing){
-      for(const [index,oar] of boat.oars.entries()){
-        handle.set(index ? -.39 : .39,0,0);
-        player.reachOar(index,oar.localToWorld(handle));
-      }
-    }
+    if(s.rowing)gripOars(player,boat.oars,handle);
     Object.values(boats).forEach((b,i)=>{
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });

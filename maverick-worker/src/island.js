@@ -56,10 +56,11 @@ export class IslandRoom {
       this.changed.add(v.id);v.seats[p.seat]=null;
       if(p.seat===0){
         v.speed=v.spin=v.vx=v.vy=v.vz=0;
+        if(v.kind==="balloon")v.burner=false;
         v.sampleTime=Date.now()/1000;
       }
     }
-    p.vehicle=null;p.seat=-1;p.mode="walk";
+    p.vehicle=null;p.seat=-1;p.mode="walk";delete p.climb;
   }
   drop(ws){
     const peer=this.peers.get(ws);if(!peer)return;
@@ -116,6 +117,7 @@ export class IslandRoom {
         Object.assign(v,{x:next.x,y:next.y,z:next.z});
         for(const [key,limit] of Object.entries(motion))
           if(Number.isFinite(next[key])&&Math.abs(next[key])<=limit)v[key]=next[key];
+        if(v.kind==="balloon")v.burner=next.burner===true;
         if(v.kind==="jeep"){
           v.hold=next.hold===true && Math.hypot(v.vx,v.vz)<.1;
           const hit=sweepCars(before,v,Object.values(this.fleet));
@@ -131,7 +133,11 @@ export class IslandRoom {
         }
       }
     }
-    if(v)Object.assign(p,onboardPoint(v,p.seat));
+    delete p.climb;
+    if(v?.kind==="balloon" && Number.isFinite(m.climb) && m.climb>=0 && m.climb<=1 &&
+        course(v,m).distance<=4.3 && Math.abs(v.y-m.y)<4){
+      Object.assign(p,{x:m.x,y:m.y,z:m.z,climb:m.climb});
+    }else if(v)Object.assign(p,onboardPoint(v,p.seat));
     else {
       Object.assign(p,{x:m.x,y:m.y,z:m.z});
       for(const other of this.peers.values())if(other!==peer&&other.ready)separate(p,other.p,.58);
@@ -140,7 +146,11 @@ export class IslandRoom {
     p.facing=Number.isFinite(m.facing)?m.facing:0;
     p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
     p.sampleTime=Date.now()/1000;
-    p.mode=v?v.kind:["walk","swim","sit","jump"].includes(m.mode)?m.mode:"walk";
+    p.mode=v?v.kind:["walk","swim","sit","sleep","jump"].includes(m.mode)?m.mode:"walk";
+    if(p.mode==="swim"){
+      p.swimPitch=Number.isFinite(m.swimPitch)?Math.min(2.3,Math.max(0,m.swimPitch)):0;
+      p.swimLift=Number.isFinite(m.swimLift)?Math.min(1.1,Math.max(0,m.swimLift)):0;
+    }else {delete p.swimPitch;delete p.swimLift}
     activity(peer,m,p.sampleTime);
   }
   tick(){
@@ -149,7 +159,7 @@ export class IslandRoom {
       peer.messages=0;
       if(Date.now()-peer.seen>(peer.ready?90000:6000)){this.drop(ws);continue}
       if(peer.ready){
-        const v=this.fleet[peer.p.vehicle];if(v)Object.assign(peer.p,onboardPoint(v,peer.p.seat));
+        const v=this.fleet[peer.p.vehicle];if(v && peer.p.climb===undefined)Object.assign(peer.p,onboardPoint(v,peer.p.seat));
         if(peer.p.toss && time-peer.p.toss.started>1.1)delete peer.p.toss;
         players.push(peer.p);
       }

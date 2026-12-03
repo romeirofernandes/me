@@ -6,7 +6,7 @@ import {wrap} from "./planet.js";
 
 const playbackDelay=.18;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-const linear=["y","z","pitch","roll","heave","steer","float","speed","throttle"];
+const linear=["y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
 const angular=["heading","facing","phase"];
 
 function queuePose(history,time,pose){
@@ -23,6 +23,7 @@ function samplePose(history,time,out){
   const [a,b]=history;
   const u=b?Math.max(0,(time-a.time)/(b.time-a.time)):0;
   const from=a.pose,to=b?.pose??from;
+  if(from.mode){out.climb=from.climb;out.mode=from.mode}
   out.x=wrap(from.x+wrap(to.x-from.x)*u);
   for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*u;
   for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*u;
@@ -79,6 +80,7 @@ export function remoteIsland(s){
       if(v===s.vehicle && s.seat===0){tracks.delete(id);continue}
       samplePose(track,time,v);
     }
+    if(ride?.kind==="balloon")s.burner=!!ride.burner;
     if(ride && !s.basketStep){
       Object.assign(s,onboardPoint(ride,1));
       s.facing=ride.heading;s.yaw+=angleDelta(heading,ride.heading);
@@ -86,7 +88,7 @@ export function remoteIsland(s){
     for(const p of s.visitors.values()){
       samplePose(p.track,time,p);
       const v=s.fleet[p.vehicle];
-      if(v)Object.assign(p,onboardPoint(v,p.seat));
+      if(v && p.climb===undefined)Object.assign(p,onboardPoint(v,p.seat));
       if(p.thrower?.toss){
         advanceToss(p.thrower,t,s.food,p.id);
         p.toss=p.thrower.toss && t>=p.thrower.toss.started?p.thrower.toss:null;

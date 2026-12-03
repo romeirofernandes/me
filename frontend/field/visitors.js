@@ -84,10 +84,12 @@ export function islandSession(s,onSeat,onLost){
   }
   function transmit(proposal=s.vehicle){
     const now=performance.now()/1000;
-    send({type:"move",camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
+    send({type:"move",climb:s.basketStep?.flightView,
+      swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
+      camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:Math.hypot(s.vx,s.vz),
-      mode:s.swimming?"swim":s.camp||s.sleeping?"sit":s.grounded?"walk":"jump",
-      drive:s.vehicle&&s.seat===0?proposal:undefined});
+      mode:s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
+      drive:s.vehicle&&s.seat===0?(proposal.kind==="balloon"?{...proposal,burner:!!s.burner}:proposal):undefined});
   }
   let lastImpact=-Infinity;
   return {claim,setLook,sendPose:()=>{if(ready)transmit()},carContact(from,v){

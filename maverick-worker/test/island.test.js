@@ -17,7 +17,7 @@ test("visitors share presence, exclusive seats and driver handoff in the public 
     return {ws,send,events,p:peer.p};
   }
   const a=visitor("Alice"),b=visitor("Ben"),c=visitor("Cam");
-  for(const vehicle of ["jeep","copper","amber","reed","heron","tern"]){
+  for(const vehicle of Object.keys(room.fleet)){
     const v=room.fleet[vehicle],original=v.x;
     for(const u of [a,b,c]){
       room.tick();u.send({type:"move",x:v.x,y:v.y,z:v.z});
@@ -121,4 +121,27 @@ test("a passenger and a spectator sample one moving chassis between jittered pac
     }
     previous=car.x;
   }
+});
+
+test("a balloon passenger can climb while the pilot fires the burner, and a nearby swimmer keeps their dive angle",()=>{
+  const room=new IslandRoom(),v=room.fleet.amber;
+  function player(id,seat){
+    const ws={send(){}},p={id,x:v.x,y:v.y,z:v.z,vehicle:seat<0?null:v.id,seat};
+    const peer={p,ready:true,messages:0,seen:Date.now()};
+    room.peers.set(ws,peer);
+    if(seat>=0)v.seats[seat]=id;
+    return message=>room.message(ws,peer,JSON.stringify({type:"move",x:v.x,y:v.y,z:v.z,...message}));
+  }
+  const pilot=player("pilot",0),passenger=player("guest",1),swimmer=player("swimmer",-1);
+  swimmer({x:18,y:-1,z:13,mode:"swim",swimPitch:1.4,swimLift:.8});
+  pilot({drive:{...v,burner:true}});
+  passenger({x:v.x+1,y:v.y+1,z:v.z,climb:.35,drive:{...v,burner:false}});
+  room.tick();
+  const [,guest,fish]=[...room.peers.values()].map(peer=>peer.p);
+  assert.equal(v.burner,true);
+  assert.equal(guest.climb,.35);assert.equal(guest.x,v.x+1);
+  assert.equal(fish.swimPitch,1.4);assert.equal(fish.swimLift,.8);
+  passenger({});pilot({drive:{...v,burner:false}});swimmer({mode:"walk"});
+  assert.equal(v.burner,false);assert.equal(guest.climb,undefined);
+  assert.equal(guest.x,onboardPoint(v,1).x);assert.equal(fish.swimPitch,undefined);
 });
