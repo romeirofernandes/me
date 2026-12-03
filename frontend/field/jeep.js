@@ -7,6 +7,9 @@ export function jeep(spec,number){
   const root=new T.Group(), chassis=new T.Group();
   root.add(chassis,underbodyShade());
   const green=spec.paint,rim=spec.trim,rubber="#333631",iron="#42453c",seat=spec.seat,cream="#e9d9a9";
+  const covered=spec.id==="survey" || spec.id==="alpine";
+  // The seated explorer reaches 2.25 m in the bush hat.
+  const hoopHeight=covered?2.29:1.91;
   const tire=roadWheel(green,rim);
   chassis.add(coachwork(green,rim,p=>{
     const box=(x,y,z,w,h,d,c,rx=0)=>p("box",x,y,z,w,h,d,c,rx);
@@ -82,8 +85,8 @@ export function jeep(spec,number){
         bar([side*.43-.225,height,z],[side*.43+.225,height,z],.005,"#ab8f72");
       }
       bar([x,1.26,.44],[x,1.92,.23],.042,rim);
-      bar([x,1.09,-1.41],[x,1.91,-.74],.05,iron);
-      bar([x,1.91,-.74],[x,1.19,-.69],.05,iron);
+      bar([x,1.09,-1.41],[x,hoopHeight,-.74],.05,iron);
+      bar([x,hoopHeight,-.74],[x,1.19,-.69],.05,iron);
       bar([x,1.40,.39],[x*1.24,1.48,.28],.021,iron);
       box(x*1.24,1.51,.28,.215,.165,.05,rim);
     }
@@ -99,7 +102,7 @@ export function jeep(spec,number){
       box(side*.87,.85,-1.40,.032,.16,.09,rim);
       for(const y of [.80,.91])p("oval",side*.89,y,-1.4,.011,.014,.014,"#a5a89c");
     }
-    bar([-.83,1.91,-.74],[.83,1.91,-.74],.05,iron);
+    bar([-.83,hoopHeight,-.74],[.83,hoopHeight,-.74],.05,iron);
     box(0,1.18,.39,1.64,.27,.12,rim);
     for(const side of [-1,1]){
       box(side*.75,1.22,1.42,.021,.11,.045,iron);
@@ -111,7 +114,7 @@ export function jeep(spec,number){
     box(0,1.366,1.04,.024,.024,1.23,rim);
     box(0,.91,-1.05,1.4,.18,.73,rim);
     // Rear equipment changes the silhouette as well as the paint of each vehicle.
-    if(spec.id==="survey" || spec.id==="alpine"){
+    if(covered){
       const fabric=spec.id==="alpine"?"#545e60":"#ab9c7d";
       const canopy=new T.PlaneGeometry(1.77,1.64,18,10);
       canopy.rotateX(-Math.PI/2);
@@ -121,13 +124,22 @@ export function jeep(spec,number){
         vertices.setY(i,.087*(1-(x/.89)**2)-.028*Math.cos(z*5.5)**2);
       }
       canopy.computeVertexNormals();
-      const lining=canopy.clone();lining.rotateZ(Math.PI);
-      p.shape(canopy,0,1.965,-.19,fabric);p.shape(lining,0,1.951,-.19,fabric);
-      for(const side of [-1,1]){
-        box(side*.866,1.933,-.19,.037,.098,1.65,fabric);
-        for(const z of [-.93,-.52,.19,.57])p("oval",side*.887,1.927,z,.009,.016,.016,"#a5a89c");
+      const lining=canopy.clone();
+      const indices=lining.index.array;
+      for(let i=0;i<indices.length;i+=3){
+        const second=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=second;
       }
-      for(const side of [-1,1])bar([side*.79,1.91,-.82],[side*.79,1.91,.44],.026,iron);
+      lining.computeVertexNormals();
+      p.shape(canopy,0,hoopHeight+.055,-.19,fabric);
+      p.shape(lining,0,hoopHeight+.041,-.19,fabric);
+      for(const side of [-1,1]){
+        const x=side*.83;
+        bar([x,1.92,.23],[x,hoopHeight,.23],.034,rim);
+        bar([x,hoopHeight,-.82],[x,hoopHeight,.44],.026,iron);
+        box(side*.866,hoopHeight+.023,-.19,.037,.098,1.65,fabric);
+        for(const z of [-.93,-.52,.19,.57])p("oval",side*.887,hoopHeight+.017,z,.009,.016,.016,"#a5a89c");
+      }
+      bar([-.83,hoopHeight,.23],[.83,hoopHeight,.23],.03,iron);
     }
     if(spec.id==="courier" || spec.id==="survey"){
       for(const [x,z,w] of [[-.34,-1.14,.54],[.28,-1.05,.58]]){
@@ -146,7 +158,7 @@ export function jeep(spec,number){
       }
       bar([-.54,.97,1.93],[.54,.97,1.93],.035,iron);
     }
-    if(spec.id==="survey" || spec.id==="alpine"){
+    if(covered){
       bar([-.34,.72,1.82],[.34,.72,1.82],.074,iron);
       for(let j=0;j<18;j++)
         p.shape(new T.TorusGeometry(.077,.009,5,18),-.20+j*.022,.72,1.82,"#a5a89c",0,Math.PI/2);

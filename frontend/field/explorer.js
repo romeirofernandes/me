@@ -463,14 +463,14 @@ export function traveler() {
   }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
-  let currentLook=-1,currentRig,removed=false;
+  let currentLook=-1,currentRig,removed=false,seatedInJeep=false;
   function changeLook(look){
     currentLook=look;
     dressed(look).then(template=>{
     if(currentLook!==look||removed)return;
     if(currentRig){mixer.stopAllAction();mixer.uncacheRoot(currentRig);root.remove(currentRig)}
     const scene=cloneRig(template.scene),clips=template.clips;
-    currentRig=scene;accents.length=arms.length=0;
+    currentRig=scene;seatedInJeep=false;accents.length=arms.length=0;
     for(const side of ["r","l"])arms.push({
       hand:scene.getObjectByName("handslot"+side),
       joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
@@ -525,9 +525,12 @@ export function traveler() {
     };
     clock += dt;
     if (actions) {
+      // Mount the avatar in its seated pose on the same frame as the seat transform.
+      const poseGain=s.driving && !seatedInJeep?1:gain;
+      seatedInJeep=!!s.driving;
       for (const [name, action] of Object.entries(actions))
         action.setEffectiveWeight(
-          T.MathUtils.lerp(action.weight, weights[name], gain),
+          T.MathUtils.lerp(action.weight, weights[name], poseGain),
         );
       actions.Running_A.timeScale = 0.93 + speed * 0.095;
       actions.Walking_A.timeScale = 0.72 + Math.min(speed, 3) * 0.23;
