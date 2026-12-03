@@ -69,6 +69,11 @@ export function roomPoint(h, x, z) {
     up,
   ];
 }
+// The four marker lamps leave a driveable opening into each gravel circle.
+export const landingPosts=houses.flatMap(house=>[-2.75,2.75].flatMap(dx=>[-1.85,1.85].map(dz=>{
+  const east=10+dx,north=-6+dz;
+  return {house,east,north,...plotPoint(house,east,north)};
+})));
 export const jetty = { x: 6, z: 70.4, halfWidth: 1.04, halfLength: 2.6, slope: .57, centerHeight: 1.40, level: .68 };
 export const deckHeight = north => Math.max(jetty.level, jetty.centerHeight - jetty.slope * north);
 export function jettyFloor(x,z) {

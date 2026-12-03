@@ -4,7 +4,7 @@ import {bedding} from "./bed.js";
 import * as T from "three";
 import { model } from "./landscape.js";
 import { ground } from "./island.js";
-import { plotPoint, roomPoint, obstacle } from "./places.js";
+import { plotPoint, roomPoint, obstacle, landingPosts } from "./places.js";
 import { radius } from "./planet.js";
 // One batch for the cloth, leather and paper so the timber grain stops at the shelf.
 function shelfBooks() {
@@ -313,11 +313,10 @@ export function cottage(h) {
           -a,
         );
       }
-      for (const dx of [-2.75, 2.75])
-        for (const dz of [-1.85, 1.85]) {
-          p("rod", 10 + dx, 0.17, -6 + dz, 0.09, 0.84, 0.09, wood);
-          p("oval", 10 + dx, 0.63, -6 + dz, 0.13, 0.11, 0.13, "#ffd49a");
-        }
+      for(const post of landingPosts.filter(post=>post.house===h)){
+        p("rod",post.east,.17,post.north,.09,.84,.09,wood);
+        p("oval",post.east,.63,post.north,.13,.11,.13,"#ffd49a");
+      }
       if (h.collection === "achievements") {
         for (const side of [-1, 1]) {
           box(side * 1.48, 1.02, 2.25, 0.28, 0.1, 0.26, wood);

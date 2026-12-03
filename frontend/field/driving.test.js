@@ -94,3 +94,21 @@ test("a Jeep pointing down a steep bank can reverse out",()=>{
   assert.ok(jeep.speed<-1);
   assert.ok(course(start,jeep).distance>1);
 });
+
+test("the full Jeep body stops at landing lamps, with space to reverse or use the opening",async()=>{
+  const {hitsLandingPost}=await import("./driving.js");
+  const {landingPosts,plotPoint}=await import("./places.js");
+  for(const post of landingPosts){
+    const outward=course(post,plotPoint(post.house,10,-6)).bearing+Math.PI;
+    const point=d=>plotPoint(post,d*Math.sin(outward)+.42*Math.cos(outward),d*Math.cos(outward)-.42*Math.sin(outward));
+    for(const heading of [outward,outward+Math.PI]){
+      const from={...point(2.7),y:ground(post.x,post.z),heading};
+      const near={...from,...point(1.45)};
+      assert.ok(hitsLandingPost(from,near),post.house.name);
+      assert.equal(hitsLandingPost(near,from),false);
+    }
+  }
+  const {house}=landingPosts[0];
+  const lane=n=>({...plotPoint(house,10,n),heading:0,y:ground(house.x,house.z)});
+  for(let n=-11;n<-2;n+=.1)assert.equal(hitsLandingPost(lane(n),lane(n+.1)),false);
+});

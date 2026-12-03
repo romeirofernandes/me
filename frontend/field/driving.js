@@ -1,5 +1,5 @@
 import {ground} from "./island.js";
-import {plotPoint,resolveBody,roomPoint} from "./places.js";
+import {plotPoint,resolveBody,roomPoint,landingPosts} from "./places.js";
 import {radius,travel,rotateVelocity} from "./planet.js";
 
 export const axles=[[-.87,1.16],[.87,1.16],[-.87,-1.11],[.87,-1.11]];
@@ -35,6 +35,25 @@ export function jeepContact(body,v,margin=.28){
   Object.assign(body,wheelPoint(v,x+(dx<dz?(Math.sign(x)||1)*dx:0),z+(dz<=dx?(Math.sign(z)||1)*dz:0)));
   return true;
 }
+function postClearance(car,post){
+  const [e,n]=roomPoint(car,post.x,post.z);
+  if(!Number.isFinite(e))return Infinity;
+  const cs=Math.cos(car.heading),sn=Math.sin(car.heading),scale=1+car.y/radius;
+  const side=Math.abs((e*cs-n*sn)*scale)-1.02;
+  const end=Math.abs((e*sn+n*cs)*scale)-1.98;
+  return Math.hypot(Math.max(0,side),Math.max(0,end))+Math.min(0,Math.max(side,end));
+}
+
+export function hitsLandingPost(from,to){
+  return landingPosts.some(post=>{
+    if(Math.abs(to.z-post.z)>4)return false;
+    const gap=postClearance(to,post);
+    if(gap>=.14 || gap>=postClearance(from,post))return false;
+    const base=ground(post.house.x,post.house.z);
+    const top=Math.hypot(radius+base+.74,Math.hypot(post.east,post.north)*(1+base/radius))-radius;
+    return to.y<top && to.y+2.35>ground(post.x,post.z)-.25;
+  });
+}
 export function drive(v,gas,turn,brake,dt,obstructed){
   if(Math.abs(gas)>.025 || Math.hypot(v.vx,v.vz)>.35)v.hold=false;
   else if(brake && Math.hypot(v.vx,v.vz)<.1)v.hold=true;
@@ -62,7 +81,7 @@ export function drive(v,gas,turn,brake,dt,obstructed){
 
   const c=contact(next);
   // A wall of ground counts only when the car is driving into it. Moves that lower the nose always pass.
-  let blocked=c.height-v.y>.63 && c.height>contact(v).height;
+  let blocked=hitsLandingPost(v,next) || (c.height-v.y>.63 && c.height>contact(v).height);
   for(const [side,length] of bumperProbes){
     if(blocked)break;
     if(length*speed<0)continue;
