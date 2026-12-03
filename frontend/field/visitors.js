@@ -30,7 +30,7 @@ export function islandSession(s,onSeat,onLost){
     s.profile={name:name.value.trim().slice(0,22)||"Explorer",look:outfit.selectedIndex};
     send({type:"profile",...s.profile});try{localStorage.setItem("paradise.explorer",JSON.stringify(s.profile))}catch{/* storage can be blocked */}
   });
-  let ws,id,ready=false,suspended=false,retry=0,timer,pending=false,lastSend=-1;
+  let ws,id,ready=false,suspended=false,retry=0,timer,pending=false,nextSend=-1,lastInterval=0,rideStream=false;
   s.visitors=new Map();
   function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}
   const remote=remoteIsland(s);
@@ -45,13 +45,15 @@ export function islandSession(s,onSeat,onLost){
       if(m.type==="welcome"){
         if(s.vehicle)onLost();
         if(!custom){s.profile.look=m.look;outfit.selectedIndex=m.look}
-        id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);lastSend=-1;
+        rideStream=m.rideStream===true;id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
       }else if(m.type==="seat"){
         pending=false;
         if(m.vehicle){
           const v=s.fleet[m.vehicle];remote.forgetVehicle(v.id);
           Object.assign(v,m.state);onSeat(v,m.seat);
         }
+      }else if(m.type==="ride"){
+        remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
       }else if(m.type==="nudge"&&!s.vehicle){
@@ -82,9 +84,9 @@ export function islandSession(s,onSeat,onLost){
     if(swap)v.seats[s.seat]=null;
     v.seats[seat]="local";onSeat(v,seat);
   }
-  function transmit(proposal=s.vehicle){
+  function transmit(proposal=s.vehicle,captured){
     const now=performance.now()/1000;
-    send({type:"move",sampleClock:now,climb:s.basketStep?.flightView,
+    send({type:"move",sampleClock:captured??now,climb:s.basketStep?.flightView,
       swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:Math.hypot(s.vx,s.vz),
@@ -101,7 +103,13 @@ export function islandSession(s,onSeat,onLost){
   },release(){
     if(s.vehicle)s.vehicle.seats[s.seat]=null;
     if(ready){transmit();send({type:"leave"})}
-  },sample:remote.sample,update(t){
-    if(ready&&t-lastSend>=.085){lastSend=t;transmit()}
+  },sample:remote.sample,update(t,physicsTime){
+    const sharedJeep=rideStream && s.seat===0 && s.vehicle?.kind==="jeep" && s.vehicle.seats[1];
+    const interval=sharedJeep?1/30:.085;
+    if(ready && (lastInterval!==interval || t+.0001>=nextSend)){
+      if(lastInterval!==interval || t-nextSend>=interval)nextSend=t;
+      nextSend+=interval;lastInterval=interval;
+      transmit(s.vehicle,sharedJeep?physicsTime:undefined);
+    }
   }};
 }

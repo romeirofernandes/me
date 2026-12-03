@@ -160,3 +160,54 @@ test("uneven uplink delivery preserves the pilot's sample spacing for other ride
   }
   for(let i=1;i<stamps.length;i++)assert.ok(Math.abs(stamps[i]-stamps[i-1]-.1)<1e-6);
 });
+
+test("only the passenger receives accepted Jeep motion before the next room tick",()=>{
+  const room=new IslandRoom(),car=room.fleet.jeep;
+  function join(id,seat){
+    const messages=[],socket={send:data=>messages.push(JSON.parse(data))};
+    const peer={p:{id,vehicle:seat>=0?car.id:null,seat,x:car.x+7,y:car.y,z:car.z},ready:true,messages:0};
+    room.peers.set(socket,peer);
+    if(seat>=0)car.seats[seat]=id;
+    return {messages,send:m=>room.message(socket,peer,JSON.stringify(m))};
+  }
+  const driver=join("driver",0),rider=join("rider",1),observer=join("walker",-1);
+  const move={type:"move",x:car.x,y:car.y,z:car.z,drive:{...car,x:car.x+.15}};
+  driver.send(move);
+  assert.equal(rider.messages.length,1);assert.equal(rider.messages[0].type,"ride");
+  assert.equal(rider.messages[0].state.x,move.drive.x);assert.equal(observer.messages.length,0);
+  driver.send({...move,drive:{...move.drive,revision:-1}});
+  assert.equal(driver.messages.at(-1).type,"correct");assert.equal(rider.messages.length,1);
+  rider.send({type:"leave"});driver.send(move);assert.equal(rider.messages.length,1);
+});
+
+test("passenger position and camera yaw advance through a packet gap and settle after a brake",()=>{
+  const s={fleet:createFleet(),seat:1,yaw:0,visitors:new Map()};
+  s.vehicle=s.fleet.jeep;
+  const view=remoteIsland(s),seats=["driver","rider"];
+  const send=(i,received,braked=false)=>{
+    const at=i/30,travel=braked?.5:at;
+    const car={...s.vehicle,seats,x:9*travel,y:0,z:0,heading:.6*travel,phase:12*travel,sampleTime:at};
+    view.receiveRide(car,at,received);
+    view.receive({time:at,players:[],fleet:{jeep:car}},"rider",received);
+  };
+  let lastX,lastYaw;
+  for(let frame=0;frame<=180;frame++){
+    const t=frame/120;
+    // Ordered WebSocket frames for .50 through .63 seconds arrive in one burst.
+    if(frame%4===0 && (frame<60 || frame>=80)){
+      if(frame===80)for(let i=15;i<20;i++)send(i,t,true);
+      send(frame/4,t,frame>=80);
+    }
+    view.sample(t);
+    if(frame>25 && frame<80){
+      assert.ok(Math.abs((s.vehicle.x-lastX)*120-9)<1e-7);
+      assert.ok(Math.abs((s.yaw-lastYaw)*120-.6)<1e-7);
+    }
+    if(frame===80)assert.ok(Math.abs(s.vehicle.x-lastX)<.14,"reconcile without snapping back");
+    lastX=s.vehicle.x;lastYaw=s.yaw;
+  }
+  assert.ok(Math.abs(s.vehicle.x-4.5)<.001);
+  assert.equal(s.x,onboardPoint(s.vehicle,1).x);
+  const stopped=s.vehicle.x;view.sample(10);
+  assert.ok(Math.abs(s.vehicle.x-stopped)<.001);
+});

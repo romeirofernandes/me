@@ -94,7 +94,7 @@ export class IslandRoom {
         if(used.has(p.look))p.look=[0,1,2,3].find(i=>!used.has(i))??p.look;
       }
       peer.ready=true;
-      ws.send(JSON.stringify({type:"welcome",id:p.id,look:p.look,fleet:this.fleet}));return;
+      ws.send(JSON.stringify({type:"welcome",rideStream:true,id:p.id,look:p.look,fleet:this.fleet}));return;
     }
     if(m.type==="profile"){profile(p,m);return}
     const v=this.fleet[p.vehicle];
@@ -138,6 +138,12 @@ export class IslandRoom {
               car.revision++;this.changed.add(car.id);
               for(const [owner,driver] of this.peers)if(driver.p.id===car.seats[0])
                 owner.send(JSON.stringify({type:"correct",vehicle:car.id,state:car}));
+            }
+          }
+          if(v.seats[1]){
+            for(const [socket,rider] of this.peers)if(rider.p.id===v.seats[1]){
+              try{socket.send(JSON.stringify({type:"ride",time:now/1000,state:v}))}catch{this.drop(socket)}
+              break;
             }
           }
         }

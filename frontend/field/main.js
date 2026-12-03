@@ -611,7 +611,7 @@ function frame(ms) {
     updateHud(hour);
     lastHud = t;
   }
-  session.update(t);
+  session.update(t,t-acc);
   sounds.update(s,t,Math.min(.1,frameDt));
   draw(s, t, hour);
   requestAnimationFrame(frame);

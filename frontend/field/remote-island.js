@@ -1,7 +1,5 @@
 import {onboardPoint} from "./fleet.js";
 import {advanceToss} from "./actions.js";
-// Room samples arrive at 10 Hz. Play between two known poses on a common
-// timeline so everyone in a vehicle follows the same chassis on every frame.
 import {wrap} from "./planet.js";
 
 const playbackDelay=.18;
@@ -17,37 +15,83 @@ function queuePose(history,time,pose){
   if(history.length>10)history.shift();
 }
 
-function samplePose(history,time,out){
+function samplePose(history,time,out,lead=0){
   if(!history.length)return;
-  while(history.length>1 && history[1].time<=time)history.shift();
+  while(history.length>(lead?2:1) && history[1].time<=time)history.shift();
   const [a,b]=history;
-  const u=b?Math.max(0,(time-a.time)/(b.time-a.time)):0;
+  const span=b?b.time-a.time:0;
+  const u=span?Math.max(0,Math.min(1,(time-a.time)/span)):0;
+  // Keep the final pair for short gaps. Very close or stale samples give
+  // unreliable velocities, particularly after a collision or a suspended tab.
+  const motion=u+(lead && span>=1/120 && span<.25?Math.max(0,Math.min(lead,time-b.time))/span:0);
   const from=a.pose,to=b?.pose??from;
   if(from.mode){out.climb=from.climb;out.mode=from.mode}
-  out.x=wrap(from.x+wrap(to.x-from.x)*u);
-  for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*u;
-  for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*u;
+  out.x=wrap(from.x+wrap(to.x-from.x)*motion);
+  for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"||k==="z"?motion:u);
+  for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*motion;
+}
+
+const rideDelay=.10, rideLead=.12;
+const chassis=["x","y","z","heading","phase","pitch","roll"];
+function difference(key,from,to){
+  if(key==="x")return wrap(to-from);
+  return key==="heading"||key==="phase"?angleDelta(from,to):to-from;
+}
+
+function samplePassenger(ride,history,desired,now,v){
+  const dt=now-(ride.frame??now);
+  // Ease changes in the room clock estimate so a newly fast packet cannot
+  // move the camera several frames forward in one draw.
+  let time=desired;
+  if(ride.frame!==undefined && dt<.4){
+    const next=ride.time+dt;
+    time=next+Math.min(dt*.1,Math.max(-dt*.1,desired-next));
+  }
+  if(ride.reconcile && dt<.4){
+    samplePose(history,ride.time,v,rideLead);
+    for(const k of chassis)ride.error[k]=difference(k,v[k],ride.display[k]);
+  }
+  ride.reconcile=false;
+  samplePose(history,time,v,rideLead);
+  const decay=Math.exp(-dt/.06);
+  for(const k of chassis){
+    ride.error[k]=(ride.error[k]||0)*decay;
+    v[k]+=ride.error[k];ride.display[k]=v[k];
+  }
+  v.x=wrap(v.x);
+  ride.time=time;ride.frame=now;
 }
 
 
 export function remoteIsland(s){
   const tracks=new Map();
-  let clockOffset=Infinity;
+  let clockOffset=Infinity,passenger;
+  function applyVehicle(update,time,direct=false){
+    const v=s.fleet[update.id];
+    if(!v)return;
+    if(v===s.vehicle && s.seat===0){v.seats=update.seats;return}
+    const stamp=update.sampleTime??time;
+    const reset=!Number.isFinite(time) || update.seats[0]!==v.seats[0] || update.revision!==v.revision;
+    const track=reset?[]:tracks.get(v.id)??[];
+    const last=track.at(-1);
+    if(passenger?.id===v.id && (reset || !update.seats[1] || (last && stamp-last.time>1)))passenger=null;
+    if(direct && !passenger)passenger={id:v.id,display:{},error:{}};
+    if(!reset && last && stamp<=last.time){v.seats=update.seats;return}
+    if(passenger?.id===v.id && last && passenger.time>last.time)passenger.reconcile=true;
+    if(!reset && !track.length && !direct)queuePose(track,time-.1,{...v});
+    const previousHeading=v.heading;
+    Object.assign(v,update);
+    if(!reset)v.heading=previousHeading;
+    if(Number.isFinite(time))queuePose(track,stamp,update);
+    tracks.set(v.id,track);
+  }
   function applyFleet(fleet,time){
-    for(const update of Object.values(fleet)){
-      const v=s.fleet[update.id];
-      if(!v)continue;
-      if(v===s.vehicle && s.seat===0){v.seats=update.seats;continue}
-      const reset=!Number.isFinite(time) || update.seats[0]!==v.seats[0] || update.revision!==v.revision;
-      const track=reset?[]:tracks.get(v.id)??[];
-      if(!reset && !track.length)queuePose(track,time-.1,{...v});
-      const previousHeading=v.heading;
-      Object.assign(v,update);
-      // Apply the camera turn when sampling the chassis, once per drawn frame.
-      if(!reset)v.heading=previousHeading;
-      if(Number.isFinite(time))queuePose(track,update.sampleTime??time,update);
-      tracks.set(v.id,track);
-    }
+    for(const update of Object.values(fleet))applyVehicle(update,time);
+  }
+  function receiveRide(update,time,received){
+    if(s.seat!==1 || s.vehicle?.id!==update.id || update.kind!=="jeep")return;
+    clockOffset=Math.min(clockOffset,received-time);
+    applyVehicle(update,time,true);
   }
   function receive(m,id,received){
     const time=m.time??received;
@@ -78,7 +122,8 @@ export function remoteIsland(s){
     for(const [id,track] of tracks){
       const v=s.fleet[id];
       if(v===s.vehicle && s.seat===0){tracks.delete(id);continue}
-      samplePose(track,time,v);
+      if(passenger?.id===id && v===ride)samplePassenger(passenger,track,t-clockOffset-rideDelay,t,v);
+      else samplePose(track,time,v);
     }
     if(ride?.kind==="balloon")s.burner=!!ride.burner;
     if(ride && !s.basketStep){
@@ -96,7 +141,11 @@ export function remoteIsland(s){
     }
   }
   function reset(){
-    tracks.clear();s.visitors.clear();clockOffset=Infinity;
+    tracks.clear();s.visitors.clear();clockOffset=Infinity;passenger=null;
   }
-  return {receive,sample,reset,applyFleet,forgetVehicle:id=>tracks.delete(id)};
+  function forgetVehicle(id){
+    tracks.delete(id);
+    if(passenger?.id===id)passenger=null;
+  }
+  return {receive,receiveRide,sample,reset,applyFleet,forgetVehicle};
 }
