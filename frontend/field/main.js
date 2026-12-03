@@ -310,7 +310,7 @@ function step(dt, t) {
       return false;
     };
     const before={...s.jeep};
-    drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged),dt,obstacle);
+    drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged&&!forward),dt,obstacle);
     session.carContact(before,s.jeep);
     s.yaw+=s.jeep.heading-before.heading;
     Object.assign(s,onboardPoint(s.jeep,s.seat),{facing:s.jeep.heading});
