@@ -145,3 +145,18 @@ test("a balloon passenger can climb while the pilot fires the burner, and a near
   assert.equal(v.burner,false);assert.equal(guest.climb,undefined);
   assert.equal(guest.x,onboardPoint(v,1).x);assert.equal(fish.swimPitch,undefined);
 });
+
+test("uneven uplink delivery preserves the pilot's sample spacing for other riders",t=>{
+  const room=new IslandRoom(),v=room.fleet.amber,ws={send(){}};
+  const peer={ready:true,messages:0,p:{id:"pilot",vehicle:v.id,seat:0}};
+  room.peers.set(ws,peer);v.seats[0]="pilot";
+  let now=0;t.mock.method(Date,"now",()=>now);
+  const stamps=[];
+  for(const [i,delay] of [0,35,5,42,10,0].entries()){
+    now=100000+i*100+delay;
+    room.message(ws,peer,JSON.stringify({type:"move",x:v.x,y:v.y,z:v.z,sampleClock:20+i*.1,
+      drive:{...v,x:v.x+.1}}));
+    stamps.push(v.sampleTime);
+  }
+  for(let i=1;i<stamps.length;i++)assert.ok(Math.abs(stamps[i]-stamps[i-1]-.1)<1e-6);
+});

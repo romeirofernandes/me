@@ -15,6 +15,15 @@ function profile(p,data){
   p.look=Number.isInteger(data.look)&&data.look>=0&&data.look<4?data.look:0;
 }
 const motion={float:1,throttle:1,heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
+// Translate the sender's monotonic clock into room time. A queued packet
+// keeps its capture time even when several updates arrive together.
+function captureTime(peer,clock,received){
+  if(!Number.isFinite(clock) || clock<0 || clock>1e9)return received;
+  const offset=received-clock;
+  if(peer.offset===undefined || offset-peer.offset>1)peer.offset=offset;
+  else peer.offset=Math.min(peer.offset,offset);
+  return Math.max(peer.p.sampleTime??0,received-.4,clock+peer.offset);
+}
 function activity(peer,m,now){
   const p=peer.p,c=m.camp;
   if(!p.vehicle && p.mode==="sit" && course(p,campSeat).distance<3 && Number.isFinite(c?.roast)){
@@ -102,6 +111,7 @@ export class IslandRoom {
     }
     if(m.type==="leave"){this.release(p);return}
     if(m.type!=="move"||!position(m))return;
+    const sampleTime=captureTime(peer,m.sampleClock,peer.seen/1000);
     if(v&&p.seat===0&&m.drive?.id===v.id&&position(m.drive)){
       const now=Date.now(), elapsed=Math.min(2,(now-(peer.driven??now))/1000);
       peer.driven=now;
@@ -112,7 +122,7 @@ export class IslandRoom {
       if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{
-        this.changed.add(v.id);v.sampleTime=now/1000;
+        this.changed.add(v.id);v.sampleTime=sampleTime;
         const before={...v};
         Object.assign(v,{x:next.x,y:next.y,z:next.z});
         for(const [key,limit] of Object.entries(motion))
@@ -145,7 +155,7 @@ export class IslandRoom {
     }
     p.facing=Number.isFinite(m.facing)?m.facing:0;
     p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
-    p.sampleTime=Date.now()/1000;
+    p.sampleTime=sampleTime;
     p.mode=v?v.kind:["walk","swim","sit","sleep","jump"].includes(m.mode)?m.mode:"walk";
     if(p.mode==="swim"){
       p.swimPitch=Number.isFinite(m.swimPitch)?Math.min(2.3,Math.max(0,m.swimPitch)):0;
