@@ -34,6 +34,10 @@ const art = {
     "   k k",
     "  kk kk",
   ],
+  windingUp:["   hhh","  hhhhh"," A ppm"," p rrrr","  lbbbl","   bBb p","   bbb","   k k","  kk kk"],
+  throwing:["   hhh","  hhhhh","   ppm    p","   rrrr ll","  lbbbll","  pbBb","   bbb","   k k","  kk kk"],
+  roasting:["   hhh","  hhhhh","   ppm","   rrrr","  lbbblp   w","   bBbb hhh","   k  k","  kk kk"],
+  biting:["   hhh","  hhhhh","   ppmw","   rrrrh","  lbbblph","   bBbb","   k  k","  kk kk"],
   flower: [" a a", " aAa", "  a", "  g g", " ggg", "  g"],
   boat: [
     "     k",
@@ -391,7 +395,17 @@ export function render(canvas, s, sites, t, hour) {
     const balloon=v.kind==="balloon",jeep=v.kind==="jeep";
     add(v.x,v.y,v.z,balloon?sprites.balloon:jeep?sprites.jeep:sprites.skiff,balloon?12:jeep?2:1.25);
   }
-  for(const p of s.visitors.values())add(p.x,p.y,p.z,sprites.explorer,1.85,p.name);
+  function explorer(p,label){
+    let img=sprites.explorer,height=1.7;
+    if(p.swimming || p.mode==="swim"){img=sprites.swimmer;height=.8}
+    if(p.toss)img=p.toss.released?sprites.throwing:sprites.windingUp;
+    if(p.camp){
+      const bite=p.camp.bite;
+      img=bite!==null && t-bite>.3 && t-bite<2.9?sprites.biting:sprites.roasting;height=1.4;
+    }
+    add(p.x,p.y+(img===sprites.swimmer?1:0),p.z,img,height,label);
+  }
+  for(const p of s.visitors.values())explorer(p,p.name);
   add(hearth.x,ground(hearth.x,hearth.z),hearth.z,sprites.campfire,1.4,"",.6);
   add(-28, 0.3, 94, sprites.boat, 10);
   for (let i = 0; i < 7; i++) {
@@ -418,14 +432,7 @@ export function render(canvas, s, sites, t, hour) {
       add(animal.x,h-.6,animal.z,sprites.jelly,1.22*(1+.1*pulse),"",darkness*(.8+.2*pulse));
     }
   }
-  if (!s.first)
-    add(
-      s.x,
-      s.y + (s.swimming ? 1 : 0),
-      s.z,
-      s.swimming ? sprites.swimmer : sprites.explorer,
-      s.swimming ? 0.8 : 1.7,
-    );
+  if(!s.first)explorer(s);
   queue.sort((a, b) => b[0] - a[0]).forEach((entry) => entry[1]());
   g.fillStyle = `rgba(18,23,61,${(1 - day) * 0.62})`;
   g.fillRect(0, 0, w, h);

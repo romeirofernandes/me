@@ -3,7 +3,7 @@ import {firewood} from "./firewood.js";
 import {firelight} from "./firelight.js";
 import {model} from "./landscape.js";
 import {ground} from "./island.js";
-import {hearth,plotPoint,obstacle} from "./places.js";
+import {hearth,campSeat,roomPoint,plotPoint,obstacle} from "./places.js";
 
 const stickStart=new T.Vector3(-.23,.83,-1.22);
 export function campfire(){
@@ -128,6 +128,22 @@ export function campfire(){
   const embers=new T.Points(sparks,new T.PointsMaterial({color:0xffac61,size:.024,transparent:true,opacity:.85}));
   root.add(embers);
   const light=new T.PointLight(0xffb16c,8,9);light.position.y=.85;root.add(light);
+  const createSkewer=()=>campSkewer(root,rise(0,-1.45));
+  const local=createSkewer();
+  function update(s,t){
+    for(let i=0;i<dots.count;i++){
+      const f=(t*.54+i*.731)%1,a=i*2.4+t*.6;
+      dots.setXYZ(i,Math.cos(a)*(.1+f*.22),.36+f*(.64+i*.039),Math.sin(a)*.22);
+    }
+    dots.needsUpdate=true;
+    fire.clock.value=t;
+    light.intensity=7.4+.72*Math.sin(t*6)+.48*Math.cos(t*9);
+    local.root.visible=!!s.camp;
+  }
+  return {root,update,hold:local.hold,grip:local.grip,createSkewer};
+}
+
+function campSkewer(root,seatRise){
   const skewer=new T.Group(),wood=new T.Mesh(new T.CylinderGeometry(.012,.019,1.18,8),new T.MeshLambertMaterial({color:0x966b43}));
   wood.position.y=.59;skewer.add(wood);
   const sweet=new T.Mesh(new T.CapsuleGeometry(.067,.075,5,14),new T.MeshLambertMaterial({color:0xffead2}));
@@ -138,16 +154,6 @@ export function campfire(){
   const mouth=new T.Vector3(), tip=new T.Vector3(), roastTip=new T.Vector3();
   const raw=new T.Color(0xfff1df),golden=new T.Color(0xdfa365),charred=new T.Color(0x7d5232);
   const bites=[.95,1.55,2.15];
-  function update(s,t){
-    for(let i=0;i<dots.count;i++){
-      const f=(t*.54+i*.731)%1,a=i*2.4+t*.6;
-      dots.setXYZ(i,Math.cos(a)*(.1+f*.22),.36+f*(.64+i*.039),Math.sin(a)*.22);
-    }
-    dots.needsUpdate=true;
-    fire.clock.value=t;
-    light.intensity=7.4+.72*Math.sin(t*6)+.48*Math.cos(t*9);
-    skewer.visible=!!s.camp;
-  }
   // Seconds since the first bite, mapped to how far the stick has come up, the bites taken and the chewing.
   function eating(s,t){
     if(!s.camp||s.camp.bite===null)return {lift:0,taken:0,chew:0,push:0};
@@ -166,7 +172,7 @@ export function campfire(){
   function hold(s,t,head){
     if(!s.camp)return 0;
     const {lift,taken,chew,push}=eating(s,t);
-    const cooked=Math.min(1,(t-s.camp.start)/3.2),burnt=T.MathUtils.smoothstep(t-s.camp.start,7,12);
+    const cooked=T.MathUtils.clamp((t-s.camp.start)/3.2,0,1),burnt=T.MathUtils.smoothstep(t-s.camp.start,7,12);
     sweet.material.color.copy(raw).lerp(golden,cooked).lerp(charred,burnt*.75);
     const left=1-taken/bites.length;
     sweet.visible=left>.01;
@@ -174,7 +180,10 @@ export function campfire(){
     sweet.position.y=1.06-.075*(1-left);
     root.updateWorldMatrix(true,false);
     root.worldToLocal(mouth.copy(head));
-    roastTip.copy(stickStart).addScaledVector(roastDir,1.06);roastTip.y+=rise(0,-1.45)+.03*Math.sin(t*1.7);
+    const [east,north]=roomPoint(campSeat,s.x,s.z);
+    roastTip.copy(stickStart).addScaledVector(roastDir,1.06);
+    roastTip.x+=east;roastTip.z+=north-.5;
+    roastTip.y+=seatRise+.03*Math.sin(t*1.7);
     tip.copy(roastTip).lerp(mouth,lift);
     tip.addScaledVector(eatDir,-.07*(1-push)*lift+.02*push*lift);
     tip.y+=.22*Math.sin(Math.PI*Math.min(1,lift))*(1-lift);
@@ -185,6 +194,9 @@ export function campfire(){
     skewer.quaternion.setFromUnitVectors(up,direction);
     return .16*chew+.1*push*lift;
   }
-  function finished(s,t){return s.camp?.bite!=null && t-s.camp.bite>3.4}
-  return {root,grip,update,hold,finished};
+  function dispose(){
+    skewer.removeFromParent();
+    for(const part of [sweet,wood]){part.geometry.dispose();part.material.dispose()}
+  }
+  return {root:skewer,grip,hold,dispose};
 }

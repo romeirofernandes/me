@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {IslandRoom} from "../src/island.js";
-import {course} from "../../frontend/field/places.js";
+import {remoteIsland} from "../../frontend/field/remote-island.js";
+import {onboardPoint,createFleet} from "../../frontend/field/fleet.js";
+import {pond,pondPoint} from "../../frontend/field/pond.js";
+import {course,campSeat,plotPoint} from "../../frontend/field/places.js";
 
 test("visitors share presence, exclusive seats and driver handoff in the public fleet",()=>{
   const room=new IslandRoom();
@@ -53,4 +56,69 @@ test("the room resolves a two-driver impact once and rejects pre-impact updates 
   assert.equal(host.events.at(-1).state.revision,1);assert.equal(guest.events.at(-1).state.revision,1);
   guest.send({...old,z:4.1});
   assert.equal(b.z,4.4);assert.equal(b.revision,1);assert.ok(b.vz>0);
+});
+
+test("concurrent throws and bites reach each observer on their own playback clock",()=>{
+  const room=new IslandRoom();
+  function client(id,clock){
+    const s={fleet:{},visitors:new Map(),food:[]},view=remoteIsland(s);
+    const ws={send(raw){
+      const packet=JSON.parse(raw);
+      if(packet.type==="state")view.receive(packet,id,packet.time+clock);
+    }};
+    const peer={p:{id,seat:-1,vehicle:null,x:0,y:8,z:-15},messages:0,seen:Date.now()};
+    room.peers.set(ws,peer);
+    const send=m=>room.message(ws,peer,JSON.stringify(m));
+    send({type:"join",name:id});
+    return {s,send,frame:age=>view.sample(Date.now()/1000+clock+age)};
+  }
+  const a=client("a",-900),b=client("b",44000),observer=client("observer",70);
+  const players=[a,b];
+  players.forEach((p,i)=>p.send({type:"move",...pondPoint(i*2,1),y:1,
+    toss:{key:1,age:0,target:pondPoint(i*2,.4)}}));
+  room.tick();room.tick();
+  for(const p of [...players,observer]){
+    p.frame(.25);
+    const count=p===observer?2:1;
+    assert.equal([...p.s.visitors.values()].filter(v=>v.toss&&!v.toss.released).length,count);
+    p.frame(.65);room.tick();p.frame(.7);
+    assert.equal(p.s.food.length,count);
+    for(const food of p.s.food)assert.ok(course(pond,food).distance<6);
+  }
+  assert.deepEqual(observer.s.food.map(f=>f.owner),["a","b"]);
+  assert.notEqual(observer.s.food[0].x,observer.s.food[1].x);
+  players.forEach((p,i)=>p.send({type:"move",...plotPoint(campSeat,i*.75,.5),y:1,mode:"sit",
+    camp:{roast:6,bite:i?null:1}}));
+  room.tick();
+  const seated=observer.s.visitors;
+  assert.ok(seated.get("a").camp.bite-seated.get("a").camp.start>4.9);
+  assert.equal(seated.get("b").camp.bite,null);
+  a.send({type:"move",...campSeat,y:1,mode:"walk"});room.tick();
+  assert.equal(seated.get("a").camp,null);assert.ok(seated.get("b").camp);
+});
+
+test("a passenger and a spectator sample one moving chassis between jittered packets",()=>{
+  const passenger={fleet:createFleet(),seat:1,yaw:.45,visitors:new Map()};
+  passenger.vehicle=passenger.fleet.jeep;
+  const spectator={fleet:createFleet(),visitors:new Map()};
+  const views=[remoteIsland(passenger),remoteIsland(spectator)];
+  let packet=0,previous;
+  for(let frame=0;frame<120;frame++){
+    const t=frame/60;
+    if(t>=packet*.1+[0,.025,.012][packet%3]){
+      const time=packet++*.1;
+      const car={...passenger.vehicle,x:9*time,y:0,z:0,heading:time*.4,sampleTime:time,seats:["d","p"]};
+      const msg={time,fleet:{jeep:car},players:[{id:"d",vehicle:"jeep",seat:0,...onboardPoint(car,0)}]};
+      for(const view of views)view.receive(msg,"p",t);
+    }
+    for(const view of views)view.sample(t);
+    const car=passenger.vehicle;
+    if(t>.4){
+      assert.ok(Math.abs((car.x-previous)*60-9)<1e-8);
+      assert.deepEqual(onboardPoint(car,1),{x:passenger.x,y:passenger.y,z:passenger.z});
+      assert.equal(spectator.fleet.jeep.x,car.x);
+      assert.equal(spectator.visitors.get("d").x,onboardPoint(car,0).x);
+    }
+    previous=car.x;
+  }
 });

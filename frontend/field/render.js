@@ -68,7 +68,6 @@ export function createWorld(canvas, sites, collections) {
   const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
   const extraFleet=[...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
   world.add(...extraFleet);
-  const visitors=visitorModels(world,trucks);
   const handle=new T.Vector3();
 
   const beacon=lighthouse();world.add(beacon.root);
@@ -84,6 +83,7 @@ export function createWorld(canvas, sites, collections) {
  const butterflies=gardenButterflies();
  world.add(...butterflies.sprites);
  const camp=campfire();world.add(camp.root);
+ const visitors=visitorModels(world,trucks,camp);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
@@ -229,7 +229,6 @@ export function createWorld(canvas, sites, collections) {
       }
     }
     if(flame.parent!==craft){craft.add(flame,firelight)}
-    visitors.update(s,t,dt);
     sock.update(t,dt);
     for(const obj of interior)obj.userData.update?.(s,dt);
     while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
@@ -427,6 +426,10 @@ export function createWorld(canvas, sites, collections) {
     for(const food of s.food){
       if(food.landed&&!food.ripple){waterImpact(food,t,.44);food.ripple=true}
     }
+    while(crumbs.length<s.food.length){
+      const crumb=crumbs[0].clone();crumbs.push(crumb);
+      anchors.push(mobileAnchor(world,crumb));
+    }
     pondLife(school,crumbs,s,t,dt);
     reef.forEach((obj, i) => {
       obj.visible = under || s.y < -.8;
@@ -462,6 +465,7 @@ export function createWorld(canvas, sites, collections) {
     }
     anchors.forEach((update) => update());
     centerGlobe(world, s);
+    visitors.update(s,t,dt);
     if(s.camp){
       player.root.updateWorldMatrix(true,true);
       player.nod(camp.hold(s,t,player.mouth(handle)));

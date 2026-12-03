@@ -525,7 +525,7 @@ function updateHud(hour) {
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
    prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗ · O"}}}
- if(!s.vehicle&&!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>startToss(s,performance.now()/1000)}
+ if(!s.vehicle&&!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(startToss(s,performance.now()/1000))session.sendPose()}}
  if(!s.vehicle&&!s.riding&&!s.rowing&&!s.swimming&&!s.toss&&!s.basketStep && (s.camp||course(s,campSeat).distance<2.7)){
    const now=performance.now()/1000;
    place="Meadow campfire";
@@ -533,7 +533,9 @@ function updateHud(hour) {
      message="Sit on the log to toast a marshmallow.";prompt="Sit by the fire · E";
      action=()=>{
        // The chair clip settles the hips behind its root. Place the hips over the log.
-       const seated=plotPoint(campSeat,0,.50);
+       const occupied=[...s.visitors.values()].filter(p=>p.camp);
+       const spaces=[0,-.72,.72].map(east=>plotPoint(campSeat,east,.50));
+       const seated=spaces.find(point=>occupied.every(p=>course(point,p).distance>.62))??spaces[0];
        Object.assign(s,seated,{y:ground(seated.x,seated.z)+.045,camp:{start:performance.now()/1000,bite:null},
          vx:0,vy:0,vz:0,facing:0,yaw:-2.14,pitch:-.08,zoom:0,first:false,grounded:true});
        view.textContent="First person · V";clear();
@@ -595,6 +597,7 @@ function frame(ms) {
   const frameDt=t-last;
   acc += Math.min(0.1, frameDt);
   last = t;
+  session.sample(t);
   while (acc >= 1 / 60) {
     const height = s.y;
     step(1 / 60, t);
@@ -608,7 +611,7 @@ function frame(ms) {
     updateHud(hour);
     lastHud = t;
   }
-  session.update(t,Math.min(.1,frameDt));
+  session.update(t);
   sounds.update(s,t,Math.min(.1,frameDt));
   draw(s, t, hour);
   requestAnimationFrame(frame);

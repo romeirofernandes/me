@@ -16,9 +16,10 @@ function nameTag(name){
   sprite.scale.set(2.48,.43,1);return sprite;
 }
 const hand=new T.Vector3();
-export function visitorModels(world,trucks){
+export function visitorModels(world,trucks,camp){
   const models=new Map();
   function remove(id,m){
+    m.skewer?.dispose();
     m.actor.root.parent.removeFromParent();m.actor.dispose();
     m.tag?.material.map.dispose();m.tag?.material.dispose();models.delete(id);
   }
@@ -37,9 +38,15 @@ export function visitorModels(world,trucks){
       }
       const v=s.fleet[p.vehicle];
       const pose={...p,...(v?onboardPoint(v,p.seat):{}),driving:v?.kind==="jeep",rowing:v?.kind==="boat",
-        riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.mode==="sit",grounded:p.mode!=="jump",
+        riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.camp??(p.mode==="sit"),grounded:p.mode!=="jump",
         yaw:p.facing,facing:v?.heading??p.facing};
       m.actor.update(pose,p.speed||0,dt);m.anchor();
+      m.actor.tossPose(pose,t);
+      if(p.camp){
+        m.skewer??=camp.createSkewer();
+        m.actor.nod(m.skewer.hold(p,t,m.actor.mouth(hand)));
+        m.actor.reachOar(0,m.skewer.grip.getWorldPosition(hand));
+      }else if(m.skewer){m.skewer.dispose();m.skewer=null}
       if(pose.driving){
         seatExplorer(m.actor.root,trucks[v.id].root,p.seat);
         if(p.seat===0)for(let i=0;i<2;i++)m.actor.reachOar(i,trucks[v.id].grip(i,hand));

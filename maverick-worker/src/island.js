@@ -1,7 +1,8 @@
 import {sweepCars,impact} from "../../frontend/field/car-contact.js";
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
 import {ground} from "../../frontend/field/island.js";
-import {course} from "../../frontend/field/places.js";
+import {shoreDistance} from "../../frontend/field/pond.js";
+import {course,campSeat} from "../../frontend/field/places.js";
 import {radius} from "../../frontend/field/planet.js";
 
 function position(p){
@@ -13,7 +14,24 @@ function profile(p,data){
   p.name=String(data.name||"Explorer").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,"").trim().slice(0,22)||"Explorer";
   p.look=Number.isInteger(data.look)&&data.look>=0&&data.look<4?data.look:0;
 }
-const motion={heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
+const motion={float:1,throttle:1,heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
+function activity(peer,m,now){
+  const p=peer.p,c=m.camp;
+  if(!p.vehicle && p.mode==="sit" && course(p,campSeat).distance<3 && Number.isFinite(c?.roast)){
+    const start=now-Math.min(60,Math.max(0,c.roast));
+    if(!p.camp || (p.camp.bite!==null && c.bite===null))p.camp={start,bite:null};
+    if(Number.isFinite(c.bite) && p.camp.bite===null)p.camp.bite=now-Math.min(10,Math.max(0,c.bite));
+  }else delete p.camp;
+  const toss=m.toss;
+  if(!p.vehicle && Number.isFinite(toss?.key) && toss.key!==peer.lastToss &&
+      (!p.toss || now-p.toss.started>=.65) && shoreDistance(p.x,p.z)<3.5 &&
+      Number.isFinite(toss.target?.x) && Number.isFinite(toss.target?.z) &&
+      shoreDistance(toss.target.x,toss.target.z)<0 && Number.isFinite(toss.age)){
+    peer.lastToss=toss.key;
+    p.toss={key:toss.key,started:now-Math.min(.76,Math.max(0,toss.age)),target:{x:toss.target.x,z:toss.target.z},
+      x:p.x,y:p.y,z:p.z,facing:p.facing};
+  }
+}
 export class IslandRoom {
   moorings=createFleet();
   fleet=createFleet();
@@ -34,7 +52,13 @@ export class IslandRoom {
   }
   release(p){
     const v=this.fleet[p.vehicle];
-    if(v && v.seats[p.seat]===p.id){this.changed.add(v.id);v.seats[p.seat]=null;if(p.seat===0)v.speed=v.spin=v.vx=v.vy=v.vz=0}
+    if(v && v.seats[p.seat]===p.id){
+      this.changed.add(v.id);v.seats[p.seat]=null;
+      if(p.seat===0){
+        v.speed=v.spin=v.vx=v.vy=v.vz=0;
+        v.sampleTime=Date.now()/1000;
+      }
+    }
     p.vehicle=null;p.seat=-1;p.mode="walk";
   }
   drop(ws){
@@ -87,7 +111,7 @@ export class IslandRoom {
       if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{
-        this.changed.add(v.id);
+        this.changed.add(v.id);v.sampleTime=now/1000;
         const before={...v};
         Object.assign(v,{x:next.x,y:next.y,z:next.z});
         for(const [key,limit] of Object.entries(motion))
@@ -115,21 +139,24 @@ export class IslandRoom {
     }
     p.facing=Number.isFinite(m.facing)?m.facing:0;
     p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
+    p.sampleTime=Date.now()/1000;
     p.mode=v?v.kind:["walk","swim","sit","jump"].includes(m.mode)?m.mode:"walk";
+    activity(peer,m,p.sampleTime);
   }
   tick(){
-    const players=[];
+    const players=[],time=Date.now()/1000;
     for(const [ws,peer] of this.peers){
       peer.messages=0;
       if(Date.now()-peer.seen>(peer.ready?90000:6000)){this.drop(ws);continue}
       if(peer.ready){
         const v=this.fleet[peer.p.vehicle];if(v)Object.assign(peer.p,onboardPoint(v,peer.p.seat));
+        if(peer.p.toss && time-peer.p.toss.started>1.1)delete peer.p.toss;
         players.push(peer.p);
       }
     }
     const fleet=Object.fromEntries(Array.from(this.changed,id=>[id,this.fleet[id]]));
     this.changed.clear();
-    const msg=JSON.stringify({type:"state",players,fleet});
+    const msg=JSON.stringify({type:"state",time,players,fleet});
     for(const [ws,peer] of this.peers)if(peer.ready)try{ws.send(msg)}catch{this.drop(ws)}
   }
 }

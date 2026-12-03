@@ -42,20 +42,21 @@ export function advanceBasketStep(s,dt){
 
 export const tossRelease=.34, tossFlight=.72;
 export function startToss(s,t){
-  if(s.toss||s.food.length>=12)return;
+  if(s.toss||s.food.filter(f=>!f.owner).length>=12)return;
   const angle=Math.atan2(s.x-pond.x,(s.z-pond.z)*1.3), r=.22+Math.random()*.39;
   const target=pondPoint(angle,r);
   s.facing=course(s,target).bearing;
   s.toss={started:t,target,released:false};
   s.vx=s.vz=0;
+  return s.toss;
 }
-export function advanceToss(s,t){
+export function advanceToss(s,t,food=s.food,owner){
   const toss=s.toss, age=t-toss.started;
   if(!toss.released&&age>=tossRelease){
     const yaw=s.facing,scale=1+s.y/radius;
     const from=plotPoint(s,(-.31*Math.cos(yaw)+.45*Math.sin(yaw))/scale,
       (.45*Math.cos(yaw)+.31*Math.sin(yaw))/scale);
-    s.food.push({...toss.target,fromX:from.x,fromZ:from.z,fromY:s.y+1.45,born:toss.started+tossRelease});
+    food.push({owner,...toss.target,fromX:from.x,fromZ:from.z,fromY:s.y+1.45,born:toss.started+tossRelease});
     toss.released=true;
   }
   if(age>=.76)s.toss=null;
