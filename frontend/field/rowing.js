@@ -207,9 +207,9 @@ export function skiff(id = "reed") {
   return { root, hull, oars };
 }
 
-export function gripOars(actor,oars,hand){
+export function gripOars(actor,oars,hand,weight=1){
   for(const [index,oar] of oars.entries()){
     hand.set(index?-.39:.39,0,0);
-    actor.reachOar(index,oar.localToWorld(hand));
+    actor.reachOar(index,oar.localToWorld(hand),weight);
   }
 }

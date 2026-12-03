@@ -1,3 +1,4 @@
+import {seatBlend} from "./actions.js";
 import {seatExplorer} from "./jeep.js";
 import * as T from "three";
 import {traveler} from "./explorer.js";
@@ -37,7 +38,9 @@ export function visitorModels(world,trucks,camp,boats){
         m.name=p.name;m.tag=nameTag(p.name);m.tag.position.y=2.25;m.actor.root.add(m.tag);
       }
       const v=s.fleet[p.vehicle];
-      const pose={...p,basketStep:Number.isFinite(p.climb)?{flightView:p.climb}:null,driving:v?.kind==="jeep",rowing:v?.kind==="boat",
+      const transfer=v && v.kind!=="balloon" && Number.isFinite(p.climb)?{progress:p.climb}:null;
+      const seated=transfer?seatBlend(transfer.progress):1;
+      const pose={...p,vehicleStep:transfer,basketStep:v?.kind==="balloon" && Number.isFinite(p.climb)?{flightView:p.climb}:null,driving:v?.kind==="jeep",rowing:v?.kind==="boat",
         riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.camp??(p.mode==="sit"),grounded:p.mode!=="jump",
         yaw:p.facing,facing:Number.isFinite(p.climb)?p.facing:v?.heading??p.facing};
       m.actor.update(pose,p.speed||0,dt);
@@ -49,7 +52,7 @@ export function visitorModels(world,trucks,camp,boats){
         m.actor.root.position.y+=.17;
       }
       m.anchor();
-      if(pose.rowing)gripOars(m.actor,boats[v.id].oars,hand);
+      if(pose.rowing)gripOars(m.actor,boats[v.id].oars,hand,seated);
       m.actor.tossPose(pose,t);
       if(p.camp){
         m.skewer??=camp.createSkewer();
@@ -57,8 +60,8 @@ export function visitorModels(world,trucks,camp,boats){
         m.actor.reachOar(0,m.skewer.grip.getWorldPosition(hand));
       }else if(m.skewer){m.skewer.dispose();m.skewer=null}
       if(pose.driving){
-        seatExplorer(m.actor.root,trucks[v.id].root,p.seat);
-        if(p.seat===0)for(let i=0;i<2;i++)m.actor.reachOar(i,trucks[v.id].grip(i,hand));
+        seatExplorer(m.actor.root,trucks[v.id].root,p.seat,seated);
+        if(p.seat===0)for(let i=0;i<2;i++)m.actor.reachOar(i,trucks[v.id].grip(i,hand),seated);
       }
     }
   }};

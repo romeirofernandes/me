@@ -1,5 +1,5 @@
 import {hearth} from "./places.js";
-import {foodPosition} from "./actions.js";
+import {foodPosition,seatBlend} from "./actions.js";
 import {colonies,jellyfish,jellyHeight,jellyPulse} from "./reef.js";
 import { radius } from "./planet.js";
 import { ground, pond } from "./island.js";
@@ -34,6 +34,8 @@ const art = {
     "   k k",
     "  kk kk",
   ],
+  stepping:["   hhh","  hhhhh","   ppm","   rrrr","  lbbblp","  pbBbb","   bb kk","   k","  kk"],
+  seated:["   hhh","  hhhhh","   ppm","   rrrr","  lbbblp","   bBbb","   k  k","  kk kk"],
   windingUp:["   hhh","  hhhhh"," A ppm"," p rrrr","  lbbbl","   bBb p","   bbb","   k k","  kk kk"],
   throwing:["   hhh","  hhhhh","   ppm    p","   rrrr ll","  lbbbll","  pbBb","   bbb","   k k","  kk kk"],
   roasting:["   hhh","  hhhhh","   ppm","   rrrr","  lbbblp   w","   bBbb hhh","   k  k","  kk kk"],
@@ -398,6 +400,11 @@ export function render(canvas, s, sites, t, hour) {
   function explorer(p,label){
     let img=sprites.explorer,height=1.7;
     if(p.swimming || p.mode==="swim"){img=sprites.swimmer;height=.8}
+    const kind=(p===s?s.vehicle:s.fleet[p.vehicle])?.kind;
+    if(kind==="jeep" || kind==="boat"){
+      const u=p.vehicleStep?.progress??p.climb??1;
+      img=u<.78?sprites.stepping:sprites.seated;height-=.45*seatBlend(u);
+    }
     if(p.toss)img=p.toss.released?sprites.throwing:sprites.windingUp;
     if(p.camp){
       const bite=p.camp.bite;

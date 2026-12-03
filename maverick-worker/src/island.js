@@ -1,3 +1,4 @@
+import {sweepsLandingPost} from "../../frontend/field/driving.js";
 import {sweepCars,impact} from "../../frontend/field/car-contact.js";
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
 import {ground} from "../../frontend/field/island.js";
@@ -105,7 +106,8 @@ export class IslandRoom {
       else if(!v&&next&&course(p,next).distance<4.2&&Math.abs(p.y-next.y)<3)seat=next.seats.indexOf(null);
       if(seat>=0&&next.seats[seat]===null){
         this.release(p);peer.driven=Date.now();this.changed.add(next.id);next.seats[seat]=p.id;p.vehicle=next.id;p.seat=seat;
-        Object.assign(p,onboardPoint(next,seat));
+        if(m.type==="board" && m.animate===true && next.kind!=="balloon")p.climb=0;
+        else Object.assign(p,onboardPoint(next,seat));
       }
       ws.send(JSON.stringify({type:"seat",vehicle:p.vehicle,seat:p.seat,state:this.fleet[p.vehicle]}));return;
     }
@@ -119,7 +121,8 @@ export class IslandRoom {
       const pedestrian=v.kind==="jeep" && [...this.peers.values()].some(other=>
         other!==peer && other.ready && other.p.vehicle!==v.id && Math.abs(other.p.y-next.y)<1.6 &&
         course(next,other.p).distance<.83 && course(next,other.p).distance<course(v,other.p).distance-.01);
-      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian){
+      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 || pedestrian ||
+          (v.kind==="jeep" && sweepsLandingPost(v,next))){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{
         this.changed.add(v.id);v.sampleTime=sampleTime;
@@ -150,7 +153,7 @@ export class IslandRoom {
       }
     }
     delete p.climb;
-    if(v?.kind==="balloon" && Number.isFinite(m.climb) && m.climb>=0 && m.climb<=1 &&
+    if(v && Number.isFinite(m.climb) && m.climb>=0 && m.climb<=1 &&
         course(v,m).distance<=4.3 && Math.abs(v.y-m.y)<4){
       Object.assign(p,{x:m.x,y:m.y,z:m.z,climb:m.climb});
     }else if(v)Object.assign(p,onboardPoint(v,p.seat));

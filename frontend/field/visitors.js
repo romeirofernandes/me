@@ -51,6 +51,7 @@ export function islandSession(s,onSeat,onLost){
         if(m.vehicle){
           const v=s.fleet[m.vehicle];remote.forgetVehicle(v.id);
           Object.assign(v,m.state);onSeat(v,m.seat);
+          if(s.vehicleStep)transmit();
         }
       }else if(m.type==="ride"){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
@@ -77,7 +78,7 @@ export function islandSession(s,onSeat,onLost){
   function claim(v,swap=false){
     if(pending)return;
     if(ready){
-      transmit();pending=true;send({type:swap?"swap":"board",vehicle:v.id});return;
+      transmit();pending=true;send({type:swap?"swap":"board",vehicle:v.id,animate:!swap});return;
     }
     const seat=swap?1-s.seat:v.seats.indexOf(null);
     if(seat<0||v.seats[seat])return;
@@ -86,7 +87,7 @@ export function islandSession(s,onSeat,onLost){
   }
   function transmit(proposal=s.vehicle,captured){
     const now=performance.now()/1000;
-    send({type:"move",sampleClock:captured??now,climb:s.basketStep?.flightView,
+    send({type:"move",sampleClock:captured??now,climb:s.vehicleStep?.progress??s.basketStep?.flightView,
       swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:Math.hypot(s.vx,s.vz),

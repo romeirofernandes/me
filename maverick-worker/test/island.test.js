@@ -211,3 +211,21 @@ test("passenger position and camera yaw advance through a packet gap and settle 
   const stopped=s.vehicle.x;view.sample(10);
   assert.ok(Math.abs(s.vehicle.x-stopped)<.001);
 });
+
+test("the room shares car and skiff entry and exit positions until their seats are released",()=>{
+  for(const id of ["alpine","reed"]){
+    const room=new IslandRoom(),v=room.fleet[id],out=plotPoint(v,-1.7,0);
+    const ws={send(){}},p={id:"explorer",vehicle:null,seat:-1,...out,y:v.y};
+    const peer={p,ready:true,messages:0,seen:Date.now()};room.peers.set(ws,peer);
+    const send=m=>room.message(ws,peer,JSON.stringify(m));
+    send({type:"board",vehicle:id,animate:true});room.tick();
+    assert.equal(p.x,out.x);assert.equal(p.climb,0);
+    const half=plotPoint(v,-.9,0);
+    send({type:"move",...half,y:v.y+.3,climb:.5});room.tick();
+    assert.equal(p.x,half.x);assert.equal(p.climb,.5);
+    send({type:"move",...half,y:v.y});room.tick();
+    assert.equal(p.x,onboardPoint(v,0).x);
+    send({type:"move",...out,y:v.y,climb:0});send({type:"leave"});room.tick();
+    assert.equal(p.x,out.x);assert.equal(p.vehicle,null);assert.equal(v.seats[0],null);
+  }
+});

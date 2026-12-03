@@ -332,3 +332,28 @@ test("each skiff has an open launch path while the other crews are still at the 
     assert.ok(course(boat,moored).distance>5,moored.id+" cannot clear its berth");
   }
 });
+
+test("Jeep and boat transfers start at the explorer and finish at the assigned seat or outside",async()=>{
+  const {startVehicleStep,advanceVehicleStep}=await import("./actions.js");
+  const {createFleet,onboardPoint}=await import("./fleet.js");
+  for(const id of ["jeep","reed"])for(const seat of id==="jeep"?[0,1]:[0]){
+    const v=createFleet()[id],start=plotPoint(v,1.8,1);
+    const s={...start,y:ground(start.x,start.z),seat,vehicle:v,yaw:0,facing:0};
+    for(const boarding of [true,false]){
+      const before={...s};
+      startVehicleStep(s,boarding);
+      assert.equal(s.x,before.x);
+      let previous={...s},frames=0;
+      while(true){
+        const done=advanceVehicleStep(s,1/60);frames++;
+        assert.ok(course(previous,s).distance<.18,"continuous horizontal motion");
+        previous={...s};if(done)break;
+        assert.ok(frames<200);
+      }
+      assert.ok(frames>40);assert.equal(s.vehicleStep.progress,boarding?1:0);
+      if(boarding)assert.ok(course(s,onboardPoint(v,seat)).distance<1e-6);
+      else assert.ok(course(s,v).distance>1.3);
+      s.vehicleStep=null;
+    }
+  }
+});

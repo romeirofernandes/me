@@ -1,6 +1,6 @@
 import {ground} from "./island.js";
-import {plotPoint,resolveBody,roomPoint,landingPosts} from "./places.js";
-import {radius,travel,rotateVelocity} from "./planet.js";
+import {plotPoint,resolveBody,roomPoint,landingPosts,course} from "./places.js";
+import {radius,travel,rotateVelocity,bearingChange} from "./planet.js";
 
 export const axles=[[-.87,1.16],[.87,1.16],[-.87,-1.11],[.87,-1.11]];
 const bumperProbes=[...axles,[0,1.22],[0,-1.22],[0,0]];
@@ -54,6 +54,27 @@ export function hitsLandingPost(from,to){
     return to.y<top && to.y+2.35>ground(post.x,post.z)-.25;
   });
 }
+// A network update can span several physics steps. Check the space between
+// accepted poses as well as the final bumper position.
+export function sweepsLandingPost(from,to){
+  const path=course(from,to);
+  if(!landingPosts.some(p=>Math.abs(p.z-from.z)<path.distance+4))return false;
+  const distance=path.distance*(1+from.y/radius);
+  const rotation=bearingChange(from.x,from.z,to.x,to.z);
+  const heading=Number.isFinite(to.heading)?to.heading:from.heading;
+  const yaw=Math.atan2(Math.sin(heading-from.heading-rotation),Math.cos(heading-from.heading-rotation));
+  const steps=Math.max(1,Math.ceil((distance+2.3*Math.abs(yaw))/.35));
+  let prev=from;
+  for(let i=1;i<=steps;i++){
+    const f=i/steps,pos={x:from.x,y:from.y,z:from.z};
+    const turn=travel(pos,distance*f*Math.sin(path.bearing),distance*f*Math.cos(path.bearing));
+    pos.heading=from.heading+turn+yaw*f;pos.y+=(to.y-from.y)*f;
+    if(hitsLandingPost(prev,pos))return true;
+    prev=pos;
+  }
+  return false;
+}
+
 export function drive(v,gas,turn,brake,dt,obstructed){
   if(Math.abs(gas)>.025 || Math.hypot(v.vx,v.vz)>.35)v.hold=false;
   else if(brake && Math.hypot(v.vx,v.vz)<.1)v.hold=true;

@@ -316,10 +316,13 @@ export function jeep(spec,number){
 
 // Seat and cockpit are rigid points on the sprung chassis, including on a side slope.
 const seatMatrix=new T.Matrix4(),frame=new T.Matrix4();
-export function seatExplorer(actor,chassis,seat){
+const mountPosition=new T.Vector3(),mountRotation=new T.Quaternion(),mountScale=new T.Vector3();
+export function seatExplorer(actor,chassis,seat,weight=1){
+  if(weight<=0)return;
   chassis.updateWorldMatrix(true,false);
   actor.parent.updateWorldMatrix(true,false);
   seatMatrix.makeTranslation(seat===0?-.43:.43,.39,.17);
   frame.copy(actor.parent.matrixWorld).invert().multiply(chassis.matrixWorld).multiply(seatMatrix);
-  frame.decompose(actor.position,actor.quaternion,actor.scale);
+  frame.decompose(mountPosition,mountRotation,mountScale);
+  actor.position.lerp(mountPosition,weight);actor.quaternion.slerp(mountRotation,weight);actor.scale.lerp(mountScale,weight);
 }

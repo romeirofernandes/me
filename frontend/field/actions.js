@@ -1,5 +1,5 @@
 import {onboardPoint} from "./fleet.js";
-import {course,plotPoint,roomPoint} from "./places.js";
+import {course,plotPoint,roomPoint,jettyFloor} from "./places.js";
 import {ground} from "./island.js";
 import {pond,pondPoint} from "./pond.js";
 import {radius} from "./planet.js";
@@ -38,6 +38,74 @@ export function advanceBasketStep(s,dt){
   if(s.riding)b.temp=Math.max(354,b.temp);
   else if(s.landingHouse)s.yaw=course(s,s.landingHouse).bearing;
   s.basketStep=null;
+}
+
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const ease=x=>{const u=clamp01(x);return u*u*(3-2*u)};
+export const seatBlend=u=>ease((u-.22)/.72);
+
+function fromVehicle(v,side,along){
+  const sn=Math.sin(v.heading),cs=Math.cos(v.heading),scale=1+v.y/radius;
+  return plotPoint(v,(side*cs+along*sn)/scale,(along*cs-side*sn)/scale);
+}
+
+export function startVehicleStep(s,boarding){
+  const v=s.vehicle;
+  if(!v || s.vehicleStep)return;
+  const car=v.kind==="jeep";
+  const [e,n]=roomPoint(v,s.x,s.z),scale=1+v.y/radius;
+  const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
+  const x=(e*cs-n*sn)*scale,z=(e*sn+n*cs)*scale;
+  const side=car?(s.seat===0?-1:1):(boarding?(Math.sign(x)||1):(s.boatSide||1));
+  if(!car)s.boatSide=side;
+  const edge=side*(car?1.42:1.16);
+  const outside=boarding?{side:x,along:z,y:s.y}:{side:side*1.72,along:0};
+  if(!boarding){
+    const p=fromVehicle(v,outside.side,outside.along);
+    outside.y=Math.max(-.72,jettyFloor(p.x,p.z),ground(p.x,p.z));
+  }
+  const path=[outside];
+  // Walk around the nearest bumper when approaching a door from the far side.
+  if(car && boarding && side*x<1.3 && (side*x<-.55 || Math.abs(z)>1.85)){
+    const end=(Math.sign(z)||1)*Math.max(2.26,Math.abs(z));
+    if(side*x<-.55)path.push({side:-edge,along:end});
+    path.push({side:edge,along:end});
+  }
+  path.push({side:edge,along:0});
+  const distance=path.slice(1).reduce((d,p,i)=>d+Math.hypot(p.side-path[i].side,p.along-path[i].along),0);
+  s.vehicleStep={boarding,path,distance,progress:boarding?0:1,elapsed:0,duration:.78+distance/5,
+    startYaw:s.yaw,startFacing:s.facing};
+  s.vx=s.vy=s.vz=0;
+}
+
+export function advanceVehicleStep(s,dt){
+  const step=s.vehicleStep,v=s.vehicle,car=v.kind==="jeep";
+  step.elapsed=Math.min(step.duration,step.elapsed+dt);
+  const elapsed=step.elapsed/step.duration;
+  const u=step.boarding?elapsed:1-elapsed;
+  const path=step.path,approach=step.distance/5/step.duration;
+  let distance=Math.min(1,u/(approach||1))*step.distance;
+  let side=path[0].side,along=path[0].along;
+  for(let i=1;i<path.length;i++){
+    const point=path[i],length=Math.hypot(point.side-side,point.along-along);
+    const f=Math.min(1,distance/(length||1));
+    side+=(point.side-side)*f;along+=(point.along-along)*f;
+    if(distance<=length)break;
+    distance-=length;
+  }
+  const across=ease((u-approach)/(1-approach)),seat=onboardPoint(v,s.seat);
+  step.progress=across;
+  const point=fromVehicle(v,side*(1-across)+(car?(s.seat===0?-.43:.43):0)*across,
+    along*(1-across)+(car?.16:0)*across);
+  const floor=Math.max(-.72,jettyFloor(point.x,point.z),ground(point.x,point.z));
+  const footing=path[0].y+(floor-path[0].y)*ease(u/.25);
+  Object.assign(s,point,{y:footing*(1-across)+seat.y*across+(car?.15:.35)*Math.sin(Math.PI*across)});
+  const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  if(step.boarding){
+    s.yaw=step.startYaw+angle(v.heading-step.startYaw)*ease(u);
+    s.facing=step.startFacing+angle(v.heading-step.startFacing)*ease(u);
+  }else s.facing=v.heading+Math.sign(side)*Math.PI/2*ease(1-u);
+  return elapsed>=1;
 }
 
 export const tossRelease=.34, tossFlight=.72;

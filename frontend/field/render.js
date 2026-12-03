@@ -1,3 +1,4 @@
+import {seatBlend} from "./actions.js";
 import {motorpool} from "./motorpool.js";
 import {jeep,seatExplorer} from "./jeep.js";
 import {visitorModels} from "./visitor-models.js";
@@ -202,6 +203,7 @@ export function createWorld(canvas, sites, collections) {
     desired = new T.Vector3(),
     target = new T.Vector3(),
     eye = new T.Vector3();
+  const walkEye=new T.Vector3(),walkLook=new T.Quaternion();
   const upAxis=new T.Vector3(0,1,0);
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,160),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0;
@@ -479,10 +481,12 @@ export function createWorld(canvas, sites, collections) {
       player.nod(camp.hold(s,t,player.mouth(handle)));
       player.reachOar(0,camp.grip.getWorldPosition(handle));
     }
+    const seated=s.vehicleStep?seatBlend(s.vehicleStep.progress):1;
     if(s.driving){
-      seatExplorer(player.root,truck.root,s.seat);
-      if(s.seat===0)for(let i=0;i<2;i++)player.reachOar(i,truck.grip(i,handle));
-      if(first){
+      seatExplorer(player.root,truck.root,s.seat,seated);
+      if(s.seat===0)for(let i=0;i<2;i++)player.reachOar(i,truck.grip(i,handle),seated);
+      if(first && seated>0){
+        walkEye.copy(camera.position);walkLook.copy(camera.quaternion);
         const side=s.seat===0?-.43:.43,look=s.yaw-s.jeep.heading;
         const base=eye.set(side,1.61,-.36);
         camera.position.copy(truck.root.localToWorld(desired.copy(base)));
@@ -490,10 +494,11 @@ export function createWorld(canvas, sites, collections) {
         truck.root.localToWorld(target);
         camera.up.copy(truck.root.localToWorld(base.add(upAxis))).sub(camera.position).normalize();
         camera.lookAt(target);
+        if(seated<1){camera.position.lerp(walkEye,1-seated);camera.quaternion.slerp(walkLook,1-seated)}
       }
     }
 
-    if(s.rowing)gripOars(player,boat.oars,handle);
+    if(s.rowing)gripOars(player,boat.oars,handle,seated);
     Object.values(boats).forEach((b,i)=>{
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });

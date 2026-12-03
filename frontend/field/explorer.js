@@ -1,3 +1,4 @@
+import {seatBlend} from "./actions.js";
 import {clone as cloneRig} from "three/addons/utils/SkeletonUtils.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -446,10 +447,11 @@ export function traveler() {
   const heldFood=new T.Mesh(new T.IcosahedronGeometry(.068,0),
     new T.MeshLambertMaterial({color:0xe8b463}));
   heldFood.visible=false;
-  const gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
-  function reachOar(index,target){
+  const blendedGrip=new T.Vector3(),gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
+  function reachOar(index,target,weight=1){
     const arm=arms[index];
-    if(!arm)return;
+    if(!arm || weight<=0)return;
+    if(weight<1)target=arm.hand.getWorldPosition(blendedGrip).lerp(target,weight);
     // Solve in the joint parent's coordinates, including the mirrored globe frame.
     for(let pass=0;pass<4;pass++){
       for(const joint of arm.joints){
@@ -523,10 +525,18 @@ export function traveler() {
       Tread: s.swimming ? 1 - extension : 0,
       Breaststroke: s.swimming ? extension : 0,
     };
+    const transfer=s.vehicleStep;
+    const settled=transfer?seatBlend(transfer.progress):1;
+    if(transfer){
+      weights.Sit_Chair_Idle=settled;
+      const wading=T.MathUtils.smoothstep(-s.y,.25,.72)*(1-settled);
+      weights.Tread=wading;
+      weights.Walking_A=1-settled-wading;
+    }
     clock += dt;
     if (actions) {
       // Mount the avatar in its seated pose on the same frame as the seat transform.
-      const poseGain=s.driving && !seatedInJeep?1:gain;
+      const poseGain=transfer || (s.driving && !seatedInJeep)?1:gain;
       seatedInJeep=!!s.driving;
       for (const [name, action] of Object.entries(actions))
         action.setEffectiveWeight(
@@ -550,6 +560,13 @@ export function traveler() {
         accents[1].bone.rotateX(-.47*lead);
         accents[2].bone.rotateX(-.52*trail);
       }
+      if(transfer){
+        const lift=Math.sin(Math.PI*transfer.progress);
+        const knee=s.seat===1?5:3;
+        accents[knee].bone.rotateX(-.58*lift);
+        accents[knee+1].bone.rotateX(.75*lift);
+        accents[1].bone.rotateX(-.28*lift);
+      }
       if (s.rowing)
         for (let i = 1; i <= 2; i++)
           accents[i].bone.rotateZ(
@@ -558,11 +575,11 @@ export function traveler() {
     }
     const pitch=water*((s.swimPitch||0)+.045*Math.sin(clock*3.65))+
       (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(s.rowing?.08*Math.sin(s.boat.phase):0);
-    const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(s.rowing?-.30:s.camp?.04:0);
+    const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(s.rowing?-.30*settled:s.camp?.04:0);
     root.position.set(s.x, s.y + altitude, s.z);
     root.rotation.set(
       pitch,
-      s.rowing ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
+      s.rowing && !transfer ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
       water*extension*.095*Math.sin(2*Math.PI*stroke()),
       "YXZ",
     );

@@ -112,3 +112,10 @@ test("the full Jeep body stops at landing lamps, with space to reverse or use th
   const lane=n=>({...plotPoint(house,10,n),heading:0,y:ground(house.x,house.z)});
   for(let n=-11;n<-2;n+=.1)assert.equal(hitsLandingPost(lane(n),lane(n+.1)),false);
 });
+
+test("a long driver update cannot skip across a landing post",async()=>{
+  const {sweepsLandingPost}=await import("./driving.js");
+  const {landingPosts,plotPoint}=await import("./places.js");
+  const post=landingPosts[0],pose=d=>({...plotPoint(post,d,0),y:ground(post.x,post.z),heading:Math.PI/2});
+  assert.ok(sweepsLandingPost(pose(-3.5),pose(3.5)));
+});

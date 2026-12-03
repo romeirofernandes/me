@@ -25,7 +25,7 @@ function samplePose(history,time,out,lead=0){
   // unreliable velocities, particularly after a collision or a suspended tab.
   const motion=u+(lead && span>=1/120 && span<.25?Math.max(0,Math.min(lead,time-b.time))/span:0);
   const from=a.pose,to=b?.pose??from;
-  if(from.mode){out.climb=from.climb;out.mode=from.mode}
+  if(from.mode){out.vehicle=from.vehicle;out.seat=from.seat;out.climb=from.climb;out.mode=from.mode}
   out.x=wrap(from.x+wrap(to.x-from.x)*motion);
   for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"||k==="z"?motion:u);
   for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*motion;
@@ -103,7 +103,11 @@ export function remoteIsland(s){
       present.add(p.id);
       let visitor=s.visitors.get(p.id);
       if(!visitor){visitor={track:[]};s.visitors.set(p.id,visitor)}
-      if(visitor.vehicle!==p.vehicle || Boolean(visitor.camp)!==Boolean(p.camp))visitor.track.length=0;
+      const previous=visitor.track.at(-1)?.pose;
+      const seatChanged=previous?.vehicle!==p.vehicle;
+      // Play the last steps outside the vehicle before switching to the walking pose.
+      if((seatChanged && previous?.climb===undefined && p.climb===undefined) ||
+          Boolean(visitor.camp)!==Boolean(p.camp))visitor.track.length=0;
       const {toss,camp,...state}=p;
       Object.assign(visitor,state);
       queuePose(visitor.track,p.sampleTime??time,p);
@@ -126,7 +130,7 @@ export function remoteIsland(s){
       else samplePose(track,time,v);
     }
     if(ride?.kind==="balloon")s.burner=!!ride.burner;
-    if(ride && !s.basketStep){
+    if(ride && !s.basketStep && !s.vehicleStep){
       Object.assign(s,onboardPoint(ride,1));
       s.facing=ride.heading;s.yaw+=angleDelta(heading,ride.heading);
     }

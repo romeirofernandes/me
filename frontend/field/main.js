@@ -1,7 +1,7 @@
 import {drive,jeepContact,wheelPoint} from "./driving.js";
 import {createFleet,onboardPoint,separate} from "./fleet.js";
 import {islandSession} from "./visitors.js";
-import {startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
+import {startVehicleStep,advanceVehicleStep,startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {mountMusic} from "./sound.js";
 import {islandSounds} from "./sfx.js";
@@ -85,16 +85,19 @@ function enterVehicle(v,seat){
     if(boarding)startBasketStep(s,true);
   }else{
     if(v.kind==="boat"){s.boat=v;s.rowing=true}
-    Object.assign(s,onboardPoint(v,seat),{yaw:v.heading,facing:v.heading,pitch:0,zoom:0});
+    if(boarding){
+      startVehicleStep(s,true);s.pitch=0;s.zoom=0;
+    }else Object.assign(s,onboardPoint(v,seat),{facing:v.heading});
   }
   if(seat!==0)s.route=null;
 }
-function exitVehicle(lost=false){
+function exitVehicle(lost=false,atExit=false){
   const v=s.vehicle;if(!v)return;
   const side=s.seat===0?-1:1;
   if(!lost)session.release();
   if(v.kind==="jeep"&&s.seat===0)v.speed=v.vx=v.vz=0;
-  Object.assign(s,{vehicle:null,seat:-1,driving:false,riding:false,rowing:false,basketStep:null,burner:false,route:null});
+  Object.assign(s,{vehicle:null,seat:-1,driving:false,riding:false,rowing:false,basketStep:null,vehicleStep:null,burner:false,route:null});
+  if(atExit){s.grounded=s.y>=0;return}
   Object.assign(s,wheelPoint(v,side*(v.kind==="balloon"?2:1.65),0));
   s.y=ground(s.x,s.z);s.vx=s.vy=s.vz=0;s.grounded=false;
   if(v.kind==="boat")s.y=Math.max(-.72,s.y);
@@ -149,7 +152,7 @@ canvas.addEventListener(
   { passive: false },
 );
 function interact(){
-  if(!action||s.basketStep||s.toss)return;
+  if(!action||s.basketStep||s.vehicleStep||s.toss)return;
   action();
 }
 act.onclick = () => {
@@ -162,7 +165,7 @@ const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
   if(action) interact();
   else jump();
 });
-$("#swap").onclick=()=>{if(s.vehicle)session.claim(s.vehicle,true);$("#swap").blur()};
+$("#swap").onclick=()=>{if(s.vehicle&&!s.vehicleStep&&!s.basketStep)session.claim(s.vehicle,true);$("#swap").blur()};
 $("#map-dialog").addEventListener("beforetoggle",clear);
 $("#identity-dialog").addEventListener("beforetoggle",clear);
 function clear() {
@@ -273,7 +276,26 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) clear();
 });
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
+function advanceBoat(forward,side,dt){
+  const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
+  const turn=row(b,forward,side,dt);
+  const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
+  if(Object.values(s.fleet).some(v=>v!==b&&v.kind==="boat"&&touches(v)) ||
+     [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
+    // Hulls bump and bounce apart rather than stopping dead.
+    const hit=Math.abs(b.speed);
+    Object.assign(b,before,{speed:-.3*b.speed,spin:-.3*b.spin,bump:hit>.6?hit:0});
+  }else transportView(s,turn);
+}
 function step(dt, t) {
+  if(s.vehicleStep){
+    if(s.rowing)advanceBoat(0,0,dt);
+    if(advanceVehicleStep(s,dt)){
+      if(!s.vehicleStep.boarding)exitVehicle(false,true);
+      else s.vehicleStep=null;
+    }
+    return;
+  }
   if(s.basketStep){
     const leaving=!s.basketStep.boarding;
     advanceBasketStep(s,dt);
@@ -317,15 +339,7 @@ function step(dt, t) {
     return;
   }
   if (s.rowing) {
-    const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
-    const turn=row(b,forward,side,dt);
-    const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
-    if(Object.values(s.fleet).some(v=>v!==b&&v.kind==="boat"&&touches(v)) ||
-       [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
-      // Hulls bump and bounce apart rather than stopping dead.
-      const hit=Math.abs(b.speed);
-      Object.assign(b,before,{speed:-.3*b.speed,spin:-.3*b.spin,bump:hit>.6?hit:0});
-    }else transportView(s,turn);
+    advanceBoat(forward,side,dt);
     Object.assign(s, {
       x: s.boat.x,
       z: s.boat.z,
@@ -498,7 +512,7 @@ function updateHud(hour) {
     if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
     else if(!s.riding || s.balloon.y-Math.max(0,ground(s.balloon.x,s.balloon.z))<1){
       prompt="Step out · E";
-      action=()=>s.riding?startBasketStep(s,false):exitVehicle();
+      action=()=>s.riding?startBasketStep(s,false):startVehicleStep(s,false);
     }
   } else if (near?.name === "Sundial") {
     prompt = "Turn the dial · E";
@@ -564,10 +578,10 @@ function updateHud(hour) {
    }
  }
  const swap=$("#swap");
- swap.hidden=!s.vehicle||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;
+ swap.hidden=!s.vehicle||s.vehicleStep||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;
  swap.textContent=(s.seat===1?"Take controls":"Passenger seat")+" · F";
 
- if(s.basketStep||s.toss){action=null;prompt=""}
+ if(s.basketStep||s.vehicleStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  updateMap();
   const heading = ((Math.round((s.yaw * 180) / Math.PI) % 360) + 360) % 360;
