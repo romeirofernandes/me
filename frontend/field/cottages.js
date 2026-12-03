@@ -342,7 +342,8 @@ export function cottage(h) {
           const a = j * 0.75,
             xx = -6.35 + Math.sin(a) * 0.75,
             zz = -2 + Math.cos(a) * 0.8;
-          p("oval", xx, 0.08, zz, 0.7, 0.13, 0.4, "#dfe9e6", 0, a);
+          const size=.15+.10*Math.cos(a*2);
+          p("snowball",xx,.025,zz,size*1.7,.055,size,"#dfe9e6",0,a);
         }
         for (let k = 0; k < 13; k++) {
           const f = k / 12,
@@ -389,40 +390,37 @@ export function cottage(h) {
           );
         }
         p("oval", 2.08, 1.84, -4.73, 0.21, 0.09, 0.06, "#c85145");
-        for (const [b, r] of [
-          [0.56, 0.58],
-          [1.29, 0.43],
-          [1.9, 0.32],
-        ])
-          p("oval", -6.3, b, -2, r, r, r, "#ecf1e6");
-        p("cone", -6.3, 1.9, -2.34, 0.09, 0.36, 0.09, "#d38b45", -1.57);
-        for (const side of [-1, 1]) {
-          p(
-            "oval",
-            -6.3 + side * 0.11,
-            1.99,
-            -2.27,
-            0.036,
-            0.04,
-            0.03,
-            "#44423d",
-          );
-          p(
-            "rod",
-            -6.3 + side * 0.55,
-            1.36,
-            -2,
-            0.038,
-            0.75,
-            0.035,
-            wood,
-            0,
-            0,
-            side * 1.1,
-          );
+        // A slumping stack of hand-packed snow, with the head cocked towards the path.
+        const snow=(type,x,y,z,w,height,d,ink,rx=0,ry=0,rz=0)=>
+          p(type,-6.3+x,y,-2+z,w,height,d,ink,rx,ry,rz);
+        snow("snowball",0,.42,0,.57,.51,.53,"#dbe6e3",.08,.17,-.10);
+        snow("snowball",-.085,1.08,-.02,.405,.405,.37,"#e4eeeb",-.11,.19,.24);
+        snow("snowball",-.20,1.61,-.04,.295,.273,.28,"#eff3e9",.10,-.12,-.16);
+        snow("oval",-.14,1.392,-.03,.327,.11,.298,"#973f3c",.06,0,-.16);
+        snow("cone",-.17,1.61,-.389,.057,.27,.059,"#d78943",-1.37,-.09,.14);
+        for(const [x,y] of [[-.30,1.68],[-.10,1.705]])
+          snow("shale",x,y,-.29,.033,.039,.029,"#393535",0,x);
+        for(let i=0;i<5;i++){
+          const x=(i-2)*.039;
+          snow("shale",-.19+x,1.52+3.7*x*x+.09*x,-.301,.015,.015,.014,"#544b45");
         }
-        p("rod", -6.3, 2.22, -2, 0.32, 0.07, 0.32, "#46444d");
-        p("rod", -6.3, 2.35, -2, 0.22, 0.26, 0.22, "#46444d");
+        for(const [x,y,z] of [[-.10,1.20,-.37],[-.06,1.02,-.38],[.005,.83,-.31]])
+          snow("shale",x,y,z,.043,.042,.032,"#5c5048",.18,y);
+        function twig(a,b,r){
+          const axis=new T.Vector3(...b).sub(new T.Vector3(...a));
+          const length=axis.length(),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+          const e=new T.Euler().setFromQuaternion(q);
+          snow("trunk",(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,length,r,"#745745",e.x,e.y,e.z);
+        }
+        twig([-.37,1.16,0],[-.64,1.28,-.02],.044);
+        twig([-.64,1.28,-.02],[-.83,1.59,-.08],.031);
+        twig([-.74,1.45,-.05],[-.92,1.49,-.12],.022);
+        twig([.23,1.13,0],[.48,1.02,-.09],.043);
+        twig([.48,1.02,-.09],[.76,1.10,-.19],.029);
+        twig([.62,1.06,-.14],[.68,1.19,-.19],.021);
+        snow("rod",-.24,1.835,-.04,.32,.052,.305,"#50494c",.09,.16,.24);
+        snow("trunk",-.27,1.95,-.03,.206,.235,.196,"#575058",.09,.16,.24);
+        snow("rod",-.255,1.878,-.036,.20,.046,.195,"#aa6550",.09,.16,.24);
         p("rod", 6.6, 1.34, -1.8, 0.16, 2.7, 0.16, wood);
         for (let j = 0; j < 7; j++)
           for (let k = 0; k < 9; k++) {
@@ -508,7 +506,14 @@ export function cottage(h) {
     new T.MeshStandardMaterial({color:0xf2dbaf,emissive:0xe7ac69,emissiveIntensity:.42,
       roughness:1,side:T.DoubleSide}));
   bedsideShade.position.set(2.5,4.28,3.1);root.add(bedsideShade);
+  let scarfTail,windPhase=h.x;
   if (h.winter) {
+    scarfTail=model(p=>{
+      p("box",0,-.19,0,.135,.38,.045,"#ac5148");
+      for(const y of [-.23,-.30])p("box",0,y,0,.138,.027,.048,"#dfa37d");
+      for(let i=0;i<5;i++)p("rod",-.054+i*.027,-.40,0,.008,.068,.009,"#a44c43");
+    });
+    scarfTail.position.set(-6.21,1.43,-2.30);root.add(scarfTail);
     const lamps = model((p) => {
       for (let i = 0; i < 25; i++) {
         const x = (i - 12) * 0.25;
@@ -600,6 +605,10 @@ export function cottage(h) {
   balconyDoor.position.y = upstairs;
   root.add(hinge, balconyDoor);
   root.userData.update = (s, dt) => {
+    if(scarfTail){
+      windPhase+=dt;
+      scarfTail.rotation.set(.43+.17*Math.sin(2.2*windPhase),.08,.26+.11*Math.sin(3.1*windPhase));
+    }
     const [x, z] = roomPoint(h, s.x, s.z);
     const open = Math.abs(x) < 2 && Math.abs(z + 4.46) < 2.9 && s.y < y + 2.8;
     hinge.rotation.y = T.MathUtils.damp(

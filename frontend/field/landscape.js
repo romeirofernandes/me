@@ -28,8 +28,19 @@ function weatheredStone(kind=0) {
   geometry.computeVertexNormals();
   return geometry;
 }
+function packedSnow(){
+  const geometry=new T.IcosahedronGeometry(1,2),vertices=geometry.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+    const packed=1+.038*Math.sin(6*x+2*y)*Math.cos(5*z-y)+.019*Math.cos(11*y+4*z);
+    vertices.setXYZ(i,x*packed,y*packed,z*packed);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 const shapes = {
   box: new T.BoxGeometry(1, 1, 1),
+  snowball: packedSnow(),
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
   oakLeaves: oakShoot(),
   oakWood: oakWood(),
