@@ -109,6 +109,26 @@
         <div class="sound-row"><button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="N">Music on · N</button><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
       </div>
     </dialog>
+    <dialog id="letter-dialog" aria-labelledby="letter-title">
+      <form id="letter" novalidate>
+        <div class="letter-paper">
+          <div class="letter-stamp" aria-hidden="true"><span>Shore<br>post</span></div>
+          <p class="letter-address" id="letter-title"></p>
+          <p class="letter-greeting" id="letter-greeting"></p>
+          <label class="sr-only" for="letter-message">Your letter</label>
+          <textarea id="letter-message" name="message" rows="7" maxlength="4000" placeholder="Write your letter here…" required></textarea>
+          <div class="letter-from">
+            <span class="letter-closing">Yours,</span>
+            <label><span class="sr-only">Your email</span><input id="letter-email" name="email" type="email" autocomplete="email" spellcheck="false" placeholder="your@email.com" required></label>
+          </div>
+        </div>
+        <div class="letter-actions">
+          <p id="letter-status" role="status">⌘ Enter to send</p>
+          <button type="button" id="letter-cancel">Cancel · Esc</button>
+          <button type="submit" id="letter-send">Send letter</button>
+        </div>
+      </form>
+    </dialog>
     <div id="joystick" role="group" aria-label="Movement joystick"></div>
     <script type="module" src="../field/main.js"></script>
   </body>
