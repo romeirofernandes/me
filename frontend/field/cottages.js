@@ -374,9 +374,10 @@ export function cottage(h) {
           p("oval", side * 1.48, 1.46, 2.25, 0.15, 0.15, 0.15, "#c8a45d");
         }
       } else if (h.collection === "experience") {
+        // Loose papers sit at the end of the table, clear of the reading page.
         for (let i = 0; i < 5; i++)
           box(
-            -1.1 + i * 0.05,
+            -1.34 + i * 0.03,
             1.04 + 0.032 * i,
             2.25,
             0.62,
@@ -658,10 +659,14 @@ export function pageDisplay(h, items) {
   }));
   root.add(display,model(p=>{
     for(const side of [-1,1]){
-      p("box",side*.87,1.32,2.95,.12,.70,.12,"#79583e",-.29);
+      // The flatter archive desks sit lower, so their posts stop under the page.
+      if(isStudio||isAward)p("box",side*.87,1.32,2.95,.12,.70,.12,"#79583e",-.29);
+      else p("box",side*.87,1.2,2.9,.12,.36,.12,"#79583e",-.29);
       p("box",side*.87,1.035,2.65,.13,.09,.86,"#72513a");
     }
-    p("box",0,1.08,2.31,isStudio||isAward?2.96:2.19,.09,.12,"#956e48");
+    // The archive rail drops below the page edge so it never hides the last line.
+    if(isStudio||isAward)p("box",0,1.08,2.31,2.96,.09,.12,"#956e48");
+    else p("box",0,.95,2.2,2.19,.09,.12,"#956e48");
   }));
   root.position.set(h.x, ground(h.x, h.z), h.z);
   const photos = new Map();
@@ -716,8 +721,14 @@ export function pageDisplay(h, items) {
       g.font='400 '+size+'px '+family;
       body=lines(item.text,textWidth);
       height=heading.length*44+14+body.length*size*1.44;
-    }while(height>272 && size>16);
-    const middle=226, top=middle-height/2;
+    }while(height>300 && size>13);
+    // Anything that still does not fit ends on a full word and an ellipsis.
+    while(height>300 && body.length>1){
+      body.pop();
+      height=heading.length*44+14+body.length*size*1.44;
+      body[body.length-1]=body.at(-1).replace(/[\s,.;:–-]+\S*$/,"")+"…";
+    }
+    const middle=238, top=middle-height/2;
     g.textBaseline="top";
     g.fillStyle="#28251f";
     g.font='600 38px '+family;
