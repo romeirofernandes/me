@@ -127,11 +127,13 @@ export function islandSounds(button){
     const last=lastTake[kind];
     const take=last===undefined?Math.floor(Math.random()*takes):(last+1+Math.floor(Math.random()*(takes-1)))%takes;
     lastTake[kind]=take;
-    const source=ctx.createBufferSource(),level=gain((.48+.31*strength)*(.94+.09*Math.random()));
-    source.buffer=steps;source.playbackRate.value=.94+Math.random()*.10;
-    source.connect(level).connect(master);
+    // Quiet by design: a step should sit under the music, not on top of it.
+    const source=ctx.createBufferSource(),level=gain((.2+.16*strength)*(.9+.12*Math.random()));
+    const soften=filter("lowpass",kind==="sand"?5200:3600+1200*strength,.5);
+    source.buffer=steps;source.playbackRate.value=.95+Math.random()*.08;
+    source.connect(soften).connect(level).connect(master);
     source.start(0,(surfaces.indexOf(kind)*takes+take)*slot,slot);
-    source.onended=()=>{source.disconnect();level.disconnect()};
+    source.onended=()=>{source.disconnect();soften.disconnect();level.disconnect()};
   }
   function splash(size){
     burst({type:"bandpass",frequency:1100,Q:.5,volume:.08+.18*size,decay:.18+.25*size,attack:.01,sweep:.55});
