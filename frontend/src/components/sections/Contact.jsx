@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { AnimatePresence, motion as Motion } from "motion/react";
+import { AnimatePresence, m as Motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Mail01Icon, SentIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { profile } from "@/content/profile";

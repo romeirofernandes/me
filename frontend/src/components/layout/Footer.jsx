@@ -18,10 +18,17 @@ function VisitorNumber() {
   useEffect(() => {
     let live = true;
     const start = () => visitorNumber().then((n) => live && setNumber(n)).catch(() => {});
-    const idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 1500);
+    if ("requestIdleCallback" in window) {
+      const idle = requestIdleCallback(start, { timeout: 4000 });
+      return () => {
+        live = false;
+        cancelIdleCallback(idle);
+      };
+    }
+    const timer = setTimeout(start, 1500);
     return () => {
       live = false;
-      window.cancelIdleCallback ? cancelIdleCallback(idle) : clearTimeout(idle);
+      clearTimeout(timer);
     };
   }, []);
   return (

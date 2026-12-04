@@ -8,7 +8,9 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 export default function PdfViewer({ url, onLoad }) {
   const containerRef = useRef(null);
   const onLoadRef = useRef(onLoad);
-  onLoadRef.current = onLoad;
+  useEffect(() => {
+    onLoadRef.current = onLoad;
+  }, [onLoad]);
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {

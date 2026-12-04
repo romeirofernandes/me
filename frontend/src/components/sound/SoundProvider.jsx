@@ -40,17 +40,16 @@ export function SoundProvider({ children }) {
     }
   });
 
-  const toggle = useCallback(() => {
-    setEnabled((value) => {
-      const next = !value;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "on" : "off");
-      } catch {
-        // Keep the choice for this visit only.
-      }
-      return next;
-    });
-  }, []);
+  const toggle = useCallback(() => setEnabled((value) => !value), []);
+
+  // Remember the choice; blocked storage keeps it for this visit only.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, enabled ? "on" : "off");
+    } catch {
+      /* session only */
+    }
+  }, [enabled]);
 
   const config = useMemo(() => ({ ...CONFIG, enabled }), [enabled]);
   const toggleValue = useMemo(() => ({ enabled, toggle }), [enabled, toggle]);

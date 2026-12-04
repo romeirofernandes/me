@@ -1,4 +1,4 @@
-import { motion as Motion, useInView, useReducedMotion } from "motion/react";
+import { m as Motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { NARROW_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";

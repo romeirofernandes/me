@@ -1,10 +1,10 @@
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { EASE_OUT } from "@/lib/motion";
 
 /** Reveals text word by word, each word coming out of a soft blur. */
 export function BlurText({ as = "span", text, delay = 0, stagger = 0.08, className }) {
   const reduced = useReducedMotion();
-  const Component = motion[as];
+  const Component = m[as];
   const words = text.split(" ");
 
   return (
@@ -16,7 +16,7 @@ export function BlurText({ as = "span", text, delay = 0, stagger = 0.08, classNa
       variants={{ hidden: {}, visible: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
     >
       {words.map((word, index) => (
-        <motion.span
+        <m.span
           key={`${word}-${index}`}
           aria-hidden="true"
           className="inline-block will-change-[filter,transform]"
@@ -27,7 +27,7 @@ export function BlurText({ as = "span", text, delay = 0, stagger = 0.08, classNa
         >
           {word}
           {index < words.length - 1 && " "}
-        </motion.span>
+        </m.span>
       ))}
     </Component>
   );

@@ -5,7 +5,7 @@
  * caching, and playback scheduling via the Web Audio API.
  *
  * This module is framework-agnostic (no React dependency). All React-specific
- * wiring lives in provider.tsx and use-play-sound.ts.
+ * wiring lives in provider.tsx.
  */
 
 let audioContext: AudioContext | null = null;

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { AnimatePresence, motion as Motion } from "motion/react";
+import { AnimatePresence, m as Motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { EASE_OUT } from "@/lib/motion";

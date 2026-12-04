@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { motion as Motion, useReducedMotion } from "motion/react";
+import { m as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Award01Icon, ChampionIcon, Medal01Icon, Medal02Icon, StarIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { achievements } from "@/content/achievements";

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AnimatePresence, animate, motion as Motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, m as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { FEATURED_COUNT, projects } from "@/content/projects";

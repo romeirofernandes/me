@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MotionConfig } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { SoundProvider } from "@/components/sound/SoundProvider";
 import { Sky } from "@/components/layout/Sky";
 import { Island } from "@/components/layout/Island";
@@ -14,6 +14,8 @@ import { Achievements } from "@/components/sections/Achievements";
 import { Contact } from "@/components/sections/Contact";
 import { Outro } from "@/components/sections/Outro";
 
+const loadMotionFeatures = () => import("@/lib/motion-features").then((module) => module.default);
+
 export default function App() {
   useEffect(() => {
     if (import.meta.env.PROD) {
@@ -27,6 +29,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
       <SoundProvider>
         <div id="top" className="relative isolate min-h-dvh overflow-x-clip">
           <Sky />
@@ -54,6 +57,7 @@ export default function App() {
           </div>
         </div>
       </SoundProvider>
+      </LazyMotion>
     </MotionConfig>
   );
 }

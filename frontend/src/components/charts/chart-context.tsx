@@ -26,10 +26,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ChartPhase, ChartStatus } from "./chart-phase";
-import type { ReferenceAreaConfig } from "./reference-area-config";
-import type { ChartSelection } from "./use-chart-interaction";
 import { DEFAULT_Y_AXIS_ID } from "./y-axis-scales";
-import type { YDomain } from "./y-domain-utils";
+import type { ChartSelection, ReferenceAreaConfig, YDomain } from "./chart-types";
 
 // CSS variable references for theming
 export const chartCssVars = {

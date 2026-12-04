@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, m as Motion, useReducedMotion } from "motion/react";
 import { EASE_OUT } from "@/lib/motion";
 import { useSound } from "@/components/sound/SoundProvider";
 import { cn } from "@/lib/utils";

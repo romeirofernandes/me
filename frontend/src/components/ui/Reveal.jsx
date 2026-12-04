@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { EASE_OUT, blurIn } from "@/lib/motion";
 
 /**
@@ -7,7 +7,7 @@ import { EASE_OUT, blurIn } from "@/lib/motion";
  */
 export function Reveal({ as = "div", delay = 0, stagger = 0.06, amount = 0.25, className, children, ...props }) {
   const reduced = useReducedMotion();
-  const Component = motion[as];
+  const Component = m[as];
   return (
     <Component
       className={className}
@@ -30,7 +30,7 @@ export function Reveal({ as = "div", delay = 0, stagger = 0.06, amount = 0.25, c
 
 function RevealItem({ as = "div", className, children, ...props }) {
   const reduced = useReducedMotion();
-  const Component = motion[as];
+  const Component = m[as];
   return (
     <Component
       className={className}
@@ -47,7 +47,7 @@ function RevealItem({ as = "div", className, children, ...props }) {
 
 /** A container that only orchestrates; it does not fade itself. */
 function RevealGroup({ as = "div", delay = 0, stagger = 0.06, amount = 0.2, className, children, ...props }) {
-  const Component = motion[as];
+  const Component = m[as];
   return (
     <Component
       className={className}

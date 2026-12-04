@@ -9,7 +9,7 @@ import {
   VolumeOffIcon,
 } from "@hugeicons/core-free-icons";
 import { TextMorph } from "torph/react";
-import { AnimatePresence, motion as Motion } from "motion/react";
+import { AnimatePresence, m as Motion } from "motion/react";
 import { DynamicIsland, DynamicIslandView } from "@/vendor/beui/dynamic-island";
 import { SharedLayoutBg } from "@/vendor/beui/shared-layout-bg";
 import { profile } from "@/content/profile";

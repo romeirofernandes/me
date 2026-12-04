@@ -19,7 +19,9 @@ export function ArtCell({ side, scene }) {
   const reduced = useReducedMotion();
   const play = useSound();
   const playRef = useRef(play);
-  playRef.current = play;
+  useEffect(() => {
+    playRef.current = play;
+  }, [play]);
 
   const def = scenes[scene];
 
