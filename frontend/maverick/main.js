@@ -7,6 +7,7 @@ import { mountFlightMap } from "./map.js";
 import { landingRange } from "./fighter/approach.js";
 import { flightAudio } from "./audio.js";
 import { placeStations } from "./landmarks.js";
+import { joinPresence } from "../src/lib/presence.js";
 
 const $ = (id) => document.getElementById(id);
 const flightButton = buttonVariants({ variant: "secondary", size: "sm" });
@@ -666,3 +667,5 @@ if (returning || new URL(location.href).searchParams.has("room"))
   loadRooms()
     .then((r) => r.boot())
     .catch(() => hint("Could not load multiplayer."));
+// Pilots count toward the live visitor total on the portfolio footer.
+joinPresence();

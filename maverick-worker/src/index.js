@@ -4,6 +4,7 @@ import { Match } from "./match.js";
 import { STEP, neutral } from "../../frontend/maverick/room/flight.js";
 
 export {IslandRoom} from "./island.js";
+export {Presence} from "./presence.js";
 
 const app = new Hono();
 app.get("/ws/maverick/:code", (c) => {
@@ -15,6 +16,10 @@ app.get("/ws/maverick/:code", (c) => {
 app.get("/ws/globe",c=>{
   if(c.req.header("Upgrade")?.toLowerCase()!=="websocket")return c.text("WebSocket required",426);
   return c.env.ISLAND.get(c.env.ISLAND.idFromName("paradise-falls")).fetch(c.req.raw);
+});
+app.get("/ws/presence",c=>{
+  if(c.req.header("Upgrade")?.toLowerCase()!=="websocket")return c.text("WebSocket required",426);
+  return c.env.PRESENCE.get(c.env.PRESENCE.idFromName("romeiro.dev")).fetch(c.req.raw);
 });
 export default app;
 

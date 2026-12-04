@@ -2,6 +2,6 @@
   "name": "maverick-rooms",
   "main": "src/index.js",
   "compatibility_date": "2025-08-01",
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "FlightRoom" }, { "name": "ISLAND", "class_name": "IslandRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FlightRoom"] }, { "tag": "v2", "new_sqlite_classes": ["IslandRoom"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "FlightRoom" }, { "name": "ISLAND", "class_name": "IslandRoom" }, { "name": "PRESENCE", "class_name": "Presence" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FlightRoom"] }, { "tag": "v2", "new_sqlite_classes": ["IslandRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Presence"] }],
 }
