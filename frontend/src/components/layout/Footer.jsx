@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
 import { profile } from "@/content/profile";
-import { ordinal, visitorNumber } from "@/lib/visitor";
 import { DottedUnderline } from "@/components/ui/DottedUnderline";
 
 const year = new Date().getFullYear();
@@ -12,33 +10,11 @@ function scrollToTop(event) {
   history.replaceState(null, "", window.location.pathname);
 }
 
-// Ask once the page has settled, so the count never competes with first paint.
-function VisitorNumber() {
-  const [number, setNumber] = useState(null);
-  useEffect(() => {
-    let live = true;
-    const start = () => visitorNumber().then((n) => live && setNumber(n)).catch(() => {});
-    const idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 1500);
-    return () => {
-      live = false;
-      window.cancelIdleCallback ? cancelIdleCallback(idle) : clearTimeout(idle);
-    };
-  }, []);
-  return (
-    <p className={`transition-opacity duration-500 ${number ? "opacity-100" : "opacity-0"}`}>
-      you're the <span className="text-foreground">{number ? ordinal(number) : "1st"}</span> visitor
-    </p>
-  );
-}
-
 export function Footer() {
   return (
-    <footer className="screen-line-top px-4 py-8 sm:py-6">
-      <div className="flex flex-col items-center justify-between gap-5 whitespace-nowrap font-mono text-xs text-faint-foreground sm:flex-row sm:gap-2">
-        <div className="flex flex-col items-center gap-5 sm:items-start sm:gap-1">
-          <p>© {year} {profile.name}</p>
-          <VisitorNumber />
-        </div>
+    <footer className="screen-line-top px-4 py-6">
+      <div className="flex flex-col items-center justify-between gap-2 font-mono text-xs text-faint-foreground sm:flex-row">
+        <p>© {year} {profile.name}</p>
         <nav aria-label="Explore the portfolio" className="flex items-center gap-4">
           {[["/jumanji/", "jumanji"], ["/maverick/", "maverick"]].map(([href, label]) => (
             <a key={href} href={href} data-sound="navigation.forward" className="group relative text-foreground">

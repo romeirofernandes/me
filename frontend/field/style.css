@@ -1,7 +1,5 @@
 @import "../src/styles/index.css";
 @import "../src/styles/instruments.css";
-/* The island is played with keys, so focus never draws a ring on top of the game. */
-:focus,:focus-visible{outline:none}
 
 body {
   margin: 0;
@@ -399,68 +397,7 @@ header {column-gap:8px}
 .track-option small{font-size:11px;color:var(--muted-foreground)}
 .sound-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .sound-row button{justify-content:center}
+#help-dialog .help-heading button:focus:not(:focus-visible){outline:none;box-shadow:0 1px 2px #0002}
 @media(max-width:560px){.keyboard-help{grid-template-columns:1fr;gap:14px}.sound-row{grid-template-columns:1fr 1fr}.sound-row #return-home{grid-column:1/-1}}
 .identity-hint{margin:-6px 0 0;font-size:12px;color:var(--muted-foreground)}
 #explorer-look .glide-select__tag{font:500 10px var(--font-mono,monospace);opacity:.6;margin-left:auto;margin-right:6px}
-
-/* Shore post letter: a sheet of ruled paper on the island's dark card. */
-#letter-dialog{
-  margin:auto;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;scrollbar-width:none;
-  padding:14px;color:#f1f0eb;background:color-mix(in srgb,var(--field-tone),#1d2024 68%);
-  border:1px solid #ffffff21;border-radius:18px;box-shadow:0 16px 70px #0006;
-}
-#letter-dialog::backdrop{background:#0c101974}
-#letter-dialog[open]{animation:letter-in .32s cubic-bezier(.2,.9,.25,1)}
-@keyframes letter-in{from{opacity:0;transform:translateY(14px) rotate(-.6deg) scale(.985)}}
-#letter-dialog .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.letter-paper{
-  --ink:#2f3a44;--rule:#9fb3c21f;--line:30px;
-  position:relative;padding:22px 26px 20px;border-radius:8px;color:var(--ink);
-  background:
-    linear-gradient(90deg,transparent 46px,#d9898033 46px,#d9898033 47px,transparent 47px),
-    linear-gradient(#fbf6e9,#f4ecd8);
-  box-shadow:0 1px 0 #ffffff80 inset,0 10px 30px #0000004d,0 1px 2px #0003;
-  transform:rotate(-.25deg);
-}
-.letter-paper::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 90% at 100% 0,#ffffff00 60%,#b49a6a14)}
-.letter-stamp{
-  position:absolute;top:16px;right:18px;width:58px;height:68px;display:grid;place-items:center;transform:rotate(4deg);
-  background:radial-gradient(circle at 50% 50%,#fbf6e9 2.4px,transparent 2.6px) -4px -4px/8px 8px,#c4523c;
-  padding:5px;box-sizing:border-box;
-}
-.letter-stamp span{display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #fbf6e9aa;
-  background:#c4523c;color:#fbf6e9;font:600 9px/1.15 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;text-align:center}
-.letter-address{margin:0 76px 22px 34px;font:500 11px/1.5 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:#6c7279}
-.letter-greeting{margin:0 0 12px 34px;font:400 21px/1.5 var(--font-signature);color:var(--ink)}
-#letter-message{
-  display:block;width:100%;box-sizing:border-box;margin:0;padding:3px 0 0 34px;border:0;resize:none;outline:none;
-  font:15px/var(--line) var(--font-sans);color:var(--ink);caret-color:#c4523c;
-  background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) 0 3px/100% var(--line) local;
-  min-height:calc(var(--line) * 7 + 3px);
-}
-#letter-message::placeholder,#letter-email::placeholder{color:#2f3a4466}
-.letter-from{display:flex;align-items:baseline;justify-content:flex-end;gap:14px;margin-top:18px;flex-wrap:wrap}
-.letter-closing{font:400 18px/1.4 var(--font-signature);color:var(--ink)}
-#letter-email{
-  width:min(250px,60vw);box-sizing:border-box;padding:4px 2px;border:0;border-bottom:1px dashed #2f3a4459;border-radius:0;
-  background:transparent;color:var(--ink);font:14px var(--font-sans);outline:none;transition:border-color .15s;
-}
-#letter-email:focus{border-bottom-color:#2f3a44aa}
-#letter-email.invalid,#letter-message.invalid{animation:letter-nudge .3s}
-#letter-email.invalid{border-bottom-color:#c4523c}
-@keyframes letter-nudge{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.letter-actions{display:flex;align-items:center;gap:8px;margin-top:14px;padding:0 2px}
-#letter-status{margin:0 auto 0 4px;font:11px var(--font-mono);color:#b9bbb7}
-#letter-status.error{color:#f0a08f}
-.letter-actions button{
-  height:36px;padding:0 14px;border-radius:9px;font:500 13px var(--font-sans);cursor:pointer;
-  border:1px solid #ffffff1c;background:#ffffff0d;color:#f1f0eb;transition:filter .15s,transform .15s;
-}
-.letter-actions button:hover{filter:brightness(1.15)}
-.letter-actions button:active{transform:scale(.97)}
-#letter-send{background:#e8dfc8;color:#252a28;border-color:transparent}
-#letter-send[aria-busy="true"]{cursor:wait;opacity:.75}
-#letter-dialog.sent .letter-paper{animation:letter-away .7s cubic-bezier(.5,0,.75,0) forwards}
-@keyframes letter-away{to{transform:translateY(-24px) rotate(-2deg) scale(.96);opacity:0}}
-@media(max-width:560px){.letter-greeting{font-size:17px;white-space:nowrap}.letter-actions{flex-wrap:wrap}#letter-status{flex-basis:100%;margin:0 0 4px 4px}.letter-actions button{flex:1;white-space:nowrap}.letter-paper{padding:18px 16px}.letter-address,.letter-greeting{margin-left:0}#letter-message{padding-left:0}.letter-paper{background:linear-gradient(#fbf6e9,#f4ecd8)}}

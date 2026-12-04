@@ -16,7 +16,7 @@ export default defineConfig({
       fileURLToPath(new URL('.', import.meta.url)),
       ...['geist', 'geist-mono', 'schibsted-grotesk'].map(name => dirname(resolvePackage('@fontsource-variable/' + name + '/package.json'))),
     ] },
-    proxy: { '/ws/globe': { target: 'http://127.0.0.1:8791', ws: true }, '/ws/maverick': { target: 'http://127.0.0.1:8791', ws: true }, '/api/visitors': { target: 'http://127.0.0.1:8791' } } },
+    proxy: { '/ws/globe': { target: 'http://127.0.0.1:8791', ws: true }, '/ws/maverick': { target: 'http://127.0.0.1:8791', ws: true } } },
   build: { rollupOptions: { input: { main: "index.html", jumanji: "jumanji/index.html", legacyGlobe: "globe/index.html", legacyField: "field/index.html", maverick: "maverick/index.html", legacyFlight: "slipstream/index.html" } } },
   resolve: {
     alias: {
