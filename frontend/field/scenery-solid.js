@@ -10,12 +10,12 @@ export function scenerySolid(geometry) {
   const points = new Map(), pos = geometry.attributes.position;
   for(let i=0;i<pos.count;i++){
     const p=new Vector3((pos.getX(i)-x)*longitude,pos.getY(i)-min.y,pos.getZ(i)-z);
-    points.set([p.x,p.y,p.z].map(v=>Math.round(v*1e5)).join(","),p);
+    points.set(`${Math.round(p.x*1e5)},${Math.round(p.y*1e5)},${Math.round(p.z*1e5)}`,p);
   }
   const faces=new ConvexHull().setFromPoints([...points.values()]).faces;
   const planes=new Map();
   function plane(nx,ny,nz,c){
-    const key=[nx,ny,nz,c].map(v=>Math.round(v*1e5)).join(",");
+    const key=`${Math.round(nx*1e5)},${Math.round(ny*1e5)},${Math.round(nz*1e5)},${Math.round(c*1e5)}`;
     planes.set(key,{nx,ny,nz,c,horizontal:Math.hypot(nx,nz)});
   }
   for(const f of faces){
