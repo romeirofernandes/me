@@ -65,11 +65,11 @@ function samplePassenger(ride,history,desired,now,v){
 
 export function remoteIsland(s){
   const tracks=new Map();
-  let clockOffset=Infinity,passenger;
+  let clockOffset=Infinity,passenger,owned=null;
   function applyVehicle(update,time,direct=false){
     const v=s.fleet[update.id];
     if(!v)return;
-    if(v===s.vehicle && s.seat===0){v.seats=update.seats;return}
+    if(v===s.vehicle && s.seat===0 || v.id===owned){v.seats=update.seats;return}
     const stamp=update.sampleTime??time;
     const reset=!Number.isFinite(time) || update.seats[0]!==v.seats[0] || update.revision!==v.revision;
     const track=reset?[]:tracks.get(v.id)??[];
@@ -125,7 +125,7 @@ export function remoteIsland(s){
     const ride=s.seat===1?s.vehicle:null,heading=ride?.heading;
     for(const [id,track] of tracks){
       const v=s.fleet[id];
-      if(v===s.vehicle && s.seat===0){tracks.delete(id);continue}
+      if(v===s.vehicle && s.seat===0 || id===owned){tracks.delete(id);continue}
       if(passenger?.id===id && v===ride)samplePassenger(passenger,track,t-clockOffset-rideDelay,t,v);
       else samplePose(track,time,v);
     }
@@ -151,5 +151,7 @@ export function remoteIsland(s){
     tracks.delete(id);
     if(passenger?.id===id)passenger=null;
   }
-  return {receive,receiveRide,sample,reset,applyFleet,forgetVehicle};
+  // A parked car being pushed is simulated by the pusher until it settles.
+  function own(id){owned=id}
+  return {receive,receiveRide,sample,reset,applyFleet,forgetVehicle,own};
 }

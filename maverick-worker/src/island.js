@@ -45,7 +45,7 @@ function activity(peer,m,now){
 const hold=20000,dials=[null,6,12,18,24];
 // Parked vehicles outlive the visit. Only resting poses are kept.
 function parked(v){
-  const {seats,recoiling,...rest}=v;
+  const {seats,recoiling,pushedBy,pushedAt,...rest}=v;
   return {...rest,speed:0,spin:0,vx:0,vy:0,vz:0,throttle:0,burner:false};
 }
 export class IslandRoom {
@@ -181,8 +181,26 @@ export class IslandRoom {
       ws.send(JSON.stringify({type:"seat",vehicle:p.vehicle,seat:p.seat,state:this.fleet[p.vehicle]}));return;
     }
     if(m.type==="leave"){this.vacate(p);return}
+    if(m.type==="horn"){
+      const now=Date.now();
+      if(v?.kind!=="jeep"||p.seat!==0||now-(peer.honked??0)<250)return;
+      peer.honked=now;
+      const message=JSON.stringify({type:"horn",car:v.id});
+      for(const [socket,other] of this.peers)if(other!==peer&&other.ready)try{socket.send(message)}catch{/* closed */}
+      return;
+    }
     if(m.type!=="move"||!position(m))return;
     const sampleTime=captureTime(peer,m.sampleClock,peer.seen/1000);
+    const shove=m.push,pushed=v?.kind==="jeep"&&p.seat===0&&typeof shove?.id==="string"&&Object.hasOwn(this.fleet,shove.id)?this.fleet[shove.id]:null;
+    if(pushed && pushed!==v && pushed.kind==="jeep" && pushed.seats.every(id=>id===null) && position(shove) &&
+        course(pushed,shove).distance<3 && Math.abs(pushed.y-shove.y)<2 && course(v,shove).distance<8){
+      // The driver who shoves an empty Jeep simulates its roll until it settles.
+      Object.assign(pushed,{x:shove.x,y:shove.y,z:shove.z});
+      for(const [key,limit] of Object.entries(motion))
+        if(Number.isFinite(shove[key])&&Math.abs(shove[key])<=limit)pushed[key]=shove[key];
+      Object.assign(pushed,{hold:shove.hold===true,recoiling:false,sampleTime,pushedBy:p.id,pushedAt:Date.now()});
+      this.changed.add(pushed.id);this.dirty=true;
+    }
     if(v&&p.seat===0&&m.drive?.id===v.id&&position(m.drive)){
       const now=Date.now(), elapsed=Math.min(2,(now-(peer.driven??now))/1000);
       peer.driven=now;
@@ -201,7 +219,7 @@ export class IslandRoom {
         if(v.kind==="balloon")v.burner=next.burner===true;
         if(v.kind==="jeep"){
           v.hold=next.hold===true && Math.hypot(v.vx,v.vz)<.1;
-          const hit=sweepCars(before,v,Object.values(this.fleet));
+          const hit=sweepCars(before,v,Object.values(this.fleet).filter(car=>car.pushedBy!==p.id||now-car.pushedAt>1500));
           if(hit){
             const burst=impact(v,hit.other,hit);
             if(burst && burst.strength>1)this.broadcastImpact({...burst,car:v.id,other:hit.other.id});
@@ -217,7 +235,7 @@ export class IslandRoom {
             if(!target.ready || walker.vehicle || walker.mode==="sleep" || now<(target.bumpUntil||0))continue;
             const shove=pedestrianShove(before,v,walker);
             if(!shove)continue;
-            target.bumpUntil=now+1100;
+            target.bumpUntil=now+1900;
             this.broadcastImpact({car:v.id,walker:walker.id,x:walker.x,y:walker.y+.85,z:walker.z,...shove});
           }
           if(v.seats[1]){

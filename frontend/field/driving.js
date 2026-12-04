@@ -84,7 +84,7 @@ export function drive(v,gas,turn,brake,dt,obstructed){
   }
   const sn=Math.sin(v.heading),cs=Math.cos(v.heading),wet=contact(v).float;
   // Tyres grip on land. Afloat, the hull slides sideways and a propeller pushes and steers.
-  const longitudinal=v.vx*sn+v.vz*cs, lateral=(v.vx*cs-v.vz*sn)*Math.exp(-dt*(brake?3:9-7.2*wet));
+  const longitudinal=v.vx*sn+v.vz*cs, lateral=(v.vx*cs-v.vz*sn)*Math.exp(-dt*(v.shoved?2:brake?3:9-7.2*wet));
   v.steer+=(turn*.53/(1+.037*Math.abs(longitudinal))-v.steer)*(1-Math.exp(-9*dt));
   v.throttle=(v.throttle||0)+(gas-(v.throttle||0))*(1-Math.exp(-dt*(gas?7:13)));
   const throttle=brake?0:v.throttle;

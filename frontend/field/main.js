@@ -193,6 +193,14 @@ const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
   if(action) interact();
   else jump();
 });
+let honked=-1;
+function honk(){
+  if(s.vehicle?.kind!=="jeep"||s.seat!==0||s.vehicleStep)return;
+  const now=performance.now()/1000;if(now-honked<.3)return;honked=now;
+  sounds.horn(1);session.honk();
+}
+s.onHorn=m=>{const v=s.fleet[m.car];if(v)sounds.horn(Math.max(0,1-course(s,v).distance/70))};
+$("#horn").onclick=()=>{honk();$("#horn").blur()};
 $("#swap").onclick=()=>{if(s.vehicle&&!s.vehicleStep&&!s.basketStep)session.claim(s.vehicle,true);$("#swap").blur()};
 $("#map-dialog").addEventListener("beforetoggle",clear);
 $("#identity-dialog").addEventListener("beforetoggle",clear);
@@ -308,13 +316,14 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat && e.code === "KeyG") globeView();
   if (!e.repeat && e.code === "KeyV") view.click();
   if (!e.repeat && e.code === "KeyE") interact();
+  if (!e.repeat && e.code === "KeyH") honk();
   if (!e.repeat && e.code === "KeyF" && !$("#swap").hidden) $("#swap").click();
   if (!e.repeat && e.code === "KeyP") { e.preventDefault(); clear(); $("#identity").click(); return; }
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
-  if (!s.vehicle && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
+  if (!s.vehicle && !s.stumble && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
     s.vy = 8.1;
     s.grounded = false;
   }
@@ -356,7 +365,14 @@ function advanceBoat(forward,side,dt){
 }
 function step(dt, t) {
   session.stepParked(dt);
-  if(s.stumble && t-s.stumble.start>.85)s.stumble=null;
+  if(s.knock){
+    // Fall when the Jeep that hit us is drawn alongside, not before it arrives.
+    const car=s.fleet[s.knock.car],waited=performance.now()/1000-s.knock.received;
+    if(s.vehicle)s.knock=null;
+    else if(!car || course(s,car).distance<3.4 || waited>.45){const k=s.knock;s.knock=null;s.landKnock(k)}
+  }
+  // Knocked down, the explorer lies still for a moment and then gets back up.
+  if(s.stumble && t-s.stumble.start>1.75)s.stumble=null;
   if(s.vehicleStep){
     if(s.rowing)advanceBoat(0,0,dt);
     if(advanceVehicleStep(s,dt)){
@@ -385,8 +401,8 @@ function step(dt, t) {
     arrowY = axis("ArrowUp", "ArrowDown");
   s.yaw += arrowX * 3.9 * dt;
   s.pitch = limit(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
-  const forward = s.toss ? 0 : stick.engaged ? stick.y : axis("KeyW", "KeyS");
-  const side = s.toss ? 0 : stick.engaged ? stick.x : axis("KeyD", "KeyA");
+  const forward = s.toss || s.stumble ? 0 : stick.engaged ? stick.y : axis("KeyW", "KeyS");
+  const side = s.toss || s.stumble ? 0 : stick.engaged ? stick.x : axis("KeyD", "KeyA");
   const bearing = stick.engaged ? stick.heading + (s.frameTurn || 0) : s.yaw;
   const rise = keys.has("Space") || stick.lift > .12;
   const sink = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lift < -.12;
@@ -450,7 +466,7 @@ function step(dt, t) {
   }
   const swim = s.swimming;
   const speed = (swim ? 4.2 : 8) / Math.max(1, Math.hypot(forward, side));
-  const blend = 1 - Math.exp(-dt * (s.stumble && !s.grounded ? .9 : swim ? 1.3 : 10));
+  const blend = 1 - Math.exp(-dt * (s.stumble ? (s.grounded ? 3 : .9) : swim ? 1.3 : 10));
   s.vx +=
     ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * speed - s.vx) *
     blend;
@@ -649,6 +665,7 @@ function updateHud(hour) {
      action=seat<0?null:()=>session.claim(v);
    }
  }
+ $("#horn").hidden=s.vehicle?.kind!=="jeep"||s.seat!==0||!!s.vehicleStep;
  const swap=$("#swap");
  swap.hidden=!s.vehicle||s.vehicleStep||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;
  swap.textContent=(s.seat===1?"Take controls":"Passenger seat")+" · F";

@@ -78,9 +78,10 @@ export function pedestrianShove(from,to,p){
     const ex=x*scale-dx*u,ez=z*scale-dz*u,h=from.heading+turn*u;
     const sn=Math.sin(h),cs=Math.cos(h),side=ex*cs-ez*sn;
     if(Math.abs(side)>width+.38 || Math.abs(ex*sn+ez*cs)>length+.38 || ex*dx+ez*dz<0)continue;
-    const push=Math.min(11,2+speed*.78),out=(side>=0?1:-1)*Math.min(6,1.6+speed*.36);
+    // Knock the explorer clear of the bumper with a short hop, not a launch.
+    const push=Math.min(7,1.4+speed*.5),out=(side>=0?1:-1)*Math.min(8.5,3.2+speed*.48);
     return {vx:dx/distance*push+cs*out,vz:dz/distance*push-sn*out,
-      vy:Math.min(8.8,2.4+speed*.50),twist:Math.sign(out),strength:speed};
+      vy:Math.min(3.6,1.5+speed*.17),twist:Math.sign(out),strength:speed};
   }
   return null;
 }
@@ -93,9 +94,10 @@ export function impact(a,b,hit){
   const mobile=b.seats[0]!=null, inertia=(width*width+length*length)/3;
   const closing=(a.vx-bx)*nx+(a.vz-bz)*nz+a.spin*hit.arm-b.spin*hit.otherArm;
   if(closing>=0)return null;
-  const inverseMass=mobile?1:.28;
+  // A parked Jeep is out of gear, so a slow nudge rolls it along.
+  const inverseMass=mobile?1:.75;
   const mass=1+inverseMass+(hit.arm**2+inverseMass*hit.otherArm**2)/inertia;
-  const impulse=-(1+(closing< -1?.82:0))*closing/mass;
+  const impulse=-(1+(closing< -1?(mobile?.82:.25):0))*closing/mass;
   a.hold=false;
   a.vx+=nx*impulse;a.vz+=nz*impulse;a.spin+=hit.arm*impulse/inertia;
   a.speed=a.vx*Math.sin(a.heading)+a.vz*Math.cos(a.heading);
@@ -113,10 +115,12 @@ export function impact(a,b,hit){
 export function settleParkedCar(car,fleet,dt){
   if(car.seats[0]!=null){car.recoiling=false;return}
   const before={...car};
-  drive(car,0,0,true,dt);
+  // A shoved car scrubs its tyres sideways instead of stopping dead.
+  car.shoved=true;drive(car,0,0,false,dt);delete car.shoved;
   const hit=sweepCars(before,car,fleet);
   if(hit)Object.assign(car,hit.safe);
-  if(hit || Math.hypot(car.vx,car.vz)<.18){
+  // Keep rolling while a bumper is still pushing; stop once it has really come to rest.
+  if(hit || Math.hypot(car.vx,car.vz)<.04){
     car.vx=car.vz=car.speed=car.spin=0;car.hold=true;car.recoiling=false;
   }
 }

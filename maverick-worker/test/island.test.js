@@ -246,7 +246,7 @@ test("a Jeep keeps moving and everyone sees one shove per contact",()=>{
   for(const v of [driver,rider,walker]){
     const hits=v.events.filter(e=>e.type==="impact");
     assert.equal(hits.length,1);assert.equal(hits[0].walker,"walker");
-    assert.ok(hits[0].vy>5 && hits[0].vz>0);
+    assert.ok(hits[0].vy>1.5 && hits[0].vy<=3.6 && hits[0].vz>0);
   }
 });
 
@@ -304,4 +304,25 @@ test("parked vehicles stay put after everyone leaves and the dial is shared",asy
   const c=joiner(next,"c","resume-ffff");
   assert.equal(c.events[0].dial,null);
   clearInterval(next.timer);
+});
+
+test("a driver shoves an empty Jeep along and the island follows the pushed car",()=>{
+  const room=new IslandRoom(),car=room.fleet.jeep,parked=room.fleet.courier;
+  Object.assign(car,{x:0,z:0,y:0,heading:0,vz:2,speed:2,seats:["driver",null]});
+  Object.assign(parked,{x:0,z:4.3,y:0,heading:0,vx:0,vz:0,seats:[null,null]});
+  const events=[],ws={send:m=>events.push(JSON.parse(m))};
+  const peer={p:{id:"driver",vehicle:"jeep",seat:0,x:0,z:0,y:0},ready:true,messages:0,driven:Date.now()};
+  room.peers.set(ws,peer);
+  room.message(ws,peer,JSON.stringify({type:"move",x:0,y:0,z:.2,drive:{...car,z:.2},push:{...parked,z:4.6,vz:1.5,speed:1.5}}));
+  assert.equal(parked.z,4.6);assert.equal(parked.vz,1.5);assert.equal(car.z,.2);
+  assert.ok(!events.some(e=>e.type==="correct"));
+  const far={...parked,z:40};
+  room.message(ws,peer,JSON.stringify({type:"move",x:0,y:0,z:.3,drive:{...car,z:.3},push:far}));
+  assert.equal(parked.z,4.6);
+  const other={send(){}},bystander={p:{id:"walker",vehicle:null,seat:-1,x:9,z:9,y:0},ready:true,messages:0};
+  room.peers.set(other,bystander);
+  const heard=[];other.send=m=>heard.push(JSON.parse(m));
+  room.message(ws,peer,JSON.stringify({type:"horn"}));
+  assert.equal(heard.at(-1).type,"horn");assert.equal(heard.at(-1).car,"jeep");
+  clearInterval(room.timer);
 });

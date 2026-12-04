@@ -523,8 +523,13 @@ export function traveler() {
   function update(s, speed, dt) {
     const look=s.profile?.look??s.look??0;
     if(currentLook!==look)changeLook(look);
-    const age=s.stumble && !s.vehicle && !s.driving && !s.rowing?(performance.now()/1000-s.stumble.start)/.78:1;
-    const flail=Math.sin(Math.PI*Math.min(1,Math.max(0,age)));
+    // Knocked by a Jeep: topple onto one side, lie still, then get back up.
+    const knock=s.stumble && !s.vehicle && !s.driving && !s.rowing?performance.now()/1000-s.stumble.start:Infinity;
+    const knocked=Number.isFinite(knock);
+    const span=(from,to)=>Math.min(1,Math.max(0,(knock-from)/(to-from)));
+    const down=knocked?T.MathUtils.smootherstep(knock,0,.42)*(1-T.MathUtils.smootherstep(knock,1.05,1.7)):0;
+    const flail=knocked?Math.sin(Math.PI*span(0,.55)):0;
+    const getUp=knocked?Math.sin(Math.PI*span(1.0,1.75)):0;
     const twist=s.stumble?.twist||0;
     const gain = 1 - Math.exp(-dt * 9);
     water += (Number(s.swimming) - water) * gain;
@@ -559,6 +564,11 @@ export function traveler() {
       weights.Walking_A=standing*stepWeight;
       weights.Idle=standing*(1-stepWeight);
     }
+    const still=Math.max(down,getUp);
+    if(still>0){
+      for(const name in weights)weights[name]*=1-still;
+      weights.Idle+=still;
+    }
     clock += dt;
     if (actions) {
       // Mount the avatar in its seated pose on the same frame as the seat transform.
@@ -590,10 +600,20 @@ export function traveler() {
         accents[2].bone.rotateX(-.52*trail);
       }
       if(flail>0){
-        accents[1].bone.rotateZ(1.45*flail);
-        accents[2].bone.rotateZ(-1.23*flail);
-        accents[3].bone.rotateX(-.86*flail);
-        accents[6].bone.rotateX(.74*flail);
+        accents[1].bone.rotateZ(1.25*flail);
+        accents[2].bone.rotateZ(-1.1*flail);
+        accents[3].bone.rotateX(-.5*flail);
+        accents[6].bone.rotateX(.45*flail);
+      }
+      if(down>0){
+        // Lying on one side with the knees drawn up a little.
+        accents[3].bone.rotateX(-.55*down);accents[4].bone.rotateX(.8*down);
+        accents[5].bone.rotateX(-.35*down);accents[6].bone.rotateX(.6*down);
+        accents[0].bone.rotateZ(-twist*.35*down);
+      }
+      if(getUp>0){
+        accents[3].bone.rotateX(-.95*getUp);accents[4].bone.rotateX(1.4*getUp);
+        accents[1].bone.rotateX(-.5*getUp);accents[2].bone.rotateX(-.5*getUp);
       }
       if(transfer && s.driving){
         const u=transfer.progress,side=s.seat===0?-1:1;
@@ -624,11 +644,11 @@ export function traveler() {
     const pitch=water*((s.swimPitch||0)+.045*Math.sin(clock*3.65))+
       (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(s.rowing?.08*Math.sin(s.boat.phase):0);
     const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(s.rowing?-.30*settled:s.camp?.04:0);
-    root.position.set(s.x, s.y + altitude, s.z);
+    root.position.set(s.x, s.y + altitude + .24*down, s.z);
     root.rotation.set(
-      pitch-.34*flail,
+      pitch-.18*flail*(1-down)-.12*down+.22*getUp,
       s.rowing && !transfer ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
-      water*extension*.095*Math.sin(2*Math.PI*stroke())+.95*twist*flail,
+      water*extension*.095*Math.sin(2*Math.PI*stroke())+twist*(1.42*down+.3*flail*(1-down)),
       "YXZ",
     );
   }

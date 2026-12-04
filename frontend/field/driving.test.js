@@ -46,7 +46,7 @@ test("sweeps stop a car crossing a parked bumper between snapshots, including ac
   const next={...jeep,...wheelPoint(jeep,0,12)};
   const hit=sweepCars(jeep,next,[courier]);assert.ok(hit.time>0&&hit.time<.25);
   impact(next,courier,hit);
-  assert.ok(courier.vx>0 && courier.recoiling);assert.ok(next.vx<0);assert.ok(course(next,courier).distance>3.99);
+  assert.ok(courier.vx>0 && courier.recoiling);assert.ok(next.vx<courier.vx);assert.ok(course(next,courier).distance>3.99);
   assert.equal(sweepCars(next,{...next,...wheelPoint(next,0,-.25)},[courier]),null);
   assert.equal(sweepCars(jeep,{...jeep,...wheelPoint(jeep,0,12)},[{...courier,y:4}]),null);
 });
@@ -120,16 +120,16 @@ test("a long driver update cannot skip across a landing post",async()=>{
   assert.ok(sweepsLandingPost(pose(-3.5),pose(3.5)));
 });
 
-test("a parked Jeep gives against the bumper then its brake holds again",()=>{
+test("a parked Jeep rolls away from the bumper then its brake holds again",()=>{
   const {jeep:a,courier:b}=createFleet();
   Object.assign(b,wheelPoint(a,0,4.45),{heading:a.heading,y:a.y});
   const start={...b};
   const next={...a,...wheelPoint(a,0,1),vx:10*Math.sin(a.heading),vz:10*Math.cos(a.heading)};
   const burst=impact(next,b,sweepCars(a,next,[b]));
-  assert.ok(burst.strength>9 && next.speed<0 && b.speed>0);
-  for(let i=0;i<180 && b.recoiling;i++)settleParkedCar(b,[next,b],1/60);
+  assert.ok(burst.strength>9 && next.speed<b.speed && b.speed>0);
+  for(let i=0;i<900 && b.recoiling;i++)settleParkedCar(b,[next,b],1/60);
   assert.ok(!b.recoiling && b.hold);
-  assert.ok(course(start,b).distance>.05);
+  assert.ok(course(start,b).distance>2);
 });
 test("a moving bumper catches a walker between samples in forward and reverse",()=>{
   for(const sign of [-1,1]){
@@ -138,7 +138,7 @@ test("a moving bumper catches a walker between samples in forward and reverse",(
     const next={...jeep,...wheelPoint(jeep,0,sign*7),vx:0,vz:sign*12};
     const walker={...wheelPoint(jeep,.65,sign*3),y:jeep.y};
     const shove=pedestrianShove(jeep,next,walker);
-    assert.ok(shove.vy>4 && sign*shove.vz>0 && shove.vx>0);
+    assert.ok(shove.vy>1.5 && shove.vy<=3.6 && sign*shove.vz>0 && shove.vx>0);
     assert.equal(pedestrianShove(jeep,next,{...walker,y:walker.y+3}),null);
     assert.equal(pedestrianShove(jeep,next,{...walker,...wheelPoint(jeep,2,sign*3)}),null);
     assert.equal(pedestrianShove(jeep,jeep,walker),null);

@@ -37,17 +37,26 @@ export function islandSession(s,onSeat,onLost){
   function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}
   const remote=remoteIsland(s);
   s.impacts=[];
-  function showImpact(event){
-    const start=performance.now()/1000;
-    s.impacts.push({...event,start});
+  function flash(event){
+    s.impacts.push({...event,start:performance.now()/1000});
     if(s.impacts.length>12)s.impacts.shift();
-    const person=event.walker===id && event.walker?s:s.visitors.get(event.walker);
-    if(person && !person.vehicle){
-      person.stumble={start,twist:event.twist};
-      if(person===s)Object.assign(s,{vx:event.vx,vz:event.vz,vy:event.vy,grounded:false,
-        swimming:false,camp:null,toss:null});
-    }
   }
+  function showImpact(event){
+    // Remote cars and people are drawn a little in the past, so a knock waits
+    // until the Jeep visibly reaches the explorer it hit.
+    if(event.walker && event.walker===id){if(!s.vehicle)s.knock={...event,received:performance.now()/1000};return}
+    const person=event.walker?s.visitors.get(event.walker):null;
+    if(!event.walker || !person){flash(event);return}
+    setTimeout(()=>{
+      if(!person.vehicle)person.stumble={start:performance.now()/1000,twist:event.twist};
+      flash(event);
+    },220);
+  }
+  s.landKnock=event=>{
+    s.stumble={start:performance.now()/1000,twist:event.twist};
+    Object.assign(s,{vx:event.vx,vz:event.vz,vy:event.vy,grounded:false,swimming:false,camp:null,toss:null});
+    flash({...event,x:s.x,y:s.y+.85,z:s.z});
+  };
   function connect(){
     const url=new URL("/ws/globe",import.meta.env.VITE_MAVERICK_SERVER||location.origin);
     url.protocol=url.protocol==="https:"?"wss:":"ws:";
@@ -74,6 +83,8 @@ export function islandSession(s,onSeat,onLost){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
+      }else if(m.type==="horn"){
+        s.onHorn?.(m);
       }else if(m.type==="dial"){
         s.dial=m.hour??null;
       }else if(m.type==="impact"){
@@ -87,7 +98,7 @@ export function islandSession(s,onSeat,onLost){
     };
     ws.onclose=()=>{
       if(ws!==socket)return;
-      remote.reset();ready=false;pending=false;
+      remote.reset();pushed=null;remote.own(null);ready=false;pending=false;
       // Keep driving through a dropped connection. The room holds the seat
       // for a few seconds and the welcome on reconnect confirms it.
       if(id){
@@ -118,18 +129,32 @@ export function islandSession(s,onSeat,onLost){
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz),
       mode:s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
+      push:pushed&&s.vehicle&&s.seat===0?(({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold})=>({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold}))(pushed.car):undefined,
       drive:s.vehicle&&s.seat===0?(proposal.kind==="balloon"?{...proposal,burner:!!s.burner}:proposal):undefined});
   }
-  let lastImpact=-Infinity;
-  return {claim,setLook,turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
+  let lastImpact=-Infinity,pushed=null;
+  function letGo(){pushed=null;remote.own(null)}
+  return {claim,setLook,honk(){send({type:"horn"})},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
     const hit=sweepCars(from,v,Object.values(s.fleet));
     if(!hit)return;
+    if(ready && hit.other.seats.every(seat=>seat==null)){
+      // Nobody is driving it: shove it ourselves and tell the island where it rolls.
+      const burst=impact(v,hit.other,hit);
+      hit.other.recoiling=true;pushed={car:hit.other,until:performance.now()/1000+1};remote.own(hit.other.id);
+      if(burst && burst.strength>1)showImpact({...burst,car:v.id,other:hit.other.id});
+      return;
+    }
     // Submit the unconstrained motion so the Worker can apply one impulse to both owners.
     if(ready && performance.now()-lastImpact>65){transmit(v);lastImpact=performance.now()}
     const burst=impact(v,ready?{...hit.other}:hit.other,hit);
     if(!ready && burst && burst.strength>1)showImpact({...burst,car:v.id,other:hit.other.id});
   },stepParked(dt){
-    if(ready)return;
+    if(ready){
+      if(!pushed)return;
+      if(pushed.car.recoiling)settleParkedCar(pushed.car,Object.values(s.fleet),dt);
+      if(!pushed.car.recoiling && performance.now()/1000>pushed.until || pushed.car.seats.some(seat=>seat!=null) || !s.driving)letGo();
+      return;
+    }
     const fleet=Object.values(s.fleet);
     for(const car of fleet)if(car.recoiling)settleParkedCar(car,fleet,dt);
   },release(){
