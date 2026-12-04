@@ -125,7 +125,7 @@ export function islandSession(s,onSeat,onLost){
     if(ready){transmit();send({type:"leave"})}
   },sample:remote.sample,update(t,physicsTime){
     const sharedJeep=rideStream && s.seat===0 && s.vehicle?.kind==="jeep" && s.vehicle.seats[1];
-    const interval=sharedJeep?1/30:.085;
+    const interval=sharedJeep?1/30:.05;
     if(ready && (lastInterval!==interval || t+.0001>=nextSend)){
       if(lastInterval!==interval || t-nextSend>=interval)nextSend=t;
       nextSend+=interval;lastInterval=interval;

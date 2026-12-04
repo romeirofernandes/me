@@ -57,7 +57,7 @@ export class IslandRoom {
     ws.addEventListener("message",e=>this.message(ws,peer,e.data));
     ws.addEventListener("close",()=>this.drop(ws));
     ws.addEventListener("error",()=>this.drop(ws));
-    this.timer??=setInterval(()=>this.tick(),100);
+    this.timer??=setInterval(()=>this.tick(),50);
     return new Response(null,{status:101,webSocket:client});
   }
   release(p){
@@ -187,7 +187,7 @@ export class IslandRoom {
   tick(){
     const players=[],time=Date.now()/1000,cars=Object.values(this.fleet);
     for(const car of cars)if(car.recoiling){
-      for(let i=0;i<6 && car.recoiling;i++)settleParkedCar(car,cars,1/60);
+      for(let i=0;i<3 && car.recoiling;i++)settleParkedCar(car,cars,1/60);
       car.sampleTime=time;this.changed.add(car.id);
     }
     for(const [ws,peer] of this.peers){
