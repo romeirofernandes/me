@@ -41,7 +41,6 @@ export const DEFAULT_PARAMS = {
   land: 0.33,
   seed: 7,
   afterburner: 0.8,
-  flameStyle: 'pixel',
   trails: true,
   wingmen: 0,
   shadow: true,
@@ -58,7 +57,6 @@ export const DEFAULT_PARAMS = {
 const N = 2048 // world size (wraps)
 const NM = N - 1
 const NSHIFT = 11
-const HMAX = 40 // tallest terrain stack, trees included
 
 const NC = 1024 // cloud map size (wraps)
 const NCM = NC - 1
@@ -89,9 +87,6 @@ const EPS = 1e-5
 const HOLD = 0.2 // seconds: shorter is a click (roll), longer is a hold (thrusters)
 const COCKPIT_LOOK = 64 // the cockpit view is centred this far ahead of the jet, px
 const COCKPIT_EYE = 3 // the pilot's eyes, px above the jet's middle
-const FLAME_MAX = 6 // smooth flames: two a jet
-const FLAME_F = 16 // numbers kept per smooth flame
-const FLAME_GROW = 1.3 // a smooth flame fades out along its length, so it is drawn this much longer
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -127,7 +122,7 @@ function wrapAngle(a) {
   return a - Math.PI * 2 * Math.round(a / (Math.PI * 2))
 }
 
-export function parseColor(str, fallback) {
+function parseColor(str, fallback) {
   if (!str) return fallback
   let s = String(str).trim()
   if (s[0] === '#') {
@@ -653,15 +648,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
   let headY = 0
   let headVX = 0
   let headVY = 0
-  // Smooth flames are not drawn into the picture: the fire layer over it draws them. For each:
-  // nozzle x y, a point straight behind it x y, tip x y (frame px), radius at the nozzle,
-  // how much larger things are at the tip, thrust 0..1, strength 0..1, how much of the nozzle,
-  // middle and tip can be seen, which flame it is, the afterburner setting, and its true
-  // length in nozzle radii.
-  const flameData = new Float32Array(FLAME_MAX * FLAME_F)
-  const flameOut = { count: 0, data: flameData }
-  const flameSeen = new Float32Array(FLAME_MAX * 3).fill(1)
-  const flameV = [0, 0, 0]
 
   /** 0..1: how far the cockpit has slid into place round the camera */
   function cockpitIn() {
@@ -899,10 +885,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
       vC = wChase[2]
       vK = wCock[2]
     }
-  }
-  function replayIntro() {
-    introT = 0
-    burn = 0
   }
 
   // ── simulation
@@ -2154,7 +2136,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
     const behind = vC + vK > 0.5 // seen from behind, the flames sit in front of the whole tail
     const bend = flameBend()
     const arch = climbTilt * 0.35
-    const smooth = p.flameStyle === 'realistic'
     const dropOf = (y) => {
       // the intro: slices fall in from the top one after another and land on the stack
       if (it >= 2) return 0
@@ -2206,68 +2187,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
         }
       }
     }
-    // a smooth flame is only measured here: where its nozzle, a point straight behind it and its
-    // tip (which swings out in a turn) fall in the frame, and how much of it the world hides
-    const smoothFlames = () => {
-      // (the fire flickers by itself, so its length is held much steadier than the pixel flames')
-      const L = flameLength() * (0.94 + 0.3 * (flick - 0.82)) * FLAME_GROW
-      const wide = ENGINE_R * (1 + 0.12 * boost) * 1.5
-      const show = fade * (1 - cockpitIn())
-      if (L <= 0.6 || show < 0.01) return
-      const hgt = (ENGINE_Y - 0.5 - PIV_Y) * spreadNow
-      const bU = cU + hgt * uU
-      const bV = cV + hgt * uV
-      const bW = cW + hgt * uW
-      for (let e = -1; e <= 1; e += 2) {
-        if (flameOut.count >= FLAME_MAX) return
-        const o = flameOut.count * FLAME_F
-        let inView = true
-        let mA = 0
-        let mC = 0
-        for (let n = 0; n < 3; n++) {
-          const curl = n === 2 ? L : 0
-          const aa = e * ENGINE_A + bend * curl
-          const b = PIV_K - NOZZLE_K - n * 0.5 * L
-          const lift = arch * curl
-          const V = bV + aa * rV + b * fV + lift * uV
-          const den = 1 + q * V
-          if (den < 0.2) { inView = false; break }
-          const m = S / den
-          flameData[o + n * 2] = vCx + m * (bU + aa * rU + b * fU + lift * uU)
-          flameData[o + n * 2 + 1] = vCy - m * (bW + aa * rW + b * fW + lift * uW + tn * V)
-          flameV[n] = V
-          if (n === 0) mA = m
-          else if (n === 2) mC = m
-        }
-        if (!inView) continue
-        const rad = wide * sc * mA
-        const slot = (index * 2 + (e > 0 ? 1 : 0)) % FLAME_MAX
-        for (let n = 0; n < 3; n++) {
-          const mid = n === 1
-          const px = mid ? 0.25 * flameData[o] + 0.5 * flameData[o + 2] + 0.25 * flameData[o + 4] : flameData[o + n * 2]
-          const py = mid ? 0.25 * flameData[o + 1] + 0.5 * flameData[o + 3] + 0.25 * flameData[o + 5] : flameData[o + n * 2 + 1]
-          const V = mid ? 0.25 * flameV[0] + 0.5 * flameV[1] + 0.25 * flameV[2] : flameV[n]
-          let open = 0
-          for (let k = 0; k < 5; k++) {
-            const xx = Math.round(px + (k === 1 ? -rad : k === 2 ? rad : 0))
-            const yy = Math.round(py + (k === 3 ? -rad : k === 4 ? rad : 0))
-            if (xx < 0 || yy < 0 || xx >= W || yy >= H || _zb[yy * W + xx] >= V - 1) open++
-          }
-          // eased, so a flame slips behind a cloud rather than blinking out
-          const at = slot * 3 + n
-          flameSeen[at] += (open / 5 - flameSeen[at]) * 0.3
-          flameData[o + 10 + n] = flameSeen[at]
-        }
-        flameData[o + 6] = rad
-        flameData[o + 7] = mC / mA
-        flameData[o + 8] = boost
-        flameData[o + 9] = show
-        flameData[o + 13] = slot
-        flameData[o + 14] = clamp(p.afterburner, 0, 1)
-        flameData[o + 15] = L / wide
-        flameOut.count++
-      }
-    }
     for (let n = 0; n < JET_H; n++) {
       const y = sliceOrder[n]
       const cnt = sliceC[y].length
@@ -2312,10 +2231,9 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
         if (yy < y0) y0 = yy
         if (yy > y1) y1 = yy
       }
-      if (flameOn && !smooth && !behind) flames(y, bU, bV, bW, drop)
+      if (flameOn && !behind) flames(y, bU, bV, bW, drop)
     }
-    if (flameOn && smooth) smoothFlames()
-    if (flameOn && !smooth && behind) {
+    if (flameOn && behind) {
       for (let y = 0; y < JET_H; y++) {
         const drop = dropOf(y)
         if (drop !== drop) continue
@@ -2446,7 +2364,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
     if (W === 0) return bytes
     updateView()
     frameH = H
-    flameOut.count = 0
     // in the cockpit the view rolls with the jet, so the world goes onto the square sheet first
     const rolled = vK > 0 || vRoll !== 0
     const w0 = W
@@ -2503,19 +2420,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
       vCx = W >> 1
       vCy = y0
       turnSheet()
-      // the smooth flames were placed on the sheet: turn them with it
-      const half = sheetSide >> 1
-      const rc = Math.cos(vRoll)
-      const rs = Math.sin(vRoll)
-      for (let i = 0; i < flameOut.count; i++) {
-        for (let n = 0; n < 3; n++) {
-          const o = i * FLAME_F + n * 2
-          const dx = flameData[o] - half
-          const dy = flameData[o + 1] - half
-          flameData[o] = (W >> 1) + rc * dx + rs * dy
-          flameData[o + 1] = pivotY - rs * dx + rc * dy
-        }
-      }
       drawCockpitView()
     }
     return bytes
@@ -2530,7 +2434,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
     pointerLeave,
     press,
     release,
-    replayIntro,
     toggleView,
     /** a roll, as a click gives (for a game controller's button) */
     roll() { if (introT > 1.9) startRoll() },
@@ -2574,8 +2477,6 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
     get worldSize() { return N },
     get width() { return W },
     get height() { return H },
-    /** the smooth flames to lay over this frame (none while the flames are drawn in pixels) */
-    get flames() { return flameOut },
     /** the view the camera is in, or heading for */
     get view() { return viewTarget === 2 ? 'cockpit' : viewTarget === 1 ? 'chase' : 'top' },
   }
