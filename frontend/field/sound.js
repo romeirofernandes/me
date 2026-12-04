@@ -1,14 +1,23 @@
-import musicUrl from "./assets/globe-music.mp3";
+import piano from "./assets/audio/first-light.mp3";
+import harp from "./assets/audio/creekbed.mp3";
+import strings from "./assets/audio/long-shadows.mp3";
 
-export function mountMusic(button) {
-  const music = new Audio(musicUrl);
+const tracks = { "first-light": piano, creekbed: harp, "long-shadows": strings };
+
+export function mountMusic(button, selector) {
+  const music = new Audio();
   music.loop = true;
+  music.preload = "none";
   let enabled = true;
-  try { enabled = localStorage.getItem("sound") !== "off"; } catch { /* Session only. */ }
+  try {
+    enabled = localStorage.getItem("sound") !== "off";
+    const saved = localStorage.getItem("jumanji.track");
+    if (Object.hasOwn(tracks, saved)) selector.value = saved;
+  } catch { /* Session only. */ }
 
   function play() {
     if (enabled && !document.hidden && music.paused) {
-      // Browsers that block autoplay get another attempt on the first gesture.
+      if (!music.hasAttribute("src")) music.src = tracks[selector.value];
       void music.play().catch(() => {});
     }
   }
@@ -16,12 +25,24 @@ export function mountMusic(button) {
     button.textContent = (enabled ? "Music on" : "Music off") + " · N";
     button.setAttribute("aria-pressed", String(enabled));
   }
+  function save() {
+    try {
+      localStorage.setItem("sound", enabled ? "on" : "off");
+      localStorage.setItem("jumanji.track", selector.value);
+    } catch { /* Session only. */ }
+    label();
+  }
+  selector.onchange = () => {
+    music.src = tracks[selector.value];
+    enabled = true;
+    save();
+    play();
+  };
   button.onclick = () => {
     enabled = !enabled;
-    try { localStorage.setItem("sound", enabled ? "on" : "off"); } catch { /* Session only. */ }
+    save();
     if (enabled) play();
     else music.pause();
-    label();
   };
   window.addEventListener("keydown", play, true);
   window.addEventListener("pointerup", play, true);
@@ -32,5 +53,4 @@ export function mountMusic(button) {
     else play();
   });
   label();
-  play();
 }

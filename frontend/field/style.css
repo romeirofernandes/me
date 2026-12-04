@@ -383,6 +383,8 @@ html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
 #identity-dialog .identity-done:hover{filter:brightness(1.08)}
 header {column-gap:8px}
 @media(max-width:550px){header #identity{position:absolute;right:0}}
+.soundtrack{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.soundtrack select{font:inherit;color:inherit;color-scheme:dark;background:var(--surface);border:1px solid #ffffff28;border-radius:7px;padding:6px;max-width:72%}
 .sound-row{display:flex;gap:8px;margin-top:12px}
 .sound-row button{flex:1}
 .identity-hint{margin:-6px 0 0;font-size:12px;color:var(--muted-foreground)}

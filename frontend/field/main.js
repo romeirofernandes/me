@@ -23,7 +23,7 @@ import { ground, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
-mountMusic($("#sound"));
+mountMusic($("#sound"),$("#soundtrack"));
 const sounds=islandSounds($("#effects"));
 let canvas = $("canvas");
 const keys = new Set();
