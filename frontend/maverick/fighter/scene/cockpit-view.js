@@ -2,7 +2,8 @@
 // art (painted ahead of time per size and colours), and the live instruments fed from the
 // flight — radar land and blips, attitude, speed, height, head sway and sunlight.
 
-import { buildCockpit, drawCockpit } from "../cockpit.js"
+import { buildCockpit } from "../cockpit/build.js"
+import { drawCockpit } from "../cockpit/draw.js"
 import { SUN_DAY, SUN_NIGHT, SUN_SUNSET } from "./color.js"
 import { NM, NSHIFT } from "./constants.js"
 import { jetTop } from "./jet-voxels.js"
