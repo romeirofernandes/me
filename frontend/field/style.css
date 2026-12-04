@@ -413,41 +413,37 @@ header .voice-toggle[aria-pressed="true"]{background:#dedfd4;color:#252a28}
 @keyframes letter-in{from{opacity:0;transform:translateY(14px) rotate(-.6deg) scale(.985)}}
 #letter-dialog .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .letter-paper{
-  --ink:#2f3a44;--rule:#9fb3c21f;--line:30px;
-  position:relative;padding:22px 26px 20px;border-radius:8px;color:var(--ink);
-  background:
-    linear-gradient(90deg,transparent 46px,#d9898033 46px,#d9898033 47px,transparent 47px),
-    linear-gradient(#fbf6e9,#f4ecd8);
+  --ink:#2f3a44;--rule:#2f3a4417;--line:28px;
+  position:relative;padding:22px 26px 20px;border-radius:10px;color:var(--ink);
+  background:linear-gradient(#fbf7ec,#f5eedd);
   box-shadow:0 1px 0 #ffffff80 inset,0 10px 30px #0000004d,0 1px 2px #0003;
-  transform:rotate(-.25deg);
 }
-.letter-paper::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 90% at 100% 0,#ffffff00 60%,#b49a6a14)}
+.letter-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.letter-address{margin:4px 0 0;font:500 10.5px/1.6 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:#7a7f84}
 .letter-stamp{
-  position:absolute;top:16px;right:18px;width:58px;height:68px;display:grid;place-items:center;transform:rotate(4deg);
-  background:radial-gradient(circle at 50% 50%,#fbf6e9 2.4px,transparent 2.6px) -4px -4px/8px 8px,#c4523c;
-  padding:5px;box-sizing:border-box;
+  flex:none;width:44px;height:52px;display:grid;place-items:center;transform:rotate(3deg);
+  background:radial-gradient(circle at 50% 50%,#fbf7ec 2px,transparent 2.2px) -3px -3px/6px 6px,#c4523c;
+  padding:4px;box-sizing:border-box;
 }
-.letter-stamp span{display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #fbf6e9aa;
-  background:#c4523c;color:#fbf6e9;font:600 9px/1.15 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;text-align:center}
-.letter-address{margin:0 76px 22px 34px;font:500 11px/1.5 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:#6c7279}
-.letter-greeting{margin:0 0 12px 34px;font:400 21px/1.5 var(--font-signature);color:var(--ink)}
+.letter-stamp span{display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #fbf7ecaa;
+  background:#c4523c;color:#fbf7ec;font:600 7.5px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;text-align:center}
+/* The signature face draws far outside its em box, so it gets a small size and room around it. */
+.letter-greeting{margin:10px 0 16px;padding:8px 0 6px;font:400 15px/1 var(--font-signature);color:var(--ink)}
 #letter-message{
-  display:block;width:100%;box-sizing:border-box;margin:0;padding:3px 0 0 34px;border:0;resize:none;outline:none;
+  display:block;width:100%;box-sizing:border-box;margin:0;padding:0;border:0;resize:none;outline:none;
   font:15px/var(--line) var(--font-sans);color:var(--ink);caret-color:#c4523c;
-  background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) 0 3px/100% var(--line) local;
-  min-height:calc(var(--line) * 7 + 3px);
+  background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) 0 0/100% var(--line) local;
+  min-height:calc(var(--line) * 6);
 }
-#letter-message::placeholder,#letter-email::placeholder{color:#2f3a4466}
-.letter-from{display:flex;align-items:baseline;justify-content:flex-end;gap:14px;margin-top:18px;flex-wrap:wrap}
-.letter-closing{font:400 18px/1.4 var(--font-signature);color:var(--ink)}
+#letter-message::placeholder,#letter-email::placeholder{color:#2f3a4461}
+.letter-from{display:flex;align-items:center;gap:12px;margin-top:10px}
+.letter-from span{flex:none;font:500 10.5px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:#7a7f84}
 #letter-email{
-  width:min(250px,60vw);box-sizing:border-box;padding:4px 2px;border:0;border-bottom:1px dashed #2f3a4459;border-radius:0;
-  background:transparent;color:var(--ink);font:14px var(--font-sans);outline:none;transition:border-color .15s;
+  flex:1;min-width:0;box-sizing:border-box;padding:6px 0;border:0;border-radius:0;
+  background:transparent;color:var(--ink);font:15px var(--font-sans);outline:none;
 }
-#letter-email:focus{border-bottom-color:#2f3a44aa}
 #letter-email.invalid,#letter-message.invalid{animation:letter-nudge .3s}
-#letter-email.invalid{border-bottom-color:#c4523c}
+#letter-email.invalid{box-shadow:0 1px 0 #c4523c}
 @keyframes letter-nudge{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .letter-actions{display:flex;align-items:center;gap:8px;margin-top:14px;padding:0 2px}
 #letter-status{margin:0 auto 0 4px;font:11px var(--font-mono);color:#b9bbb7}
@@ -462,4 +458,4 @@ header .voice-toggle[aria-pressed="true"]{background:#dedfd4;color:#252a28}
 #letter-send[aria-busy="true"]{cursor:wait;opacity:.75}
 #letter-dialog.sent .letter-paper{animation:letter-away .7s cubic-bezier(.5,0,.75,0) forwards}
 @keyframes letter-away{to{transform:translateY(-24px) rotate(-2deg) scale(.96);opacity:0}}
-@media(max-width:560px){.letter-greeting{font-size:17px;white-space:nowrap}.letter-actions{flex-wrap:wrap}#letter-status{flex-basis:100%;margin:0 0 4px 4px}.letter-actions button{flex:1;white-space:nowrap}.letter-paper{padding:18px 16px}.letter-address,.letter-greeting{margin-left:0}#letter-message{padding-left:0}.letter-paper{background:linear-gradient(#fbf6e9,#f4ecd8)}}
+@media(max-width:560px){.letter-actions{flex-wrap:wrap}#letter-status{flex-basis:100%;margin:0 0 4px 4px}.letter-actions button{flex:1;white-space:nowrap}.letter-paper{padding:18px 18px 16px}}
