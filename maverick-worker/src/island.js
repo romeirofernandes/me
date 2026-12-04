@@ -181,6 +181,7 @@ export class IslandRoom {
       ws.send(JSON.stringify({type:"seat",vehicle:p.vehicle,seat:p.seat,state:this.fleet[p.vehicle]}));return;
     }
     if(m.type==="leave"){this.vacate(p);return}
+    if(m.type==="punch"){this.punch(peer,m);return}
     if(m.type==="horn"){
       const now=Date.now();
       if(v?.kind!=="jeep"||p.seat!==0||now-(peer.honked??0)<250)return;
@@ -255,6 +256,9 @@ export class IslandRoom {
     else {
       Object.assign(p,{x:m.x,y:m.y,z:m.z});
       for(const other of this.peers.values())if(other!==peer&&other.ready)separate(p,other.p,.58);
+      // A short trail lets a punch land where the attacker saw the target.
+      (peer.trail??=[]).push({x:p.x,y:p.y,z:p.z,at:Date.now()});
+      if(peer.trail.length>12)peer.trail.shift();
       if(course(m,p).distance>.015)ws.send(JSON.stringify({type:"nudge",x:p.x,z:p.z}));
     }
     p.facing=Number.isFinite(m.facing)?m.facing:0;
@@ -266,6 +270,37 @@ export class IslandRoom {
       p.swimLift=Number.isFinite(m.swimLift)?Math.min(1.1,Math.max(0,m.swimLift)):0;
     }else {delete p.swimPitch;delete p.swimLift}
     activity(peer,m,p.sampleTime);
+  }
+  punch(peer,m){
+    const now=Date.now(),p=peer.p;
+    if(p.vehicle||["sleep","swim","sit"].includes(p.mode)||now-(peer.punched??0)<350||now<(peer.dazedUntil??0))return;
+    peer.punched=now;
+    const hand=m.hand===1?1:0;
+    let best=null;
+    for(const target of this.peers.values()){
+      const q=target.p;
+      if(target===peer||!target.ready||q.vehicle||q.mode==="sleep")continue;
+      // Test the latest pose and the last third of a second, so lag favours the puncher.
+      const poses=[q,...(target.trail??[]).filter(pose=>now-pose.at<=350)];
+      for(const pose of poses){
+        if(Math.abs(pose.y-p.y)>1.2)continue;
+        const path=course(p,pose),off=Math.abs(Math.atan2(Math.sin(path.bearing-p.facing),Math.cos(path.bearing-p.facing)));
+        if(path.distance>1.5||path.distance>.55&&off>.95)continue;
+        if(!best||path.distance<best.distance)best={target,distance:path.distance,bearing:path.bearing};
+      }
+    }
+    let event={type:"punch",from:p.id,to:null,hand};
+    if(best){
+      const target=best.target;
+      target.combo=(target.combo??[]).filter(at=>now-at<4000);target.combo.push(now);
+      const knock=target.combo.length>=3;
+      if(knock)target.combo=[];
+      target.dazedUntil=now+(knock?1750:1000);
+      const shove=knock?5.2:2.6,sn=Math.sin(best.bearing),cs=Math.cos(best.bearing);
+      event={...event,to:target.p.id,knock,vx:sn*shove,vz:cs*shove,vy:knock?2.6:0,twist:hand===0?1:-1};
+    }
+    const message=JSON.stringify(event);
+    for(const [socket,other] of this.peers)if(other.ready)try{socket.send(message)}catch{/* closed */}
   }
   broadcastImpact(event){
     const message=JSON.stringify({type:"impact",...event});

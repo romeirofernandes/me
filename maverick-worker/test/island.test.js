@@ -326,3 +326,27 @@ test("a driver shoves an empty Jeep along and the island follows the pushed car"
   assert.equal(heard.at(-1).type,"horn");assert.equal(heard.at(-1).car,"jeep");
   clearInterval(room.timer);
 });
+
+test("a jab lands on an explorer in front, dazes them and the third in a row knocks them down",()=>{
+  const room=new IslandRoom(),seen=[];
+  function walker(id,x,z,facing){
+    const ws={send:m=>seen.push([id,JSON.parse(m)])};
+    const peer={p:{id,vehicle:null,seat:-1,x,z,y:0,facing,mode:"walk"},ready:true,messages:0,seen:Date.now()};
+    room.peers.set(ws,peer);
+    return {peer,send:m=>room.message(ws,peer,JSON.stringify(m))};
+  }
+  const a=walker("a",0,0,0),b=walker("b",0,1.1,Math.PI),c=walker("c",3,0,0);
+  a.send({type:"punch",hand:0});
+  let hit=seen.filter(([to,m])=>to==="c"&&m.type==="punch").at(-1)[1];
+  assert.equal(hit.to,"b");assert.equal(hit.knock,false);assert.ok(hit.vz>0);
+  b.send({type:"punch",hand:1});
+  assert.equal(seen.filter(([to,m])=>m.type==="punch"&&m.from==="b").length,0);
+  a.send({type:"punch",hand:1});
+  assert.equal(seen.filter(([to,m])=>to==="c"&&m.type==="punch").length,1);
+  for(const n of [1,2]){a.peer.punched-=400;a.send({type:"punch",hand:n%2})}
+  hit=seen.filter(([to,m])=>to==="c"&&m.type==="punch").at(-1)[1];
+  assert.equal(hit.knock,true);assert.ok(hit.vy>0);
+  a.peer.punched-=400;a.peer.p.facing=Math.PI;a.send({type:"punch",hand:0});
+  assert.equal(seen.filter(([to,m])=>to==="c"&&m.type==="punch").at(-1)[1].to,null);
+  clearInterval(room.timer);
+});

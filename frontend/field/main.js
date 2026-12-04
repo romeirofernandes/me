@@ -201,6 +201,32 @@ function honk(){
 }
 s.onHorn=m=>{const v=s.fleet[m.car];if(v)sounds.horn(Math.max(0,1-course(s,v).distance/70))};
 $("#horn").onclick=()=>{honk();$("#horn").blur()};
+// Fists: jab with Q or a click while looking around, alternating hands.
+let lastPunch=-1,nextHand=0;
+const dazed=()=>s.stunned && performance.now()/1000<s.stunned.until;
+function punch(){
+  const now=performance.now()/1000;
+  if(s.vehicle||s.swimming||s.sleeping||s.camp||s.stumble||s.toss||s.basketStep||s.vehicleStep||dazed()||now-lastPunch<.38)return;
+  lastPunch=now;s.punch={start:now,hand:nextHand};nextHand=1-nextHand;
+  sounds.swing();session.punch(s.punch.hand);
+}
+s.onPunch=(m,me)=>{
+  const now=performance.now()/1000;
+  if(m.from!==me){const attacker=s.visitors.get(m.from);if(attacker)attacker.punch={start:now,hand:m.hand}}
+  if(!m.to)return;
+  // The blow lands at full stretch of the jab.
+  setTimeout(()=>{
+    const start=performance.now()/1000,victim=m.to===me?s:s.visitors.get(m.to);
+    const near=victim?Math.max(0,1-course(s,victim).distance/30):0;
+    sounds.punch(m.to===me||m.from===me?1:near);
+    if(!victim||victim.vehicle)return;
+    if(m.knock && victim===s){s.landKnock({...m,twist:m.twist});return}
+    if(m.knock){victim.stumble={start,twist:m.twist};return}
+    victim.stunned={start,until:start+1};
+    if(victim===s)Object.assign(s,{vx:m.vx,vz:m.vz,camp:null,toss:null,punch:null});
+  },m.from===me?40:110);
+};
+$("#punch").onclick=()=>{punch();$("#punch").blur()};
 $("#swap").onclick=()=>{if(s.vehicle&&!s.vehicleStep&&!s.basketStep)session.claim(s.vehicle,true);$("#swap").blur()};
 $("#map-dialog").addEventListener("beforetoggle",clear);
 $("#identity-dialog").addEventListener("beforetoggle",clear);
@@ -317,19 +343,21 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat && e.code === "KeyV") view.click();
   if (!e.repeat && e.code === "KeyE") interact();
   if (!e.repeat && e.code === "KeyH") honk();
+  if (!e.repeat && e.code === "KeyQ") punch();
   if (!e.repeat && e.code === "KeyF" && !$("#swap").hidden) $("#swap").click();
   if (!e.repeat && e.code === "KeyP") { e.preventDefault(); clear(); $("#identity").click(); return; }
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
-  if (!s.vehicle && !s.stumble && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
+  if (!s.vehicle && !s.stumble && !dazed() && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
     s.vy = 8.1;
     s.grounded = false;
   }
 }
 canvas.onpointerdown = (e) => {
-  if (drag || e.button !== 0 || document.pointerLockElement === canvas) return;
+  if (e.button === 0 && document.pointerLockElement === canvas) { punch(); return; }
+  if (drag || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
   if (e.pointerType === "mouse" && canvas.requestPointerLock) {
     const lock = canvas.requestPointerLock();
@@ -401,8 +429,8 @@ function step(dt, t) {
     arrowY = axis("ArrowUp", "ArrowDown");
   s.yaw += arrowX * 3.9 * dt;
   s.pitch = limit(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
-  const forward = s.toss || s.stumble ? 0 : stick.engaged ? stick.y : axis("KeyW", "KeyS");
-  const side = s.toss || s.stumble ? 0 : stick.engaged ? stick.x : axis("KeyD", "KeyA");
+  const forward = s.toss || s.stumble || dazed() ? 0 : stick.engaged ? stick.y : axis("KeyW", "KeyS");
+  const side = s.toss || s.stumble || dazed() ? 0 : stick.engaged ? stick.x : axis("KeyD", "KeyA");
   const bearing = stick.engaged ? stick.heading + (s.frameTurn || 0) : s.yaw;
   const rise = keys.has("Space") || stick.lift > .12;
   const sink = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lift < -.12;
@@ -466,7 +494,7 @@ function step(dt, t) {
   }
   const swim = s.swimming;
   const speed = (swim ? 4.2 : 8) / Math.max(1, Math.hypot(forward, side));
-  const blend = 1 - Math.exp(-dt * (s.stumble ? (s.grounded ? 3 : .9) : swim ? 1.3 : 10));
+  const blend = 1 - Math.exp(-dt * (s.stumble || dazed() ? (s.grounded ? 3 : .9) : swim ? 1.3 : 10));
   s.vx +=
     ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * speed - s.vx) *
     blend;
@@ -665,6 +693,7 @@ function updateHud(hour) {
      action=seat<0?null:()=>session.claim(v);
    }
  }
+ $("#punch").hidden=!!s.vehicle||s.swimming||s.sleeping||!!s.camp||![...s.visitors.values()].some(p=>!p.vehicle&&course(s,p).distance<2.6&&Math.abs(p.y-s.y)<1.5);
  $("#horn").hidden=s.vehicle?.kind!=="jeep"||s.seat!==0||!!s.vehicleStep;
  const swap=$("#swap");
  swap.hidden=!s.vehicle||s.vehicleStep||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;

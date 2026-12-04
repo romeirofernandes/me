@@ -83,6 +83,8 @@ export function islandSession(s,onSeat,onLost){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
+      }else if(m.type==="punch"){
+        s.onPunch?.(m,id);
       }else if(m.type==="horn"){
         s.onHorn?.(m);
       }else if(m.type==="dial"){
@@ -134,7 +136,7 @@ export function islandSession(s,onSeat,onLost){
   }
   let lastImpact=-Infinity,pushed=null;
   function letGo(){pushed=null;remote.own(null)}
-  return {claim,setLook,honk(){send({type:"horn"})},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
+  return {claim,setLook,honk(){send({type:"horn"})},punch(hand){if(ready){transmit();send({type:"punch",hand})}},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
     const hit=sweepCars(from,v,Object.values(s.fleet));
     if(!hit)return;
     if(ready && hit.other.seats.every(seat=>seat==null)){

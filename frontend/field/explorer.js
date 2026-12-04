@@ -449,6 +449,12 @@ export function traveler() {
   const heldFood=new T.Mesh(new T.IcosahedronGeometry(.068,0),
     new T.MeshLambertMaterial({color:0xe8b463}));
   heldFood.visible=false;
+  // Little stars circle the head of a dazed explorer.
+  const daze=new T.Group(),starGeometry=new T.OctahedronGeometry(.055,0),
+    starMaterial=new T.MeshBasicMaterial({color:0xffd86b});
+  for(let i=0;i<3;i++)daze.add(new T.Mesh(starGeometry,starMaterial));
+  daze.visible=false;root.add(daze);
+  const guard=new T.Vector3();
   const blendedGrip=new T.Vector3(),gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
   function reachJoint(chain,target,weight){
     if(!chain || weight<=0)return;
@@ -665,6 +671,37 @@ export function traveler() {
     target.lerp(gripPosition,1-weight);
     reachOar(0,target);
   }
+  // Jabs alternate hands from a raised guard. A dazed explorer sways and sees stars.
+  function fightPose(s,t){
+    const stun=s.stunned && t<s.stunned.until?s.stunned:null;
+    daze.visible=!!stun;
+    if(stun){
+      const age=t-stun.start;
+      daze.children.forEach((star,i)=>{
+        const a=age*5.5+i*2.094;
+        star.position.set(.24*Math.cos(a),1.98+.04*Math.sin(a*2),.24*Math.sin(a));
+        star.rotation.y=a*2;
+      });
+      if(accents.length){
+        const sway=Math.exp(-age*1.2)*Math.min(1,age*12);
+        accents[0].bone.rotateZ(.28*sway*Math.sin(age*13));
+        accents[7].bone.rotateX(-.22*sway*Math.max(0,Math.cos(age*6)));
+      }
+    }
+    const punch=s.punch;
+    if(!punch||!arms.length||s.vehicle||s.driving||s.swimming)return;
+    const age=t-punch.start;
+    const raised=T.MathUtils.smoothstep(age,0,.07)*(1-T.MathUtils.smoothstep(age,1.1,1.5));
+    if(raised<=0)return;
+    const u=Math.min(1,age/.3);
+    const strike=u<.36?T.MathUtils.smoothstep(u,0,.36):1-T.MathUtils.smoothstep(u,.36,1);
+    for(const hand of [0,1]){
+      const side=hand===0?-1:1,active=hand===punch.hand?strike:0;
+      root.localToWorld(guard.set(side*(.17-.1*active),1.3+.07*active,.28+.5*active));
+      reachOar(hand,guard,raised);
+    }
+    if(accents.length)accents[7].bone.rotateY((punch.hand===0?1:-1)*.38*strike);
+  }
   // A point just in front of the lips, in world coordinates, and a nod for chewing.
   function mouth(out){
     if(!accents.length)return root.localToWorld(out.set(0,1.42,.24));
@@ -672,5 +709,5 @@ export function traveler() {
     return accents[0].bone.localToWorld(out.set(0,.075,.235));
   }
   function nod(angle){accents[0]?.bone.rotateX(angle)}
-  return { root, update, stroke, reachOar, reachFoot, tossPose,mouth,nod,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
+  return { root, update, stroke, reachOar, reachFoot, tossPose,fightPose,mouth,nod,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
 }

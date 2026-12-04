@@ -470,6 +470,7 @@ export function createWorld(canvas, sites, collections) {
     }
     player.update(s,speed,dt);
     player.tossPose(s,t);
+    player.fightPose(s,t);
     for(const food of s.food){
       if(food.landed&&!food.ripple){waterImpact(food,t,.44);food.ripple=true}
     }

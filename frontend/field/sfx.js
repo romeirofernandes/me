@@ -313,5 +313,13 @@ export function islandSounds(button){
       o.connect(tone);o.start(now);o.stop(now+.52);
     }
   }
-  return {update,horn,click(){if(ready())tone({frequency:1800,to:1600,volume:.04,decay:.03})}};
+  // A swish of air for every jab and a dull thump when it lands.
+  function swing(){if(ready())burst({type:"bandpass",frequency:900,Q:.6,volume:.05,decay:.12,attack:.02,sweep:1.4})}
+  function punch(volume=1){
+    if(!ready()||volume<=0)return;
+    tone({frequency:150,to:60,volume:.22*volume,decay:.12});
+    burst({type:"lowpass",frequency:900,volume:.16*volume,decay:.07});
+    burst({type:"bandpass",frequency:2400,Q:1.2,volume:.05*volume,decay:.03,delay:.005});
+  }
+  return {update,horn,swing,punch,click(){if(ready())tone({frequency:1800,to:1600,volume:.04,decay:.03})}};
 }

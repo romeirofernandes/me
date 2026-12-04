@@ -54,6 +54,7 @@ export function visitorModels(world,trucks,camp,boats){
       m.anchor();
       if(pose.rowing)gripOars(m.actor,boats[v.id].oars,hand,seated);
       m.actor.tossPose(pose,t);
+      m.actor.fightPose(pose,t);
       if(p.camp){
         m.skewer??=camp.createSkewer();
         m.actor.nod(m.skewer.hold(p,t,m.actor.mouth(hand)));
