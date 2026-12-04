@@ -19,7 +19,6 @@ import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
 import { profile,socials } from "../src/content/profile.js";
 import { sendMessage } from "../src/lib/contact.js";
-import { joinPresence } from "../src/lib/presence.js";
 import {shoreDistance} from "./pond.js";
 import { ground, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
@@ -28,8 +27,6 @@ const $ = (s) => document.querySelector(s);
 mountMusic($("#sound"),$("#soundtrack"));
 mountSoundtrack($("#soundtrack"),$("#soundtrack-picker"));
 const sounds=islandSounds($("#effects"));
-// Explorers count toward the live visitor total on the portfolio footer.
-joinPresence();
 let canvas = $("canvas");
 const keys = new Set();
 const sites = [

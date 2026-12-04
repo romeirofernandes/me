@@ -4,7 +4,7 @@ import { Match } from "./match.js";
 import { STEP, neutral } from "../../frontend/maverick/room/flight.js";
 
 export {IslandRoom} from "./island.js";
-export {Presence} from "./presence.js";
+export {Visitors} from "./visitors.js";
 
 const app = new Hono();
 app.get("/ws/maverick/:code", (c) => {
@@ -17,9 +17,16 @@ app.get("/ws/globe",c=>{
   if(c.req.header("Upgrade")?.toLowerCase()!=="websocket")return c.text("WebSocket required",426);
   return c.env.ISLAND.get(c.env.ISLAND.idFromName("paradise-falls")).fetch(c.req.raw);
 });
-app.get("/ws/presence",c=>{
-  if(c.req.header("Upgrade")?.toLowerCase()!=="websocket")return c.text("WebSocket required",426);
-  return c.env.PRESENCE.get(c.env.PRESENCE.idFromName("romeiro.dev")).fetch(c.req.raw);
+// Hands each new browser the next visitor number. Only the site's own pages may ask.
+const origins=/^(https:\/\/(www\.)?romeiro\.dev|https:\/\/romeirofernandes\.vercel\.app|http:\/\/localhost:\d+)$/;
+app.on(["POST","OPTIONS"],"/api/visitors",c=>{
+  const origin=c.req.header("Origin")||"";
+  if(!origins.test(origin))return c.text("Forbidden",403);
+  const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST","Vary":"Origin"};
+  if(c.req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+  const ip=c.req.header("CF-Connecting-IP")||"";
+  return c.env.VISITORS.get(c.env.VISITORS.idFromName("romeiro.dev")).fetch("https://visitors/next",{method:"POST",headers:{"x-client":ip}})
+    .then(r=>new Response(r.body,{status:r.status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}}));
 });
 export default app;
 

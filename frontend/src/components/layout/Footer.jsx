@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { profile } from "@/content/profile";
-import { joinPresence } from "@/lib/presence";
+import { ordinal, visitorNumber } from "@/lib/visitor";
 import { DottedUnderline } from "@/components/ui/DottedUnderline";
 
 const year = new Date().getFullYear();
@@ -12,33 +12,21 @@ function scrollToTop(event) {
   history.replaceState(null, "", window.location.pathname);
 }
 
-// Connect once the page has settled, so the count never competes with first paint.
-function useVisitors() {
-  const [count, setCount] = useState(null);
+// Ask once the page has settled, so the count never competes with first paint.
+function VisitorNumber() {
+  const [number, setNumber] = useState(null);
   useEffect(() => {
-    let leave = () => {};
-    const start = () => { leave = joinPresence(setCount); };
+    let live = true;
+    const start = () => visitorNumber().then((n) => live && setNumber(n)).catch(() => {});
     const idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 1500);
     return () => {
+      live = false;
       window.cancelIdleCallback ? cancelIdleCallback(idle) : clearTimeout(idle);
-      leave();
     };
   }, []);
-  return count;
-}
-
-function LiveCount() {
-  const count = useVisitors();
   return (
-    <p
-      aria-live="polite"
-      className={`flex items-center gap-2 transition-opacity duration-500 ${count ? "opacity-100" : "opacity-0"}`}
-    >
-      <span className="relative flex size-1.5" aria-hidden="true">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/60 motion-reduce:animate-none" />
-        <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
-      </span>
-      {count === 1 ? "just you here" : `${count ?? 0} here now`}
+    <p className={`transition-opacity duration-500 ${number ? "opacity-100" : "opacity-0"}`}>
+      you're the <span className="text-foreground">{number ? ordinal(number) : "1st"}</span> visitor
     </p>
   );
 }
@@ -47,9 +35,9 @@ export function Footer() {
   return (
     <footer className="screen-line-top px-4 py-8 sm:py-6">
       <div className="flex flex-col items-center justify-between gap-5 whitespace-nowrap font-mono text-xs text-faint-foreground sm:flex-row sm:gap-2">
-        <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-4">
+        <div className="flex flex-col items-center gap-5 sm:items-start sm:gap-1">
           <p>© {year} {profile.name}</p>
-          <LiveCount />
+          <VisitorNumber />
         </div>
         <nav aria-label="Explore the portfolio" className="flex items-center gap-4">
           {[["/jumanji/", "jumanji"], ["/maverick/", "maverick"]].map(([href, label]) => (
