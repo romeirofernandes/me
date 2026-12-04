@@ -4,10 +4,9 @@ import {islandSession} from "./visitors.js";
 import {startVehicleStep,advanceVehicleStep,startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {advanceGait,walkingSpeed} from "./gait.js";
-import {mountMusic} from "./sound.js";
 import {islandSounds} from "./sfx.js";
 import {mountJoystick,followTravel} from "./joystick.js";
-import {mountControls,mountSoundtrack} from './chart-controls.jsx';
+import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
 import {campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
@@ -24,8 +23,6 @@ import { ground, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
-mountMusic($("#sound"),$("#soundtrack"));
-mountSoundtrack($("#soundtrack"),$("#soundtrack-picker"));
 const sounds=islandSounds($("#effects"));
 let canvas = $("canvas");
 const keys = new Set();
@@ -227,10 +224,12 @@ s.onPunch=(m,me)=>{
   },m.from===me?40:110);
 };
 $("#punch").onclick=()=>{punch();$("#punch").blur()};
-// Voice: hear nearby explorers (U) and talk to them (Y). Both start off.
+// Voice: hear everyone in voice (U) and talk to them (Y). Both start off.
+// While on, the button counts the explorers you are actually connected to.
 const voice=session.voice;
-function showVoice({joined,talking}){
-  for(const id of ["#voice","#voice-help"]){const b=$(id);b.textContent="Voices "+(joined?"on":"off")+" · U";b.setAttribute("aria-pressed",joined)}
+function showVoice({joined,talking,linked,others}){
+  const state=!joined?"off":others?linked+"/"+others+" connected":"on";
+  for(const id of ["#voice","#voice-help"]){const b=$(id);b.textContent="Voices "+state+" · U";b.setAttribute("aria-pressed",joined)}
   for(const id of ["#mic","#mic-help"]){const b=$(id);b.textContent="Mic "+(talking?"on":"off")+" · Y";b.setAttribute("aria-pressed",talking)}
   $("#mic").classList.toggle("live",talking);
 }
@@ -313,7 +312,7 @@ window.addEventListener("keydown", (e) => {
   // Every button on screen has a key, so nobody has to leave mouse look to press it.
   if(help.open){
     if(e.repeat||typing)return;
-    const button={KeyN:"#sound",KeyK:"#effects",KeyT:"#return-home",KeyU:"#voice-help",KeyY:"#mic-help"}[e.code];
+    const button={KeyK:"#effects",KeyT:"#return-home",KeyU:"#voice-help",KeyY:"#mic-help"}[e.code];
     if(button){e.preventDefault();$(button).click()}
     else if(e.code==="KeyI"){e.preventDefault();help.close()}
     return;
@@ -338,7 +337,6 @@ window.addEventListener("keydown", (e) => {
   if(!e.repeat&&!typing){
     if(/^Digit[1-4]$/.test(e.code)){session.setLook(Number(e.code.slice(5))-1);return}
     if(e.code==="KeyI"){e.preventDefault();$("#instructions").click();return}
-    if(e.code==="KeyN"){$("#sound").click();return}
     if(e.code==="KeyK"){$("#effects").click();return}
     if(e.code==="KeyU"){toggleVoices();return}
     if(e.code==="KeyY"){toggleMic();return}
@@ -765,10 +763,8 @@ function frame(ms) {
   if(t-lastSpot>2){keepSpot();lastSpot=t}
   session.update(t,t-acc);
   voice.update();
-  const gaitBefore=s.gait??.92,footSpeed=walkingSpeed(s);
-  s.gait=advanceGait(gaitBefore,footSpeed,Math.min(.1,frameDt));
-  const heelStrike=footSpeed>=.35 && (s.gait<.5)!==(gaitBefore<.5);
-  sounds.update(s,t,Math.min(.1,frameDt),heelStrike);
+  s.gait=advanceGait(s.gait??.92,walkingSpeed(s),Math.min(.1,frameDt));
+  sounds.update(s,t,Math.min(.1,frameDt));
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }

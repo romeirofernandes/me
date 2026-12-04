@@ -372,3 +372,26 @@ test("voice handshakes pass only between explorers who both joined voice",()=>{
   assert.equal(got.filter(([to,m])=>m.type==="rtc").length,1);
   clearInterval(room.timer);
 });
+
+test("joining voice hands out relay servers, from Cloudflare TURN when a key is set",async()=>{
+  const realFetch=globalThis.fetch,asked=[];
+  globalThis.fetch=async(url,init)=>{asked.push([url,init]);return new Response(JSON.stringify({iceServers:[
+    {urls:["stun:stun.cloudflare.com:3478","stun:stun.cloudflare.com:53"]},
+    {urls:["turn:turn.cloudflare.com:3478?transport=udp","turn:turn.cloudflare.com:53?transport=udp","turns:turn.cloudflare.com:443?transport=tcp"],username:"u",credential:"c"}]}))};
+  try{
+    for(const [env,turn] of [[{},false],[{TURN_KEY_ID:"k",TURN_KEY_API_TOKEN:"t"},true]]){
+      const room=new IslandRoom(undefined,env),got=[];
+      const ws={send:m=>got.push(JSON.parse(m))},peer={p:{id:"a",vehicle:null,seat:-1,x:0,z:0,y:0,mode:"walk"},ready:true,messages:0,seen:Date.now()};
+      room.peers.set(ws,peer);
+      room.message(ws,peer,JSON.stringify({type:"voice",on:true}));
+      await new Promise(r=>setTimeout(r,10));
+      const urls=got.find(m=>m.type==="ice").servers.flatMap(s=>s.urls);
+      assert.equal(urls.some(u=>u.startsWith("turn")),turn);
+      assert.ok(!urls.some(u=>/:53\b/.test(u)));
+      clearInterval(room.timer);
+    }
+    assert.equal(asked.length,1);
+    assert.match(asked[0][0],/\/turn\/keys\/k\/credentials\/generate-ice-servers$/);
+    assert.equal(asked[0][1].headers.Authorization,"Bearer t");
+  }finally{globalThis.fetch=realFetch}
+});

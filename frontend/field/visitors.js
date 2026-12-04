@@ -84,6 +84,8 @@ export function islandSession(s,onSeat,onLost){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
+      }else if(m.type==="ice"){
+        voice.relays(m.servers);
       }else if(m.type==="rtc"){
         voice.signal(m.from,m.data).catch(()=>{});
       }else if(m.type==="punch"){

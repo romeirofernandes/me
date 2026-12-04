@@ -59,8 +59,8 @@ export class IslandRoom {
   dial=null;
   dirty=false;
   savedAt=0;
-  constructor(state){
-    this.storage=state?.storage;
+  constructor(state,env){
+    this.storage=state?.storage;this.env=env??{};
     state?.blockConcurrencyWhile?.(async()=>{
       const saved=await this.storage.get("fleet").catch(()=>null);
       for(const [id,v] of Object.entries(saved??{})){
@@ -118,6 +118,25 @@ export class IslandRoom {
     if(v?.kind==="balloon"&&v.seats.every(id=>id===null)&&v.y-Math.max(0,ground(v.x,v.z))>1){
       Object.assign(v,this.moorings[v.id],{seats:[null,null]});this.changed.add(v.id);
     }
+  }
+  // Relay servers for voice. With a Cloudflare TURN key set as secrets, calls
+  // that cannot connect directly route through Cloudflare instead; the short-lived
+  // credentials are shared by everyone and renewed well before they expire.
+  async relays(){
+    const stun=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
+    const {TURN_KEY_ID:key,TURN_KEY_API_TOKEN:token}=this.env;
+    if(!key||!token)return stun;
+    if(this.turn&&this.turn.until>Date.now())return this.turn.servers;
+    try{
+      const response=await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/"+key+"/credentials/generate-ice-servers",
+        {method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({ttl:86400})});
+      if(!response.ok)throw Error("turn "+response.status);
+      const {iceServers}=await response.json();
+      // Browsers stall on port 53, so those addresses are left out.
+      const servers=[iceServers].flat().map(s=>({...s,urls:[s.urls].flat().filter(u=>!/:53(\?|$)/.test(u))})).filter(s=>s.urls.length);
+      this.turn={servers,until:Date.now()+12*3600e3};
+      return servers;
+    }catch{return stun}
   }
   idle(){
     if(this.peers.size||this.held.size)return;
@@ -185,7 +204,11 @@ export class IslandRoom {
     }
     if(m.type==="leave"){this.vacate(p);return}
     if(m.type==="punch"){this.punch(peer,m);return}
-    if(m.type==="voice"){p.voice=m.on===true;return}
+    if(m.type==="voice"){
+      p.voice=m.on===true;
+      if(p.voice)this.relays().then(servers=>{try{ws.send(JSON.stringify({type:"ice",servers}))}catch{/* closed */}});
+      return;
+    }
     if(m.type==="rtc"){
       if(!p.voice||typeof m.to!=="string"||!m.data||typeof m.data!=="object")return;
       for(const [socket,other] of this.peers)if(other.ready&&other.p.id===m.to&&other.p.voice){
