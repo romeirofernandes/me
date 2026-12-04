@@ -18,6 +18,7 @@ import { projects } from "../src/content/projects.js";
 import { experience } from "../src/content/experience.js";
 import { achievements } from "../src/content/achievements.js";
 import { profile,socials } from "../src/content/profile.js";
+import { sendMessage } from "../src/lib/contact.js";
 import {shoreDistance} from "./pond.js";
 import { ground, balloonStep } from "./island.js";
 import { createWorld } from "./render.js";
@@ -41,7 +42,7 @@ const sites = [
     kind: "mailbox",
     name: "Shore post",
     text: "Write to " + profile.name + " in " + profile.location + ".",
-    url: "mailto:" + profile.email,
+    letter: true,
   },
   {
     x: -43,
@@ -190,12 +191,51 @@ $("#return-home").onclick=()=>{
 
   view.textContent="First person · V";help.close();updateHud(new Date().getHours());
 };
+// The shore post opens a letter on the island instead of a mail app.
+const letter=$("#letter-dialog"),letterForm=$("#letter"),letterText=$("#letter-message"),letterEmail=$("#letter-email"),
+  letterSend=$("#letter-send"),letterStatus=$("#letter-status");
+$("#letter-title").textContent="To "+profile.name+" · "+profile.location;
+$("#letter-greeting").textContent="Dear "+profile.name.split(" ")[0]+",";
+let posting=false;
+function letterNote(text,error=false){letterStatus.textContent=text;letterStatus.classList.toggle("error",error)}
+function openLetter(){
+  clear();document.exitPointerLock?.();
+  letter.classList.remove("sent");letterSend.textContent="Send letter";letterNote("⌘ Enter to send");
+  letter.showModal();(letterText.value.trim()?letterEmail:letterText).focus();
+}
+visit.addEventListener("click",e=>{if(visit.dataset.letter){e.preventDefault();openLetter()}});
+$("#letter-cancel").onclick=()=>letter.close();
+letter.onclick=e=>{
+  if(e.target!==letter)return;
+  const b=letter.getBoundingClientRect();
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)letter.close();
+};
+letter.addEventListener("beforetoggle",clear);
+for(const field of [letterText,letterEmail])field.addEventListener("input",()=>field.classList.remove("invalid"));
+letterForm.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();letterForm.requestSubmit()}});
+letterForm.onsubmit=async e=>{
+  e.preventDefault();
+  if(posting)return;
+  const message=letterText.value.trim(),email=letterEmail.value.trim();
+  const missing=[[letterText,!message],[letterEmail,!email||!letterEmail.checkValidity()]].filter(([,bad])=>bad).map(([f])=>f);
+  if(missing.length){
+    for(const f of missing){f.classList.remove("invalid");void f.offsetWidth;f.classList.add("invalid")}
+    missing[0].focus();letterNote(!message?"Write a few words first.":"Add an email so I can write back.",true);return;
+  }
+  posting=true;letterSend.setAttribute("aria-busy","true");letterSend.textContent="Sending…";letterNote("Sealing the envelope…");
+  try{await sendMessage({email,message})}
+  catch{letterSend.textContent="Retry";letterNote("Couldn't send. Try again.",true);return}
+  finally{posting=false;letterSend.removeAttribute("aria-busy")}
+  sounds.click();letterSend.textContent="Sent";letterNote("Posted. I'll write back soon.");
+  letter.classList.add("sent");
+  setTimeout(()=>{letter.close();letterForm.reset();letter.classList.remove("sent")},1100);
+};
 help.onclick=e=>{
  if(e.target===help){const b=help.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)help.close()}
 };
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
-  if(e.defaultPrevented)return;
+  if(e.defaultPrevented||letter.open)return;
   const typing=e.target.closest?.("input,textarea");
   // Every button on screen has a key, so nobody has to leave mouse look to press it.
   if(help.open){
@@ -500,13 +540,17 @@ function updateHud(hour) {
     place = near?.name || (winterGround(s.x,s.z) ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
   action = null;
   visit.hidden = true;
-  if (near?.url && !s.riding && !s.rowing) {
-    visit.href = near.url;
+  delete visit.dataset.letter;
+  if ((near?.url || near?.letter) && !s.riding && !s.rowing) {
     visit.hidden = false;
-    visit.textContent = near.url.startsWith("mailto")
-      ? "Write a letter ↗"
-      : "Open " + near.name + " ↗";
-    visit.textContent += " · O";
+    if (near.letter) {
+      visit.dataset.letter = "1";
+      visit.href = "#letter";
+      visit.textContent = "Write a letter · O";
+    } else {
+      visit.href = near.url;
+      visit.textContent = "Open " + near.name + " ↗ · O";
+    }
   }
   if(!s.vehicle){s.jeep=nearest("jeep");s.boat=nearest("boat");s.balloon=nearest("balloon")}
   if (s.vehicle) {
