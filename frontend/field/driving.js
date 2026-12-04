@@ -89,8 +89,8 @@ export function drive(v,gas,turn,brake,dt,obstructed){
   v.throttle=(v.throttle||0)+(gas-(v.throttle||0))*(1-Math.exp(-dt*(gas?7:13)));
   const throttle=brake?0:v.throttle;
   // Reverse is geared low but strong, so a nose-down Jeep can always back out.
-  const thrust=throttle*(longitudinal*throttle<0?17:throttle<0?8.6:9.4)*(1-.42*wet);
-  let speed=longitudinal+(thrust+4.6*Math.sin(v.pitch)*(1-wet)-(.038+.11*wet)*longitudinal*Math.abs(longitudinal))*dt;
+  const thrust=throttle*(longitudinal*throttle<0?17:throttle<0?8.6:9.4)*(1-.14*wet);
+  let speed=longitudinal+(thrust+4.6*Math.sin(v.pitch)*(1-wet)-(.038+.068*wet)*longitudinal*Math.abs(longitudinal))*dt;
   const friction=(brake?22-14*wet:gas?.55:2.6-1.6*wet)*dt;
   speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-friction);
   v.spin*=Math.exp(-3.8*dt);

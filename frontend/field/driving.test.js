@@ -79,7 +79,7 @@ test("the Jeep floats at the waterline and keeps driving across open sea",()=>{
   assert.ok(ground(jeep.x,jeep.z)<-1.5);
   jeep.y=waterline;
   for(let i=0;i<150;i++)drive(jeep,1,0,false,1/60);
-  assert.ok(jeep.speed>2,"propeller drives the hull");
+  assert.ok(jeep.speed>7,"propeller drives the hull at a lively pace");
   assert.ok(jeep.float>.9);
   assert.ok(Math.abs(jeep.y-waterline)<.15,"rides at the waterline");
   const heading=jeep.heading;
