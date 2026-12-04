@@ -350,3 +350,25 @@ test("a jab lands on an explorer in front, dazes them and the third in a row kno
   assert.equal(seen.filter(([to,m])=>to==="c"&&m.type==="punch").at(-1)[1].to,null);
   clearInterval(room.timer);
 });
+
+test("voice handshakes pass only between explorers who both joined voice",()=>{
+  const room=new IslandRoom(),got=[];
+  function walker(id){
+    const ws={send:m=>got.push([id,JSON.parse(m)])};
+    const peer={p:{id,vehicle:null,seat:-1,x:0,z:0,y:0,mode:"walk"},ready:true,messages:0,seen:Date.now()};
+    room.peers.set(ws,peer);
+    return {send:m=>room.message(ws,peer,JSON.stringify(m))};
+  }
+  const a=walker("a"),b=walker("b");
+  const offer={type:"rtc",to:"b",data:{sdp:{type:"offer",sdp:"v=0 ".repeat(800)}}};
+  a.send({type:"voice",on:true});a.send(offer);
+  assert.equal(got.filter(([to,m])=>m.type==="rtc").length,0);
+  b.send({type:"voice",on:true});a.send(offer);
+  const relayed=got.filter(([to,m])=>m.type==="rtc");
+  assert.equal(relayed.length,1);assert.equal(relayed[0][0],"b");assert.equal(relayed[0][1].from,"a");
+  room.tick();
+  assert.ok(got.filter(([to,m])=>m.type==="state").at(-1)[1].players.every(p=>p.voice===true));
+  b.send({type:"voice",on:false});a.send(offer);
+  assert.equal(got.filter(([to,m])=>m.type==="rtc").length,1);
+  clearInterval(room.timer);
+});
