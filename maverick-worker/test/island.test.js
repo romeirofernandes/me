@@ -249,26 +249,3 @@ test("a Jeep keeps moving and everyone sees one shove per contact",()=>{
     assert.ok(hits[0].vy>5 && hits[0].vz>0);
   }
 });
-
-test("a spectator sees a turning car follow one smooth arc between packets",()=>{
-  const spectator={fleet:createFleet(),visitors:new Map()},view=remoteIsland(spectator);
-  let packet=0,prev,velocity,worst=0;
-  for(let frame=0;frame<180;frame++){
-    const t=frame/60;
-    if(t>=packet*.05+[0,.02,.008][packet%3]){
-      const time=packet++*.05,a=time;
-      const car={...spectator.fleet.jeep,x:10*Math.sin(a),y:0,z:10-10*Math.cos(a),heading:a,sampleTime:time,seats:["d",null]};
-      view.receive({time,fleet:{jeep:car},players:[]},"s",t);
-    }
-    view.sample(t);
-    const {x,z}=spectator.fleet.jeep;
-    if(prev){
-      const v=[(x-prev[0])*60,(z-prev[1])*60];
-      if(velocity && t>.5)worst=Math.max(worst,Math.hypot(v[0]-velocity[0],v[1]-velocity[1])*60);
-      velocity=v;
-    }
-    prev=[x,z];
-  }
-  // Driving a 10 m circle at 10 m/s takes 10 m/s² of turn. Straight segments would spike past 50.
-  assert.ok(worst<16,`frame-to-frame acceleration peaked at ${worst.toFixed(1)} m/s²`);
-});

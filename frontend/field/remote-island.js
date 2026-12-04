@@ -2,10 +2,8 @@ import {onboardPoint} from "./fleet.js";
 import {advanceToss} from "./actions.js";
 import {wrap} from "./planet.js";
 
+const playbackDelay=.18;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-// Paths through several samples use curves, so a turn reads as one arc rather
-// than straight segments with a kink at every packet.
-const curved={x:(a,b)=>wrap(b-a),y:(a,b)=>b-a,z:(a,b)=>b-a,heading:angleDelta,facing:angleDelta};
 const linear=["y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
 const angular=["heading","facing","phase"];
 
@@ -19,12 +17,8 @@ function queuePose(history,time,pose){
 
 function samplePose(history,time,out,lead=0){
   if(!history.length)return;
-  let i=0;
-  while(i+1<history.length && history[i+1].time<=time)i++;
-  if(lead)i=Math.max(0,Math.min(i,history.length-2));
-  // Keep one sample behind the current pair for the curve's entry tangent.
-  if(i>1){history.splice(0,i-1);i=1}
-  const a=history[i],b=history[i+1],prev=history[i-1],next=history[i+2];
+  while(history.length>(lead?2:1) && history[1].time<=time)history.shift();
+  const [a,b]=history;
   const span=b?b.time-a.time:0;
   const u=span?Math.max(0,Math.min(1,(time-a.time)/span)):0;
   // Keep the final pair for short gaps. Very close or stale samples give
@@ -35,19 +29,6 @@ function samplePose(history,time,out,lead=0){
   out.x=wrap(from.x+wrap(to.x-from.x)*motion);
   for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"||k==="z"?motion:u);
   for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*motion;
-  if(!b || motion!==u || span<1/120)return;
-  // Cubic Hermite between a and b, with tangents taken across each neighbour.
-  // Neighbours from a different mode or after a long gap fall back to the chord.
-  const usable=n=>n && n.time-a.time<.6 && a.time-n.time<.6 && n.pose.mode===from.mode && n.pose.vehicle===from.vehicle;
-  const u2=u*u,u3=u2*u,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
-  for(const [k,delta] of Object.entries(curved)){
-    if(!Number.isFinite(from[k])||!Number.isFinite(to[k]))continue;
-    const chord=delta(from[k],to[k]);
-    const enter=usable(prev)&&Number.isFinite(prev.pose[k])?(chord-delta(from[k],prev.pose[k]))/(b.time-prev.time)*span:chord;
-    const leave=usable(next)&&Number.isFinite(next.pose[k])?delta(from[k],next.pose[k])/(next.time-a.time)*span:chord;
-    const offset=h10*enter+h01*chord+h11*leave;
-    out[k]=k==="x"?wrap(from[k]+offset):from[k]+offset;
-  }
 }
 
 const rideDelay=.10, rideLead=.12;
@@ -85,14 +66,6 @@ function samplePassenger(ride,history,desired,now,v){
 export function remoteIsland(s){
   const tracks=new Map();
   let clockOffset=Infinity,passenger;
-  // Play remote motion just far enough behind to always hold the next sample.
-  // The delay follows the measured packet spacing and lateness, changing slowly
-  // so speeding up or slowing down the replay is never visible.
-  let delay=.16,target=.16,late=0,spacing=.1,lastState=null,lastFrame=null,adapting=false;
-  function observe(stamp,received){
-    if(!Number.isFinite(stamp))return;
-    late=Math.max(late,received-clockOffset-stamp);
-  }
   function applyVehicle(update,time,direct=false){
     const v=s.fleet[update.id];
     if(!v)return;
@@ -123,10 +96,6 @@ export function remoteIsland(s){
   function receive(m,id,received){
     const time=m.time??received;
     clockOffset=Math.min(clockOffset,received-time);
-    if(lastState!==null && time>lastState && time-lastState<1)spacing+=(time-lastState-spacing)*.1;
-    lastState=time;
-    for(const update of Object.values(m.fleet))observe(update.sampleTime,received);
-    for(const p of m.players)if(p.id!==id)observe(p.sampleTime??time,received);
     applyFleet(m.fleet,time);
     const present=new Set();
     for(const p of m.players){
@@ -142,7 +111,7 @@ export function remoteIsland(s){
       const {toss,camp,...state}=p;
       Object.assign(visitor,state);
       queuePose(visitor.track,p.sampleTime??time,p);
-      const localTime=stamp=>stamp+clockOffset+delay;
+      const localTime=stamp=>stamp+clockOffset+playbackDelay;
       visitor.camp=camp?{start:localTime(camp.start),bite:camp.bite===null?null:localTime(camp.bite)}:null;
       if(toss && visitor.lastToss!==toss.key){
         visitor.lastToss=toss.key;
@@ -152,18 +121,7 @@ export function remoteIsland(s){
     for(const key of s.visitors.keys())if(!present.has(key))s.visitors.delete(key);
   }
   function sample(t){
-    const dt=lastFrame===null?0:Math.min(.1,Math.max(0,t-lastFrame));lastFrame=t;
-    target=Math.max(.07,Math.min(.4,late+spacing+.025));
-    // Lateness decays over a few seconds, so one slow packet does not hold the delay up.
-    late=Math.max(0,late-dt*.012);
-    // Hold the replay rate steady unless the connection has clearly changed.
-    if(Math.abs(target-delay)>.02)adapting=true;
-    if(adapting){
-      // Ease toward the target, so the replay speed never changes in a step.
-      delay+=Math.max(-dt*.04,Math.min(dt*.06,(target-delay)*dt*.8));
-      if(Math.abs(target-delay)<.004)adapting=false;
-    }
-    const time=t-clockOffset-delay;
+    const time=t-clockOffset-playbackDelay;
     const ride=s.seat===1?s.vehicle:null,heading=ride?.heading;
     for(const [id,track] of tracks){
       const v=s.fleet[id];
@@ -188,7 +146,6 @@ export function remoteIsland(s){
   }
   function reset(){
     tracks.clear();s.visitors.clear();clockOffset=Infinity;passenger=null;
-    delay=target=.16;late=0;spacing=.1;lastState=lastFrame=null;adapting=false;
   }
   function forgetVehicle(id){
     tracks.delete(id);
