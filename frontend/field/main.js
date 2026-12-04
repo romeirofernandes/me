@@ -73,6 +73,30 @@ const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food
   vz: 0,
 };
 
+// Pick up where the explorer left the island last time.
+const spotKey="paradise.spot";
+try{
+  const spot=JSON.parse(localStorage.getItem(spotKey));
+  const fine=spot && [spot.x,spot.y,spot.z,spot.yaw,spot.facing].every(Number.isFinite) &&
+    Math.abs(spot.x)<=Math.PI*radius && Math.abs(spot.z)<=Math.PI*radius/2 && spot.y>-30 && spot.y<110;
+  if(fine)Object.assign(s,{x:spot.x,z:spot.z,y:Math.max(spot.y,ground(spot.x,spot.z))+.02,yaw:spot.yaw,facing:spot.facing,grounded:false});
+}catch{/* storage can be blocked */}
+function spot(){
+  const v=s.vehicle;
+  if(v?.kind==="balloon")return null;
+  if(v){
+    const out=wheelPoint(v,(s.seat===0?-1:1)*1.65,0);
+    return {x:out.x,z:out.z,y:Math.max(v.kind==="boat"?-.72:-30,ground(out.x,out.z)),yaw:s.yaw,facing:v.heading};
+  }
+  if(s.sleeping)return null;
+  return {x:s.x,y:s.y,z:s.z,yaw:s.yaw,facing:s.facing};
+}
+function keepSpot(){
+  const here=spot();
+  if(here)try{localStorage.setItem(spotKey,JSON.stringify(here))}catch{/* storage can be blocked */}
+}
+window.addEventListener("pagehide",keepSpot);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)keepSpot()});
 s.fleet=createFleet();
 s.jeep=s.fleet.jeep;
 s.boat=s.fleet.reed;s.balloon=s.fleet.amber;
@@ -128,8 +152,8 @@ try {
   resize();
   window.addEventListener("resize", resize);
 }
-let timeOverride = null,
-  action = null;
+let action = null;
+s.dial=null;
 const view = $("#view"),
   act = $("#action"),
   visit = $("#visit");
@@ -520,14 +544,8 @@ function updateHud(hour) {
     }
   } else if (near?.name === "Sundial") {
     prompt = "Turn the dial · E";
-    action = () => {
-      timeOverride =
-        timeOverride === null
-          ? 6
-          : timeOverride === 24
-            ? null
-            : timeOverride + 6;
-    };
+    // The dial is shared: everyone on the island sees the same hour.
+    action = () => session.turnDial(s.dial === null ? 6 : s.dial === 24 ? null : s.dial + 6);
   } else if (ground(s.x, s.z) < 0)
     place =
       shoreDistance(s.x,s.z) < 1
@@ -541,7 +559,13 @@ function updateHud(hour) {
  if(s.sleeping){
    prompt="Wake up · E";action=()=>{s.sleeping=false;s.first=s.beforeSleep;Object.assign(s,plotPoint(house,-.65,2.1));s.y=ground(s.x,s.z)+3.26;clear()};
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
-   prompt="Rest on the bed · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,plotPoint(house,.8,2.85));s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
+   // Two explorers share the bed: stand on the side you want, the other side is taken if yours is.
+   const sides=[{name:"left",east:.32},{name:"right",east:1.28}].map(side=>({...side,...plotPoint(house,side.east,2.85)}));
+   const free=sides.filter(side=>[...s.visitors.values()].every(p=>p.mode!=="sleep"||course(side,p).distance>.4));
+   const side=free.sort((a,b)=>Math.abs(a.east-east)-Math.abs(b.east-east))[0];
+   if(side){
+     prompt="Sleep on the "+side.name+" · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,{x:side.x,z:side.z});s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
+   }else message="Both sides of the bed are taken.";
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗ · O"}}}
  if(!s.vehicle&&!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(startToss(s,performance.now()/1000))session.sendPose()}}
  if(!s.vehicle&&!s.riding&&!s.rowing&&!s.swimming&&!s.toss&&!s.basketStep && (s.camp||course(s,campSeat).distance<2.7)){
@@ -609,7 +633,8 @@ function updateHud(hour) {
 }
 let last = 0,
   acc = 0,
-  lastHud = -1;
+  lastHud = -1,
+  lastSpot = 0;
 function frame(ms) {
   const t = ms / 1000;
   const frameDt=t-last;
@@ -625,11 +650,12 @@ function frame(ms) {
     acc -= 1 / 60;
   }
   const now = new Date(),
-    hour = (timeOverride ?? now.getHours() + now.getMinutes() / 60) % 24;
+    hour = (s.dial ?? now.getHours() + now.getMinutes() / 60) % 24;
   if (t - lastHud > 0.12) {
     updateHud(hour);
     lastHud = t;
   }
+  if(t-lastSpot>2){keepSpot();lastSpot=t}
   session.update(t,t-acc);
   const gaitBefore=s.gait??.92,footSpeed=walkingSpeed(s);
   s.gait=advanceGait(gaitBefore,footSpeed,Math.min(.1,frameDt));
