@@ -393,10 +393,15 @@ header {column-gap:8px}
 .help-settings{margin-top:18px;padding-top:16px;border-top:1px solid #ffffff14;display:grid;gap:12px}
 .sound-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .voice-note{margin:0;font-size:12px;color:var(--muted-foreground);line-height:1.45}
-header .voice-toggle{margin-left:8px}
 header .voice-toggle[aria-pressed="true"]{background:#dedfd4;color:#252a28}
 #mic.live{background:#c9584a;color:#fff7ef}
-@media(pointer:coarse),(max-width:640px){header .voice-toggle{display:none}}
+/* Phones: one compact row of buttons, with the compass tucked beneath it. */
+@media(pointer:coarse),(max-width:640px){
+  header{flex-wrap:wrap;row-gap:8px;column-gap:6px}
+  header #identity{position:static}
+  header .instrument{position:static;transform:none;order:1;padding:5px 10px;font-size:11px}
+  header::after{content:"";flex-basis:100%}
+}
 .sound-row button{justify-content:center}
 @media(max-width:560px){.keyboard-help{grid-template-columns:1fr;gap:14px}}
 .identity-hint{margin:-6px 0 0;font-size:12px;color:var(--muted-foreground)}
