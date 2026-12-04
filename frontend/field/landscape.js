@@ -44,11 +44,8 @@ const shapes = {
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
   oakLeaves: oakShoot(),
   oakWood: oakWood(),
-  oakLimb: oakWood(18,3),
-  oakTwig: oakWood(10,2),
   trunk: new T.CylinderGeometry(.52, 1, 1, 9),
   oval: new T.SphereGeometry(1, 12, 8),
-  bead: new T.SphereGeometry(1, 8, 6),
   cone: new T.ConeGeometry(1, 1, 8),
   rod: new T.CylinderGeometry(1, 1, 1, 8),
   tetra: new T.TetrahedronGeometry(1),
@@ -62,8 +59,6 @@ const transform = new T.Object3D();
 export function model(build) {
   const parts = [], leaves=[];
   function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
-    // Berries and buds a few centimetres across need fewer facets than a pumpkin.
-    if(type==="oval"&&Math.max(w,h,d)<.07)type="bead";
     const base = shapes[type],
       g = base.index ? base.toNonIndexed() : base.clone();
     transform.position.set(x, y, z);
@@ -76,7 +71,7 @@ export function model(build) {
       a = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < a.length; i += 3) {
       rgb.toArray(a,i);
-      if(type==="oakWood"||type==="oakLimb"||type==="oakTwig"){
+      if(type==="oakWood"){
         const at=i/3, idx=base.index.getX(at), pos=base.attributes.position;
         const angle=Math.atan2(pos.getX(idx),pos.getZ(idx));
         const grain=.85+.15*Math.sin(angle*7+.3*pos.getY(idx))+.073*Math.cos(angle*13);

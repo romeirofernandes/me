@@ -14,10 +14,8 @@ export function oakShoot() {
 }
 
 // Ridges spiral slightly between rings, with a flared base and narrow fissures.
-// Thin limbs and twigs share the bark profile with fewer facets, since their
-// fissures are only millimetres deep at that girth.
-export function oakWood(radial=40,rings=6){
-  const g=new T.CylinderGeometry(.72,1,1,radial,rings);
+export function oakWood(){
+  const g=new T.CylinderGeometry(.72,1,1,40,6);
   const p=g.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i), y=p.getY(i), z=p.getZ(i), angle=Math.atan2(x,z);
@@ -50,7 +48,7 @@ export function growOak(part,solid,x,y,z,h,seed){
   function wood(a,b,r,hard){
     const dir=b.clone().sub(a), length=dir.length();
     const angle=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(up,dir.normalize()));
-    const g=part(r>.2?"oakWood":r>.09?"oakLimb":"oakTwig",(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,length*1.035,r,
+    const g=part("oakWood",(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,length*1.035,r,
       "#786956",angle.x,angle.y,angle.z);
     if(hard)solid(g);
   }

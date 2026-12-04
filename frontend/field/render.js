@@ -226,8 +226,8 @@ export function createWorld(canvas, sites, collections) {
   const upAxis=new T.Vector3(0,1,0);
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,160),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0;
-  let prev = -1, warm;
-  function draw(s, t, hour) {
+  let prev = -1;
+  return function draw(s, t, hour) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
       px = insideHouse(s.x,s.z) ? Math.max(1/Math.min(devicePixelRatio,2),w/3200,h/2100) : Math.max(.85,w/1720,h/1080),
@@ -538,9 +538,6 @@ export function createWorld(canvas, sites, collections) {
     Object.values(boats).forEach((b,i)=>{
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });
-    // Compile every shader in parallel against the first frame's real lights and
-    // fog, then start drawing, so the opening frame does not stall on them one by one.
-    if(warm!==true){warm??=renderer.compileAsync(scene,camera).catch(()=>{}).then(()=>{warm=true});return}
     // Refresh one mirror of the occupied Jeep per frame, from whichever seat.
     if(s.vehicle?.kind==="jeep" && (first||s.zoom<6)){
       const m=truck.mirrors[mirrorTurn++%truck.mirrors.length];
@@ -556,6 +553,5 @@ export function createWorld(canvas, sites, collections) {
       m.glass.visible=true;sky.position.copy(skyAt);
     }
     renderer.render(scene,camera);
-  }
-  return draw;
+  };
 }
