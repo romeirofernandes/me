@@ -357,3 +357,47 @@ test("Jeep and boat transfers start at the explorer and finish at the assigned s
     }
   }
 });
+
+test("a far-side Jeep approach clears the bumper and plants at the sill before crossing",async()=>{
+  const {startVehicleStep,advanceVehicleStep}=await import("./actions.js");
+  const {createFleet}=await import("./fleet.js");
+  const {wheelPoint}=await import("./driving.js");
+  for(const seat of [0,1]){
+    const v=createFleet().jeep,door=seat===0?-1:1;
+    const start=wheelPoint(v,-door*1.75,.10);
+    const s={...start,y:ground(start.x,start.z),vehicle:v,seat,yaw:v.heading,facing:v.heading};
+    startVehicleStep(s,true);
+    let crossedBumper=false,planted=false;
+    for(let i=0;i<300;i++){
+      const done=advanceVehicleStep(s,1/60);
+      const [east,north]=roomPoint(v,s.x,s.z);
+      const scale=1+v.y/radius,sn=Math.sin(v.heading),cs=Math.cos(v.heading);
+      const side=(east*cs-north*sn)*scale,along=(east*sn+north*cs)*scale;
+      if(!s.vehicleStep.progress && Math.abs(side)<.8){
+        assert.ok(Math.abs(along)>2.3);
+        crossedBumper=true;
+      }
+      if(s.vehicleStep.progress>.05 && s.vehicleStep.progress<.2){
+        assert.ok(Math.abs(side-door*1.42)<.005);
+        assert.equal(s.vehicleStep.walkSpeed,0);
+        planted=true;
+      }
+      if(done)break;
+    }
+    assert.ok(crossedBumper && planted);
+  }
+});
+
+test("heel strikes keep the same cadence at different frame rates and stop with the explorer",async()=>{
+  const {advanceGait}=await import("./gait.js");
+  for(const fps of [20,60,120]){
+    let gait=.92,contacts=0;
+    for(let frame=0;frame<fps*10;frame++){
+      const next=advanceGait(gait,8,1/fps);
+      if((next<.5)!==(gait<.5))contacts++;
+      gait=next;
+    }
+    assert.equal(contacts,32);
+    assert.equal(advanceGait(gait,0,1),gait);
+  }
+});

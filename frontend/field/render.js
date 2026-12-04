@@ -1,7 +1,7 @@
 import {impactFrame,flashDuration} from "./impact-flash.js";
-import {seatBlend} from "./actions.js";
+import {seatBlend,jeepSit} from "./actions.js";
 import {motorpool} from "./motorpool.js";
-import {jeep,seatExplorer} from "./jeep.js";
+import {jeep,poseJeepOccupant} from "./jeep.js";
 import {visitorModels} from "./visitor-models.js";
 import {campfire} from "./camp.js";
 import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
@@ -343,11 +343,12 @@ export function createWorld(canvas, sites, collections) {
    }
  }
  const first=s.first||indoors;
+    const jeepView=s.driving?jeepSit(s.vehicleStep?.progress??1):0;
     const flightView=s.basketStep?.flightView??Number(s.riding);
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.driving ? 6.1 : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.driving ? 5.1+jeepView : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
@@ -356,7 +357,7 @@ export function createWorld(canvas, sites, collections) {
     eye.set(
       0,
       s.y +
-        (s.driving ? (first?1.15:1.45) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
+        (s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
@@ -438,8 +439,11 @@ export function createWorld(canvas, sites, collections) {
     scene.fog.density = under ? 0.067 : .006*(1-orbit);
     craft.position.set(s.balloon.x, s.balloon.y, s.balloon.z);
     craft.rotation.z = 0.016 * Math.sin(t * 0.7);
-    shadow.visible = s.grounded && !cabin && !s.riding && ground(s.x, s.z) > 0;
-    shadow.position.set(s.x, s.y + 0.04, s.z);
+    const jeepClimb=s.driving?s.vehicleStep:null;
+    const shadowFloor=ground(s.x,s.z);
+    shadow.visible = (s.grounded || !!jeepClimb) && !cabin && !s.riding && shadowFloor>0;
+    shadow.material.opacity=jeepClimb?1-T.MathUtils.smoothstep(jeepClimb.progress,.13,.62):1;
+    shadow.position.set(s.x,(jeepClimb?shadowFloor:s.y)+.04,s.z);
     shadow.quaternion.setFromUnitVectors(
       new T.Vector3(0, 0, 1),
       new T.Vector3(
@@ -516,9 +520,8 @@ export function createWorld(canvas, sites, collections) {
     }
     const seated=s.vehicleStep?seatBlend(s.vehicleStep.progress):1;
     if(s.driving){
-      seatExplorer(player.root,truck.root,s.seat,seated);
-      if(s.seat===0)for(let i=0;i<2;i++)player.reachOar(i,truck.grip(i,handle),seated);
-      if(first && seated>0){
+      poseJeepOccupant(player,truck,s.seat,s.vehicleStep?.progress);
+      if(first && jeepView>0){
         walkEye.copy(camera.position);walkLook.copy(camera.quaternion);
         const side=s.seat===0?-.43:.43,look=s.yaw-s.jeep.heading;
         const base=eye.set(side,1.61,-.36);
@@ -527,7 +530,7 @@ export function createWorld(canvas, sites, collections) {
         truck.root.localToWorld(target);
         camera.up.copy(truck.root.localToWorld(base.add(upAxis))).sub(camera.position).normalize();
         camera.lookAt(target);
-        if(seated<1){camera.position.lerp(walkEye,1-seated);camera.quaternion.slerp(walkLook,1-seated)}
+        if(jeepView<1){camera.position.lerp(walkEye,1-jeepView);camera.quaternion.slerp(walkLook,1-jeepView)}
       }
     }
 

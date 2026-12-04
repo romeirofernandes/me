@@ -1,5 +1,5 @@
 import {seatBlend} from "./actions.js";
-import {seatExplorer} from "./jeep.js";
+import {poseJeepOccupant} from "./jeep.js";
 import * as T from "three";
 import {traveler} from "./explorer.js";
 import {mobileAnchor} from "./globe.js";
@@ -60,8 +60,7 @@ export function visitorModels(world,trucks,camp,boats){
         m.actor.reachOar(0,m.skewer.grip.getWorldPosition(hand));
       }else if(m.skewer){m.skewer.dispose();m.skewer=null}
       if(pose.driving){
-        seatExplorer(m.actor.root,trucks[v.id].root,p.seat,seated);
-        if(p.seat===0)for(let i=0;i<2;i++)m.actor.reachOar(i,trucks[v.id].grip(i,hand),seated);
+        poseJeepOccupant(m.actor,trucks[v.id],p.seat,transfer?.progress);
       }
     }
   }};

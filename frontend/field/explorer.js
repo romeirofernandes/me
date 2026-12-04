@@ -1,4 +1,5 @@
-import {seatBlend} from "./actions.js";
+import {advanceGait} from "./gait.js";
+import {seatBlend,jeepSit,phase} from "./actions.js";
 import {clone as cloneRig} from "three/addons/utils/SkeletonUtils.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -443,25 +444,37 @@ export function traveler() {
     extension = 0,
     water = 0,
     clock = 0;
-  const accents = [], arms=[];
+  const accents = [], arms=[], legs=[];
+  let gait=.92;
   const heldFood=new T.Mesh(new T.IcosahedronGeometry(.068,0),
     new T.MeshLambertMaterial({color:0xe8b463}));
   heldFood.visible=false;
   const blendedGrip=new T.Vector3(),gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
-  function reachOar(index,target,weight=1){
-    const arm=arms[index];
-    if(!arm || weight<=0)return;
-    if(weight<1)target=arm.hand.getWorldPosition(blendedGrip).lerp(target,weight);
+  function reachJoint(chain,target,weight){
+    if(!chain || weight<=0)return;
+    if(weight<1)target=chain.tip.getWorldPosition(blendedGrip).lerp(target,weight);
     // Solve in the joint parent's coordinates, including the mirrored globe frame.
     for(let pass=0;pass<4;pass++){
-      for(const joint of arm.joints){
-        arm.hand.getWorldPosition(gripPosition);
+      for(const joint of chain.joints){
+        chain.tip.getWorldPosition(gripPosition);
         joint.parent.worldToLocal(gripPosition).sub(joint.position).normalize();
         joint.parent.worldToLocal(targetPosition.copy(target)).sub(joint.position).normalize();
         turn.setFromUnitVectors(gripPosition,targetPosition);
         joint.quaternion.premultiply(turn);
       }
     }
+  }
+  const reachOar=(index,target,weight=1)=>reachJoint(arms[index],target,weight);
+  const footFrame=new T.Matrix4(),footTurn=new T.Quaternion();
+  const jointPosition=new T.Vector3(),jointScale=new T.Vector3();
+  function reachFoot(index,target,weight){
+    const leg=legs[index];
+    if(!leg || weight<=0)return;
+    reachJoint(leg,target,weight);
+    leg.tip.parent.updateWorldMatrix(true,false);
+    footFrame.copy(leg.tip.parent.matrixWorld).invert().multiply(root.matrixWorld);
+    footFrame.decompose(jointPosition,footTurn,jointScale);
+    leg.tip.quaternion.slerp(footTurn.multiply(leg.rest),weight);
   }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
@@ -472,13 +485,18 @@ export function traveler() {
     if(currentLook!==look||removed)return;
     if(currentRig){mixer.stopAllAction();mixer.uncacheRoot(currentRig);root.remove(currentRig)}
     const scene=cloneRig(template.scene),clips=template.clips;
-    currentRig=scene;seatedInJeep=false;accents.length=arms.length=0;
+    currentRig=scene;seatedInJeep=false;accents.length=arms.length=legs.length=0;
     for(const side of ["r","l"])arms.push({
-      hand:scene.getObjectByName("handslot"+side),
+      tip:scene.getObjectByName("handslot"+side),
       joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
     });
-    arms[0].hand.add(heldFood);
-    for (const name of ["head", "upperarml", "upperarmr", "upperlegl", "lowerlegl", "upperlegr", "lowerlegr"]) {
+    for(const side of ["r","l"]){
+      const tip=scene.getObjectByName("foot"+side);
+      legs.push({tip,rest:tip.getWorldQuaternion(new T.Quaternion()),
+        joints:["lowerleg","upperleg"].map(name=>scene.getObjectByName(name+side))});
+    }
+    arms[0].tip.add(heldFood);
+    for (const name of ["head", "upperarml", "upperarmr", "upperlegl", "lowerlegl", "upperlegr", "lowerlegr", "chest", "footl", "footr", "lowerarmr", "lowerarml"]) {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
     }
@@ -529,12 +547,17 @@ export function traveler() {
       Breaststroke: s.swimming ? extension : 0,
     };
     const transfer=s.vehicleStep;
-    const settled=transfer?seatBlend(transfer.progress):1;
+    const settled=transfer?(s.driving?jeepSit(transfer.progress):seatBlend(transfer.progress)):1;
+    const footSpeed=transfer?.walkSpeed??speed;
+    gait=s.gait??advanceGait(gait,footSpeed,dt);
     if(transfer){
       weights.Sit_Chair_Idle=settled;
       const wading=T.MathUtils.smoothstep(-s.y,.25,.72)*(1-settled);
       weights.Tread=wading;
-      weights.Walking_A=1-settled-wading;
+      const standing=1-settled-wading;
+      const stepWeight=s.driving?T.MathUtils.smoothstep(footSpeed,.03,1.6):1;
+      weights.Walking_A=standing*stepWeight;
+      weights.Idle=standing*(1-stepWeight);
     }
     clock += dt;
     if (actions) {
@@ -545,8 +568,11 @@ export function traveler() {
         action.setEffectiveWeight(
           T.MathUtils.lerp(action.weight, weights[name], poseGain),
         );
-      actions.Running_A.timeScale = 0.93 + speed * 0.095;
-      actions.Walking_A.timeScale = 0.72 + Math.min(speed, 3) * 0.23;
+      // Both clips use the same contact clock. The run lands a sixth of a cycle later.
+      for(const [name,offset] of [["Walking_A",0],["Running_A",1/6]]){
+        const action=actions[name];
+        action.timeScale=0;action.time=((gait+offset)%1)*action.getClip().duration;
+      }
       for (const { bone, base } of accents) bone.quaternion.copy(base);
       mixer.update(dt);
       for (const { bone, base } of accents) base.copy(bone.quaternion);
@@ -569,7 +595,20 @@ export function traveler() {
         accents[3].bone.rotateX(-.86*flail);
         accents[6].bone.rotateX(.74*flail);
       }
-      if(transfer){
+      if(transfer && s.driving){
+        const u=transfer.progress,side=s.seat===0?-1:1;
+        const lean=phase(u,.04,.28)*(1-phase(u,.60,.96));
+        accents[7].bone.rotateX(.33*lean);
+        accents[7].bone.rotateZ(side*.17*lean);
+        accents[0].bone.rotateX(.16*lean);
+        const lead=s.seat===0?3:5,trail=lead===3?5:3;
+        const knee=(index,bend)=>{
+          accents[index].bone.rotateX(-.90*bend);
+          accents[index+1].bone.rotateX(1.30*bend);
+        };
+        knee(lead,phase(u,.04,.26)*(1-phase(u,.47,.72)));
+        knee(trail,phase(u,.37,.61)*(1-phase(u,.72,.96)));
+      }else if(transfer){
         const lift=Math.sin(Math.PI*transfer.progress);
         const knee=s.seat===1?5:3;
         accents[knee].bone.rotateX(-.58*lift);
@@ -602,7 +641,7 @@ export function traveler() {
     const follow=T.MathUtils.smoothstep(u,release,1);
     const weight=T.MathUtils.smoothstep(u,0,.14)*(1-follow);
     const target=root.localToWorld(new T.Vector3(-.31,1.13+.32*swing-.18*follow,-.17+.62*swing+.12*follow));
-    arms[0].hand.getWorldPosition(gripPosition);
+    arms[0].tip.getWorldPosition(gripPosition);
     target.lerp(gripPosition,1-weight);
     reachOar(0,target);
   }
@@ -613,5 +652,5 @@ export function traveler() {
     return accents[0].bone.localToWorld(out.set(0,.075,.235));
   }
   function nod(angle){accents[0]?.bone.rotateX(angle)}
-  return { root, update, stroke, reachOar, tossPose,mouth,nod,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
+  return { root, update, stroke, reachOar, reachFoot, tossPose,mouth,nod,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
 }

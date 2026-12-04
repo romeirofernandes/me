@@ -1,4 +1,5 @@
 import * as T from "three";
+import {phase} from "./actions.js";
 import {coachwork,roadWheel,wheelArch,headlamp,underbodyShade} from "./coachwork.js";
 import {ground} from "./island.js";
 import {axles,wheelPoint,wetness} from "./driving.js";
@@ -73,6 +74,9 @@ export function jeep(spec,number){
       box(side*.91,.61,-.04,.33,.026,.86,"#5e6057");
       for(let j=0;j<8;j++)box(side*.94,.63,-.40+j*.095,.21,.015,.015,"#81887f");
       box(side*.97,.59,-.04,.28,.07,1.02,rim);
+      for(const z of [-.28,.06])bar([side*.96,.59,z],[side*1.04,.33,z],.023,iron);
+      box(side*1.045,.33,-.11,.20,.04,.41,iron);
+      for(const z of [-.25,-.16,-.07,.02])box(side*1.045,.355,z,.16,.012,.018,rim);
       box(side*.66,1.03,-1.632,.17,.085,.035,"#a84e3b");
       box(side*.43,.86,-.26,.62,.17,.63,seat);box(side*.43,1.16,-.55,.63,.58,.115,seat,-.18);
       p("oval",side*.43,.934,-.26,.301,.039,.286,seat);
@@ -85,6 +89,10 @@ export function jeep(spec,number){
         bar([side*.43-.225,height,z],[side*.43+.225,height,z],.005,"#ab8f72");
       }
       bar([x,1.26,.44],[x,1.92,.23],.042,rim);
+      // The rubber grab handle faces the opening on both windshield pillars.
+      bar([x,1.32,.42],[side*.91,1.32,.21],.018,rim);
+      bar([side*.91,1.32,.21],[side*.91,1.57,.18],.027,rubber);
+      bar([side*.91,1.57,.18],[x,1.57,.34],.018,rim);
       bar([x,1.09,-1.41],[x,hoopHeight,-.74],.05,iron);
       bar([x,hoopHeight,-.74],[x,1.19,-.69],.05,iron);
       bar([x,1.40,.39],[x*1.24,1.48,.28],.021,iron);
@@ -282,7 +290,6 @@ export function jeep(spec,number){
   // Hands hold the rim at ten and two and turn with it, sliding once the wheel passes a quarter turn.
   function grip(index,out,turn=steering.rotation.z){
     const a=(index?Math.PI/6:Math.PI*5/6)+T.MathUtils.clamp(turn,-1.1,1.1);
-    root.updateWorldMatrix(true,true);
     return column.localToWorld(out.set(.183*Math.cos(a),.183*Math.sin(a),-.02));
   }
   return {root,grip,mirrors,mirrorTarget,update(v,darkness){
@@ -317,7 +324,7 @@ export function jeep(spec,number){
 // Seat and cockpit are rigid points on the sprung chassis, including on a side slope.
 const seatMatrix=new T.Matrix4(),frame=new T.Matrix4();
 const mountPosition=new T.Vector3(),mountRotation=new T.Quaternion(),mountScale=new T.Vector3();
-export function seatExplorer(actor,chassis,seat,weight=1){
+function seatExplorer(actor,chassis,seat,weight=1){
   if(weight<=0)return;
   chassis.updateWorldMatrix(true,false);
   actor.parent.updateWorldMatrix(true,false);
@@ -325,4 +332,29 @@ export function seatExplorer(actor,chassis,seat,weight=1){
   frame.copy(actor.parent.matrixWorld).invert().multiply(chassis.matrixWorld).multiply(seatMatrix);
   frame.decompose(mountPosition,mountRotation,mountScale);
   actor.position.lerp(mountPosition,weight);actor.quaternion.slerp(mountRotation,weight);actor.scale.lerp(mountScale,weight);
+}
+
+const contactPoint=new T.Vector3();
+export function poseJeepOccupant(actor,truck,seat,progress=1){
+  const chassis=truck.root,side=seat===0?-1:1;
+  seatExplorer(actor.root,chassis,seat,phase(progress,.78,1));
+  if(progress>0 && progress<1){
+    const brace=phase(progress,.055,.28)*(1-phase(progress,.58,.85));
+    actor.reachOar(seat,chassis.localToWorld(contactPoint.set(side*.91,1.45,.195)),brace);
+    // The leading boot takes weight on the running board, then clears the sill.
+    const over=phase(progress,.48,.74);
+    const leadingX=side*(1.045*(1-over)+.29*over);
+    const leadingY=.50+.35*over+.37*Math.sin(over*Math.PI);
+    actor.reachFoot(1-seat,chassis.localToWorld(contactPoint.set(leadingX,leadingY,-.10+.22*over)),
+      phase(progress,.06,.27)*(1-phase(progress,.76,.96)));
+    // Bring the outside boot in after the body has risen, then release into the seated clip.
+    const follow=phase(progress,.43,.87);
+    actor.reachFoot(seat,chassis.localToWorld(contactPoint.set(side*(1.38-.78*follow),
+      .16+.69*follow+.53*Math.sin(follow*Math.PI),-.19+.29*follow)),
+      phase(progress,.12,.30)*(1-phase(progress,.83,1)));
+  }
+  if(seat===0){
+    const gripWeight=phase(progress,.73,.98);
+    if(gripWeight>0)for(let i=0;i<2;i++)actor.reachOar(i,truck.grip(i,contactPoint),gripWeight);
+  }
 }

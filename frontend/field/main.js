@@ -3,6 +3,7 @@ import {createFleet,onboardPoint,separate} from "./fleet.js";
 import {islandSession} from "./visitors.js";
 import {startVehicleStep,advanceVehicleStep,startBasketStep,advanceBasketStep,startToss,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
+import {advanceGait,walkingSpeed} from "./gait.js";
 import {mountMusic} from "./sound.js";
 import {islandSounds} from "./sfx.js";
 import {mountJoystick,followTravel} from "./joystick.js";
@@ -86,7 +87,8 @@ function enterVehicle(v,seat){
   }else{
     if(v.kind==="boat"){s.boat=v;s.rowing=true}
     if(boarding){
-      startVehicleStep(s,true);s.pitch=0;s.zoom=0;
+      startVehicleStep(s,true);
+      if(v.kind==="boat"){s.pitch=0;s.zoom=0}
     }else Object.assign(s,onboardPoint(v,seat),{facing:v.heading});
   }
   if(seat!==0)s.route=null;
@@ -628,7 +630,10 @@ function frame(ms) {
     lastHud = t;
   }
   session.update(t,t-acc);
-  sounds.update(s,t,Math.min(.1,frameDt));
+  const gaitBefore=s.gait??.92,footSpeed=walkingSpeed(s);
+  s.gait=advanceGait(gaitBefore,footSpeed,Math.min(.1,frameDt));
+  const heelStrike=footSpeed>=.35 && (s.gait<.5)!==(gaitBefore<.5);
+  sounds.update(s,t,Math.min(.1,frameDt),heelStrike);
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }
