@@ -297,5 +297,21 @@ export function islandSounds(button){
       memory.pages=pages;
     }
   }
-  return {update,click(){if(ready())tone({frequency:1800,to:1600,volume:.04,decay:.03})}};
+  // A two-note Jeep horn: square reeds through a small speaker cone.
+  function horn(volume=1){
+    if(!ready()||volume<=0)return;
+    const now=ctx.currentTime,out=gain(0),tone=filter("lowpass",2200,.9),body=filter("peaking",900,1.2);
+    body.gain.value=6;
+    out.gain.setValueAtTime(0,now);
+    out.gain.linearRampToValueAtTime(.075*volume,now+.02);
+    out.gain.setValueAtTime(.075*volume,now+.36);
+    out.gain.exponentialRampToValueAtTime(.0001,now+.5);
+    tone.connect(body).connect(out).connect(master);
+    for(const frequency of [392,494]){
+      const o=ctx.createOscillator();o.type="square";o.frequency.value=frequency;
+      o.frequency.setValueAtTime(frequency*.985,now);o.frequency.linearRampToValueAtTime(frequency,now+.05);
+      o.connect(tone);o.start(now);o.stop(now+.52);
+    }
+  }
+  return {update,horn,click(){if(ready())tone({frequency:1800,to:1600,volume:.04,decay:.03})}};
 }
