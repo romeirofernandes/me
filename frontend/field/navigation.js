@@ -227,6 +227,7 @@ export function chart(s, mountControls, walkingTrail) {
       {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
       ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="jeep"?v.name:v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
     ] : [];
+    const pins=new Set(controls.pins);
     for (const d of [...controls.pins, ...destinations,...details]) {
       if(px(d.x)<0||py(d.z)<0||px(d.x)>w||py(d.z)>h)continue;
       if (!atlas.hidden) {
@@ -240,7 +241,7 @@ export function chart(s, mountControls, walkingTrail) {
         }
       }
       g.fillStyle = d === s.route ? "#ffbc68" : "#f1ebca";
-      if(controls.pins.includes(d)){
+      if(pins.has(d)){
         g.save();g.translate(px(d.x),py(d.z));g.scale(w/c.clientWidth,w/c.clientWidth);
         g.fillStyle="#ffbc73";g.strokeStyle="#2b231d";g.lineWidth=1.7;
         g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-11,-11,-4,-16,0,-16);g.bezierCurveTo(6,-16,10,-10,0,0);g.fill();g.stroke();

@@ -22,6 +22,7 @@ export default function PdfViewer({ url, onLoad }) {
     async function renderPages() {
       try {
         const pdf = await loadingTask.promise;
+        if (cancelled) return;
         onLoadRef.current?.(pdf.numPages);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         for (let index = 1; index <= pdf.numPages && !cancelled; index++) {

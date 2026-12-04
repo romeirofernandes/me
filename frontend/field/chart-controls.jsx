@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import GlideSelect from "./vendor/GlideSelect";
 import SlingSlider from "./vendor/SlingSlider";
-import { Button, buttonVariants } from "../src/components/ui/Button.jsx";
+import { Button } from "../src/components/ui/Button.jsx";
+import { buttonVariants } from "../src/components/ui/button-variants.js";
 import { destinations } from "./places";
 import { cast } from "./explorer.js";
 

@@ -30,7 +30,8 @@ export function oakWood(){
 export function oakMaterial(){
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,alphaTest:.36});
   if(typeof document!=="undefined"){
-    m.map=new T.TextureLoader().load(new URL("./assets/oak-bough.webp",import.meta.url).href);
+    // A missing texture leaves the leaves untextured rather than breaking the scene.
+    m.map=new T.TextureLoader().load(new URL("./assets/oak-bough.webp",import.meta.url).href,undefined,undefined,()=>console.warn("oak texture failed to load"));
     m.map.colorSpace=T.SRGBColorSpace;
     m.map.anisotropy=4;
   }

@@ -1,4 +1,4 @@
-import { buttonVariants } from "../src/components/ui/Button.jsx";
+import { buttonVariants } from "../src/components/ui/button-variants.js";
 import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";

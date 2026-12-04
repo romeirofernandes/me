@@ -13,6 +13,8 @@ import {
   resolveHeatmapSeparatorStrokeDasharray,
 } from "./heatmap-utils";
 
+const quarterLabel = (quarter: number) => `Q${quarter}`;
+
 /** Marker for reliably identifying {@link HeatmapSeparator} in chart child trees. */
 export const HEATMAP_SEPARATOR_MARKER = "__isHeatmapSeparator" as const;
 
@@ -81,7 +83,7 @@ export const HeatmapSeparator = memo(function HeatmapSeparator({
   startOffset,
   labelOffset = 0,
   showLabels = false,
-  labelFormat = (quarter) => `Q${quarter}`,
+  labelFormat = quarterLabel,
   labelClassName,
   strokeStyle = "solid",
   strokeDasharray,

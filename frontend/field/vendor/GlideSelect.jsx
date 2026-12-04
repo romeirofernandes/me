@@ -191,10 +191,6 @@ export default function GlideSelect({
     return () => document.removeEventListener('pointerdown', onDown, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
-  useEffect(() => {
-    if (disabled && phase !== 'closed') close('instant');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled]);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const rowAt = y => {

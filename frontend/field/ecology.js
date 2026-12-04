@@ -35,7 +35,7 @@ export function pondLife(school,foodMeshes,s,t,dt){
 }
 export function fireflies(){
  const group=new T.Group(),positions=new Float32Array(100*3),geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(positions,3));
- const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{clock:{value:0}},vertexShader:`uniform float clock;varying float glow;void main(){float id=position.x*3.7+position.z;vec3 p=position+vec3(sin(clock*.52+id),sin(clock*.86+id)*.45,cos(clock*.67+id));glow=pow(.5+.5*sin(clock*1.7+id),2.);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(52./max(.8,-mv.z),1.5,12.);}`,fragmentShader:`varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(1.,.89,.34,(1.-smoothstep(0.,1.,r))*glow);}`});
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{clock:{value:0}},vertexShader:`uniform float clock;varying float glow;void main(){float id=position.x*3.7+position.z;vec3 p=position+vec3(sin(clock*.52+id),sin(clock*.86+id)*.45,cos(clock*.67+id));float pulse=.5+.5*sin(clock*1.7+id);glow=pulse*pulse;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(52./max(.8,-mv.z),1.5,12.);}`,fragmentShader:`varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(1.,.89,.34,(1.-smoothstep(0.,1.,r))*glow);}`});
  group.add(new T.Points(geo,mat));return {group,mat,positions}
 }
 
@@ -43,7 +43,7 @@ export function fireflies(){
 export function gardenButterflies() {
   const kinds = ["copper","silver","azure","lilac"];
   const materials = kinds.map(kind => {
-    const map = new T.TextureLoader().load(new URL(`./assets/butterfly-${kind}.png`,import.meta.url).href);
+    const map = new T.TextureLoader().load(new URL(`./assets/butterfly-${kind}.png`,import.meta.url).href,undefined,undefined,()=>console.warn("butterfly texture failed to load"));
     map.colorSpace = T.SRGBColorSpace;
     map.repeat.x = .25;
     return new T.SpriteMaterial({map, transparent:true, depthWrite:false});

@@ -19,7 +19,7 @@ export function BlurText({ as = "span", text, delay = 0, stagger = 0.08, classNa
         <m.span
           key={`${word}-${index}`}
           aria-hidden="true"
-          className="inline-block will-change-[filter,transform]"
+          className="inline-block"
           variants={{
             hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(10px)" },
             visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: EASE_OUT } },
