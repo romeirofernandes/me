@@ -1,4 +1,3 @@
-import { buttonVariants } from "../src/components/ui/button-variants.js";
 import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";
@@ -7,20 +6,13 @@ import { mountFlightMap } from "./map.js";
 import { landingRange } from "./fighter/approach.js";
 import { flightAudio } from "./audio.js";
 import { placeStations } from "./landmarks.js";
+import { styleButtons } from "./buttons.js";
+import { followDaylight } from "./daylight.js";
+import { createPanel } from "./pages.js";
+import { createStickInput } from "./stick-input.js";
 
 const $ = (id) => document.getElementById(id);
-const flightButton = buttonVariants({ variant: "secondary", size: "sm" });
-for (const control of document.querySelectorAll("button, .back")) {
-  const style = control.matches(".back, nav button, .call, #room-copy")
-    ? buttonVariants({ variant: control.matches("#portfolio, .call") ? "primary" : "secondary", size: "md" })
-    : flightButton;
-  control.classList.add(...style.split(" "));
-}
-// Keyboard users still get focus rings, but only once they press Tab.
-addEventListener("keydown", (e) => {
-  if (e.key === "Tab") document.documentElement.dataset.tabbing = "";
-}, true);
-addEventListener("pointerdown", () => delete document.documentElement.dataset.tabbing, true);
+styleButtons();
 const world = $("world"),
   panel = $("panel"),
   ctx = world.getContext("2d", { alpha: false });
@@ -99,37 +91,17 @@ const keys = new Set();
 let dirty = true,
   destination = null,
   airfield = null,
-  touchBoost = false,
-  padView = false,
-  padRoll = false,
-  padFire = false,
-  padBlocked = false;
+  touchBoost = false;
 let image,
   hintTimer,
   last = performance.now();
 // Use local wall time, including when a sleeping tab returns in a different time zone.
-let clockTimer;
-function syncDaylight() {
-  clearTimeout(clockTimer);
-  const now = new Date();
-  const hour = now.getHours();
-  const light = themeForHour(hour);
-  const period = light === "day" ? (hour < 12 ? "morning" : "afternoon") : light;
-  document.documentElement.dataset.period = period;
-  document.documentElement.dataset.theme = light;
-  const sky = getComputedStyle(document.documentElement).getPropertyValue("--sky").trim();
-  document.querySelector('meta[name="theme-color"]').content = sky;
+followDaylight((light) => {
   if (light !== params.timeOfDay) {
     params.timeOfDay = light;
     scene.setParams(scene===solo?params:{...params,intro:false,view:"chase",trails:false});
     dirty = true;
   }
-  clockTimer = setTimeout(syncDaylight, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
-}
-syncDaylight();
-window.addEventListener("pageshow", syncDaylight);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) syncDaylight();
 });
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const offset = (d) => d - scene.worldSize * Math.round(d / scene.worldSize);
@@ -351,161 +323,27 @@ window.onkeyup = (e) => {
   keys.delete(e.code);
   if (e.code === "KeyF") heldFire = false;
 };
+const controls = createStickInput({
+  keys,
+  joystick,
+  boostHeld: () => touchBoost,
+  inRoom: () => rooms?.active,
+  roll,
+  toggleView,
+  fire,
+});
 
-function controls() {
-  let stickX = 0,
-    stickY = 0,
-    thrust = 0;
-  // Browsers can deny gamepad access inside a frame. Pointer and joystick
-  // input still work there. Edge-trigger the buttons, so one press is one roll.
-  if (!padBlocked && navigator.getGamepads) {
-    try {
-      const pad = Array.from(navigator.getGamepads()).find((p) => p?.connected);
-      if (pad) {
-        const axis = (v) =>
-          Math.abs(v) > 0.16 ? (Math.sign(v) * (Math.abs(v) - 0.16)) / 0.84 : 0;
-        const btn = (i) => Number(pad.buttons[i]?.value || 0);
-        stickX = axis(pad.axes[0] || 0) + btn(15) - btn(14);
-        stickY = -axis(pad.axes[1] || 0) + btn(12) - btn(13);
-        thrust = btn(7);
-        if (btn(0) && !padRoll) roll();
-        if (btn(3) && !padView) toggleView();
-        if (btn(2) && (!padFire || rooms?.active)) fire();
-        padFire = !!btn(2);
-        padRoll = !!btn(0);
-        padView = !!btn(3);
-      } else {
-        padView = padRoll = padFire = false;
-      }
-    } catch {
-      padBlocked = true;
-    }
-  }
-  const down = (a, b) => Number(keys.has(a) || keys.has(b));
-  return {
-    turn: clamp(
-      joystick.stick.x ||
-        stickX ||
-        down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft"),
-      -1,
-      1,
-    ),
-    climb: clamp(
-      joystick.stick.y ||
-        stickY ||
-        down("KeyW", "ArrowUp") - down("KeyS", "ArrowDown"),
-      -1,
-      1,
-    ),
-    boost: Math.max(
-      thrust,
-      Number(touchBoost || down("ShiftLeft", "ShiftRight")),
-    ),
-  };
-}
-function openPanel(title, eyebrow = "") {
-  reset();
-  panel.classList.remove("field-notes","record-panel");
-  $("panel-title").textContent = title;
-  $("panel-eyebrow").textContent = eyebrow;
-  $("panel-eyebrow").hidden = !eyebrow;
-  $("panel-body").replaceChildren();
-  flightMap.collapse();
-  panel.hidden = false;
-  panel.focus({ preventScroll: true });
-}
-function closePanel() {
-  if (panel.hidden) return;
-  panel.hidden = true;
-  panel.dispatchEvent(new Event("close"));
-  dirty = true;
-  world.focus({ preventScroll: true });
-}
-$("close").onclick = closePanel;
-function element(tag, text, parent, variant = "secondary") {
-  const el = document.createElement(tag);
-  if (tag === "button" || tag === "a") el.className = buttonVariants({ variant, size: "md" });
-  el.textContent = text;
-  parent.append(el);
-  return el;
-}
-const pageByStation = new Map();
+const { openPanel, closePanel, element, listen } = createPanel({
+  panel,
+  world,
+  beforeOpen: reset,
+  collapseMap: () => flightMap.collapse(),
+  afterClose: () => {
+    dirty = true;
+  },
+  fieldNotes: (station) => scene.atDesk && station === airfield,
+});
 function showPilot(){listen(stations.find(station=>station.band==="About me"))}
-
-function listen(station) {
-  openPanel(station.name, station.band);
-  panel.classList.toggle("field-notes", scene.atDesk && station === airfield);
-  const root = $("panel-body"),
-    pages = station.pages;
-  const page = element("article", "", root);
-  page.className = "page";
-  const nav = element("div", "", root);
-  nav.className = "pages";
-  nav.hidden = pages.length < 2;
-  const prev = element("button", "←", nav),
-    dots = element("div", "", nav),
-    next = element("button", "→", nav);
-  prev.setAttribute("aria-label", "Previous");
-  next.setAttribute("aria-label", "Next");
-  dots.className = "dots";
-  const marks = pages.map((p, i) => {
-    const dot = document.createElement("button");
-    dot.setAttribute("aria-label", p.title + " · " + (i + 1) + " of " + pages.length);
-    dot.onclick = () => show(i);
-    dots.append(dot);
-    return dot;
-  });
-  function show(n) {
-    n = (n + pages.length) % pages.length;
-    pageByStation.set(station, n);
-    const p = pages[n];
-    page.replaceChildren();
-    if (p.image) {
-      const figure = element("figure", "", page),
-        img = document.createElement("img");
-      img.src = p.image;
-      img.alt = p.title;
-      img.decoding = "async";
-      img.onload = () => figure.classList.add("loaded");
-      figure.append(img);
-    }
-    const head = element("div", "", page);
-    head.className = "page-head";
-    if (p.logo?.src) {
-      const logo = document.createElement("img");
-      logo.src = p.logo.src;
-      logo.alt = "";
-      logo.className = "logo" + (p.logo.padded ? " padded" : "");
-      if (p.logo.tone) logo.style.background = p.logo.tone;
-      head.append(logo);
-    }
-    const heading = element("div", "", head);
-    element("h3", p.title, heading);
-    if (p.meta) element("small", p.meta, heading);
-    element("p", p.text, page);
-    if (p.tags?.length) {
-      const tags = element("ul", "", page);
-      tags.className = "tags";
-      for (const tag of p.tags) element("li", tag, tags);
-    }
-    if (p.link) {
-      const link = element("a", "Open ↗", page, "primary");
-      link.href = p.link;
-      link.target = p.link.startsWith("mailto:") ? "_self" : "_blank";
-      link.rel = "noopener";
-    }
-    // Warm the neighbouring photos so paging feels instant.
-    for (const d of [1, -1]) {
-      const near = pages[(n + d + pages.length) % pages.length];
-      if (near.image) new Image().src = near.image;
-    }
-    marks.forEach((m, i) => m.setAttribute("aria-current", String(i === n)));
-    prev.onclick = () => show(n - 1);
-    next.onclick = () => show(n + 1);
-    root.scrollTop = 0;
-  }
-  show(pageByStation.get(station) || 0);
-}
 const flightMap = mountFlightMap(solo, stations, station => {
   if (!panel.hidden) closePanel();
   routeTo(station);
