@@ -30,6 +30,8 @@ export function islandSession(s,onSeat,onLost){
     s.profile={name:name.value.trim().slice(0,22)||"Explorer",look:outfit.selectedIndex};
     send({type:"profile",...s.profile});try{localStorage.setItem("paradise.explorer",JSON.stringify(s.profile))}catch{/* storage can be blocked */}
   });
+  // Identifies this page to the island so a dropped connection can pick up its seat again.
+  const resume=crypto.randomUUID?.()??String(Math.random()).slice(2)+Date.now();
   let ws,id,ready=false,suspended=false,retry=0,timer,pending=false,nextSend=-1,lastInterval=0,rideStream=false;
   s.visitors=new Map();
   function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}
@@ -50,13 +52,16 @@ export function islandSession(s,onSeat,onLost){
     const url=new URL("/ws/globe",import.meta.env.VITE_MAVERICK_SERVER||location.origin);
     url.protocol=url.protocol==="https:"?"wss:":"ws:";
     const socket=ws=new WebSocket(url);
-    ws.onopen=()=>send({type:"join",custom,...s.profile});
+    ws.onopen=()=>send({type:"join",custom,resume,...s.profile});
     ws.onmessage=e=>{
       if(socket!==ws)return;
       const m=JSON.parse(e.data);
       if(m.type==="welcome"){
-        if(s.vehicle)onLost();
+        const kept=s.vehicle && m.seat?.vehicle===s.vehicle.id && m.seat.seat===s.seat;
+        if(s.vehicle && !kept)onLost();
+        s.dial=m.dial??null;
         if(!custom){s.profile.look=m.look;outfit.selectedIndex=m.look}
+        if(m.seat && !kept)send({type:"leave"});
         rideStream=m.rideStream===true;id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
       }else if(m.type==="seat"){
         pending=false;
@@ -69,6 +74,8 @@ export function islandSession(s,onSeat,onLost){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
+      }else if(m.type==="dial"){
+        s.dial=m.hour??null;
       }else if(m.type==="impact"){
         showImpact(m);
       }else if(m.type==="nudge"&&!s.vehicle){
@@ -81,13 +88,18 @@ export function islandSession(s,onSeat,onLost){
     ws.onclose=()=>{
       if(ws!==socket)return;
       remote.reset();ready=false;pending=false;
-      if(id){if(s.vehicle)onLost();for(const v of Object.values(s.fleet))v.seats.fill(null)}
+      // Keep driving through a dropped connection. The room holds the seat
+      // for a few seconds and the welcome on reconnect confirms it.
+      if(id){
+        for(const v of Object.values(s.fleet))v.seats.fill(null);
+        if(s.vehicle)s.vehicle.seats[s.seat]="local";
+      }
       id=null;status.textContent="Exploring solo · reconnecting";
       if(!suspended)timer=setTimeout(connect,Math.min(15000,1600*2**retry++));
     };
   }
   status.textContent="Joining the island…";connect();
-  window.addEventListener("pagehide",()=>{suspended=true;clearTimeout(timer);ws.close()});
+  window.addEventListener("pagehide",()=>{suspended=true;clearTimeout(timer);send({type:"bye"});ws.close()});
   window.addEventListener("pageshow",e=>{if(e.persisted){suspended=false;connect()}});
   function claim(v,swap=false){
     if(pending)return;
@@ -109,7 +121,7 @@ export function islandSession(s,onSeat,onLost){
       drive:s.vehicle&&s.seat===0?(proposal.kind==="balloon"?{...proposal,burner:!!s.burner}:proposal):undefined});
   }
   let lastImpact=-Infinity;
-  return {claim,setLook,sendPose:()=>{if(ready)transmit()},carContact(from,v){
+  return {claim,setLook,turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
     const hit=sweepCars(from,v,Object.values(s.fleet));
     if(!hit)return;
     // Submit the unconstrained motion so the Worker can apply one impulse to both owners.

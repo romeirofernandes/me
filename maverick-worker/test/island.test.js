@@ -249,3 +249,59 @@ test("a Jeep keeps moving and everyone sees one shove per contact",()=>{
     assert.ok(hits[0].vy>5 && hits[0].vz>0);
   }
 });
+
+function joiner(room,id,resume){
+  const events=[],ws={send:raw=>events.push(JSON.parse(raw)),close(){ws.closed=true}};
+  const peer={p:{id,vehicle:null,seat:-1,x:0,y:8,z:-15,mode:"walk"},messages:0,seen:Date.now(),tokens:60,filled:Date.now()};
+  room.peers.set(ws,peer);
+  const send=m=>room.message(ws,peer,JSON.stringify(m));
+  send({type:"join",name:id,look:0,resume});
+  return {ws,peer,send,events};
+}
+
+test("a backlog of movement after a stall is thinned instead of disconnecting the driver",()=>{
+  const room=new IslandRoom(),v=room.fleet.jeep,a=joiner(room,"a","resume-aaaa");
+  a.send({type:"move",x:v.x,y:v.y,z:v.z});a.send({type:"board",vehicle:"jeep"});
+  for(let i=0;i<120;i++)a.send({type:"move",x:v.x,y:v.y,z:v.z,drive:{...v,x:v.x+.01}});
+  assert.ok(room.peers.has(a.ws));assert.equal(v.seats[0],a.peer.p.id);
+  clearInterval(room.timer);
+});
+
+test("a reconnect picks up the held seat, a goodbye frees it straight away",()=>{
+  const room=new IslandRoom(),v=room.fleet.jeep;
+  const a=joiner(room,"a","resume-bbbb"),b=joiner(room,"b","resume-cccc");
+  for(const u of [a,b]){u.send({type:"move",x:v.x,y:v.y,z:v.z});u.send({type:"board",vehicle:"jeep"})}
+  const driver=a.peer.p.id;
+  room.drop(a.ws);
+  assert.equal(v.seats[0],driver);
+  room.tick();assert.ok(b.events.at(-1).players.some(p=>p.id===driver));
+  const again=joiner(room,"a","resume-bbbb");
+  const welcome=again.events.find(e=>e.type==="welcome");
+  assert.deepEqual(welcome.seat,{vehicle:"jeep",seat:0});assert.equal(welcome.id,driver);
+  const far={...v,x:v.x+40};
+  again.send({type:"move",x:far.x,y:v.y,z:v.z,drive:far});
+  assert.equal(v.x,far.x);
+  again.send({type:"bye"});
+  assert.equal(v.seats[0],null);assert.equal(v.seats[1],b.peer.p.id);
+  clearInterval(room.timer);
+});
+
+test("parked vehicles stay put after everyone leaves and the dial is shared",async()=>{
+  const stored=new Map(),storage={get:async k=>stored.get(k),put:async(k,v)=>{stored.set(k,structuredClone(v))}};
+  const room=new IslandRoom({storage,blockConcurrencyWhile:f=>f()}),v=room.fleet.jeep;
+  const a=joiner(room,"a","resume-dddd"),b=joiner(room,"b","resume-eeee");
+  a.send({type:"dial",hour:18});
+  assert.equal(b.events.at(-1).hour,18);
+  a.send({type:"move",x:v.x,y:v.y,z:v.z});a.send({type:"board",vehicle:"jeep"});
+  a.send({type:"move",x:v.x,y:v.y,z:v.z,drive:{...v,x:v.x+1}});
+  const left=v.x;
+  a.send({type:"bye"});b.send({type:"bye"});
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(room.fleet.jeep.x,left);
+  const next=new IslandRoom({storage,blockConcurrencyWhile:f=>f()});
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(next.fleet.jeep.x,left);assert.deepEqual(next.fleet.jeep.seats,[null,null]);
+  const c=joiner(next,"c","resume-ffff");
+  assert.equal(c.events[0].dial,null);
+  clearInterval(next.timer);
+});

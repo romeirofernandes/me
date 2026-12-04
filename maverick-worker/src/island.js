@@ -42,17 +42,44 @@ function activity(peer,m,now){
       x:p.x,y:p.y,z:p.z,facing:p.facing};
   }
 }
+const hold=20000,dials=[null,6,12,18,24];
+// Parked vehicles outlive the visit. Only resting poses are kept.
+function parked(v){
+  const {seats,recoiling,...rest}=v;
+  return {...rest,speed:0,spin:0,vx:0,vy:0,vz:0,throttle:0,burner:false};
+}
 export class IslandRoom {
   moorings=createFleet();
   fleet=createFleet();
   peers=new Map();
+  // Seats of explorers whose connection dropped without saying goodbye.
+  held=new Map();
   changed=new Set();
   timer=null;
+  dial=null;
+  dirty=false;
+  savedAt=0;
+  constructor(state){
+    this.storage=state?.storage;
+    state?.blockConcurrencyWhile?.(async()=>{
+      const saved=await this.storage.get("fleet").catch(()=>null);
+      for(const [id,v] of Object.entries(saved??{})){
+        const own=this.fleet[id];
+        if(own && v && position(v) && own.kind===v.kind)Object.assign(own,parked(v),{id,kind:own.kind,seats:own.seats});
+      }
+    });
+  }
+  save(force=false){
+    if(!this.storage || !this.dirty || !force && Date.now()-this.savedAt<4000)return;
+    this.dirty=false;this.savedAt=Date.now();
+    const fleet=Object.fromEntries(Object.entries(this.fleet).map(([id,v])=>[id,parked(v)]));
+    this.storage.put("fleet",fleet).catch(()=>{this.dirty=true});
+  }
   fetch(){
     const {0:client,1:ws}=new WebSocketPair();ws.accept();
     if(this.peers.size>=40){ws.close(1013,"Island full");return new Response(null,{status:101,webSocket:client})}
     const p={id:crypto.randomUUID(),x:0,z:-15,y:ground(0,-15),facing:0,mode:"walk",vehicle:null,seat:-1};
-    const peer={p,ready:false,seen:Date.now(),messages:0};
+    const peer={p,ready:false,seen:Date.now(),messages:0,tokens:60,filled:Date.now()};
     this.peers.set(ws,peer);
     ws.addEventListener("message",e=>this.message(ws,peer,e.data));
     ws.addEventListener("close",()=>this.drop(ws));
@@ -72,32 +99,74 @@ export class IslandRoom {
     }
     p.vehicle=null;p.seat=-1;p.mode="walk";delete p.climb;
   }
-  drop(ws){
+  drop(ws,clean=false){
     const peer=this.peers.get(ws);if(!peer)return;
-    const v=this.fleet[peer.p.vehicle];
-    this.release(peer.p);this.peers.delete(ws);
+    this.peers.delete(ws);try{ws.close()}catch{}
+    const p=peer.p,v=this.fleet[p.vehicle];
+    if(!clean && peer.ready && peer.resume && v){
+      // A dropped connection keeps its seat for a moment so a reconnect
+      // carries on driving instead of tipping the explorer out.
+      if(p.seat===0){v.speed=v.spin=v.vx=v.vy=v.vz=0;v.sampleTime=Date.now()/1000;this.changed.add(v.id)}
+      this.held.set(peer.resume,{p,until:Date.now()+hold});
+    }else this.vacate(p);
+    this.idle();
+  }
+  vacate(p){
+    const v=this.fleet[p.vehicle];
+    this.release(p);this.dirty=true;
     if(v?.kind==="balloon"&&v.seats.every(id=>id===null)&&v.y-Math.max(0,ground(v.x,v.z))>1){
-      Object.assign(v,this.moorings[v.id],{seats:[null,null]});
-    }try{ws.close()}catch{}
-    if(!this.peers.size){clearInterval(this.timer);this.timer=null;this.changed.clear();this.fleet=createFleet()}
+      Object.assign(v,this.moorings[v.id],{seats:[null,null]});this.changed.add(v.id);
+    }
+  }
+  idle(){
+    if(this.peers.size||this.held.size)return;
+    clearInterval(this.timer);this.timer=null;this.changed.clear();this.dial=null;this.save(true);
   }
   message(ws,peer,raw){
     if(!this.peers.has(ws))return;
-    if(typeof raw!=="string"||raw.length>2000||++peer.messages>22){this.drop(ws);return}
+    if(typeof raw!=="string"||raw.length>2000||++peer.messages>200){this.drop(ws);return}
     let m;try{m=JSON.parse(raw)}catch{return}
     if(!m||typeof m!=="object")return;
-    peer.seen=Date.now();const p=peer.p;
+    const arrived=Date.now();
+    // A stalled connection delivers its backlog at once. Skip surplus
+    // movement rather than disconnecting the explorer.
+    peer.tokens=Math.min(90,(peer.tokens??60)+(arrived-(peer.filled??arrived))*.045);peer.filled=arrived;
+    if(m.type==="move"){if(peer.tokens<1)return;peer.tokens--}
+    peer.seen=arrived;let p=peer.p;
     if(!peer.ready){
       if(m.type!=="join")return;
+      const resume=typeof m.resume==="string"&&m.resume.length>=8&&m.resume.length<=64?m.resume:null;
+      if(resume){
+        peer.resume=resume;
+        for(const [socket,other] of this.peers)if(other!==peer && other.resume===resume){
+          // The old socket has not noticed it is gone yet. Take its place.
+          this.held.set(resume,{p:other.p,until:Date.now()+hold});
+          this.peers.delete(socket);try{socket.close()}catch{}
+        }
+        const kept=this.held.get(resume);
+        if(kept){
+          this.held.delete(resume);
+          if(this.fleet[kept.p.vehicle]?.seats[kept.p.seat]===kept.p.id){peer.p=p=kept.p;peer.driven=Date.now();peer.resumed=true}
+          else this.vacate(kept.p);
+        }
+      }
       profile(p,m);
       if(!m.custom){
         const used=new Set([...this.peers.values()].filter(other=>other.ready).map(other=>other.p.look));
         if(used.has(p.look))p.look=[0,1,2,3].find(i=>!used.has(i))??p.look;
       }
       peer.ready=true;
-      ws.send(JSON.stringify({type:"welcome",rideStream:true,id:p.id,look:p.look,fleet:this.fleet}));return;
+      ws.send(JSON.stringify({type:"welcome",rideStream:true,id:p.id,look:p.look,fleet:this.fleet,dial:this.dial,
+        seat:p.vehicle?{vehicle:p.vehicle,seat:p.seat}:null}));return;
     }
     if(m.type==="profile"){profile(p,m);return}
+    if(m.type==="bye"){this.drop(ws,true);return}
+    if(m.type==="dial"){
+      this.dial=dials.includes(m.hour)?m.hour:null;
+      const message=JSON.stringify({type:"dial",hour:this.dial});
+      for(const [socket,other] of this.peers)if(other.ready)try{socket.send(message)}catch{/* closed */}
+      return;
+    }
     const v=this.fleet[p.vehicle];
     if(m.type==="board"||m.type==="swap"){
       const next=m.type==="swap"?v:Object.hasOwn(this.fleet,m.vehicle)?this.fleet[m.vehicle]:null;
@@ -111,18 +180,20 @@ export class IslandRoom {
       }
       ws.send(JSON.stringify({type:"seat",vehicle:p.vehicle,seat:p.seat,state:this.fleet[p.vehicle]}));return;
     }
-    if(m.type==="leave"){this.release(p);return}
+    if(m.type==="leave"){this.vacate(p);return}
     if(m.type!=="move"||!position(m))return;
     const sampleTime=captureTime(peer,m.sampleClock,peer.seen/1000);
     if(v&&p.seat===0&&m.drive?.id===v.id&&position(m.drive)){
       const now=Date.now(), elapsed=Math.min(2,(now-(peer.driven??now))/1000);
       peer.driven=now;
       const next=m.drive,range=(v.kind==="jeep"?30:22)*elapsed+1.2;
-      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 ||
-          (v.kind==="jeep" && sweepsLandingPost(v,next))){
+      // The first report after a reconnect brings the drive made while offline.
+      const resumed=peer.resumed;peer.resumed=false;
+      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || !resumed && (course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 ||
+          (v.kind==="jeep" && sweepsLandingPost(v,next)))){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{
-        this.changed.add(v.id);v.sampleTime=sampleTime;
+        this.changed.add(v.id);v.sampleTime=sampleTime;this.dirty=true;
         const before={...v};
         Object.assign(v,{x:next.x,y:next.y,z:next.z});
         for(const [key,limit] of Object.entries(motion))
@@ -190,6 +261,13 @@ export class IslandRoom {
       for(let i=0;i<6 && car.recoiling;i++)settleParkedCar(car,cars,1/60);
       car.sampleTime=time;this.changed.add(car.id);
     }
+    for(const [key,kept] of this.held){
+      if(Date.now()>kept.until){this.held.delete(key);this.vacate(kept.p)}
+      else{
+        const v=this.fleet[kept.p.vehicle];if(v)Object.assign(kept.p,onboardPoint(v,kept.p.seat));
+        players.push(kept.p);
+      }
+    }
     for(const [ws,peer] of this.peers){
       peer.messages=0;
       if(Date.now()-peer.seen>(peer.ready?90000:6000)){this.drop(ws);continue}
@@ -203,5 +281,6 @@ export class IslandRoom {
     this.changed.clear();
     const msg=JSON.stringify({type:"state",time,players,fleet});
     for(const [ws,peer] of this.peers)if(peer.ready)try{ws.send(msg)}catch{this.drop(ws)}
+    this.save();this.idle();
   }
 }
