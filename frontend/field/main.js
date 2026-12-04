@@ -7,7 +7,7 @@ import {advanceGait,walkingSpeed} from "./gait.js";
 import {mountMusic} from "./sound.js";
 import {islandSounds} from "./sfx.js";
 import {mountJoystick,followTravel} from "./joystick.js";
-import {mountControls} from './chart-controls.jsx';
+import {mountControls,mountSoundtrack} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart,flyRoute} from "./navigation.js";
 import {campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course,winterGround} from "./places.js";
@@ -24,6 +24,7 @@ import { createWorld } from "./render.js";
 
 const $ = (s) => document.querySelector(s);
 mountMusic($("#sound"),$("#soundtrack"));
+mountSoundtrack($("#soundtrack"),$("#soundtrack-picker"));
 const sounds=islandSounds($("#effects"));
 let canvas = $("canvas");
 const keys = new Set();

@@ -64,32 +64,50 @@
         <div><dt>Swim or fly vertically</dt><dd>Hold the centre until it shows ↕, then slide up or down.</dd></div>
         <div><dt>Look around</dt><dd>Drag the scenery while stopped.</dd></div>
       </dl>
-      <dl class="keyboard-help">
-        <div><dt>Move</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
-        <div><dt>Look around</dt><dd>Click and move the mouse, or drag on touch</dd></div>
-        <div><dt>Release mouse</dt><dd><kbd>Esc</kbd></dd></div>
-        <div><dt>Jump · swim up · climb in balloon</dt><dd><kbd>Space</kbd></dd></div>
-        <div><dt>Swim down · descend in balloon</dt><dd><kbd>Shift</kbd></dd></div>
-        <div><dt>Jeep throttle · steering · brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> · <kbd>A</kbd> <kbd>D</kbd> · <kbd>Space</kbd></dd></div>
-        <div><dt>Interact · board</dt><dd><kbd>E</kbd></dd></div>
-        <div><dt>Passenger seat · take controls</dt><dd><kbd>F</kbd></dd></div>
-        <div><dt>Explorer card · character</dt><dd><kbd>P</kbd> · <kbd>1</kbd>–<kbd>4</kbd></dd></div>
-        <div><dt>Open the nearby link</dt><dd><kbd>O</kbd></dd></div>
-        <div><dt>Map: trail · balloon · clear</dt><dd><kbd>F</kbd> <kbd>B</kbd> <kbd>C</kbd></dd></div>
-        <div><dt>Map: destination · zoom</dt><dd><kbd>[</kbd> <kbd>]</kbd> · <kbd>−</kbd> <kbd>+</kbd></dd></div>
-        <div><dt>Instructions · music · effects · trailhead</dt><dd><kbd>I</kbd> <kbd>N</kbd> <kbd>K</kbd> <kbd>T</kbd></dd></div>
-        <div><dt>Back to portfolio</dt><dd><kbd>B</kbd></dd></div>
-        <div><dt>Camera · globe · map</dt><dd><kbd>V</kbd> <kbd>G</kbd> <kbd>M</kbd></dd></div>
-      </dl>
-      <label class="soundtrack">Soundtrack
-        <select id="soundtrack">
-          <option value="first-light">First Light · piano</option>
-          <option value="creekbed">Creekbed · harp &amp; marimba</option>
-          <option value="long-shadows">Long Shadows · bowed strings</option>
-        </select>
-      </label>
-      <div class="sound-row"><button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="N">Music on · N</button><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button></div>
-      <button id="return-home" aria-keyshortcuts="T">Return to trailhead · T</button>
+      <div class="keyboard-help">
+        <section><h3>On foot</h3><dl>
+          <div><dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+          <div><dt>Look around</dt><dd>Mouse</dd></div>
+          <div><dt>Free the mouse</dt><dd><kbd>Esc</kbd></dd></div>
+          <div><dt>Jump · swim up</dt><dd><kbd>Space</kbd></dd></div>
+          <div><dt>Swim down</dt><dd><kbd>Shift</kbd></dd></div>
+          <div><dt>Interact · board</dt><dd><kbd>E</kbd></dd></div>
+          <div><dt>Open nearby link</dt><dd><kbd>O</kbd></dd></div>
+        </dl></section>
+        <section><h3>Vehicles</h3><dl>
+          <div><dt>Throttle · reverse</dt><dd><kbd>W</kbd><kbd>S</kbd></dd></div>
+          <div><dt>Steer</dt><dd><kbd>A</kbd><kbd>D</kbd></dd></div>
+          <div><dt>Brake</dt><dd><kbd>Space</kbd></dd></div>
+          <div><dt>Balloon up · down</dt><dd><kbd>Space</kbd><kbd>Shift</kbd></dd></div>
+          <div><dt>Switch seat</dt><dd><kbd>F</kbd></dd></div>
+        </dl></section>
+        <section><h3>View &amp; map</h3><dl>
+          <div><dt>First person</dt><dd><kbd>V</kbd></dd></div>
+          <div><dt>Globe view</dt><dd><kbd>G</kbd></dd></div>
+          <div><dt>World map</dt><dd><kbd>M</kbd></dd></div>
+          <div><dt>Trail · balloon · clear</dt><dd><kbd>F</kbd><kbd>B</kbd><kbd>C</kbd></dd></div>
+          <div><dt>Destination</dt><dd><kbd>[</kbd><kbd>]</kbd></dd></div>
+          <div><dt>Zoom</dt><dd><kbd>−</kbd><kbd>+</kbd></dd></div>
+        </dl></section>
+        <section><h3>You &amp; the island</h3><dl>
+          <div><dt>Explorer card</dt><dd><kbd>P</kbd></dd></div>
+          <div><dt>Character</dt><dd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dd></div>
+          <div><dt>Music · effects</dt><dd><kbd>N</kbd><kbd>K</kbd></dd></div>
+          <div><dt>Back to trailhead</dt><dd><kbd>T</kbd></dd></div>
+          <div><dt>Portfolio</dt><dd><kbd>B</kbd></dd></div>
+          <div><dt>This card</dt><dd><kbd>I</kbd></dd></div>
+        </dl></section>
+      </div>
+      <div class="help-settings">
+        <div class="soundtrack"><span>Soundtrack</span><div id="soundtrack-picker"></div>
+          <select id="soundtrack" hidden>
+            <option value="first-light">First Light · piano</option>
+            <option value="creekbed">Creekbed · harp &amp; marimba</option>
+            <option value="long-shadows">Long Shadows · bowed strings</option>
+          </select>
+        </div>
+        <div class="sound-row"><button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="N">Music on · N</button><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
+      </div>
     </dialog>
     <div id="joystick" role="group" aria-label="Movement joystick"></div>
     <script type="module" src="../field/main.js"></script>
