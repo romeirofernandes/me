@@ -1,26 +1,12 @@
-import stepUrl from "./assets/audio/footsteps.flac?url";
 import {ground} from "./island.js";
-import {winterGround,insideHouse,jettyFloor,course,hearth} from "./places.js";
+import {course,hearth} from "./places.js";
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 // Gear ratios for a short-geared 4x4: road speed (m/s) at which each gear tops out.
 const gears=[0,4.2,8.4,13,18,99];
 
 export function islandSounds(button){
-  let ctx,master,muted=false,noise,brown,steps,loadingSteps=false,retryStepsAt=0;
-  const lastTake={};
-  const surfaces=["grass","sand","snow","wood"];
-  const slot=.56,takes=5;
-  async function loadSteps(){
-    if(steps||loadingSteps||performance.now()<retryStepsAt)return;
-    loadingSteps=true;
-    try{
-      const response=await fetch(stepUrl);
-      if(!response.ok)throw Error("footsteps unavailable");
-      steps=await ctx.decodeAudioData(await response.arrayBuffer());
-    }catch{retryStepsAt=performance.now()+5000}
-    finally{loadingSteps=false}
-  }
+  let ctx,master,muted=false,noise,brown;
   try{muted=localStorage.getItem("jumanji.effects")==="off"}catch{/* storage can be blocked */}
   const voices={};
   let last=null;
@@ -50,7 +36,6 @@ export function islandSounds(button){
       noise=buffer("white");brown=buffer("brown");
       label();
     }
-    if(!steps)void loadSteps();
     if(ctx.state!=="running")ctx.resume().catch(()=>{});
   }
   button.onclick=()=>{muted=!muted;try{localStorage.setItem("jumanji.effects",muted?"off":"on")}catch{/* storage can be blocked */}label();unlock()};
@@ -115,26 +100,6 @@ export function islandSounds(button){
   const memory={distance:0,surface:"grass",afloat:0,burner:false,phase:0,swimming:false,grounded:true,vy:0,
     crackle:0,food:new WeakSet(),vehicle:null,seat:-1,pages:"",balloonFloor:true,boatSpeed:0};
 
-  function surface(s){
-    if(insideHouse(s.x,s.z)||Number.isFinite(jettyFloor(s.x,s.z)))return "wood";
-    if(winterGround(s.x,s.z))return "snow";
-    const h=ground(s.x,s.z);
-    if(h<1.1)return "sand";
-    return "grass";
-  }
-  function footstep(kind,strength){
-    if(!steps)return;
-    const last=lastTake[kind];
-    const take=last===undefined?Math.floor(Math.random()*takes):(last+1+Math.floor(Math.random()*(takes-1)))%takes;
-    lastTake[kind]=take;
-    // Quiet by design: a step should sit under the music, not on top of it.
-    const source=ctx.createBufferSource(),level=gain((.2+.16*strength)*(.9+.12*Math.random()));
-    const soften=filter("lowpass",kind==="sand"?5200:3600+1200*strength,.5);
-    source.buffer=steps;source.playbackRate.value=.95+Math.random()*.08;
-    source.connect(soften).connect(level).connect(master);
-    source.start(0,(surfaces.indexOf(kind)*takes+take)*slot,slot);
-    source.onended=()=>{source.disconnect();soften.disconnect();level.disconnect()};
-  }
   function splash(size){
     burst({type:"bandpass",frequency:1100,Q:.5,volume:.08+.18*size,decay:.18+.25*size,attack:.01,sweep:.55});
     burst({type:"lowpass",frequency:380,volume:.06+.12*size,decay:.2+.2*size,source:brown});
@@ -155,7 +120,7 @@ export function islandSounds(button){
     }
   }
 
-  function update(s,t,dt,heelStrike){
+  function update(s,t,dt){
     if(!ready()){
       if(ctx&&last){for(const v of Object.values(voices))glide(v.out.gain,0,.05)}
       return;
@@ -262,7 +227,7 @@ export function islandSounds(button){
       if(v.kind==="boat"&&v.bump&&v!==s.boat){v.bump=0}
     }
 
-    // On foot: steps every stride, landing thuds and water entry.
+    // On foot: swimming strokes and water entry. Footsteps are silent.
     if((!s.vehicle || s.driving && s.vehicleStep?.walkSpeed>0) && !s.camp && !s.sleeping){
       const speed=s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz);
       if(s.swimming){
@@ -270,8 +235,6 @@ export function islandSounds(button){
         memory.distance+=speed*dt;
         if(memory.distance>1.6&&speed>.6){memory.distance=0;burst({type:"bandpass",frequency:800+Math.random()*300,Q:.7,volume:.045,decay:.2,attack:.03,sweep:.6})}
       }else if(s.grounded || s.vehicleStep){
-        if(!memory.grounded && memory.vy<-3)footstep(surface(s),clamp(-memory.vy/10,.55,1.25));
-        else if(heelStrike)footstep(surface(s),clamp(speed/8,.15,1));
         memory.distance=0;
       }
       memory.swimming=s.swimming;memory.grounded=s.grounded;memory.vy=s.vy;

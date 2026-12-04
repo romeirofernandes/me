@@ -159,28 +159,3 @@ export function mountOutfit(el, initial, onPick) {
     set selectedIndex(i) { state.index = i; root.render(<Picker index={i} />); },
   };
 }
-
-// The soundtrack picker drives the hidden select that the music player listens to.
-export function mountSoundtrack(select, el) {
-  const root = createRoot(el);
-  const options = [...select.options].map((o) => {
-    const [name, kind] = o.textContent.split(" · ");
-    return { value: o.value, label: <span className="track-option">{name}<small>{kind}</small></span> };
-  });
-  function Picker() {
-    const [value, setValue] = useState(select.value);
-    return (
-      <GlideSelect
-        options={options}
-        value={value}
-        onChange={(v) => { setValue(v); select.value = v; select.dispatchEvent(new Event("change")); }}
-        ariaLabel="Soundtrack" size="md" menuWidth={240} placement="top" align="right"
-        surfaceColor="#ffffff0d"
-        highlightColor="#ffffff1a"
-        textColor="var(--foreground)"
-        accentColor="#e3e3d8"
-      />
-    );
-  }
-  root.render(<Picker />);
-}
