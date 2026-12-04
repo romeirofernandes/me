@@ -4,7 +4,7 @@ import {bedding} from "./bed.js";
 import * as T from "three";
 import { model } from "./landscape.js";
 import { ground } from "./island.js";
-import { plotPoint, roomPoint, obstacle, landingPosts } from "./places.js";
+import { plotPoint, roomPoint, obstacle, landingPosts, moorings } from "./places.js";
 import { radius } from "./planet.js";
 // One batch for the cloth, leather and paper so the timber grain stops at the shelf.
 function shelfBooks() {
@@ -99,6 +99,29 @@ function firLights(p,cx,cz){
     p("cone",cx+Math.sin(a)*.1,4.05+Math.cos(a)*.1,cz,.07,.23,.04,"#ffd66b",0,0,-a);
   }
   p("oval",cx,4.05,cz,.085,.085,.055,"#fff1b8");
+}
+// The gravel landing circle beside a cottage: painted ring and four low marker
+// lamps, set level on its own ground rather than on the house floor.
+export function mooringPad(h) {
+  const m = moorings.find(m => m.house === h), y = ground(m.x, m.z), scale = 1 + y / radius;
+  const root = new T.Group(), wood = "#725442";
+  root.add(model(p => {
+    // A thick disc sunk into the ground so no edge shows where the hillside blends in.
+    p("disc", 0, -.03, 0, 3.25, .16, 3.25, h.winter ? "#bfcfcf" : "#c9bda1");
+    for (let i = 0; i < 32; i++) {
+      const a = (i * Math.PI) / 16;
+      p("box", 2.35 * Math.cos(a), .065, 2.35 * Math.sin(a), .12, .03, .46, "#eee4c9", 0, -a);
+    }
+    for (const post of landingPosts.filter(post => post.mooring === m)) {
+      p("rod", post.east, .17, post.north, .09, .84, .09, wood);
+      p("oval", post.east, .63, post.north, .13, .11, .13, "#ffd49a");
+      // Explorers walk around the lamp posts rather than through them.
+      obstacle(post.x, post.z, y - .25, .2, .2, 1.05, { house: m, x: post.east, z: post.north });
+    }
+  }));
+  root.position.set(m.x, y, m.z);
+  root.scale.set(scale, 1, scale);
+  return root;
 }
 export function cottage(h) {
   const root = new T.Group(),
@@ -337,38 +360,6 @@ export function cottage(h) {
           p("oval",4.22+.10*Math.cos(a),1.51+.035*Math.sin(2*a),z+.10*Math.sin(a),.065,.12,.045,"#819065",.55,a);
         }
       }
-      // Mooring: a flush gravel circle, painted landing ring and low marker lamps.
-      p(
-        "rod",
-        10,
-        0.025,
-        -6,
-        3.25,
-        0.06,
-        3.25,
-        h.winter ? "#bfcfcf" : "#c9bda1",
-      );
-      for (let i = 0; i < 32; i++) {
-        const a = (i * Math.PI) / 16;
-        p(
-          "box",
-          10 + 2.35 * Math.cos(a),
-          0.07,
-          -6 + 2.35 * Math.sin(a),
-          0.12,
-          0.03,
-          0.46,
-          "#eee4c9",
-          0,
-          -a,
-        );
-      }
-      for(const post of landingPosts.filter(post=>post.house===h)){
-        p("rod",post.east,.17,post.north,.09,.84,.09,wood);
-        // Explorers walk around the lamp posts rather than through them.
-        solid(post.east,post.north,.2,.2,1.05,-.25);
-        p("oval",post.east,.63,post.north,.13,.11,.13,"#ffd49a");
-      }
       if (h.collection === "achievements") {
         for (const side of [-1, 1]) {
           box(side * 1.48, 1.02, 2.25, 0.28, 0.1, 0.26, wood);
@@ -402,10 +393,12 @@ export function cottage(h) {
           const f = k / 12,
             x = 8 - 8 * f,
             z = -6 - 1.3 * Math.sin(f * Math.PI);
+          // Each stone follows the ground, which bends down to the level landing circle.
+          const at = plotPoint(h, x, z), up = roomPoint(h, at.x, at.z)[2];
           p(
             "oval",
             x,
-            -0.035,
+            (radius + ground(at.x, at.z)) * up - radius - y - 0.035,
             z,
             0.38,
             0.105,

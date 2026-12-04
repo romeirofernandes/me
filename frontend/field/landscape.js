@@ -48,6 +48,7 @@ const shapes = {
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
   rod: new T.CylinderGeometry(1, 1, 1, 8),
+  disc: new T.CylinderGeometry(1, 1, 1, 64),
   tetra: new T.TetrahedronGeometry(1),
 };
 const paint = new T.MeshLambertMaterial({

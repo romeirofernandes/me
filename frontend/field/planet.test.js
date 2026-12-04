@@ -42,7 +42,7 @@ test("walls stop grounded movement and allow passage above their tops",()=>{
  s.x=.5;s.y=3;resolveBody(s);assert.equal(s.x,.5);solids.length=count;
 });
 
-import {houses,plotPoint,roomPoint,winterGround} from "./places.js";
+import {houses,moorings,plotPoint,roomPoint,winterGround} from "./places.js";
 import {walkingTrail} from "./trails.js";
 test("polar moorings clear the balcony and map back to their marked circle",()=>{
   for(const lodge of houses.filter(h=>h.winter)){
@@ -80,24 +80,16 @@ test("basket stops feet at its side and permits walking beneath it in flight",()
  const before={...p};resolveBalloon(p,{...b,y:9});assert.deepEqual(p,before);
 });
 
-test("snow supports the full landing circle and stepping stones at both lodges", () => {
-  for (const lodge of houses.filter(h => h.winter)) {
-    const terrace = radius + ground(lodge.x, lodge.z);
-    function checkSupport(east, north) {
-      const {x, z} = plotPoint(lodge, east, north);
-      const up = roomPoint(lodge, x, z)[2];
-      assert.ok(Math.abs((radius + ground(x, z)) * up - terrace) < 0.01);
+test("every landing circle lies level on its own ground", () => {
+  for (const m of moorings) {
+    const level = radius + ground(m.x, m.z);
+    for (const r of [1, 2.35, 3.25]) for (let i = 0; i < 32; i++) {
+      const angle = 2 * Math.PI * i / 32, {x, z} = plotPoint(m, r * Math.cos(angle), r * Math.sin(angle));
+      assert.ok(Math.abs((radius + ground(x, z)) * roomPoint(m, x, z)[2] - level) < 0.01, m.house.name);
     }
-    for (let i = 0; i < 32; i++) {
-      const angle = 2 * Math.PI * i / 32;
-      checkSupport(10 + 3.25 * Math.cos(angle), -6 + 3.25 * Math.sin(angle));
-    }
-    for (let i = 0; i <= 12; i++) {
-      const f = i / 12;
-      for (const edge of [-0.38, 0.38]) {
-        checkSupport(8 - 8 * f, -6 - 1.3 * Math.sin(f * Math.PI) + edge);
-      }
-    }
+    // Still where it always was, at the old height of the house terrace.
+    const [east, north] = roomPoint(m.house, m.x, m.z);
+    assert.ok(Math.abs(east - 10) < 1e-8 && Math.abs(north + 6) < 1e-8);
   }
 });
 

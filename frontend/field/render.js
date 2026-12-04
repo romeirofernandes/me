@@ -11,7 +11,7 @@ import {reefBed,jellyHalo} from "./reef-model.js";
 import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
 import {course,plotPoint,roomPoint} from './places.js';
-import {cottage,pageDisplay} from "./cottages.js";
+import {cottage,mooringPad,pageDisplay} from "./cottages.js";
 import {hearth,houses,insideHouse,solids,offsets} from "./places.js";
 import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
@@ -79,7 +79,7 @@ export function createWorld(canvas, sites, collections) {
   const readingLight=new T.PointLight(0xffdaa3,0,8);world.add(readingLight);
   const landingLight=new T.PointLight(0xffd4a0,0,11);world.add(landingLight);
   const interior=[],displays=[];
- for(const h of houses){const cabin=cottage(h);interior.push(cabin);world.add(cabin);
+ for(const h of houses){const cabin=cottage(h),pad=mooringPad(h);interior.push(cabin,pad);world.add(cabin,pad);
  if(h.collection){const page=pageDisplay(h,collections[h.collection]);displays.push([h.collection,page]);interior.push(page.root);world.add(page.root)}
  }
  const butterflies=gardenButterflies();

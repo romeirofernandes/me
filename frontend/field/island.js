@@ -1,7 +1,7 @@
 import { radius, travel, wrap, rotateVelocity } from "./planet.js";
 import {pond,shoreDistance} from "./pond.js";
 export {pond} from "./pond.js";
-import {hearth,houses,roomPoint,solids,offsets} from "./places.js";
+import {hearth,houses,moorings,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -30,6 +30,8 @@ function relief(x, z) {
   );
 }
 const foundations = houses.map(h => relief(h.x, h.z));
+// Each landing circle keeps the height it had as part of the house terrace.
+const moorFloors = moorings.map((m, i) => (radius + foundations[i]) / roomPoint(houses[i], m.x, m.z)[2] - radius);
 export function ground(x, z) {
   let height = relief(x, z);
   for (const [i, house] of houses.entries()) {
@@ -39,8 +41,7 @@ export function ground(x, z) {
       Math.abs(east) - (house.winter ? 7.6 : 5.4),
       Math.abs(north) - (house.winter ? 9.3 : 6.6),
     );
-    const pad = Math.hypot(east - 10, north + 6) - 5.1;
-    const edge = Math.max(0, Math.min(yard, pad)) / (house.winter ? 6 : 3.5);
+    const edge = Math.max(0, yard) / (house.winter ? 6 : 3.5);
     // Grade a narrow approach into the steep coastal and hillside plots.
     const approach = house.collection === "journal" || house.collection === "achievements";
     const apron = house.winter ? 8 : 6;
@@ -57,6 +58,15 @@ export function ground(x, z) {
       const weight = 1 - pathEdge * pathEdge * (3 - 2 * pathEdge);
       height += (grade - height) * weight;
     }
+  }
+  // Level ground under each landing circle, blending out into the hillside.
+  for (const [i, m] of moorings.entries()) {
+    if (Math.abs(z - m.z) > 16) continue;
+    const [east, north, up] = roomPoint(m, x, z);
+    const t = Math.min(1, Math.max(0, Math.hypot(east, north) - 5.1) / (m.house.winter ? 6 : 3.5));
+    if (t >= 1) continue;
+    const level = (radius + moorFloors[i]) / up - radius, blend = t * t * (3 - 2 * t);
+    height = level + (height - level) * blend;
   }
   if(Math.abs(x-hearth.x)<5 && Math.abs(z-hearth.z)<5){
     const [e,n,up]=roomPoint(hearth,x,z);

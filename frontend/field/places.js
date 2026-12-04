@@ -69,11 +69,14 @@ export function roomPoint(h, x, z) {
     up,
   ];
 }
+// Each cottage's gravel landing circle lies level on its own patch of ground.
+// The planet curves enough over twelve metres that the house floor, carried
+// out to the circle, would tilt it about eleven degrees.
+export const moorings=houses.map(house=>({house,...plotPoint(house,10,-6)}));
 // The four marker lamps leave a driveable opening into each gravel circle.
-export const landingPosts=houses.flatMap(house=>[-2.75,2.75].flatMap(dx=>[-1.85,1.85].map(dz=>{
-  const east=10+dx,north=-6+dz;
-  return {house,east,north,...plotPoint(house,east,north)};
-})));
+// Their east and north are measured from the centre of the circle.
+export const landingPosts=moorings.flatMap(mooring=>[-2.75,2.75].flatMap(east=>[-1.85,1.85].map(north=>
+  ({house:mooring.house,mooring,east,north,...plotPoint(mooring,east,north)}))));
 export const jetty = { x: 6, z: 70.4, halfWidth: 1.04, halfLength: 2.6, slope: .57, centerHeight: 1.40, level: .68 };
 export const deckHeight = north => Math.max(jetty.level, jetty.centerHeight - jetty.slope * north);
 export function jettyFloor(x,z) {

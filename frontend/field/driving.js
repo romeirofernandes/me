@@ -49,7 +49,7 @@ export function hitsLandingPost(from,to){
     if(Math.abs(to.z-post.z)>4)return false;
     const gap=postClearance(to,post);
     if(gap>=.14 || gap>=postClearance(from,post))return false;
-    const base=ground(post.house.x,post.house.z);
+    const base=ground(post.mooring.x,post.mooring.z);
     const top=Math.hypot(radius+base+.74,Math.hypot(post.east,post.north)*(1+base/radius))-radius;
     return to.y<top && to.y+2.35>ground(post.x,post.z)-.25;
   });
