@@ -236,23 +236,6 @@ s.onPunch=(m,me)=>{
   },m.from===me?40:110);
 };
 $("#punch").onclick=()=>{punch();$("#punch").blur()};
-// Voice: hear everyone in voice (U) and talk to them (Y). Both start off.
-// While on, the button counts the explorers you are actually connected to.
-const voice=session.voice;
-function showVoice({joined,talking,linked,others}){
-  const state=!joined?"off":others?linked+"/"+others+" connected":"on";
-  for(const id of ["#voice","#voice-help"]){const b=$(id);b.textContent="Voices "+state+" · U";b.setAttribute("aria-pressed",joined)}
-  for(const id of ["#mic","#mic-help"]){const b=$(id);b.textContent="Mic "+(talking?"on":"off")+" · Y";b.setAttribute("aria-pressed",talking)}
-  $("#mic").classList.toggle("live",talking);
-}
-voice.onChange(showVoice);
-const toggleVoices=()=>voice.joined?voice.leave():voice.join();
-async function toggleMic(){
-  if(voice.talking){voice.setMic(false);return}
-  if(!await voice.setMic(true))$("#caption").textContent="Microphone blocked. Allow it in your browser to talk.";
-}
-for(const id of ["#voice","#voice-help"])$(id).onclick=e=>{toggleVoices();e.currentTarget.blur()};
-for(const id of ["#mic","#mic-help"])$(id).onclick=e=>{toggleMic();e.currentTarget.blur()};
 $("#swap").onclick=()=>{if(s.vehicle&&!s.vehicleStep&&!s.basketStep)session.claim(s.vehicle,true);$("#swap").blur()};
 $("#map-dialog").addEventListener("beforetoggle",clear);
 $("#identity-dialog").addEventListener("beforetoggle",clear);
@@ -324,7 +307,7 @@ window.addEventListener("keydown", (e) => {
   // Every button on screen has a key, so nobody has to leave mouse look to press it.
   if(help.open){
     if(e.repeat||typing)return;
-    const button={KeyK:"#effects",KeyT:"#return-home",KeyU:"#voice-help",KeyY:"#mic-help"}[e.code];
+    const button={KeyK:"#effects",KeyT:"#return-home"}[e.code];
     if(button){e.preventDefault();$(button).click()}
     else if(e.code==="KeyI"){e.preventDefault();help.close()}
     return;
@@ -350,8 +333,6 @@ window.addEventListener("keydown", (e) => {
     if(/^Digit[1-4]$/.test(e.code)){session.setLook(Number(e.code.slice(5))-1);return}
     if(e.code==="KeyI"){e.preventDefault();$("#instructions").click();return}
     if(e.code==="KeyK"){$("#effects").click();return}
-    if(e.code==="KeyU"){toggleVoices();return}
-    if(e.code==="KeyY"){toggleMic();return}
     if(e.code==="KeyO"&&!visit.hidden){visit.click();return}
     if(e.code==="KeyB"){location.href="/";return}
   }
@@ -774,7 +755,6 @@ function frame(ms) {
   }
   if(t-lastSpot>2){keepSpot();lastSpot=t}
   session.update(t,t-acc);
-  voice.update();
   s.gait=advanceGait(s.gait??.92,walkingSpeed(s),Math.min(.1,frameDt));
   sounds.update(s,t,Math.min(.1,frameDt));
   draw(s, t, hour);

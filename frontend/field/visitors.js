@@ -1,7 +1,6 @@
 import {sweepCars,impact,settleParkedCar} from "./car-contact.js";
 import {remoteIsland} from "./remote-island.js";
 import {mountOutfit} from "./chart-controls.jsx";
-import {voiceChat} from "./voice.js";
 
 export function islandSession(s,onSeat,onLost){
   let saved;
@@ -36,7 +35,7 @@ export function islandSession(s,onSeat,onLost){
   let ws,id,ready=false,suspended=false,retry=0,timer,pending=false,nextSend=-1,lastInterval=0,rideStream=false;
   s.visitors=new Map();
   function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}
-  const remote=remoteIsland(s),voice=voiceChat(s,send);
+  const remote=remoteIsland(s);
   s.impacts=[];
   function flash(event){
     s.impacts.push({...event,start:performance.now()/1000});
@@ -72,7 +71,7 @@ export function islandSession(s,onSeat,onLost){
         s.dial=m.dial??null;
         if(!custom){s.profile.look=m.look;outfit.selectedIndex=m.look}
         if(m.seat && !kept)send({type:"leave"});
-        rideStream=m.rideStream===true;id=m.id;voice.reconnected();ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
+        rideStream=m.rideStream===true;id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
       }else if(m.type==="seat"){
         pending=false;
         if(m.vehicle){
@@ -84,10 +83,6 @@ export function islandSession(s,onSeat,onLost){
         remote.receiveRide(m.state,m.time,performance.now()/1000);
       }else if(m.type==="correct" && s.vehicle?.id===m.vehicle){
         Object.assign(s.vehicle,m.state);
-      }else if(m.type==="ice"){
-        voice.relays(m.servers);
-      }else if(m.type==="rtc"){
-        voice.signal(m.from,m.data).catch(()=>{});
       }else if(m.type==="punch"){
         s.onPunch?.(m,id);
       }else if(m.type==="horn"){
@@ -101,12 +96,11 @@ export function islandSession(s,onSeat,onLost){
       }else if(m.type==="state"){
         status.textContent=m.players.length===1?"You have the island to yourself":m.players.length+" explorers on the island";
         remote.receive(m,id,performance.now()/1000);
-        voice.sync(m.players,id);
       }
     };
     ws.onclose=()=>{
       if(ws!==socket)return;
-      remote.reset();voice.lost();pushed=null;remote.own(null);ready=false;pending=false;
+      remote.reset();pushed=null;remote.own(null);ready=false;pending=false;
       // Keep driving through a dropped connection. The room holds the seat
       // for a few seconds and the welcome on reconnect confirms it.
       if(id){
@@ -142,7 +136,7 @@ export function islandSession(s,onSeat,onLost){
   }
   let lastImpact=-Infinity,pushed=null;
   function letGo(){pushed=null;remote.own(null)}
-  return {voice,claim,setLook,honk(){send({type:"horn"})},punch(hand){if(ready){transmit();send({type:"punch",hand})}},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
+  return {claim,setLook,honk(){send({type:"horn"})},punch(hand){if(ready){transmit();send({type:"punch",hand})}},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
     const hit=sweepCars(from,v,Object.values(s.fleet));
     if(!hit)return;
     if(ready && hit.other.seats.every(seat=>seat==null)){

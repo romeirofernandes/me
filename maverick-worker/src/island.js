@@ -59,8 +59,8 @@ export class IslandRoom {
   dial=null;
   dirty=false;
   savedAt=0;
-  constructor(state,env){
-    this.storage=state?.storage;this.env=env??{};
+  constructor(state){
+    this.storage=state?.storage;
     state?.blockConcurrencyWhile?.(async()=>{
       const saved=await this.storage.get("fleet").catch(()=>null);
       for(const [id,v] of Object.entries(saved??{})){
@@ -103,7 +103,6 @@ export class IslandRoom {
     const peer=this.peers.get(ws);if(!peer)return;
     this.peers.delete(ws);try{ws.close()}catch{}
     const p=peer.p,v=this.fleet[p.vehicle];
-    p.voice=false;
     if(!clean && peer.ready && peer.resume && v){
       // A dropped connection keeps its seat for a moment so a reconnect
       // carries on driving instead of tipping the explorer out.
@@ -119,34 +118,13 @@ export class IslandRoom {
       Object.assign(v,this.moorings[v.id],{seats:[null,null]});this.changed.add(v.id);
     }
   }
-  // Relay servers for voice. With a Cloudflare TURN key set as secrets, calls
-  // that cannot connect directly route through Cloudflare instead; the short-lived
-  // credentials are shared by everyone and renewed well before they expire.
-  async relays(){
-    const stun=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
-    const {TURN_KEY_ID:key,TURN_KEY_API_TOKEN:token}=this.env;
-    if(!key||!token)return stun;
-    if(this.turn&&this.turn.until>Date.now())return this.turn.servers;
-    try{
-      const response=await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/"+key+"/credentials/generate-ice-servers",
-        {method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({ttl:86400})});
-      if(!response.ok)throw Error("turn "+response.status);
-      const {iceServers}=await response.json();
-      // Browsers stall on port 53, so those addresses are left out.
-      const servers=[iceServers].flat().map(s=>({...s,urls:[s.urls].flat().filter(u=>!/:53(\?|$)/.test(u))})).filter(s=>s.urls.length);
-      this.turn={servers,until:Date.now()+12*3600e3};
-      return servers;
-    }catch{return stun}
-  }
   idle(){
     if(this.peers.size||this.held.size)return;
     clearInterval(this.timer);this.timer=null;this.changed.clear();this.dial=null;this.save(true);
   }
   message(ws,peer,raw){
     if(!this.peers.has(ws))return;
-    // Voice handshakes carry session descriptions, so they get more room than moves.
-    if(typeof raw!=="string"||raw.length>16000||++peer.messages>200){this.drop(ws);return}
-    if(raw.length>2000&&!raw.startsWith('{"type":"rtc"'))return;
+    if(typeof raw!=="string"||raw.length>2000||++peer.messages>200){this.drop(ws);return}
     let m;try{m=JSON.parse(raw)}catch{return}
     if(!m||typeof m!=="object")return;
     const arrived=Date.now();
@@ -204,19 +182,6 @@ export class IslandRoom {
     }
     if(m.type==="leave"){this.vacate(p);return}
     if(m.type==="punch"){this.punch(peer,m);return}
-    if(m.type==="voice"){
-      p.voice=m.on===true;
-      if(p.voice)this.relays().then(servers=>{try{ws.send(JSON.stringify({type:"ice",servers}))}catch{/* closed */}});
-      return;
-    }
-    if(m.type==="rtc"){
-      if(!p.voice||typeof m.to!=="string"||!m.data||typeof m.data!=="object")return;
-      for(const [socket,other] of this.peers)if(other.ready&&other.p.id===m.to&&other.p.voice){
-        try{socket.send(JSON.stringify({type:"rtc",from:p.id,data:m.data}))}catch{/* closed */}
-        break;
-      }
-      return;
-    }
     if(m.type==="horn"){
       const now=Date.now();
       if(v?.kind!=="jeep"||p.seat!==0||now-(peer.honked??0)<250)return;
