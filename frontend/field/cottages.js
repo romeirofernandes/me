@@ -50,6 +50,56 @@ function shelfBooks() {
   });
 }
 
+// A tiered spruce: drooping boughs radiate from the trunk, snow settles on the
+// upper face of each, and a dark core fills the gaps between tiers.
+const firTiers=[[.34,1.26,14],[.76,1.1,13],[1.16,.93,12],[1.54,.77,11],[1.9,.61,9],[2.24,.46,8],[2.56,.32,6],[2.84,.19,5]].map(([y,reach,count])=>[y*1.18,reach*1.06,count]);
+function festiveFir(p,cx,cz){
+  p("trunk",cx,.32,cz,.17,.66,.17,"#5d4334");
+  p("snowball",cx,.02,cz,1.25,.1,1.18,"#e6eeea");
+  firTiers.forEach(([y,reach,count],j)=>{
+    p("cone",cx,y+.05,cz,reach*.72,.62,reach*.72,j%2?"#20402f":"#244633",0,j*.4);
+    for(let k=0;k<count;k++){
+      const a=k*2*Math.PI/count+j*1.13+.17*Math.sin(k*2.7+j),droop=.38+.06*Math.sin(k*1.9+j),
+        length=reach*(.92+.12*Math.sin(k*3.1+j*2)),dx=Math.sin(a),dz=Math.cos(a);
+      const out=Math.cos(droop),down=Math.sin(droop);
+      const at=(r,lift)=>[cx+dx*(.08+out*r),y+lift-down*r,cz+dz*(.08+out*r)];
+      const [x,yy,z]=at(length/2,0);
+      const shade=["#2c5a3e","#356a49","#3f7552","#2f6043"][(k+j)%4];
+      p("cone",x,yy,z,.12,length,.40+.06*reach,shade,0,a+Math.PI/2,Math.PI/2+droop);
+      // A shorter, darker inner bough between each pair fills the tier.
+      const b=a+Math.PI/count,ix=Math.sin(b),iz=Math.cos(b),inner=length*.7;
+      p("cone",cx+ix*(.08+out*inner/2),y+.1-down*inner/2,cz+iz*(.08+out*inner/2),.1,inner,.34,"#24503a",0,b+Math.PI/2,Math.PI/2+droop+.1);
+      if((k+j)%3!==1){
+        const [sx,sy,sz]=at(length*.4,.085);
+        p("cone",sx,sy,sz,.06,length*.78,.28+.05*reach,"#f1f6f3",0,a+Math.PI/2,Math.PI/2+droop-.05);
+      }
+    }
+  });
+  p("cone",cx,3.66,cz,.12,.5,.12,"#2c5a3e");
+  // Baubles hang just under the bough tips.
+  const colors=["#b8312f","#d9a93c","#7fa6c9","#b8312f","#e8e1d0","#d9a93c"];
+  for(let i=0;i<16;i++){
+    const j=i%6,[y,reach]=firTiers[j],a=i*2.39+.4,r=reach*.86;
+    p("oval",cx+Math.sin(a)*r,y-.2-.03*(i%2),cz+Math.cos(a)*r,.068,.068,.068,colors[i%colors.length]);
+  }
+  // Wrapped gifts in the snow.
+  p("box",cx+.55,.15,cz-.82,.34,.28,.3,"#a83a35",0,.35);p("box",cx+.55,.15,cz-.82,.36,.29,.07,"#e9d38c",0,.35);
+  p("box",cx-.38,.12,cz-.92,.26,.22,.26,"#3d6c8f",0,-.5);p("box",cx-.38,.12,cz-.92,.07,.23,.27,"#f1e6c8",0,-.5);
+  p("box",cx+.08,.1,cz-1.05,.22,.18,.22,"#e6d9b5",0,.9);p("box",cx+.08,.1,cz-1.05,.23,.19,.06,"#b8312f",0,.9);
+}
+function firLights(p,cx,cz){
+  const warm=["#ffe2a0","#ffc46b","#ffe2a0","#ff9f80","#ffe2a0","#fff0c8"];
+  for(let i=0;i<50;i++){
+    const f=i/50,y=.5+3.02*f,a=f*Math.PI*2*5.5,reach=1.27-1.12*((y-.4)/2.95);
+    p("oval",cx+Math.sin(a)*reach*.8,y-.08,cz+Math.cos(a)*reach*.8,.05,.055,.05,warm[i%warm.length]);
+  }
+  // A five-point star crowns the tree.
+  for(let k=0;k<5;k++){
+    const a=k*2*Math.PI/5;
+    p("cone",cx+Math.sin(a)*.1,4.05+Math.cos(a)*.1,cz,.07,.23,.04,"#ffd66b",0,0,-a);
+  }
+  p("oval",cx,4.05,cz,.085,.085,.055,"#fff1b8");
+}
 export function cottage(h) {
   const root = new T.Group(),
     y = ground(h.x, h.z),
@@ -337,7 +387,7 @@ export function cottage(h) {
       }
       if (h.winter) {
         solid(-6.3, -2, 1, 1, 2.3);
-        solid(6.6, -1.8, 0.9, 0.9, 3.3);
+        solid(6.6, -1.8, 0.9, 0.9, 3.9);
         for (let j = 0; j < 9; j++) {
           const a = j * 0.75,
             xx = -6.35 + Math.sin(a) * 0.75,
@@ -421,51 +471,7 @@ export function cottage(h) {
         snow("rod",-.24,1.835,-.04,.32,.052,.305,"#50494c",.09,.16,.24);
         snow("trunk",-.27,1.95,-.03,.206,.235,.196,"#575058",.09,.16,.24);
         snow("rod",-.255,1.878,-.036,.20,.046,.195,"#aa6550",.09,.16,.24);
-        p("rod", 6.6, 1.34, -1.8, 0.16, 2.7, 0.16, wood);
-        for (let j = 0; j < 7; j++)
-          for (let k = 0; k < 9; k++) {
-            const a = k * 0.698 + j * 2.41,
-              r = (1 - j / 8) * 0.86;
-            p(
-              "foliage",
-              6.6 + Math.sin(a) * r,
-              0.7 + j * 0.39,
-              -1.8 + Math.cos(a) * r,
-              r * 0.55,
-              0.25,
-              r * 0.94,
-              k % 2 ? "#395e49" : "#50745a",
-              0.34,
-              a,
-            );
-            if (k % 3 === 0)
-              p(
-                "oval",
-                6.6 + Math.sin(a) * r,
-                0.9 + j * 0.39,
-                -1.8 + Math.cos(a) * r,
-                r * 0.47,
-                0.085,
-                r * 0.74,
-                "#d5e4df",
-                0.22,
-                a,
-              );
-          }
-        for (let i = 0; i < 22; i++) {
-          const f = i / 22,
-            a = i * 2.4;
-          p(
-            "oval",
-            6.6 + Math.sin(a) * (1 - f),
-            0.7 + 2.3 * f,
-            -1.8 + Math.cos(a) * (1 - f),
-            0.08,
-            0.09,
-            0.08,
-            i % 2 ? "#d59446" : "#c35c48",
-          );
-        }
+        festiveFir(p, 6.6, -1.8);
       }
     }),
   );
@@ -528,20 +534,7 @@ export function cottage(h) {
           ["#ffc26c", "#ef7772", "#b4e7c4"][i % 3],
         );
       }
-      for (let k = 0; k < 22; k++) {
-        const f = k / 22,
-          a = k * 2.4;
-        p(
-          "oval",
-          6.6 + Math.sin(a) * (1 - f),
-          0.72 + 2.3 * f,
-          -1.8 + Math.cos(a) * (1 - f),
-          0.085,
-          0.094,
-          0.086,
-          k % 2 ? "#ffd785" : "#f17d73",
-        );
-      }
+      firLights(p, 6.6, -1.8);
     });
     lamps.material = new T.MeshBasicMaterial({ vertexColors: true });
     root.add(lamps);
