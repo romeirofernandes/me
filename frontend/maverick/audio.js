@@ -23,7 +23,7 @@ export function flightAudio(button) {
       update();
       for (const [path, url] of Object.entries(clips)) {
         const cue = path.split("/").pop().split(".")[0];
-        const decoded = fetch(url).then(r => r.arrayBuffer()).then(data => ctx.decodeAudioData(data)).catch(() => null);
+        const decoded = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(data => ctx.decodeAudioData(data)).catch(() => null);
         if (cue === "engine") decoded.then(buffer => { engineBuffer = buffer; });
         else buffers.set(cue, decoded);
       }
