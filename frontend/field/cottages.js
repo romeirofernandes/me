@@ -365,6 +365,8 @@ export function cottage(h) {
       }
       for(const post of landingPosts.filter(post=>post.house===h)){
         p("rod",post.east,.17,post.north,.09,.84,.09,wood);
+        // Explorers walk around the lamp posts rather than through them.
+        solid(post.east,post.north,.2,.2,1.05,-.25);
         p("oval",post.east,.63,post.north,.13,.11,.13,"#ffd49a");
       }
       if (h.collection === "achievements") {
