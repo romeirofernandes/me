@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 const MORPH = { duration: 420, ease: "cubic-bezier(0.19, 1, 0.22, 1)" };
 /** Grace period before hiding, so crossing the gap between two items doesn't close it. */
 const LINGER_MS = 120;
+/** Matches the bubble's px-2, so its first, unmeasured render is already the right size. */
 const PAD_X = 8;
 
 const Ctx = createContext(null);
@@ -69,7 +70,7 @@ function Bubble({ label }) {
   return (
     <div className="-translate-x-1/2 -translate-y-full pb-2">
       <Motion.div
-        className="relative flex h-6 items-center justify-center overflow-hidden rounded-md bg-foreground text-xs font-medium text-background shadow-card"
+        className="relative flex h-6 items-center justify-center overflow-hidden rounded-md bg-foreground px-2 text-xs font-medium text-background shadow-card"
         initial={false}
         animate={width ? { width } : undefined}
         transition={SPRING_LAYOUT}
