@@ -45,9 +45,19 @@ function TechRow({ tech }) {
         const entry = stackByName.get(name.toLowerCase());
         if (!entry) return null;
         return (
-          <li key={name} title={name} className="flex size-7 items-center justify-center rounded-lg bg-surface ring-1 ring-line">
+          <li
+            key={name}
+            tabIndex={0}
+            aria-label={name}
+            className="group/tip relative flex size-7 items-center justify-center rounded-lg bg-surface ring-1 ring-line outline-none transition-transform duration-200 ease-out-strong hover:-translate-y-0.5 focus-visible:ring-primary/50"
+          >
             <TechLogo tech={entry} className="size-4" />
-            <span className="sr-only">{name}</span>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow-card transition-[opacity,translate] duration-150 ease-out-strong group-hover/tip:translate-y-0 group-hover/tip:opacity-100 group-focus-visible/tip:translate-y-0 group-focus-visible/tip:opacity-100"
+            >
+              {name}
+            </span>
           </li>
         );
       })}
@@ -255,7 +265,7 @@ export function ProjectRing({ projects, github }) {
         aria-label={`${project.name}, project ${current + 1} of ${n}. Arrow keys turn the ring.`}
       >
         {/* the ring fades out towards the edges rather than being cut off */}
-        <div className="[mask-image:linear-gradient(90deg,transparent,black_14%,black_86%,transparent)] [perspective:1400px]">
+        <div className="-my-10 py-10 [mask-image:linear-gradient(90deg,transparent,black_14%,black_86%,transparent)] [perspective:1400px]">
         <div ref={stage} className="relative mx-auto aspect-[16/10] w-[76%] max-w-[440px] [transform-style:preserve-3d]">
           {projects.map((p, i) => (
             <div
