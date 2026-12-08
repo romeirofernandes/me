@@ -7,7 +7,7 @@ export const art = {
   github: { left: "balloon" },
   stack: { right: "dandelion" },
   experience: { left: "garden" },
-  projects: { right: "koi" },
+  projects: { right: "slant" },
   achievements: { left: "ocean" },
   contact: { right: "sharks" },
   outro: { left: "jellyfish" },

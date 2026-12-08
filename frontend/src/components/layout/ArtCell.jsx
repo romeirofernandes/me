@@ -44,6 +44,19 @@ export function ArtCell({ side, scene }) {
 
   if (!scene) return null;
 
+  // A still cell: fine slanted lines instead of a moving scene.
+  if (scene === "slant") {
+    return (
+      <div
+        aria-hidden="true"
+        className={cn(
+          "slant-lines absolute inset-y-px hidden w-[calc(50vw-21rem-1px)] min-[1180px]:block",
+          side === "left" ? "right-[calc(100%+1px)]" : "left-[calc(100%+1px)]",
+        )}
+      />
+    );
+  }
+
   return (
     <div
       aria-hidden="true"
