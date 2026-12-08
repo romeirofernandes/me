@@ -5,6 +5,7 @@ import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon } from "@hugeicon
 import { stackByName } from "@/content/stack";
 import { Button } from "@/components/ui/Button";
 import { TechLogo } from "@/components/ui/TechLogo";
+import { TooltipGroup, useTooltip } from "@/components/ui/TooltipGroup";
 import { cn } from "@/lib/utils";
 
 /* A ring of project cards. The one in front faces you, full size; its
@@ -38,30 +39,30 @@ function place(d) {
   return { x, rot, z, opacity, dim, layer: 100 - Math.round(a * 10) };
 }
 
+function TechIcon({ name, entry }) {
+  const tip = useTooltip(name);
+  return (
+    <li
+      {...tip}
+      tabIndex={0}
+      aria-label={name}
+      className="flex size-7 items-center justify-center rounded-lg bg-surface ring-1 ring-line outline-none transition-transform duration-200 ease-out-strong hover:-translate-y-0.5 focus-visible:ring-primary/50"
+    >
+      <TechLogo tech={entry} className="size-4" />
+    </li>
+  );
+}
+
 function TechRow({ tech }) {
   return (
-    <ul className="flex flex-wrap items-center gap-1" aria-label="Built with">
-      {tech.map((name) => {
-        const entry = stackByName.get(name.toLowerCase());
-        if (!entry) return null;
-        return (
-          <li
-            key={name}
-            tabIndex={0}
-            aria-label={name}
-            className="group/tip relative flex size-7 items-center justify-center rounded-lg bg-surface ring-1 ring-line outline-none transition-transform duration-200 ease-out-strong hover:-translate-y-0.5 focus-visible:ring-primary/50"
-          >
-            <TechLogo tech={entry} className="size-4" />
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow-card transition-[opacity,translate] duration-150 ease-out-strong group-hover/tip:translate-y-0 group-hover/tip:opacity-100 group-focus-visible/tip:translate-y-0 group-focus-visible/tip:opacity-100"
-            >
-              {name}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <TooltipGroup>
+      <ul className="flex flex-wrap items-center gap-1" aria-label="Built with">
+        {tech.map((name) => {
+          const entry = stackByName.get(name.toLowerCase());
+          return entry ? <TechIcon key={name} name={name} entry={entry} /> : null;
+        })}
+      </ul>
+    </TooltipGroup>
   );
 }
 
