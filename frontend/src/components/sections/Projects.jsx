@@ -1,18 +1,65 @@
-import { useRef, useState } from "react";
+import { Component, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, m as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { FEATURED_COUNT, projects } from "@/content/projects";
-import { stackByName } from "@/content/stack";
+import { stack, stackByName } from "@/content/stack";
 import { Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { TechLogo } from "@/components/ui/TechLogo";
 import { DitherGlow } from "@/components/ui/DitherGlow";
 
-const GITHUB = { light: "/tech/github_light.svg", dark: "/tech/github_dark.svg" };
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+
+const GITHUB = { light: "/tech/github_light.svg", dark: "/tech/github_dark.svg" };
+
+// The pop-up book brings three.js with it, so it loads on its own after the page.
+const Unfold = lazy(() => import("@/components/unfold/Unfold"));
+
+// Four projects to a book: the first book holds the featured ones.
+const BOOK_COUNT = Math.ceil(projects.length / 4);
+const BOOKS = Array.from({ length: BOOK_COUNT }, (_, i) => ({
+  id: `book-${i}`,
+  label: i === 0 ? "Featured" : BOOK_COUNT === 2 ? "More" : `More ${i}`,
+  title: i === 0 ? "Projects" : "More projects",
+  subtitle: i === 0 ? "The ones I'm proudest of, folded into paper." : "Smaller builds, side quests and experiments.",
+  caption: i === 0 ? "Featured projects" : "More projects",
+  projects: projects.slice(i * 4, i * 4 + 4),
+}));
+const LOGOS = new Map(stack.map((tech) => [tech.name.toLowerCase(), tech]));
+
+function supportsWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** If the book can't run (no WebGL, a lost context), the projects fall back to cards. */
+class BookBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error) {
+    console.warn("Projects book fell back to cards", error);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function BookSkeleton() {
+  return (
+    <div role="status" className="grid h-[392px] place-items-center min-[420px]:h-[452px] sm:h-[512px]">
+      <span className="font-mono text-xs uppercase tracking-[0.08em] text-faint-foreground">Folding pages</span>
+    </div>
+  );
+}
 
 function ProjectCard({ project }) {
   return (
@@ -79,7 +126,55 @@ function ProjectCard({ project }) {
   );
 }
 
+/** True once the element comes within a couple of screens of the viewport. */
+function useNear(ref) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNear(true);
+        io.disconnect();
+      }
+    }, { rootMargin: "1200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  return near;
+}
+
 export function Projects() {
+  const [webgl] = useState(supportsWebGL);
+  const bookRef = useRef(null);
+  // three.js only downloads once the visitor scrolls towards the book.
+  const near = useNear(bookRef);
+  const grid = <ProjectGrid />;
+  return (
+    <Section id="projects" label="Projects" title="Projects I have worked on">
+      {webgl ? (
+        <div ref={bookRef}>
+          <BookBoundary fallback={grid}>
+            {near ? (
+              <Suspense fallback={<BookSkeleton />}>
+                <Unfold books={BOOKS} logos={LOGOS} github={GITHUB} />
+              </Suspense>
+            ) : (
+              <BookSkeleton />
+            )}
+          </BookBoundary>
+        </div>
+      ) : (
+        grid
+      )}
+    </Section>
+  );
+}
+
+function ProjectGrid() {
   const [showAll, setShowAll] = useState(false);
   const reduced = useReducedMotion();
   const sectionRef = useRef(null);
@@ -101,7 +196,6 @@ export function Projects() {
 
   return (
     <div ref={sectionRef}>
-      <Section id="projects" label="Projects" title="Projects I have worked on">
         <Reveal.Group className="grid gap-4 sm:grid-cols-2" stagger={0.08}>
           {featured.map((project) => (
             <Reveal.Item key={project.name}>
@@ -151,7 +245,6 @@ export function Projects() {
             />
           </Button>
         </div>
-      </Section>
     </div>
   );
 }

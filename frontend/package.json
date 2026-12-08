@@ -16,6 +16,8 @@
     "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.2.2",
     "@hugeicons/react": "^1.1.9",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@tailwindcss/vite": "^4.1.6",
     "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",

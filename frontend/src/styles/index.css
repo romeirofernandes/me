@@ -516,3 +516,44 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Projects pop-up book                                                */
+/* ------------------------------------------------------------------ */
+
+.unfold-caption {
+  animation: unfold-caption-in 240ms var(--ease-out) both;
+}
+
+.unfold-load {
+  animation: unfold-load 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes unfold-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    filter: blur(3px);
+  }
+}
+
+@keyframes unfold-load {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unfold-caption {
+    animation-name: unfold-fade-only;
+  }
+}
+
+@keyframes unfold-fade-only {
+  from {
+    opacity: 0;
+  }
+}
