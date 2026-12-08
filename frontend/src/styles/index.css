@@ -518,72 +518,85 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Projects pop-up book                                                */
+/* Projects ring                                                       */
 /* ------------------------------------------------------------------ */
 
-.unfold-caption {
-  animation: unfold-caption-in 240ms var(--ease-out) both;
+.ring-card-face {
+  transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+  transition:
+    transform 500ms var(--ease-out),
+    box-shadow 300ms var(--ease-out);
 }
 
-.unfold-load {
-  animation: unfold-load 1.4s var(--ease-in-out) infinite;
+.ring-card[data-front="true"] .ring-card-face {
+  box-shadow: var(--shadow-card-hover, 0 18px 40px -18px rgb(0 0 0 / 0.35));
 }
 
-@keyframes unfold-caption-in {
+.ring-card-face img {
+  transition: scale 600ms var(--ease-out);
+}
+
+.ring-card[data-front="true"]:hover .ring-card-face img {
+  scale: 1.025;
+}
+
+.ring-card-dim {
+  opacity: var(--dim, 0);
+}
+
+.ring-card-sheen {
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 0%),
+    rgb(255 255 255 / 0.14),
+    transparent 55%
+  );
+  transition: opacity 300ms var(--ease-out);
+}
+
+.ring-card[data-front="true"]:hover .ring-card-sheen {
+  opacity: 1;
+}
+
+.ring-caption {
+  animation: ring-caption-in 320ms var(--ease-out) both;
+}
+
+.ring-caption .ring-logo {
+  animation: ring-logo-in 520ms var(--ease-out) both;
+  transition: transform 300ms var(--ease-out);
+}
+
+.ring-caption .ring-logo:hover {
+  transform: translateY(-2px) rotate(-6deg) scale(1.06);
+}
+
+@keyframes ring-caption-in {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(6px);
     filter: blur(3px);
   }
 }
 
-@keyframes unfold-load {
+@keyframes ring-logo-in {
   from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
+    transform: scale(0.6) rotate(-14deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .unfold-caption {
-    animation-name: unfold-fade-only;
+  .ring-caption,
+  .ring-caption .ring-logo {
+    animation: ring-fade-only 200ms linear both;
+  }
+  .ring-card-face {
+    transform: none;
   }
 }
 
-@keyframes unfold-fade-only {
+@keyframes ring-fade-only {
   from {
     opacity: 0;
-  }
-}
-
-/* Fine slanted lines under the book, like a cutting mat. */
-.unfold-mat {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    color-mix(in oklab, var(--line-strong) 70%, transparent) 0 1px,
-    transparent 1px 10px
-  );
-  mask-image: radial-gradient(closest-side at 50% 58%, black 30%, transparent 100%);
-}
-
-.unfold-progress {
-  animation: unfold-progress linear both;
-}
-
-@keyframes unfold-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .unfold-progress {
-    animation: none;
-    transform: scaleX(1);
   }
 }

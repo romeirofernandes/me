@@ -8,5 +8,3 @@ export const projects = [
   { name: "LogIt", logo: "/logos/projects/log-it.svg", description: "Simpler habit tracker compared to Habitz.", tech: ["React", "Firebase", "TailwindCSS", "Framer Motion"], image: "/log-it.webp", code: "https://github.com/romeirofernandes/LogIt", live: "https://log-it-ecru.vercel.app" },
   { name: "ClarityAI", logo: "/logos/projects/clarityai.svg", description: "AI Powered Learning platform.", tech: ["React", "MongoDB", "Express", "Node.js", "TailwindCSS", "Framer Motion"], image: "/clarityai.webp", code: "https://github.com/romeirofernandes/ClarityAI", live: "https://clarity-ai-virid.vercel.app" },
 ];
-
-export const FEATURED_COUNT = 4;
