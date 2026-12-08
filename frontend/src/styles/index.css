@@ -558,15 +558,7 @@
   }
 }
 
-/* Fine slanted lines, like a cutting mat: under the book, and in the gutter beside it. */
-.slant-lines {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    color-mix(in oklab, var(--line-strong) 85%, transparent) 0 1px,
-    transparent 1px 9px
-  );
-}
-
+/* Fine slanted lines under the book, like a cutting mat. */
 .unfold-mat {
   background-image: repeating-linear-gradient(
     -45deg,
