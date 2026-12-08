@@ -18,16 +18,6 @@ const GITHUB = { light: "/tech/github_light.svg", dark: "/tech/github_dark.svg" 
 // The pop-up book brings three.js with it, so it loads on its own after the page.
 const Unfold = lazy(() => import("@/components/unfold/Unfold"));
 
-// Four projects to a book: the first book holds the featured ones.
-const BOOK_COUNT = Math.ceil(projects.length / 4);
-const BOOKS = Array.from({ length: BOOK_COUNT }, (_, i) => ({
-  id: `book-${i}`,
-  label: i === 0 ? "Featured" : BOOK_COUNT === 2 ? "More" : `More ${i}`,
-  title: i === 0 ? "Projects" : "More projects",
-  subtitle: i === 0 ? "The ones I'm proudest of, folded into paper." : "Smaller builds, side quests and experiments.",
-  caption: i === 0 ? "Featured projects" : "More projects",
-  projects: projects.slice(i * 4, i * 4 + 4),
-}));
 const LOGOS = new Map(stack.map((tech) => [tech.name.toLowerCase(), tech]));
 
 function supportsWebGL() {
@@ -160,7 +150,7 @@ export function Projects() {
           <BookBoundary fallback={grid}>
             {near ? (
               <Suspense fallback={<BookSkeleton />}>
-                <Unfold books={BOOKS} logos={LOGOS} github={GITHUB} />
+                <Unfold projects={projects} logos={LOGOS} github={GITHUB} />
               </Suspense>
             ) : (
               <BookSkeleton />

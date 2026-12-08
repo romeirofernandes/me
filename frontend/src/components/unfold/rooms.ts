@@ -9,9 +9,9 @@
 import type { Sketch } from "./sketch";
 import type { Colors } from "./palette";
 
-export type Project = { name: string; description: string; tech: string[]; image: string; live: string; code?: string };
+export type Project = { name: string; description: string; tech: string[]; image: string; logo?: string; live: string; code?: string };
 export type Logo = { name: string; image: HTMLImageElement | null };
-export type Art = { shot: HTMLImageElement | null; logos: Logo[]; host: string };
+export type Art = { shot: HTMLImageElement | null; mark: HTMLImageElement | null; logos: Logo[]; host: string };
 
 export const FONTS = {
   display: '"Schibsted Grotesk Variable", "Geist Variable", system-ui, sans-serif',
@@ -25,6 +25,13 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath();
   c.roundRect(x, y, w, h, r);
+}
+
+/** Draws an image scaled to fit inside a box, centred. */
+function contain(c: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const iw = img.naturalWidth || w, ih = img.naturalHeight || h;
+  const k = Math.min(w / iw, h / ih);
+  c.drawImage(img, x + (w - iw * k) / 2, y + (h - ih * k) / 2, iw * k, ih * k);
 }
 
 /** The dotted grid the site uses behind its art cells. */
@@ -162,7 +169,18 @@ export function infoWall(s: Sketch, p: Project, art: Art, index: number, col: Co
   const c = s.wash;
   const x = 0.11;
   label(c, s, pad(index + 1) + " · " + art.host, x, 0.11, 0.024, col.faint);
-  const nameWidth = inkText(s, p.name, x, 0.27, 0.105, 650, FONTS.display, 0.8);
+  // the project's own mark, then its name beside it
+  const mark = 0.1;
+  if (art.mark) {
+    c.save();
+    c.shadowColor = col.dark ? "rgba(0,0,0,0.5)" : "rgba(15,23,42,0.14)";
+    c.shadowBlur = 10 * s.k;
+    c.shadowOffsetY = 4 * s.k;
+    contain(c, art.mark, x * s.S, 0.185 * s.S, mark * s.S, mark * s.S);
+    c.restore();
+  }
+  const nx = art.mark ? x + mark + 0.03 : x;
+  const nameWidth = inkText(s, p.name, nx, 0.27, 0.095, 650, FONTS.display, 0.92 - nx);
   // a hand-drawn underline in the accent colour
   c.save();
   c.strokeStyle = col.primary;
@@ -170,11 +188,11 @@ export function infoWall(s: Sketch, p: Project, art: Art, index: number, col: Co
   c.lineWidth = 7 * s.k;
   c.beginPath();
   const y0 = 0.305;
-  c.moveTo(x * s.S, y0 * s.S);
-  c.bezierCurveTo((x + nameWidth * 0.3) * s.S, (y0 + 0.012) * s.S, (x + nameWidth * 0.7) * s.S, (y0 - 0.006) * s.S, (x + Math.min(nameWidth, 0.8)) * s.S, (y0 + 0.004) * s.S);
+  c.moveTo(nx * s.S, y0 * s.S);
+  c.bezierCurveTo((nx + nameWidth * 0.3) * s.S, (y0 + 0.012) * s.S, (nx + nameWidth * 0.7) * s.S, (y0 - 0.006) * s.S, (nx + Math.min(nameWidth, 0.92 - nx)) * s.S, (y0 + 0.004) * s.S);
   c.stroke();
   c.restore();
-  const after = paragraph(s, p.description, x, 0.36, 0.78, 0.042, col.muted, 1.45, 3);
+  const after = paragraph(s, p.description, x, 0.37, 0.78, 0.042, col.muted, 1.45, 3);
   // tech chips: the logo in a glossy frame, then its name
   label(c, s, "Built with", x, Math.max(after + 0.06, 0.55), 0.022, col.faint);
   let cx = x, cy = Math.max(after + 0.1, 0.59);
@@ -222,95 +240,29 @@ export function floor(s: Sketch, col: Colors) {
   dots(s, col.lineStrong, 0.05, 2);
 }
 
-/** An empty room for a book that has fewer than four projects. */
-export function emptyWall(s: Sketch, col: Colors, text: string) {
-  dots(s, col.line, 0.045, 1.5);
-  label(s.wash, s, text, 0.5, 0.5, 0.026, col.faint, "center");
-}
-
-function halftone(s: Sketch, col: Colors, cx: number, cy: number, r: number) {
-  const c = s.wash;
-  c.save();
-  c.fillStyle = col.primary;
-  const step = 0.022;
-  for (let y = cy - r; y < cy + r; y += step)
-    for (let x = cx - r; x < cx + r; x += step) {
-      const d = Math.hypot(x - cx, y - cy) / r;
-      if (d >= 1) continue;
-      c.globalAlpha = 0.9 * (1 - d);
-      c.beginPath();
-      c.arc(x * s.S, y * s.S, (1 - d) * 4.2 * s.k + 0.6 * s.k, 0, Math.PI * 2);
-      c.fill();
-    }
-  c.restore();
-}
-
-export function frontCover(s: Sketch, col: Colors, title: string, subtitle: string, count: number) {
-  const c = s.wash;
-  halftone(s, col, 0.86, 0.14, 0.46);
-  label(c, s, "Romeiro Fernandes", 0.1, 0.12, 0.026, col.faint);
-  c.save();
-  c.font = `650 ${0.16 * s.S}px ${FONTS.display}`;
-  c.fillStyle = col.ink;
-  if ("letterSpacing" in c) (c as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${-0.16 * s.S * 0.03}px`;
-  c.textBaseline = "alphabetic";
-  c.fillText(title, 0.1 * s.S, 0.56 * s.S);
-  c.restore();
-  paragraph(s, subtitle, 0.1, 0.61, 0.62, 0.038, col.muted, 1.4, 2);
-  // the bottom line: what is inside on the left, signed on the right
-  s.line(0.1, 0.8, 0.9, 0.8, { w: 1.4, alpha: 0.3 });
-  label(c, s, `${pad(count)} projects · open me`, 0.1, 0.875, 0.024, col.primary);
-  c.save();
-  // the signature face draws far larger than its size, so fit it to a width instead
-  c.font = `${0.1 * s.S}px ${FONTS.signature}`;
-  const fit = (0.1 * 0.24) / (c.measureText("Romeiro").width / s.S);
-  c.font = `${fit * s.S}px ${FONTS.signature}`;
-  c.fillStyle = col.primary;
-  c.textAlign = "right";
-  c.textBaseline = "alphabetic";
-  c.fillText("Romeiro", 0.9 * s.S, 0.905 * s.S);
-  c.restore();
-  s.stroke(s.rectPts(0.04, 0.04, 0.92, 0.92), { closed: true, w: 2, alpha: 0.35 });
-}
-
-export function backCover(s: Sketch, col: Colors) {
-  halftone(s, col, 0.14, 0.86, 0.36);
-  label(s.wash, s, "romeiro.dev", 0.9, 0.12, 0.024, col.faint, "right");
-  s.stroke(s.rectPts(0.04, 0.04, 0.92, 0.92), { closed: true, w: 2, alpha: 0.35 });
-}
-
-/** Pop-up: the project's initial, cut from accent card with a paper margin. */
-export function initialPopup(s: Sketch, p: Project, col: Colors) {
+/** Pop-up: the project's logo, cut out with a paper margin so it stands off the floor. */
+export function logoPopup(s: Sketch, art: Art, p: Project, col: Colors) {
+  const box = 0.84;
+  const x = (1 - box) / 2, y = 1 - box - 0.02;
+  if (art.mark) {
+    contain(s.wash, art.mark, x * s.S, y * s.S, box * s.S, box * s.S);
+    contain(s.mask, art.mark, x * s.S, y * s.S, box * s.S, box * s.S);
+    return;
+  }
+  // no logo: the initial in the accent colour
   const letter = p.name.trim()[0]?.toUpperCase() ?? "•";
-  const draw = (c: CanvasRenderingContext2D, fill: string | CanvasGradient) => {
+  for (const c of [s.wash, s.mask]) {
     c.save();
-    c.font = `700 ${0.92 * s.S}px ${FONTS.display}`;
+    c.font = `700 ${0.9 * s.S}px ${FONTS.display}`;
     c.textAlign = "center";
-    c.textBaseline = "alphabetic";
-    c.fillStyle = fill;
+    c.fillStyle = c === s.mask ? "#fff" : col.primary;
     c.fillText(letter, 0.5 * s.S, 0.93 * s.S);
     c.restore();
-  };
-  const g = s.wash.createLinearGradient(0, 0.1 * s.S, 0, 0.95 * s.S);
-  g.addColorStop(0, col.primarySoft);
-  g.addColorStop(1, col.primaryStrong);
-  draw(s.wash, g);
-  draw(s.mask, "#fff");
-  // a thin pen edge so it reads in line art too
-  const c = s.ink;
-  c.save();
-  c.font = `700 ${0.92 * s.S}px ${FONTS.display}`;
-  c.textAlign = "center";
-  c.textBaseline = "alphabetic";
-  c.strokeStyle = "#000";
-  c.globalAlpha = 0.55;
-  c.lineWidth = 2.4 * s.k;
-  c.strokeText(letter, 0.5 * s.S, 0.93 * s.S);
-  c.restore();
+  }
 }
 
 /** Pop-up: the tech logos as a row of little standing discs, in the bottom quarter of the sheet. */
-export function logoPopup(s: Sketch, art: Art, col: Colors, rows = 0.25) {
+export function stackPopup(s: Sketch, art: Art, col: Colors, rows = 0.25) {
   const logos = art.logos.filter((l) => l.image).slice(0, 6);
   const n = Math.max(1, logos.length);
   const r = Math.min(0.07, 0.9 / n / 2 - 0.012);

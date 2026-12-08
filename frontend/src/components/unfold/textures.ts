@@ -1,17 +1,17 @@
 import * as THREE from "three";
 import { bake } from "./sketch";
-import { N } from "./fold";
 import type { Colors } from "./palette";
-import { FONTS, backCover, emptyWall, floor, frontCover, infoWall, initialPopup, logoPopup, shotWall, type Art, type Project } from "./rooms";
+import { FONTS, floor, infoWall, logoPopup, shotWall, stackPopup, type Art, type Project } from "./rooms";
 
-export type BookDef = { id: string; label: string; title: string; subtitle: string; caption: string; projects: Project[] };
-type RoomTextures = { left: THREE.Texture; right: THREE.Texture; floor: THREE.Texture };
-/** A standing cut-out: its sheet, its size in page units and where its fold sits on the floor. */
-export type Piece = { tex: THREE.Texture; w: number; h: number; v: number; at: number };
-export type BookTextures = { rooms: RoomTextures[]; front: THREE.Texture; back: THREE.Texture; pieces: Piece[][] };
+type RoomTextures = { left: THREE.Texture; right: THREE.Texture };
+/** A standing cut-out: its sheet, its size in page units, where its fold sits and what it is. */
+export type Piece = { tex: THREE.Texture; w: number; h: number; v: number; at: number; kind: "logo" | "stack" };
+/** Indexed by project, not by room. All floors share one sheet. */
+export type BookTextures = { rooms: RoomTextures[]; floor: THREE.Texture; pieces: Piece[][] };
 export type LogoSource = { name: string; light: string; dark?: string };
 
-const WALL = 1024;
+const WALL = 768;
+const FLOOR = 512;
 const POP = 512;
 
 /** Give the browser a chance to paint between heavy steps, so nothing ever blocks for long. */
@@ -35,13 +35,14 @@ function image(src: string) {
 
 /** Waits for the site's fonts, so names and labels are drawn in them rather than a fallback. */
 export async function fontsReady() {
-  const fonts = [`650 32px ${FONTS.display}`, `400 32px ${FONTS.sans}`, `500 32px ${FONTS.mono}`, `32px ${FONTS.signature}`];
+  const fonts = [`650 32px ${FONTS.display}`, `400 32px ${FONTS.sans}`, `500 32px ${FONTS.mono}`];
   await Promise.all(fonts.map((f) => document.fonts.load(f).catch(() => [])));
 }
 
 async function artFor(p: Project, colors: Colors, logos: Map<string, LogoSource>): Promise<Art> {
-  const [shot, list] = await Promise.all([
+  const [shot, mark, list] = await Promise.all([
     image(p.image),
+    p.logo ? image(p.logo) : Promise.resolve(null),
     Promise.all(
       p.tech.map(async (name) => {
         const src = logos.get(name.toLowerCase());
@@ -56,57 +57,59 @@ async function artFor(p: Project, colors: Colors, logos: Map<string, LogoSource>
   } catch {
     /* keep the raw link */
   }
-  return { shot, logos: list, host };
+  return { shot, mark, logos: list, host };
 }
 
 /**
- * Draws every surface of one book and its pop-ups in the given colours, one piece of work
- * per task, so baking never stalls an animation that is playing.
+ * Draws every project's walls and pop-ups in the given colours, one piece of work per task,
+ * so baking never stalls an animation that is playing. The project in front is drawn
+ * first, then the ones either side of it. Returns null if `alive` turns false part way.
  */
-export async function buildBook(def: BookDef, colors: Colors, logos: Map<string, LogoSource>, total: number, offset: number): Promise<BookTextures> {
+export async function buildBook(
+  projects: Project[],
+  colors: Colors,
+  logos: Map<string, LogoSource>,
+  first: number,
+  alive: () => boolean,
+): Promise<BookTextures | null> {
   const paper = colors.paper;
-  const rooms: RoomTextures[] = [];
-  const pieces: Piece[][] = [];
-  for (let i = 0; i < N; i++) {
-    const p = def.projects[i];
-    if (!p) {
-      const blank = bake(WALL, 100 + i * 10, FONTS.sans, true, (s) => emptyWall(s, colors, "More soon"), 0, paper);
-      await breathe();
-      const fl = bake(WALL, 102 + i * 10, FONTS.sans, true, (s) => floor(s, colors), 0, paper);
-      rooms.push({ left: blank, right: blank, floor: fl });
-      pieces.push([]);
-      continue;
+  const n = projects.length;
+  const rooms: RoomTextures[] = new Array(n);
+  const pieces: Piece[][] = new Array(n);
+  const built: THREE.Texture[] = [];
+  const keep = <T extends THREE.Texture>(t: T) => (built.push(t), t);
+  const floorTex = keep(bake(FLOOR, 102, FONTS.sans, true, (s) => floor(s, colors), 0, paper));
+  const order = Array.from({ length: n }, (_, i) => (first + (i % 2 ? (i + 1) / 2 : -i / 2) + n * 2) % n);
+  for (const i of order) {
+    if (!alive()) {
+      built.forEach((t) => t.dispose());
+      return null;
     }
+    const p = projects[i];
     const art = await artFor(p, colors, logos);
-    const index = offset + i;
-    const left = bake(WALL, 100 + i * 10, FONTS.sans, true, (s) => shotWall(s, p, art, index, total, colors), 0, paper);
+    const left = keep(bake(WALL, 100 + i * 10, FONTS.sans, true, (s) => shotWall(s, p, art, i, n, colors), 0, paper));
     await breathe();
-    const right = bake(WALL, 101 + i * 10, FONTS.sans, true, (s) => infoWall(s, p, art, index, colors), 0, paper);
+    const right = keep(bake(WALL, 101 + i * 10, FONTS.sans, true, (s) => infoWall(s, p, art, i, colors), 0, paper));
     await breathe();
-    const fl = bake(WALL, 102 + i * 10, FONTS.sans, true, (s) => floor(s, colors), 0, paper);
+    rooms[i] = { left, right };
+    const mark = keep(bake(POP, 200 + i, FONTS.display, false, (s) => logoPopup(s, art, p, colors), 9, paper));
     await breathe();
-    rooms.push({ left, right, floor: fl });
-    const letter = bake(POP, 200 + i, FONTS.display, false, (s) => initialPopup(s, p, colors), 9, paper);
-    await breathe();
-    const row: Piece[] = [{ tex: letter, w: 0.44, h: 0.44, v: 1, at: 0.34 }];
+    const row: Piece[] = [{ tex: mark, w: 0.4, h: 0.4, v: 1, at: 0.36, kind: "logo" }];
     if (art.logos.some((l) => l.image)) {
-      const chips = bake(POP, 300 + i, FONTS.sans, false, (s) => logoPopup(s, art, colors, 0.25), 7, paper);
-      row.push({ tex: chips, w: 0.84, h: 0.21, v: 0.25, at: 0.7 });
+      const chips = keep(bake(POP, 300 + i, FONTS.sans, false, (s) => stackPopup(s, art, colors, 0.25), 7, paper));
+      row.push({ tex: chips, w: 0.84, h: 0.21, v: 0.25, at: 0.7, kind: "stack" });
       await breathe();
     }
-    pieces.push(row);
+    pieces[i] = row;
   }
-  const front = bake(WALL, 7, FONTS.display, true, (s) => frontCover(s, colors, def.title, def.subtitle, def.projects.length), 0, paper);
-  await breathe();
-  const back = bake(WALL, 8, FONTS.sans, true, (s) => backCover(s, colors), 0, paper);
-  return { rooms, front, back, pieces };
+  return { rooms, floor: floorTex, pieces };
 }
 
 export function disposeBook(t: BookTextures) {
-  const seen = new Set<THREE.Texture>();
-  for (const r of t.rooms) [r.left, r.right, r.floor].forEach((x) => seen.add(x));
-  for (const row of t.pieces) for (const p of row) seen.add(p.tex);
-  seen.add(t.front);
-  seen.add(t.back);
-  seen.forEach((x) => x.dispose());
+  for (const r of t.rooms) {
+    r.left.dispose();
+    r.right.dispose();
+  }
+  for (const row of t.pieces) for (const p of row) p.tex.dispose();
+  t.floor.dispose();
 }

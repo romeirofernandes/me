@@ -1,14 +1,15 @@
-// Geometry of the half-fan pop-up book.
+// Geometry of a star book: a pop-up book whose covers are tied back to back, so its
+// pages fan all the way round the spine and the rooms go round like a carousel.
 //
 // Pages radiate from a vertical spine at the origin. Page k sits at angle phi[k]
-// (measured from +x towards +z). Physical room p lives between page p and page p+1.
-// Its floor is a square creased along the diagonal: when the walls are 90° apart the
-// floor lies flat, and as they close the crease rises like a tent.
+// (measured from +x towards +z); page n is page 0 again. Room p lives between page p
+// and page p+1. Its floor is a square creased along the diagonal: when the walls are
+// 90° apart the floor lies flat, and as they close the crease rises like a tent.
 
-export const N = 4; // rooms per book
 export const L = 1; // page width (spine to outer edge)
 export const H = 1; // page height
 const RIGHT_ANGLE = Math.PI / 2;
+const TURN = Math.PI * 2;
 
 export const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
@@ -19,42 +20,49 @@ export const dirOf = (a: number): [number, number, number] => [Math.cos(a), 0, M
 /** Unit vector pointing from page at angle a into the room on its +angle side. */
 export const normalOf = (a: number): [number, number, number] => [-Math.sin(a), 0, Math.cos(a)];
 
-/** How much physical room i is "the focused room" (1 = fully in front). */
-export const focusOf = (i: number, f: number) => smooth(1 - Math.abs(i - f));
+/** i taken round to 0..n-1. */
+export const wrap = (i: number, n: number) => ((i % n) + n) % n;
+
+/** How far room i is from the focus f, going the short way round. */
+export const ringDistance = (i: number, f: number, n: number) => {
+  const d = wrap(i - f, n);
+  return Math.min(d, n - d);
+};
+
+/** How much room i is "the focused room" (1 = fully in front). */
+export const focusOf = (i: number, f: number, n: number) => smooth(1 - ringDistance(i, f, n));
 
 /**
- * Page angles for focus position f (physical, 0..N-1, continuous) and book openness (0..1).
- * The focused room always gets a right angle; the rest of the half circle is shared out
- * between the other rooms, falling off with distance so far rooms fold flat into stacks.
+ * Page angles for focus position f (continuous, any real number) in a book of n rooms.
+ * The focused room always gets a right angle; the rest of the circle is shared evenly
+ * between the others, so the book stands as a star with the room in front wide open.
+ * The whole fan is turned so the focused room's centre sits at angle `front`.
  */
-export function pageAngles(f: number, open: number): number[] {
-  const span = Math.PI;
+export function pageAngles(f: number, n: number, front: number): number[] {
   const b: number[] = [];
   const g: number[] = [];
   let sb = 0;
   let sg = 0;
-  for (let i = 0; i < N; i++) {
-    const d = Math.abs(i - f);
-    const bb = smooth(1 - d);
+  for (let i = 0; i < n; i++) {
+    const bb = smooth(1 - ringDistance(i, f, n));
     b.push(bb);
     sb += bb;
-    const gg = (1 - bb) * Math.exp(-0.9 * d) + 1e-4;
+    const gg = 1 - bb + 1e-4;
     g.push(gg);
     sg += gg;
   }
-  const rest = span - RIGHT_ANGLE * sb;
+  const rest = TURN - RIGHT_ANGLE * sb;
   const phi = [0];
-  for (let i = 0; i < N; i++) phi.push(phi[i] + (RIGHT_ANGLE * b[i] + (rest * g[i]) / sg) * open);
-  return phi;
-}
-
-/** Angle the camera should look along for focus f (centre of the focused room). */
-export function focusAngle(phi: number[], f: number): number {
-  const i0 = Math.max(0, Math.min(N - 2, Math.floor(f)));
-  const fr = Math.max(0, Math.min(1, f - i0));
-  const ca = (phi[i0] + phi[i0 + 1]) / 2;
-  const cb = (phi[i0 + 1] + phi[i0 + 2]) / 2;
-  return ca + (cb - ca) * fr;
+  for (let i = 0; i < n; i++) phi.push(phi[i] + RIGHT_ANGLE * b[i] + (rest * g[i]) / sg);
+  // centre of the focus, between the rooms either side of it
+  const i0 = Math.floor(f);
+  const fr = f - i0;
+  const centre = (i: number) => {
+    const k = wrap(i, n);
+    return (phi[k] + phi[k + 1]) / 2 + (i - k) / n * TURN;
+  };
+  const c = centre(i0) + (centre(i0 + 1) - centre(i0)) * fr;
+  return phi.map((a) => a + front - c);
 }
 
 /**
@@ -74,33 +82,34 @@ export function roomOpenness(phi: number[], p: number) {
   return Math.min(1, (phi[p + 1] - phi[p]) / RIGHT_ANGLE);
 }
 
-/** Logical room index (0 = first room after the cover) ↔ physical slot. */
-export const physicalOf = (logical: number) => N - 1 - logical;
-export const logicalOf = (physical: number) => N - 1 - physical;
+/**
+ * Project j sits in room (n − j) mod n, so the next project is the room to the right
+ * and the carousel turns the way a reader expects.
+ */
+export const roomOf = (project: number, n: number) => wrap(-project, n);
+export const projectOf = (room: number, n: number) => wrap(-room, n);
 
 /* ── animation state ─────────────────────────────────────── */
 
 /**
- * Animation state shared between the DOM controls and the 3D scene.
- * Kept outside React so dragging doesn't re-render every frame: each Unfold
- * makes its own with createBook(), so two books on a page, or a book mounted
- * again, never share a fold. f / target are physical slots (N-1 = the room
- * right behind the front cover).
+ * Animation state shared between the DOM controls and the 3D scene, kept outside React
+ * so dragging doesn't re-render every frame. f and target are room positions on an
+ * endless line: room p is every p + k·n.
  */
 export const createBook = () => ({
-  f: N - 1,
+  f: 0,
   /** page-turn velocity (critically damped spring) */
   fv: 0,
-  target: N - 1,
+  target: 0,
   /**
    * A room asked for but not turned to yet: the pop-ups in front fold flat first, then the
    * pages turn. (The floor only lies flat at a right angle, so standing pieces would clip.)
    */
   queued: null as number | null,
-  open: 0,
-  openV: 0,
-  openTarget: 0,
   dragging: false,
+  /** 0..1, whether the pointer is over the book; the pop-ups sway while it is */
+  hover: 0,
+  hoverTarget: 0,
   /** asks the scene for frames again; it only draws while something moves */
   wake: null as null | (() => void),
 });
