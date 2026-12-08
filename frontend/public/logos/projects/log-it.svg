@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="196">
+      <stop offset="0" stop-color="#4fdbe9"/>
+      <stop offset="1" stop-color="#1494a8"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="#18191d"/>
+  <!-- a week-by-week habit heatmap whose kept days draw a check mark -->
+  <rect x="22.5" y="53.5" width="25" height="25" rx="6" fill="#22343a"/>
+  <rect x="53.5" y="53.5" width="25" height="25" rx="6" fill="#22343a"/>
+  <rect x="84.5" y="53.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="115.5" y="53.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="146.5" y="53.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="177.5" y="53.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="208.5" y="53.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="22.5" y="84.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="53.5" y="84.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="84.5" y="84.5" width="25" height="25" rx="6" fill="#22343a"/>
+  <rect x="115.5" y="84.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="146.5" y="84.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="177.5" y="84.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="208.5" y="84.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="22.5" y="115.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="53.5" y="115.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="84.5" y="115.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="115.5" y="115.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="146.5" y="115.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="177.5" y="115.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="208.5" y="115.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="22.5" y="146.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="53.5" y="146.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="84.5" y="146.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="115.5" y="146.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="146.5" y="146.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="177.5" y="146.5" width="25" height="25" rx="6" fill="#22343a"/>
+  <rect x="208.5" y="146.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="22.5" y="177.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="53.5" y="177.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="84.5" y="177.5" width="25" height="25" rx="6" fill="url(#t)"/>
+  <rect x="115.5" y="177.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="146.5" y="177.5" width="25" height="25" rx="6" fill="#22343a"/>
+  <rect x="177.5" y="177.5" width="25" height="25" rx="6" fill="#2c2f36"/>
+  <rect x="208.5" y="177.5" width="25" height="25" rx="6" fill="#22343a"/>
+</svg>

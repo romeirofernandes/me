@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="48" y1="48" x2="208" y2="208">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#0f8a63"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="#0a0b0b"/>
+  <!-- a speech bubble whose lines of text spell an E -->
+  <path d="M74 52h108a26 26 0 0 1 26 26v74a26 26 0 0 1-26 26h-58l-38 30v-30h-12a26 26 0 0 1-26-26V78a26 26 0 0 1 26-26z" fill="none" stroke="url(#g)" stroke-width="12" stroke-linejoin="round"/>
+  <g stroke="url(#g)" stroke-width="13" stroke-linecap="round">
+    <path d="M92 84v62"/>
+    <path d="M92 84h72"/>
+    <path d="M92 115h50"/>
+    <path d="M92 146h64"/>
+  </g>
+</svg>
