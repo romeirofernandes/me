@@ -523,8 +523,10 @@
 
 .ring-card-face {
   transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+  scale: 1;
   transition:
     transform 500ms var(--ease-out),
+    scale 500ms var(--ease-out),
     box-shadow 300ms var(--ease-out);
 }
 
@@ -532,12 +534,9 @@
   box-shadow: var(--shadow-card-hover, 0 18px 40px -18px rgb(0 0 0 / 0.35));
 }
 
-.ring-card-face img {
-  transition: scale 600ms var(--ease-out);
-}
-
-.ring-card[data-front="true"]:hover .ring-card-face img {
-  scale: 1.025;
+/* the whole card, frame and all, grows a little under the pointer */
+.ring-card[data-front="true"]:hover .ring-card-face {
+  scale: 1.04;
 }
 
 .ring-card-dim {
