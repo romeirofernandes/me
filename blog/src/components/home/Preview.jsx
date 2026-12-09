@@ -53,7 +53,7 @@ function About() {
         ))}
       </dl>
       <p className="label mt-6 hidden leading-relaxed text-faint lg:block">
-        hover a post to peek <span className="text-line-strong">/</span> press / to search
+        hover a post to peek at it
       </p>
     </>
   );

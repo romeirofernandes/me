@@ -2,11 +2,11 @@ import { LINKS } from "@/content/links";
 import { NewsletterInline } from "@/components/ui/Newsletter";
 import { cn } from "@/lib/utils";
 
-/** Where to find me, and the newsletter. Sits at the very bottom of a page. */
-export function Footer({ compact = false, className }) {
+/** Where to find me, and the newsletter. The stitch steps around it at the bottom. */
+export function Footer({ className }) {
   return (
-    <footer className={cn("mx-auto w-full max-w-6xl shrink-0 px-4 pt-20 pb-8 sm:px-20 xl:px-8", compact && "lg:pt-6 lg:pb-6", className)}>
-      <div className={cn("grid items-end gap-8 border-t border-line pt-6 md:grid-cols-[1fr_minmax(0,24rem)]", !compact && "mx-auto max-w-3xl")}>
+    <footer className={cn("mx-auto w-full max-w-6xl shrink-0 px-6 pt-9 pb-5 sm:px-12 sm:pb-6 xl:px-8", className)}>
+      <div data-notch="bottom" className="grid items-end gap-6 md:grid-cols-[1fr_minmax(0,24rem)] md:gap-8">
         <div>
           <p className="label text-faint">elsewhere</p>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">

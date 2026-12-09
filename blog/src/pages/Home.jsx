@@ -8,8 +8,8 @@ import { useTitle } from "@/lib/useTitle";
 
 const slugs = posts.map((post) => post.slug);
 
-// Laptops: one screen, titles on the left (they scroll on their own), and a
-// pane on the right that shows about me or whichever post you're hovering.
+// Laptops: one screen, a pane on the left that shows about me or whichever
+// post you're hovering, and the titles on the right (they scroll on their own).
 // Phones: the same two pieces stacked, and the page scrolls like normal.
 export default function Home() {
   useTitle();
@@ -19,11 +19,11 @@ export default function Home() {
 
   return (
     <PageShell fit>
-      <div className="grid gap-12 pt-10 lg:h-full lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16 lg:pt-12">
-        <PostIndex onPeek={setPeek} className="flex min-h-0 flex-col lg:order-1" />
-        <aside className="lg:order-2 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-dashed lg:border-line-strong lg:pl-10 lg:[scrollbar-width:none]">
+      <div className="grid gap-12 pt-4 lg:h-full lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-16">
+        <aside className="lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-dashed lg:border-line-strong lg:pr-10 lg:[scrollbar-width:none]">
           <Preview post={post} views={post ? views[post.slug] : null} number={post ? postNumber(post.slug) : null} />
         </aside>
+        <PostIndex onPeek={setPeek} className="flex min-h-0 flex-col" />
       </div>
     </PageShell>
   );
