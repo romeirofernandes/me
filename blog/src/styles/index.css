@@ -27,7 +27,7 @@
   --accent-line: oklch(0.82 0.08 270);
   --accent-soft: oklch(0.94 0.03 270);
   --accent-wash: oklch(0.5 0.24 266 / 0.06);
-  --grid-dot: oklch(0.5 0.12 266 / 0.22);
+  --contour: rgba(43, 75, 242, 0.14);
 
   --shadow-card: 0 0 0 1px oklch(0.22 0.012 270 / 0.06), 0 1px 2px oklch(0.22 0.012 270 / 0.04),
     0 8px 24px -12px oklch(0.22 0.012 270 / 0.12);
@@ -53,7 +53,7 @@
   --accent-line: oklch(0.42 0.1 268);
   --accent-soft: oklch(0.26 0.05 268);
   --accent-wash: oklch(0.68 0.17 266 / 0.08);
-  --grid-dot: oklch(0.75 0.08 266 / 0.14);
+  --contour: rgba(140, 162, 255, 0.15);
 
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.06), 0 12px 32px -16px oklch(0 0 0 / 0.6);
 }
@@ -94,6 +94,7 @@ html {
 
 body {
   position: relative;
+  isolation: isolate;
   color: var(--ink);
   font-family: var(--font-serif);
   font-optical-sizing: auto;
@@ -101,19 +102,6 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-/* a faint drafting grid of dots, strongest at the top and fading out */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(circle at center, var(--grid-dot) 0.9px, transparent 1.3px);
-  background-size: 22px 22px;
-  background-position: center top;
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 20%, transparent 80%);
 }
 
 ::selection {

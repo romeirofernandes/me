@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/react";
 import Home from "./pages/Home";
 import Post from "./pages/Post";
 import NotFound from "./pages/NotFound";
+import { Contours } from "./components/layout/Contours";
 
 const Hackathons = lazy(() => import("./pages/Hackathons"));
 const Resources = lazy(() => import("./pages/Resources"));
@@ -16,6 +17,7 @@ export default function App() {
   return (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
+        <Contours />
         <ScrollReset />
         <Suspense>
           <Routes>
