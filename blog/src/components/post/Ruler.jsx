@@ -17,7 +17,11 @@ export function Ruler({ headings }) {
   useMotionValueEvent(scrollYProgress, "change", (v) => setPercent(Math.round(Math.min(1, Math.max(0, v)) * 100)));
 
   return (
-    <nav aria-label="sections" className="fixed top-0 right-6 bottom-0 hidden w-20 flex-col items-center py-12 xl:flex">
+    <nav aria-label="sections" className={cn(
+        "fixed top-0 right-6 bottom-0 hidden w-20 flex-col items-center py-12 xl:flex",
+        // over the pond the rail gets its own little frosted capsule
+        "[[data-pond]_&]:inset-y-12 [[data-pond]_&]:right-4 [[data-pond]_&]:w-14 [[data-pond]_&]:rounded-full [[data-pond]_&]:bg-paper/85 [[data-pond]_&]:py-5 [[data-pond]_&]:shadow-[0_12px_30px_-12px_rgb(0_20_25/0.5)] [[data-pond]_&]:backdrop-blur-sm",
+      )}>
       <span className="label w-full text-center text-faint tabular-nums">
         <span className="text-accent">{percent}</span>%
       </span>
