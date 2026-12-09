@@ -1,18 +1,26 @@
 const KEY = "romeiro.visitor";
+const api = () => new URL("/api/visitors", import.meta.env.VITE_MAVERICK_SERVER || location.origin);
+const count = (n) => Number.isInteger(n) && n > 0;
 
-// The browser's place in the running total, fetched once and then remembered.
+// The browser's place in the running total, fetched once and then remembered,
+// alongside the total itself, which is always asked for fresh.
 export async function visitorNumber() {
+  let saved = null;
   try {
-    const saved = Number(localStorage.getItem(KEY));
-    if (Number.isInteger(saved) && saved > 0) return saved;
+    const n = Number(localStorage.getItem(KEY));
+    if (count(n)) saved = n;
   } catch { /* storage blocked: ask the server, which recognises a recent visit */ }
-  const url = new URL("/api/visitors", import.meta.env.VITE_MAVERICK_SERVER || location.origin);
-  const res = await fetch(url, { method: "POST" });
+  if (saved) {
+    const res = await fetch(api());
+    const { total } = res.ok ? await res.json() : {};
+    return { number: saved, total: count(total) ? Math.max(total, saved) : null };
+  }
+  const res = await fetch(api(), { method: "POST" });
   if (!res.ok) return null;
-  const { number } = await res.json();
-  if (!Number.isInteger(number) || number < 1) return null;
+  const { number, total } = await res.json();
+  if (!count(number)) return null;
   try { localStorage.setItem(KEY, String(number)); } catch { /* session only */ }
-  return number;
+  return { number, total: count(total) ? Math.max(total, number) : null };
 }
 
 export function ordinal(n) {

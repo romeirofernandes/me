@@ -14,10 +14,10 @@ function scrollToTop(event) {
 
 // Ask once the page has settled, so the count never competes with first paint.
 function VisitorNumber() {
-  const [number, setNumber] = useState(null);
+  const [visit, setVisit] = useState(null);
   useEffect(() => {
     let live = true;
-    const start = () => visitorNumber().then((n) => live && setNumber(n)).catch(() => {});
+    const start = () => visitorNumber().then((n) => live && setVisit(n)).catch(() => {});
     if ("requestIdleCallback" in window) {
       const idle = requestIdleCallback(start, { timeout: 4000 });
       return () => {
@@ -32,8 +32,15 @@ function VisitorNumber() {
     };
   }, []);
   return (
-    <p className={`transition-opacity duration-500 ${number ? "opacity-100" : "opacity-0"}`}>
-      you're the <span className="text-foreground">{number ? ordinal(number) : "1st"}</span> visitor
+    <p className={`transition-opacity duration-500 ${visit ? "opacity-100" : "opacity-0"}`}>
+      you're the <span className="text-foreground">{visit ? ordinal(visit.number) : "1st"}</span>
+      {visit?.total ? (
+        <>
+          {" "}of <span className="text-foreground">{visit.total.toLocaleString("en-US")}</span> visitors
+        </>
+      ) : (
+        " visitor"
+      )}
     </p>
   );
 }
