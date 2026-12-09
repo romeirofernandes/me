@@ -1,58 +1,41 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { AnimatePresence, m } from "motion/react";
+import { AnimatePresence, m, useSpring } from "motion/react";
 import { getDatabase, ref, set, onValue, remove, onDisconnect } from "firebase/database";
 import { app } from "@/lib/firebase";
-import { SPRING } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { COLORS, placeOnce, useCursorPrefs } from "@/lib/cursors";
+import { CursorTag } from "./CursorTag";
 
 // Other readers' cursors on the same page, over firebase realtime database.
-// Only a position, a colour and a city-level place leave the browser.
-const COLORS = ["#3D63FF", "#FF6B6B", "#12A594", "#E5A000", "#A25DDC", "#E2558D", "#3E9B4F", "#F76B15"];
+// Only a position, a colour and a name tag (or a city) leave the browser.
 const STALE_MS = 60_000;
-const KEY = "cursors";
-const countries = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
-
 const me = {
   id: `user-${Math.random().toString(36).slice(2, 11)}`,
   color: COLORS[Math.floor(Math.random() * COLORS.length)],
 };
 
-function usePlace(enabled) {
-  const [place, setPlace] = useState(null);
-  useEffect(() => {
-    if (!enabled || place) return;
-    fetch("https://ipinfo.io/json?token=66b09d2d289b40")
-      .then((res) => res.json())
-      .then((data) => setPlace([data.city, countries?.of(data.country) ?? data.country].filter(Boolean).join(", ")))
-      .catch(() => setPlace("somewhere"));
-  }, [enabled, place]);
-  return place;
+export default function LiveCursors() {
+  const { enabled } = useCursorPrefs();
+  const [fine] = useState(() => matchMedia("(pointer: fine)").matches);
+  if (!enabled || !fine) return null;
+  return (
+    <Suspense fallback={null}>
+      <Room />
+    </Suspense>
+  );
 }
 
-export default function LiveCursors() {
-  const [enabled, setEnabled] = useState(() => {
-    try {
-      return localStorage.getItem(KEY) !== "off";
-    } catch {
-      return true;
-    }
-  });
-  const [others, setOthers] = useState({});
+function Room() {
+  const place = use(placeOnce());
+  const { name } = useCursorPrefs();
   const { pathname } = useLocation();
-  const place = usePlace(enabled);
-  const last = useRef(0);
+  const [others, setOthers] = useState({});
+  const label = useRef(place);
+  useEffect(() => {
+    label.current = name.trim() || place;
+  }, [name, place]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, enabled ? "on" : "off");
-    } catch {
-      /* fine */
-    }
-  }, [enabled]);
-
-  useEffect(() => {
-    if (!enabled || !place || matchMedia("(pointer: coarse)").matches) return;
     const db = getDatabase(app);
     const room = `cursors/${pathname.replace(/\//g, "_")}`;
     const mine = ref(db, `${room}/${me.id}`);
@@ -64,15 +47,16 @@ export default function LiveCursors() {
       setOthers(Object.fromEntries(live));
     });
 
+    let last = 0;
     const onMove = (event) => {
       const now = Date.now();
-      if (now - last.current < 50) return;
-      last.current = now;
+      if (now - last < 50) return;
+      last = now;
       set(mine, {
         x: (event.clientX / innerWidth) * 100,
         y: (event.clientY / innerHeight) * 100,
         color: me.color,
-        place,
+        place: label.current,
         timestamp: now,
       });
     };
@@ -83,54 +67,36 @@ export default function LiveCursors() {
       remove(mine);
       setOthers({});
     };
-  }, [enabled, place, pathname]);
+  }, [pathname]);
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setEnabled((v) => !v)}
-        aria-pressed={enabled}
-        aria-label={enabled ? "hide other readers' cursors" : "show other readers' cursors"}
-        className="group fixed right-4 bottom-4 z-40 hidden size-10 place-items-center rounded-full border border-line bg-surface text-muted shadow-card transition-[transform,color] duration-200 ease-(--ease-out) hover:text-accent active:scale-90 [@media(pointer:fine)]:grid xl:right-6 xl:bottom-6"
-      >
-        <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-          <path d="M4 3v12.5l3.6-3.4h5.6L4 3Z" strokeLinejoin="round" />
-          <path
-            d="M2.5 17.5 17.5 2.5"
-            strokeLinecap="round"
-            className="transition-[stroke-dashoffset] duration-300 ease-(--ease-out)"
-            style={{ strokeDasharray: 22, strokeDashoffset: enabled ? 22 : 0 }}
-          />
-        </svg>
-        <span className="label pointer-events-none absolute right-12 rounded-sm bg-surface px-1.5 py-0.5 whitespace-nowrap text-ink opacity-0 shadow-card transition-opacity group-hover:opacity-100">
-          {enabled ? "hide cursors" : "show cursors"}
-        </span>
-      </button>
+    <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true">
       <AnimatePresence>
         {Object.entries(others).map(([id, cursor]) => (
-          <m.div
-            key={id}
-            className="pointer-events-none fixed top-0 left-0 z-30"
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1, left: `${cursor.x}%`, top: `${cursor.y}%` }}
-            exit={{ opacity: 0, scale: 0.6 }}
-            transition={{ ...SPRING, left: { duration: 0.12, ease: "linear" }, top: { duration: 0.12, ease: "linear" } }}
-          >
-            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M4 3v12.5l3.6-3.4h5.6L4 3Z" fill={cursor.color} stroke="white" strokeWidth="1.2" strokeLinejoin="round" />
-            </svg>
-            {cursor.place && (
-              <span
-                className={cn("label absolute top-4 left-4 rounded-full px-2 py-0.5 whitespace-nowrap text-white shadow-card")}
-                style={{ backgroundColor: cursor.color }}
-              >
-                {cursor.place}
-              </span>
-            )}
-          </m.div>
+          <Cursor key={id} cursor={cursor} />
         ))}
       </AnimatePresence>
-    </>
+    </div>
+  );
+}
+
+// springs on transform, so the cursor glides between the 20 updates a second
+function Cursor({ cursor }) {
+  const x = useSpring((cursor.x / 100) * innerWidth, { stiffness: 500, damping: 40 });
+  const y = useSpring((cursor.y / 100) * innerHeight, { stiffness: 500, damping: 40 });
+  useEffect(() => {
+    x.set((cursor.x / 100) * innerWidth);
+    y.set((cursor.y / 100) * innerHeight);
+  }, [cursor.x, cursor.y, x, y]);
+  return (
+    <m.div
+      className="absolute top-0 left-0"
+      style={{ x, y }}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.5 }}
+    >
+      <CursorTag color={cursor.color} label={cursor.place} />
+    </m.div>
   );
 }
