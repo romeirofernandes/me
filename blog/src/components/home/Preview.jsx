@@ -21,9 +21,9 @@ export function Preview({ post, views, number }) {
         exit: { opacity: 0, y: -4, filter: "blur(4px)" },
       };
   return (
-    <div className="relative">
+    <div className="relative flex flex-1 flex-col">
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={post?.slug ?? "about"} {...swap} transition={{ duration: 0.22, ease: EASE_OUT }}>
+        <m.div key={post?.slug ?? "about"} {...swap} transition={{ duration: 0.22, ease: EASE_OUT }} className="flex flex-1 flex-col">
           {post ? <Peek post={post} views={views} number={number} /> : <About />}
         </m.div>
       </AnimatePresence>
@@ -39,7 +39,7 @@ function About() {
         i'm romeiro. i build websites, go to too many hackathons and write down how they went
         <span className="text-faint"> - wins, losses, 3am bugs.</span>
       </p>
-      <dl className="mt-7 border-t border-dashed border-line-strong">
+      <dl className="mt-7 border-t border-dashed border-line-strong lg:mt-auto">
         <Fact name="age">
           <span className="font-pixel text-[0.8rem] text-accent">
             <AgeCounter />
@@ -52,7 +52,7 @@ function About() {
           </Fact>
         ))}
       </dl>
-      <p className="label mt-6 hidden leading-relaxed text-faint lg:block">
+      <p className="label mt-5 hidden leading-relaxed text-faint lg:block">
         hover a post to peek at it
       </p>
     </>
@@ -96,7 +96,7 @@ function Peek({ post, views, number }) {
           </ol>
         </>
       )}
-      <p className="label mt-6 text-accent">click to read →</p>
+      <p className="label mt-6 text-accent lg:mt-auto lg:pt-6">click to read →</p>
     </>
   );
 }

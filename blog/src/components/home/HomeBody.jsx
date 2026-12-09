@@ -19,11 +19,11 @@ export function HomeBody({ items = posts, views: fixedViews }) {
   const post = index === -1 ? null : items[index];
 
   return (
-    <div className="relative grid gap-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-16">
-      <aside className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:py-8 lg:[scrollbar-width:none]">
+    <div className="relative grid gap-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-14">
+      <aside className="flex min-w-0 flex-col lg:min-h-0 lg:overflow-y-auto lg:py-8 lg:[scrollbar-width:none]">
         <Preview post={post} views={post ? views[post.slug] : null} number={post ? numberAt(items, index) : null} />
       </aside>
-      <Dash vertical className="absolute inset-y-0 left-[22rem] hidden lg:block" />
+      <Dash vertical className="absolute inset-y-0 left-[calc(19rem+1.75rem)] hidden lg:block" />
       <PostIndex items={items} onPeek={setPeek} className="flex min-w-0 min-h-0 flex-col lg:pt-8" />
     </div>
   );

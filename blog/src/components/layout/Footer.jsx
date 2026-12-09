@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** Where to find me, and the newsletter, under a stitched rule. */
 export function Footer({ className }) {
   return (
-    <footer className={cn("relative shrink-0 px-6 py-6 sm:px-12 lg:px-16", className)}>
+    <footer className={cn("relative shrink-0 px-6 py-6 sm:px-10 lg:px-10", className)}>
       <Dash className="absolute inset-x-0 top-0" />
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
