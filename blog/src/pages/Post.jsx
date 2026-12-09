@@ -14,7 +14,6 @@ import { PostNav } from "@/components/post/PostNav";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { CursorControl } from "@/components/cursors/CursorControl";
-import { StitchFrame } from "@/components/layout/StitchFrame";
 import { LINKS } from "@/content/links";
 import { Newsletter } from "@/components/ui/Newsletter";
 import NotFound from "./NotFound";
@@ -42,7 +41,6 @@ function Article({ post }) {
   return (
     <LightboxProvider>
       <ProgressBar />
-      <StitchFrame>
       <div className="mx-auto grid max-w-[90rem] gap-x-10 px-4 sm:px-8 xl:grid-cols-[15rem_minmax(0,1fr)] xl:pr-24">
         <aside className="hidden xl:block">
           <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-10 pb-10 [scrollbar-width:none]">
@@ -140,10 +138,9 @@ function Article({ post }) {
             <PostNav slug={post.slug} />
             <Newsletter />
           </div>
-          <div className="h-12" />
+          <div className="h-16" />
         </div>
       </div>
-      </StitchFrame>
       <Ruler headings={post.headings} />
     </LightboxProvider>
   );
