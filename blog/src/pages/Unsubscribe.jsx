@@ -1,56 +1,37 @@
-import React, { useEffect, useState } from "react";
-import { collection, query, where, getDocs, deleteDoc } from "firebase/firestore";
-import { db } from "../firebase";
-import { useToast } from "../components/Toast";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { PageShell } from "@/components/layout/PageShell";
+import { unsubscribe } from "@/lib/newsletter";
+import { useTitle } from "@/lib/useTitle";
+
+const COPY = {
+  working: ["one sec…", "taking you off the list."],
+  removed: ["you're unsubscribed.", "no more emails from me. sad to see you go, but no hard feelings :)"],
+  missing: ["that link doesn't work.", "it's invalid or you've already unsubscribed."],
+  error: ["something broke.", "try the link again in a bit, or just dm me on twitter."],
+};
 
 export default function Unsubscribe() {
-  const [status, setStatus] = useState("loading"); 
-  const { addToast } = useToast();
+  useTitle("unsubscribe");
+  const [status, setStatus] = useState("working");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const email = params.get("email");
-    if (!email) {
-      setStatus("notfound");
-      return;
-    }
-
-    const unsubscribe = async () => {
-      try {
-        const q = query(
-          collection(db, "newsletter_subscribers"),
-          where("email", "==", email)
-        );
-        const snapshot = await getDocs(q);
-        if (snapshot.empty) {
-          setStatus("notfound");
-          return;
-        }
-        await Promise.all(snapshot.docs.map((docu) => deleteDoc(docu.ref)));
-        setStatus("success");
-        addToast("You have been unsubscribed.", "success");
-      } catch (err) {
-        setStatus("error");
-        addToast("Error unsubscribing. Try again.", "error");
-      }
-    };
-
-    unsubscribe();
+    const email = new URLSearchParams(location.search).get("email");
+    if (!email) return setStatus("missing");
+    unsubscribe(email).then(setStatus, () => setStatus("error"));
   }, []);
 
+  const [title, body] = COPY[status];
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen px-4">
-      <h1 className="text-2xl font-bold mb-4">Unsubscribe from Blog Updates</h1>
-      {status === "loading" && <p>Processing your request…</p>}
-      {status === "success" && (
-        <p className="text-green-600">You have been unsubscribed.</p>
-      )}
-      {status === "notfound" && (
-        <p className="text-destructive">Invalid or expired unsubscribe link.</p>
-      )}
-      {status === "error" && (
-        <p className="text-destructive">Something went wrong. Please try again.</p>
-      )}
-    </div>
+    <PageShell>
+      <div className="mx-auto max-w-md py-32 text-center" role="status">
+        <p className="label text-accent">newsletter</p>
+        <h1 className="mt-4 text-3xl text-ink">{title}</h1>
+        <p className="mt-3 text-muted">{body}</p>
+        <Link to="/" className="label link-draw mt-8 inline-block text-ink">
+          ← back to the index
+        </Link>
+      </div>
+    </PageShell>
   );
 }

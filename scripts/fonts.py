@@ -65,7 +65,6 @@ def ranges(chars):
 
 
 specs = [
-    ("blog", "new-york", "New York", [ROOT / "scripts/font-sources/NewYork.ttf"], None),
     (
         "frontend",
         "lastoria",
@@ -96,7 +95,7 @@ specs = [
     ),
 ]
 report = []
-css = {"blog": [], "frontend": []}
+css = {"frontend": []}  # the blog uses fontsource packages now
 for app, slug, family, paths, axes in specs:
     paths = sorted(paths)
     before = [inventory(p) for p in paths]

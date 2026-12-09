@@ -29,7 +29,7 @@ for slug, family, src in [
         + slug
         + '.font");font-weight:400;font-display:swap}'
     )
-for app in ["blog", "frontend"]:
+for app in ["frontend"]:
     shutil.copytree(root / app / "public/fonts", out / "fonts", dirs_exist_ok=True)
 ext = (
     root
@@ -63,7 +63,7 @@ body += '<pre><code>const café = "中文"; // ffi → 42</code></pre><p lang="e
 )
 (out / "after.html").write_text(
     '<meta charset="utf-8"><style>'
-    + "".join((root / a / "src/fonts.css").read_text() for a in ["blog", "frontend"])
+    + "".join((root / a / "src/fonts.css").read_text() for a in ["frontend"])
     + "</style>"
     + body
 )

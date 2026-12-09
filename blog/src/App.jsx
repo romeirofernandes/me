@@ -1,47 +1,46 @@
-import React, { useState } from "react";
-import { Routes, Route } from "react-router-dom";
-import Landing from "./pages/Landing";
-import ResourcesPage from "./pages/Resources";
-import HackathonsPage from "./pages/Hackathons";
-import WhyStartBlog from "./pages/blogs/WhyStartBlog";
-import FiveXHackathonWinner from "./pages/blogs/FiveXHackathonWinner";
-import MacbookExamsAndMore from "./pages/blogs/MacbookExamsAndMore";
-import SevenThousandDaysOld from "./pages/blogs/SevenThousandDaysOld";
-import GoogleGenAIExchange from "./pages/blogs/GoogleGenAIExchange";
-import QrataInternship from "./pages/blogs/QrataInternship";
-import ScrollToTop from "./components/ScrollToTop";
+import { Suspense, lazy, useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { LazyMotion, domMax, MotionConfig } from "motion/react";
 import { Analytics } from "@vercel/analytics/react";
-import LiveCursors from "./components/LiveCursors";
-import ThemeToggle from "./components/ThemeToggle";
-import Unsubscribe from "./pages/Unsubscribe";
-import AdminSendMail from "./pages/AdminSendMail";
-import { ToastProvider } from "./components/Toast";
+import Home from "./pages/Home";
+import Post from "./pages/Post";
+import NotFound from "./pages/NotFound";
+
+const Hackathons = lazy(() => import("./pages/Hackathons"));
+const Resources = lazy(() => import("./pages/Resources"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
+const SendMail = lazy(() => import("./pages/SendMail"));
+const LiveCursors = lazy(() => import("./components/cursors/LiveCursors"));
 
 export default function App() {
-  const [cursorsEnabled, setCursorsEnabled] = useState(true);
-
   return (
-    <ToastProvider>
-      <ThemeToggle />
-      <LiveCursors
-        isEnabled={cursorsEnabled}
-        onToggle={() => setCursorsEnabled(!cursorsEnabled)}
-      />
-      <Analytics />
-      <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/resources" element={<ResourcesPage />} />
-        <Route path="/hackathons" element={<HackathonsPage />} />
-        <Route path="/blogs/why-start-blog" element={<WhyStartBlog />} />
-        <Route path="/blogs/5x-hackathon-winner" element={<FiveXHackathonWinner />} />
-        <Route path="/blogs/macbook-exams-and-more" element={<MacbookExamsAndMore />} />
-        <Route path="/blogs/7305-days-old-now" element={<SevenThousandDaysOld />} />
-        <Route path="/blogs/genai-hackathon-25" element={<GoogleGenAIExchange />} />
-        <Route path="/blogs/qrata-internship" element={<QrataInternship />} />
-        <Route path="/send-email" element={<AdminSendMail />} />
-        <Route path="/unsubscribe" element={<Unsubscribe />} />
-      </Routes>
-    </ToastProvider>
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <ScrollReset />
+        <Suspense>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/blogs/:slug" element={<Post />} />
+            <Route path="/hackathons" element={<Hackathons />} />
+            <Route path="/resources" element={<Resources />} />
+            <Route path="/unsubscribe" element={<Unsubscribe />} />
+            <Route path="/send-email" element={<SendMail />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <LiveCursors />
+        </Suspense>
+        <Analytics />
+      </MotionConfig>
+    </LazyMotion>
   );
+}
+
+// New page, start at the top - unless the link points at a heading.
+function ScrollReset() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
 }

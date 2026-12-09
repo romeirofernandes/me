@@ -1,140 +1,72 @@
-import React, { useRef } from "react";
-import Background from "../components/Background";
-import FunFacts from "../components/FunFacts";
-import Resources from "../components/Resources";
+import { m, useReducedMotion } from "motion/react";
+import { PageShell } from "@/components/layout/PageShell";
+import { hackathons } from "@/content/hackathons";
+import { EASE_OUT, blurIn } from "@/lib/motion";
+import { useTitle } from "@/lib/useTitle";
+import { cn } from "@/lib/utils";
 
-const funFacts = [
-  "- I play guitar sometimes",
-  "- I overthink in FPL",
-  "- I love exploring new tech",
-];
+const tone = (h) => (h.place ? "text-accent" : h.placed ? "text-ink" : "text-faint");
 
-const resources = [
-  { name: "Writings", url: "/" },
-  { name: "Resources", url: "/resources" },
-  { name: "Twitter", url: "https://twitter.com/whotookromeiro" },
-  { name: "LinkedIn", url: "https://linkedin.com/in/romeirofernandes" },
-];
-
-const hackathons = [
-  { name: "SIH 2024", result: "Lost", status: "lost" },
-  { name: "BNB 24", result: "Lost", status: "lost" },
-  { name: "Auraflix", result: "1st Place", status: "first" },
-  { name: "Coherence", result: "2nd Place", status: "second" },
-  { name: "HackHazards", result: "Top 100", status: "success" },
-  { name: "HackOwasp", result: "Lost", status: "lost" },
-  { name: "Certifiyo", result: "3rd Place", status: "third" },
-  { name: "BharatAI", result: "Lost", status: "lost" },
-  { name: "BucketStudy", result: "1st Place", status: "first" },
-  { name: "Hack4Health", result: "Honorable Mention", status: "success" },
-  { name: "KLEOS 3.0", result: "Lost", status: "lost" },
-  { name: "Sunhacks", result: "Domain Winner", status: "first" },
-  { name: "SIH 2025", result: "Lost", status: "lost" },
-  { name: "BNB 25", result: "Finalists", status: "success" },
-  { name: "Google GenAI Exchange", result: "2nd Place", status: "second" },
-  { name: "HackCrypt", result: "Lost", status: "lost" },
-  { name: "Hackquinox", result: "Lost", status: "lost" },
-  { name: "WiCS", result: "Lost", status: "lost" },
-  { name: "TechFiesta", result: "Lost", status: "lost" },
-];
-
-const getStatusColor = (status) => {
-  switch (status) {
-    case "first":
-      return "text-yellow-400 light:text-yellow-600";
-    case "second":
-      return "text-gray-300 light:text-gray-600";
-    case "third":
-      return "text-amber-600 light:text-amber-700";
-    case "success":
-      return "text-green-400 light:text-green-600";
-    case "lost":
-      return "text-red-400 light:text-red-600";
-    default:
-      return "text-zinc-400 light:text-zinc-600";
-  }
-};
-
-export default function HackathonsPage() {
-  const birthDate = useRef(new Date("2005-10-11T02:37:00Z"));
-
-  // Calculate statistics
-  const totalHackathons = hackathons.length;
-  const wins = hackathons.filter(h => h.status === "first").length;
-  const podiumFinishes = hackathons.filter(h => ["first", "second", "third"].includes(h.status)).length;
-  const successfulParticipations = hackathons.filter(h => h.status !== "lost").length;
-  const winRate = ((successfulParticipations / totalHackathons) * 100).toFixed(1);
+export default function Hackathons() {
+  useTitle("hackathons");
+  const reduced = useReducedMotion();
+  const podiums = hackathons.filter((h) => h.place).length;
+  const wins = hackathons.filter((h) => h.place === 1).length;
+  const rows = [
+    ["entered", hackathons.length],
+    ["podiums", podiums],
+    ["wins", wins],
+    ["podium rate", `${Math.round((podiums / hackathons.length) * 100)}%`],
+  ];
 
   return (
-    <Background>
-      <div className="mx-auto w-full max-w-3xl px-4 sm:px-4 py-8 font-sans flex flex-col min-h-screen">
-        {/* Top columns */}
-        <div className="flex flex-col sm:flex-row justify-between gap-8 mb-8">
-          <FunFacts birthDate={birthDate.current} facts={funFacts} />
-          <div className="hidden sm:block">
-            <Resources resources={resources} highlight="Hackathons" />
-          </div>
-        </div>
-        {/* Separator */}
-        <hr className="border-t border-[#232323] light:border-zinc-300 my-6" />
-        {/* Hackathon results */}
-        <div className="text-[#f5f5f7] light:text-zinc-900 text-md mx-2">
-          My hackathon journey - the wins, losses, and everything in between:
-          <div className="overflow-x-auto mt-6">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm border border-[#232323] light:border-zinc-300">
-              <thead>
-                <tr className="bg-[#18181b] light:bg-zinc-200">
-                  <th className="py-2 px-3 font-bold text-zinc-300 light:text-zinc-700 border border-[#232323] light:border-zinc-300">
-                    Hackathon
-                  </th>
-                  <th className="py-2 px-3 font-bold text-zinc-300 light:text-zinc-700 border border-[#232323] light:border-zinc-300">
-                    Result
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {hackathons.map((hackathon, index) => {
-                  const isPodium = ["first", "second", "third"].includes(hackathon.status);
-                  const podiumBg = isPodium ? "bg-green-400/10 light:bg-green-100/40" : "";
+    <PageShell intro={<p className="text-[0.95rem] leading-snug text-ink-soft">the wins, the losses and everything in between. mostly losses, honestly.</p>}>
+      <div className="mx-auto max-w-2xl pt-14">
+        <h1 className="text-3xl text-ink">hackathons.</h1>
 
-                  return (
-                    <tr key={index} className={podiumBg}>
-                      <td className="py-2 px-3 text-zinc-400 light:text-zinc-600 border border-[#232323] light:border-zinc-300">
-                        {hackathon.name}
-                      </td>
-                      <td className={`py-2 px-3 border border-[#232323] light:border-zinc-300 font-medium ${getStatusColor(hackathon.status)}`}>
-                        {hackathon.result}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <div className="mt-8 flex flex-wrap gap-1" aria-hidden="true">
+          {hackathons.map((h, i) => (
+            <m.span
+              key={h.name}
+              title={`${h.name} - ${h.result}`}
+              initial={reduced ? false : { opacity: 0, scale: 0.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2 + i * 0.03, duration: 0.4, ease: EASE_OUT }}
+              className={cn("size-5", h.place ? "bg-accent" : h.placed ? "bg-accent-line" : "border border-line-strong")}
+            />
+          ))}
         </div>
+        <p className="label mt-3 flex flex-wrap gap-x-4 gap-y-1 text-faint">
+          <span className="flex items-center gap-1.5"><span className="size-2 bg-accent" /> podium</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 bg-accent-line" /> placed</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 border border-line-strong" /> lost</span>
+        </p>
 
-        {/* Statistics */}
-        <div className="mt-12">
-          <div className="grid grid-cols-3 gap-4 mx-2">
-            <div className="bg-[#18181b] light:bg-zinc-100 border border-[#232323] light:border-zinc-300 rounded-sm p-3 sm:p-4 text-center">
-              <div className="text-xl sm:text-2xl font-bold text-[#f5f5f7] light:text-zinc-900">{totalHackathons}</div>
-              <div className="text-xs sm:text-sm text-zinc-400 light:text-zinc-500">Total Hackathons</div>
+        <dl className="mt-10 grid grid-cols-2 gap-x-12 gap-y-2 border-y border-ink py-4 sm:grid-cols-4 sm:gap-x-6">
+          {rows.map(([name, value]) => (
+            <div key={name}>
+              <dt className="label text-faint">{name}</dt>
+              <dd className="mt-1 text-2xl text-ink tabular-nums">{value}</dd>
             </div>
-            <div className="bg-[#18181b] light:bg-zinc-100 border border-[#232323] light:border-zinc-300 rounded-sm p-3 sm:p-4 text-center">
-              <div className="text-xl sm:text-2xl font-bold text-yellow-400 light:text-yellow-600">6</div>
-              <div className="text-xs sm:text-sm text-zinc-400 light:text-zinc-500">Wins</div>
-            </div>
-            <div className="bg-[#18181b] light:bg-zinc-100 border border-[#232323] light:border-zinc-300 rounded-sm p-3 sm:p-4 text-center">
-              <div className="text-xl sm:text-2xl font-bold text-[#38bdf8] light:text-sky-600">{(6 / totalHackathons).toFixed(2)}</div>
-              <div className="text-xs sm:text-sm text-zinc-400 light:text-zinc-500">Success Rate</div>
-            </div>
-          </div>
-        </div>
-        
-        <div className="mt-8 block sm:hidden">
-          <Resources resources={resources} highlight="Hackathons" />
-        </div>
+          ))}
+        </dl>
+
+        <m.ol
+          initial="hidden"
+          animate="visible"
+          variants={{ visible: { transition: { staggerChildren: 0.03, delayChildren: 0.2 } } }}
+          className="mt-8 flex flex-col-reverse"
+        >
+          {hackathons.map((h, i) => (
+            <m.li key={h.name} variants={blurIn(reduced, { y: 4, blur: 4 })} className="flex items-baseline py-1.5">
+              <span className="label w-8 shrink-0 text-faint">{String(i + 1).padStart(2, "0")}</span>
+              <span className="text-ink">{h.name}</span>
+              <span className="leader" />
+              <span className={cn("label shrink-0", tone(h))}>{h.result}</span>
+            </m.li>
+          ))}
+        </m.ol>
       </div>
-    </Background>
+    </PageShell>
   );
 }

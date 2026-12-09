@@ -3,11 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Romeiro's Blog</title>
-    <script>if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")</script>
-    <!-- fonts:start -->
-    <link rel="preload" href="/fonts/new-york-core.woff2?v=df101a238070" as="font" type="font/woff2" crossorigin />
-    <!-- fonts:end -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>romeiro's blog</title>
+    <meta name="description" content="notes on the things i build, the hackathons i lose (and sometimes win) and the lore in between." />
+    <meta name="theme-color" content="#f4f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14151b" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="romeiro's blog" />
+    <meta property="og:description" content="notes on the things i build, the hackathons i lose (and sometimes win) and the lore in between." />
+    <meta property="og:url" content="https://blog.romeiro.dev" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:creator" content="@whotookromeiro" />
+    <script>
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem("theme"); } catch (e) {}
+        if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

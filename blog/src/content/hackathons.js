@@ -1,0 +1,22 @@
+// Every hackathon so far, oldest first. `place` is 1, 2 or 3 for a podium.
+export const hackathons = [
+  { name: "SIH 2024", result: "lost" },
+  { name: "BNB 24", result: "lost" },
+  { name: "Auraflix", result: "1st place", place: 1 },
+  { name: "Coherence", result: "2nd place", place: 2 },
+  { name: "HackHazards", result: "top 100", placed: true },
+  { name: "HackOwasp", result: "lost" },
+  { name: "Certifiyo", result: "3rd place", place: 3 },
+  { name: "BharatAI", result: "lost" },
+  { name: "BucketStudy", result: "1st place", place: 1 },
+  { name: "Hack4Health", result: "honourable mention", placed: true },
+  { name: "KLEOS 3.0", result: "lost" },
+  { name: "Sunhacks", result: "domain winner", place: 1 },
+  { name: "SIH 2025", result: "lost" },
+  { name: "BNB 25", result: "finalists", placed: true },
+  { name: "Google GenAI Exchange", result: "2nd place", place: 2 },
+  { name: "HackCrypt", result: "lost" },
+  { name: "Hackquinox", result: "lost" },
+  { name: "WiCS", result: "lost" },
+  { name: "TechFiesta", result: "lost" },
+];
