@@ -2,13 +2,14 @@ import { Nav } from "./Nav";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 import { CursorControl } from "@/components/cursors/CursorControl";
+import { Dash } from "@/components/ui/Dash";
 import { cn } from "@/lib/utils";
 
-/** The nav. The page stitch steps around it, so it sits just outside the page. */
+/** The nav, with a stitched rule under it that runs edge to edge. */
 export function Header({ className }) {
   return (
-    <header className={cn("shrink-0 px-6 pt-6 pb-8 sm:px-12 lg:px-16", className)}>
-      <div data-notch="top" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <header className={cn("relative shrink-0 px-6 py-6 sm:px-12 lg:px-16", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <Wordmark />
         <div className="flex items-center gap-4">
           <Nav />
@@ -18,6 +19,7 @@ export function Header({ className }) {
           </div>
         </div>
       </div>
+      <Dash className="absolute inset-x-0 bottom-0" />
     </header>
   );
 }

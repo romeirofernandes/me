@@ -13,7 +13,7 @@ import { Ruler, ProgressBar } from "@/components/post/Ruler";
 import { PostNav } from "@/components/post/PostNav";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { StitchFrame } from "@/components/layout/StitchFrame";
+import { Sheet } from "@/components/layout/Sheet";
 import { LINKS } from "@/content/links";
 import NotFound from "./NotFound";
 
@@ -40,7 +40,7 @@ function Article({ post }) {
   return (
     <LightboxProvider>
       <ProgressBar />
-      <StitchFrame>
+      <Sheet>
       <Header />
       <div className="grid flex-auto gap-x-10 px-6 sm:px-12 lg:px-16 xl:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="hidden xl:block">
@@ -135,8 +135,8 @@ function Article({ post }) {
           </div>
         </div>
       </div>
-      <Footer className="pt-16" />
-      </StitchFrame>
+      <Footer className="mt-16" />
+      </Sheet>
       <Ruler headings={post.headings} />
     </LightboxProvider>
   );
