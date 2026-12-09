@@ -10,6 +10,10 @@ const loaders = Object.fromEntries(
 
 export const getPost = (slug) => posts.find((post) => post.slug === slug) ?? null;
 
+// 01 is the first post ever written, so numbers never shift when a new one lands
+const numbers = new Map(posts.map((post, i) => [post.slug, String(posts.length - i).padStart(2, "0")]));
+export const postNumber = (slug) => numbers.get(slug);
+
 export const loadPost = (slug) => loaders[slug]?.().then((mod) => mod.default);
 
 /** The post before and after this one, in reading order (oldest to newest). */
