@@ -76,8 +76,8 @@ function Peek({ post, views, number }) {
         <span className="text-line-strong">/</span>
         {formatDate(post.date, { year: true })}
       </p>
-      <h2 className="mt-4 text-[1.6rem] leading-[1.15] tracking-[-0.015em] text-balance text-ink">{post.title}</h2>
-      <p className="mt-3 text-pretty text-muted">{post.description}</p>
+      <h2 className="mt-4 text-[1.6rem] leading-[1.15] tracking-[-0.015em] text-balance text-ink [overflow-wrap:anywhere]">{post.title}</h2>
+      {post.description ? <p className="mt-3 text-pretty text-muted [overflow-wrap:anywhere]">{post.description}</p> : null}
       <dl className="mt-6 grid grid-cols-3 border-y border-dashed border-line-strong">
         <Stat name="words" value={compact(post.words)} />
         <Stat name="minutes" value={post.minutes} />

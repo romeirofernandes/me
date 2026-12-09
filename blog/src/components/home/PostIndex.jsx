@@ -1,23 +1,23 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { posts, compact, formatDate, postNumber } from "@/lib/posts";
+import { posts, compact, formatDate, numberAt } from "@/lib/posts";
 import { EASE_OUT, blurIn } from "@/lib/motion";
 import { HoverItem, HoverList } from "@/components/ui/HoverList";
 import { NoResults } from "./NoResults";
 
-const totalWords = posts.reduce((sum, post) => sum + post.words, 0);
-
 /** Every post, newest first. The list scrolls on its own; the page doesn't. */
-export function PostIndex({ onPeek, className }) {
+export function PostIndex({ items = posts, onPeek, className }) {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
 
   const results = useMemo(() => {
     const q = deferred.trim().toLowerCase();
-    if (!q) return posts;
-    return posts.filter((post) => `${post.title} ${post.description}`.toLowerCase().includes(q));
-  }, [deferred]);
+    if (!q) return items;
+    return items.filter((post) => `${post.title} ${post.description}`.toLowerCase().includes(q));
+  }, [deferred, items]);
+  const numbers = useMemo(() => new Map(items.map((post, i) => [post.slug, numberAt(items, i)])), [items]);
+  const totalWords = items.reduce((sum, post) => sum + post.words, 0);
 
   return (
     <section aria-labelledby="index-title" className={className}>
@@ -26,7 +26,7 @@ export function PostIndex({ onPeek, className }) {
           writings
         </h2>
         <p className="label text-faint">
-          {posts.length} posts
+          {items.length} {items.length === 1 ? "post" : "posts"}
           <span className="hidden sm:inline">
             {" "}
             <span className="text-line-strong">/</span> {compact(totalWords)} words
@@ -36,14 +36,20 @@ export function PostIndex({ onPeek, className }) {
       </div>
       <div className="-mx-4 px-4 pt-2 pb-6 [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <AnimatePresence mode="wait" initial={false}>
-          {results.length === 0 ? <NoResults key="none" /> : <List key="list" results={results} onPeek={onPeek} />}
+          {items.length === 0 ? (
+            <Empty key="empty" />
+          ) : results.length === 0 ? (
+            <NoResults key="none" />
+          ) : (
+            <List key="list" results={results} numbers={numbers} onPeek={onPeek} />
+          )}
         </AnimatePresence>
       </div>
     </section>
   );
 }
 
-function List({ results, onPeek }) {
+function List({ results, numbers, onPeek }) {
   const reduced = useReducedMotion();
   return (
     <m.div
@@ -57,14 +63,14 @@ function List({ results, onPeek }) {
           <HoverItem key={post.slug} value={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }}>
             <Link to={`/blogs/${post.slug}`} className="group flex items-baseline gap-5 py-3.5 outline-offset-4">
               <span className="label w-6 shrink-0 text-faint transition-colors group-hover:text-accent">
-                {postNumber(post.slug)}
+                {numbers.get(post.slug)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="label mb-1 block text-faint sm:hidden">{formatDate(post.date, { year: true })}</span>
-                <span className="block text-[1.35rem] leading-snug tracking-[-0.01em] text-ink sm:text-[1.5rem]">
+                <span className="block text-[1.35rem] leading-snug [overflow-wrap:anywhere] tracking-[-0.01em] text-ink sm:text-[1.5rem]">
                   {post.title}
                 </span>
-                <span className="mt-1 block text-[0.95rem] leading-snug text-muted lg:hidden">{post.description}</span>
+                <span className="mt-1 block text-[0.95rem] leading-snug text-muted [overflow-wrap:anywhere] lg:hidden">{post.description}</span>
               </span>
               <span className="label hidden shrink-0 text-faint sm:block">{formatDate(post.date, { year: true })}</span>
             </Link>
@@ -73,6 +79,10 @@ function List({ results, onPeek }) {
       </HoverList>
     </m.div>
   );
+}
+
+function Empty() {
+  return <p className="label py-16 text-center text-faint">nothing written yet - the first post is on its way</p>;
 }
 
 // "/" jumps here from anywhere on the page, escape clears it
