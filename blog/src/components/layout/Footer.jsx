@@ -1,28 +1,16 @@
 import { LINKS } from "@/content/links";
+import { cn } from "@/lib/utils";
 
-export function Footer() {
+const year = new Date().getFullYear();
+
+export function Footer({ className }) {
   return (
-    <footer className="mx-auto w-full max-w-6xl px-4 pt-24 pb-10 sm:px-8">
-      <div className="flex items-center gap-4">
-        <div className="rule-ticks flex-1" />
-        <a href={LINKS.portfolio} className="label text-faint transition-colors hover:text-accent">
-          romeiro.dev
+    <footer className={cn("mx-auto w-full max-w-6xl px-4 pb-6 sm:px-8", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <p className="label text-faint"><span className="font-serif">©</span> {year} romeiro · written between hackathons</p>
+        <a href={LINKS.portfolio} target="_blank" rel="noreferrer" className="label link-draw text-faint hover:text-ink">
+          romeiro.dev ↗
         </a>
-        <div className="rule-ticks flex-1" />
-      </div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm text-muted">
-        <p>written by romeiro, between hackathons.</p>
-        <ul className="flex gap-4">
-          {Object.entries(LINKS)
-            .filter(([name]) => name !== "portfolio")
-            .map(([name, href]) => (
-              <li key={name}>
-                <a href={href} target="_blank" rel="noreferrer" className="label link-draw text-muted hover:text-ink">
-                  {name}
-                </a>
-              </li>
-            ))}
-        </ul>
       </div>
     </footer>
   );

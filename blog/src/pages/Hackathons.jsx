@@ -20,9 +20,10 @@ export default function Hackathons() {
   ];
 
   return (
-    <PageShell intro={<p className="text-[0.95rem] leading-snug text-ink-soft">the wins, the losses and everything in between. mostly losses, honestly.</p>}>
+    <PageShell>
       <div className="mx-auto max-w-2xl pt-14">
         <h1 className="text-3xl text-ink">hackathons.</h1>
+        <p className="mt-3 text-muted">the wins, the losses and everything in between. mostly losses, honestly.</p>
 
         <div className="mt-8 flex flex-wrap gap-1" aria-hidden="true">
           {hackathons.map((h, i) => (

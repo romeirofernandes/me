@@ -2,16 +2,15 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 /** The pixel wordmark. Letters lift one after another on hover. */
-export function Wordmark({ size = "lg", className }) {
+export function Wordmark({ size = "md", className }) {
   const text = "romeiro's blog";
   return (
     <Link
       to="/"
-      data-plain
       aria-label="romeiro's blog, home"
       className={cn(
-        "group inline-flex font-pixel uppercase leading-none text-accent select-none",
-        size === "lg" ? "text-[clamp(2.25rem,7vw,4.5rem)] tracking-[0.02em]" : "text-sm tracking-[0.08em]",
+        "group inline-flex font-pixel leading-none text-accent uppercase select-none",
+        size === "md" ? "text-[1.75rem] tracking-[0.02em] sm:text-[2rem]" : "text-sm tracking-[0.08em]",
         className,
       )}
     >
