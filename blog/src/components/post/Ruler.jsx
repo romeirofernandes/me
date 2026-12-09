@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { m, useScroll, useSpring, useMotionValueEvent } from "motion/react";
 import { useCurrentHeading } from "@/lib/useCurrentHeading";
 import { cn } from "@/lib/utils";
+import { scrollToHeading } from "@/lib/scrollTo";
+import { PebbleRim } from "@/components/pond/PebbleRim";
+import { usePondActive } from "@/components/pond/active";
 
 /**
  * A quiet reading rail on the right edge: one hairline that fills as you read,
@@ -13,15 +16,20 @@ export function Ruler({ headings }) {
   const [percent, setPercent] = useState(0);
   const marks = useHeadingPositions(headings);
   const current = useCurrentHeading(headings);
+  const pond = usePondActive();
 
   useMotionValueEvent(scrollYProgress, "change", (v) => setPercent(Math.round(Math.min(1, Math.max(0, v)) * 100)));
 
   return (
-    <nav aria-label="sections" className={cn(
+    <nav
+      aria-label="sections"
+      className={cn(
         "fixed top-0 right-6 bottom-0 hidden w-20 flex-col items-center py-12 xl:flex",
-        // over the pond the rail gets its own little frosted capsule
-        "[[data-pond]_&]:inset-y-12 [[data-pond]_&]:right-4 [[data-pond]_&]:w-14 [[data-pond]_&]:rounded-full [[data-pond]_&]:bg-paper/85 [[data-pond]_&]:py-5 [[data-pond]_&]:shadow-[0_12px_30px_-12px_rgb(0_20_25/0.5)] [[data-pond]_&]:backdrop-blur-sm",
-      )}>
+        // over the pond the rail is its own little island, walled in stones like the page
+        pond && "inset-y-12 right-5 w-14 rounded-[28px] bg-paper py-5 shadow-[0_16px_36px_-14px_rgb(0_20_25/0.55)]",
+      )}
+    >
+      {pond ? <PebbleRim radius={28} scale={0.62} className="z-0" /> : null}
       <span className="label w-full text-center text-faint tabular-nums">
         <span className="text-accent">{percent}</span>%
       </span>
@@ -40,6 +48,7 @@ function Mark({ mark, passed, current }) {
   return (
     <a
       href={`#${mark.id}`}
+      onClick={(e) => scrollToHeading(e, mark.id)}
       aria-label={mark.text}
       aria-current={current ? "location" : undefined}
       onPointerEnter={() => setHover(true)}

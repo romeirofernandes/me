@@ -29,12 +29,17 @@ export class Koi {
     this.phase = rand() * TAU;
     this.flee = 0;
     this.away = 0;
+    this.course = this.angle;
+    this.turn = 0;
+    this.beat = rand() * TAU;
+    this.effort = 0.5;
     const x = rand() * w;
     const y = rand() * h;
     this.points = Array.from({ length: SEGMENTS }, (_, i) => ({
       x: x - Math.cos(this.angle) * this.gap * i,
       y: y - Math.sin(this.angle) * this.gap * i,
     }));
+    this.disp = this.points.map((p) => ({ ...p }));
     // freckles, fixed in place on the body
     this.specks = Array.from({ length: this.variety.specks ?? 0 }, () => ({ at: 0.06 + rand() * 0.72, side: (rand() - 0.5) * 1.7, r: 0.35 + rand() * 0.8 }));
     // patches sit at fixed spots along the body
@@ -44,6 +49,8 @@ export class Koi {
       size: 0.45 + rand() * 0.6,
       color: this.variety.patches[Math.floor(rand() * this.variety.patches.length)],
       blobs: Array.from({ length: 3 }, () => ({ dx: (rand() - 0.5) * 1.2, dy: (rand() - 0.5) * 0.7, r: 0.55 + rand() * 0.5, rot: (rand() - 0.5) * 0.8 })),
+      // ragged bits round the edge, so patches look painted rather than stamped
+      bits: Array.from({ length: 7 }, () => ({ a: rand() * TAU, d: 0.9 + rand() * 0.5, r: 0.1 + rand() * 0.22 })),
     }));
   }
 
@@ -61,45 +68,64 @@ export class Koi {
     return true;
   }
 
-  update(dt, t, w, h, card) {
-    const { head } = this;
-    // a slow random drift in heading
-    this.wander += (this.rand() - 0.5) * dt * 3;
-    this.wander *= 1 - dt * 0.6;
-    let tx = Math.cos(this.angle + this.wander);
-    let ty = Math.sin(this.angle + this.wander);
+  update(dt, t, w, h, card, school) {
+    const head = this.points[0];
+    const dirX = Math.cos(this.angle);
+    const dirY = Math.sin(this.angle);
 
-    // keep inside the screen
-    const margin = 40;
-    if (head.x < margin) tx += (margin - head.x) / margin;
-    if (head.x > w - margin) tx -= (head.x - (w - margin)) / margin;
-    if (head.y < margin) ty += (margin - head.y) / margin;
-    if (head.y > h - margin) ty -= (head.y - (h - margin)) / margin;
+    // where it would like to go: a slow meander of its own, around a course
+    // that quietly follows wherever it has actually ended up heading
+    this.course += wrapAngle(this.angle - this.course) * dt * 0.25;
+    const goal = this.course + Math.sin(t * 0.13 + this.phase) * 0.9 + Math.sin(t * 0.31 + this.phase * 2.3) * 0.35;
+    let tx = Math.cos(goal);
+    let ty = Math.sin(goal);
+    let urgent = 0;
 
-    // swim around the card rather than under it
+    // look ahead, and lean away from walls before reaching them
+    const look = 60 + this.speed * 0.9;
+    const ax = head.x + dirX * look;
+    const ay = head.y + dirY * look;
+    const edge = 50;
+    const push = (amount, x, y) => {
+      tx += x * amount;
+      ty += y * amount;
+      urgent = Math.max(urgent, amount);
+    };
+    if (ax < edge) push((edge - ax) / edge, 1, 0);
+    if (ax > w - edge) push((ax - (w - edge)) / edge, -1, 0);
+    if (ay < edge) push((edge - ay) / edge, 0, 1);
+    if (ay > h - edge) push((ay - (h - edge)) / edge, 0, -1);
+
+    // and around the page, never under it
     if (card) {
-      const pad = 36;
-      const cx = Math.max(card.left, Math.min(head.x, card.right));
-      const cy = Math.max(card.top, Math.min(head.y, card.bottom));
-      const inside = head.x > card.left && head.x < card.right && head.y > card.top && head.y < card.bottom;
-      if (inside) {
-        const exits = [
-          [head.x - card.left, -1, 0],
-          [card.right - head.x, 1, 0],
-          [head.y - card.top, 0, -1],
-          [card.bottom - head.y, 0, 1],
-        ].sort((a, b) => a[0] - b[0]);
-        tx += exits[0][1] * 2;
-        ty += exits[0][2] * 2;
-      } else {
-        const dx = head.x - cx;
-        const dy = head.y - cy;
-        const d = Math.hypot(dx, dy);
-        if (d < pad && d > 0) {
-          const push = (pad - d) / pad;
-          tx += (dx / d) * push * 1.6;
-          ty += (dy / d) * push * 1.6;
+      const pad = 26;
+      const l = card.left - pad;
+      const r = card.right + pad;
+      const tp = card.top - pad;
+      const bt = card.bottom + pad;
+      for (const [px, py, weight] of [[ax, ay, 1], [head.x, head.y, 2.5]]) {
+        if (px > l && px < r && py > tp && py < bt) {
+          const exits = [
+            [px - l, -1, 0],
+            [r - px, 1, 0],
+            [py - tp, 0, -1],
+            [bt - py, 0, 1],
+          ].sort((m, n) => m[0] - n[0]);
+          const depth = Math.min(1, exits[0][0] / 40);
+          push((0.6 + depth) * weight, exits[0][1], exits[0][2]);
         }
+      }
+    }
+
+    // give the others a little room
+    for (const other of school) {
+      if (other === this) continue;
+      const dx = head.x - other.points[0].x;
+      const dy = head.y - other.points[0].y;
+      const d = Math.hypot(dx, dy);
+      if (d < 70 && d > 0) {
+        tx += (dx / d) * ((70 - d) / 70) * 0.6;
+        ty += (dy / d) * ((70 - d) / 70) * 0.6;
       }
     }
 
@@ -108,35 +134,50 @@ export class Koi {
       ty += Math.sin(this.away) * this.flee * 4;
     }
 
+    // turn smoothly towards it: gentle when calm, sharp when startled
     const want = Math.atan2(ty, tx);
-    const turnRate = 1.6 + this.flee * 7;
+    const rate = 0.7 + urgent * 1.6 + this.flee * 6;
     const diff = wrapAngle(want - this.angle);
-    this.angle += Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
+    this.turn += (Math.max(-rate, Math.min(rate, diff * 1.8)) - this.turn) * Math.min(1, dt * 4);
+    this.angle += this.turn * dt;
 
+    // koi glide, then give a few strokes of the tail, then glide again
     this.flee *= Math.exp(-dt * 1.3);
-    this.speed = this.base + this.flee * 260;
+    const stroke = 0.5 + 0.5 * Math.sin(t * 0.45 + this.phase * 1.7);
+    this.speed = this.base * (0.6 + stroke * 0.7) + this.flee * 260;
+    this.beat += dt * (1.5 + stroke * 3 + this.flee * 14);
+    this.effort = Math.min(1.6, 0.35 + stroke * 0.65 + this.flee * 1.2);
 
-    // the body sways side to side as it swims, faster when it's in a hurry
-    const beat = t * (3.2 + this.flee * 9) + this.phase;
-    const heading = this.angle + Math.sin(beat) * (0.22 + this.flee * 0.18);
-    head.x += Math.cos(heading) * this.speed * dt;
-    head.y += Math.sin(heading) * this.speed * dt;
+    head.x += Math.cos(this.angle) * this.speed * dt;
+    head.y += Math.sin(this.angle) * this.speed * dt;
 
-    // each joint can only bend so far, so the body arcs instead of folding up
-    let dir = heading + Math.PI;
+    // the spine follows the head; each joint can only bend so far
+    let dir = this.angle + Math.PI;
     for (let i = 1; i < SEGMENTS; i++) {
       const a = this.points[i - 1];
       const b = this.points[i];
       let ang = Math.atan2(b.y - a.y, b.x - a.x);
       const bend = wrapAngle(ang - dir);
-      const max = 0.32;
+      const max = 0.3;
       if (bend > max) ang = dir + max;
       else if (bend < -max) ang = dir - max;
       b.x = a.x + Math.cos(ang) * this.gap;
       b.y = a.y + Math.sin(ang) * this.gap;
       dir = ang;
     }
-    this.beat = beat;
+
+    // what gets drawn: the spine plus a swimming wave that runs from the
+    // head (barely moving) to the tail (swinging the most)
+    for (let i = 0; i < SEGMENTS; i++) {
+      const a = this.points[Math.max(0, i - 1)];
+      const b = this.points[Math.min(SEGMENTS - 1, i + 1)];
+      const ang = Math.atan2(a.y - b.y, a.x - b.x);
+      const f = i / (SEGMENTS - 1);
+      const amp = this.width * (0.04 + 0.5 * f * f) * this.effort;
+      const off = Math.sin(this.beat - f * 4.2) * amp;
+      this.disp[i].x = this.points[i].x - Math.sin(ang) * off;
+      this.disp[i].y = this.points[i].y + Math.cos(ang) * off;
+    }
   }
 
   // half-width of the body at a point along it (0 = nose, 1 = tail)
@@ -148,11 +189,11 @@ export class Koi {
   outline() {
     const left = [];
     const right = [];
-    const n = this.points.length;
+    const n = this.disp.length;
     for (let i = 0; i < n; i++) {
-      const p = this.points[i];
-      const q = this.points[Math.min(i + 1, n - 1)];
-      const r = this.points[Math.max(i - 1, 0)];
+      const p = this.disp[i];
+      const q = this.disp[Math.min(i + 1, n - 1)];
+      const r = this.disp[Math.max(i - 1, 0)];
       const ang = Math.atan2(r.y - q.y, r.x - q.x);
       const half = this.widthAt(i / (n - 1));
       left.push([p.x + Math.cos(ang + Math.PI / 2) * half, p.y + Math.sin(ang + Math.PI / 2) * half]);
@@ -163,8 +204,8 @@ export class Koi {
 
   bodyPath(ctx) {
     const { left, right } = this.outline();
-    const head = this.points[0];
-    const ang = Math.atan2(head.y - this.points[1].y, head.x - this.points[1].x);
+    const head = this.disp[0];
+    const ang = Math.atan2(head.y - this.disp[1].y, head.x - this.disp[1].x);
     ctx.beginPath();
     ctx.moveTo(left[0][0], left[0][1]);
     for (let i = 1; i < left.length; i++) {
@@ -186,12 +227,12 @@ export class Koi {
 
   // position, heading and sideways normal at a point along the body (0..1)
   at(f) {
-    const n = this.points.length - 1;
+    const n = this.disp.length - 1;
     const x = Math.min(n - 1e-3, Math.max(0, f * n));
     const i = Math.floor(x);
     const k = x - i;
-    const a = this.points[i];
-    const b = this.points[i + 1];
+    const a = this.disp[i];
+    const b = this.disp[i + 1];
     const ang = Math.atan2(a.y - b.y, a.x - b.x);
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, ang, nx: -Math.sin(ang), ny: Math.cos(ang) };
   }
@@ -238,9 +279,9 @@ export class Koi {
       this.fin(ctx, pel.x + pel.nx * w * 0.35 * side, pel.y + pel.ny * w * 0.35 * side, ang, w * 1.1, w * 0.6, color, rays);
     }
     // the tail: a long flowing fan whose tips lag behind the body's swing
-    const n = this.points.length;
-    const a = this.points[n - 1];
-    const b = this.points[n - 3];
+    const n = this.disp.length;
+    const a = this.disp[n - 1];
+    const b = this.disp[n - 3];
     const tailAng = Math.atan2(a.y - b.y, a.x - b.x) + Math.sin(this.beat - 1.2) * 0.35;
     const len = this.length * 0.4;
     const sway = Math.sin(this.beat - 2) * w * 0.45;
@@ -273,7 +314,7 @@ export class Koi {
   draw(ctx) {
     const { base } = this.variety;
     const w = this.width;
-    const n = this.points.length;
+    const n = this.disp.length;
 
     // shadow on the floor, offset like the sun is up and to the left
     ctx.save();
@@ -322,6 +363,23 @@ export class Koi {
         );
         ctx.fill();
       }
+      for (const bit of spot.bits) {
+        const rx = Math.cos(bit.a) * w * spot.size * 1.35 * bit.d;
+        const ry = Math.sin(bit.a) * w * spot.size * bit.d;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(p.ang) * rx + p.nx * ry, cy + Math.sin(p.ang) * rx + p.ny * ry, w * bit.r, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // gill covers: a soft curve on each side just behind the eyes
+    const gill = this.at(0.17);
+    ctx.strokeStyle = "rgba(0,0,0,0.13)";
+    ctx.lineWidth = 0.9;
+    for (const side of [1, -1]) {
+      ctx.beginPath();
+      ctx.arc(gill.x, gill.y, this.widthAt(0.17) * 0.95, gill.ang + side * 0.35, gill.ang + side * 1.25, side < 0);
+      ctx.stroke();
     }
 
     if (this.specks.length) {
@@ -361,8 +419,8 @@ export class Koi {
     ctx.strokeStyle = this.variety.sheen ?? "rgba(255,255,255,0.2)";
     ctx.lineWidth = w * 0.32;
     ctx.beginPath();
-    ctx.moveTo(this.points[1].x, this.points[1].y);
-    for (let i = 2; i < n - 3; i++) ctx.lineTo(this.points[i].x, this.points[i].y);
+    ctx.moveTo(this.disp[1].x, this.disp[1].y);
+    for (let i = 2; i < n - 3; i++) ctx.lineTo(this.disp[i].x, this.disp[i].y);
     ctx.stroke();
     ctx.restore();
 

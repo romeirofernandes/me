@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { seeded } from "./random";
 
-const RADIUS = 18;
 const TONES = 5;
 let seen = false; // the stones settle in once per visit, not on every page
 
@@ -10,7 +9,7 @@ let seen = false; // the stones settle in once per visit, not on every page
  * in the pond. Each edge is laid out from its middle outwards and mirrored,
  * so the ring reads as placed by hand, while every stone keeps its own shape.
  */
-export function PebbleRim() {
+export function PebbleRim({ radius = 18, scale = 1, className = "z-10" }) {
   const ref = useRef(null);
   const id = useId().replace(/:/g, "");
   const [size, setSize] = useState(null);
@@ -29,21 +28,21 @@ export function PebbleRim() {
     return () => observer.disconnect();
   }, []);
 
-  const stones = useMemo(() => (size ? layout(size.w, size.h) : []), [size]);
-  const gravel = useMemo(() => (size ? grit(size.w, size.h) : ""), [size]);
+  const stones = useMemo(() => (size ? layout(size.w, size.h, radius, scale) : []), [size, radius, scale]);
+  const gravel = useMemo(() => (size ? grit(size.w, size.h, scale) : ""), [size, scale]);
   const total = stones.length;
 
   return (
     <svg
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible [filter:drop-shadow(1px_2.5px_1.5px_rgb(0_12_16/0.45))]"
+      className={`pointer-events-none absolute inset-0 size-full overflow-visible [filter:drop-shadow(1px_2.5px_1.5px_rgb(0_12_16/0.45))] ${className}`}
     >
       <Tones id={id} />
       {/* a bed of wet gravel under the stones, so no water shows between them */}
       {size ? (
         <g className={animate ? "pebble-bed-in" : undefined}>
-          <rect x="-2" y="-2" width={size.w + 4} height={size.h + 4} rx={RADIUS + 2} fill="none" stroke="var(--pebble-bed)" strokeWidth="11" />
+          <rect x="-2" y="-2" width={size.w + 4} height={size.h + 4} rx={radius + 2} fill="none" stroke="var(--pebble-bed)" strokeWidth={11 * scale} />
           <path d={gravel} fill="var(--pebble-grit)" />
         </g>
       ) : null}
@@ -104,14 +103,14 @@ export function PebbleLine({ vertical = false, className }) {
     for (let i = 0; pos < length / 2 - 3; i++) {
       const a = 2.2 + rand() * 1.9 + (rand() < 0.12 ? 1.2 : 0);
       const at = i === 0 ? 0 : pos + a;
-      if (at + a > length / 2) break;
+      if (at > length / 2) break;
       half.push({ at, a, b: a * (0.6 + rand() * 0.3) });
-      pos = at + a + 0.4 + rand() * 1.2;
+      pos = at + a - 1.1 + rand() * 0.5; // each one tucks under the next: no gaps
     }
     const mid = length / 2;
     for (const s of half) {
       for (const side of s.at === 0 ? [1] : [1, -1]) {
-        const along = mid + s.at * side;
+        const along = Math.min(length, Math.max(0, mid + s.at * side));
         const across = (rand() - 0.5) * 1.6;
         const [x, y] = vertical ? [across, along] : [along, across];
         out.push({ d: pebble(rand, x, y, s.a, s.b, (vertical ? Math.PI / 2 : 0) + (rand() - 0.5) * 0.6), tone: Math.floor(rand() * TONES) });
@@ -127,6 +126,11 @@ export function PebbleLine({ vertical = false, className }) {
       className={`pointer-events-none overflow-visible [filter:drop-shadow(0.5px_1px_0.6px_rgb(0_12_16/0.4))] ${vertical ? "h-full w-px" : "h-px w-full"} ${className ?? ""}`}
     >
       <Tones id={id} />
+      {vertical ? (
+        <line x1="0.5" y1="0" x2="0.5" y2="100%" stroke="var(--pebble-grit)" strokeWidth="2.2" strokeLinecap="round" />
+      ) : (
+        <line x1="0" y1="0.5" x2="100%" y2="0.5" stroke="var(--pebble-grit)" strokeWidth="2.2" strokeLinecap="round" />
+      )}
       {stones.map((s, i) => (
         <path key={i} d={s.d} fill={`url(#${id}-${s.tone})`} />
       ))}
@@ -135,20 +139,20 @@ export function PebbleLine({ vertical = false, className }) {
 }
 
 // grains of gravel scattered over the bed, all in one path
-function grit(w, h) {
+function grit(w, h, scale) {
   const rand = seeded(5);
   const per = 2 * (w + h);
   let d = "";
   for (let i = 0; i < per / 3.2; i++) {
     const t = rand() * per;
-    const across = -2 + (rand() - 0.5) * 9;
+    const across = (-2 + (rand() - 0.5) * 9) * scale;
     let x;
     let y;
     if (t < w) [x, y] = [t, across];
     else if (t < w + h) [x, y] = [w + across, t - w];
     else if (t < 2 * w + h) [x, y] = [t - w - h, h + across];
     else [x, y] = [across, t - 2 * w - h];
-    const r = 0.8 + rand() * 1.4;
+    const r = (0.8 + rand() * 1.4) * scale;
     d += `M${f(x - r)} ${f(y)}a${f(r)} ${f(r * 0.8)} 0 1 0 ${f(r * 2)} 0a${f(r)} ${f(r * 0.8)} 0 1 0 ${f(-r * 2)} 0`;
   }
   return d;
@@ -179,82 +183,78 @@ function pebble(rand, x, y, a, b, angle) {
 
 const f = (n) => Math.round(n * 10) / 10;
 
-// sizes along one edge, from its middle outwards; the same for both ends
-function halfEdge(length, seed) {
+// Stones along one stretch of the rim, from its middle outwards, mirrored to
+// both ends. They always overlap their neighbours, and the last pair runs a
+// little past the ends so stretches lock into each other with no gaps.
+function pack(length, seed, scale) {
   const rand = seeded(seed);
   const out = [];
   let pos = 0;
-  let first = true;
-  while (true) {
-    const a = 8.5 + rand() * 7 + (rand() < 0.2 ? 4 : 0);
+  for (let i = 0; ; i++) {
+    const a = (8.5 + rand() * 7 + (rand() < 0.2 ? 4 : 0)) * scale;
     const b = a * (0.62 + rand() * 0.24);
-    const at = first ? 0 : pos + a;
-    if (at + a > length / 2 - 2) break;
-    out.push({ at, a, b, pebble: rand() < 0.3, pebbleSize: 2.4 + rand() * 2.6, pebbleOff: rand() });
-    pos = at + a - 4 + rand() * 1.5; // stones always overlap: no water between them
-    first = false;
+    const at = i === 0 ? 0 : pos + a;
+    if (i > 0 && at > length / 2) break;
+    out.push({ at, a, b, pebble: rand() < 0.3, pebbleSize: (2.4 + rand() * 2.6) * scale, pebbleOff: rand() });
+    pos = at + a - 4 * scale + rand() * 1.5 * scale;
   }
   return out;
 }
 
-function layout(w, h) {
+// The rim as stretches: four straight edges and four quarter-circle corners,
+// walked clockwise from the top left. Each gives its point, heading and
+// outward normal at a distance along it.
+function stretches(w, h, R) {
+  const straight = (x, y, dx, dy, len, seed) => ({
+    len,
+    seed,
+    at: (s) => ({ x: x + dx * s, y: y + dy * s, angle: Math.atan2(dy, dx), out: [dy, -dx] }),
+  });
+  const corner = (cx, cy, start) => ({
+    len: (Math.PI / 2) * R,
+    seed: 3,
+    at: (s) => {
+      const t = start + s / Math.max(R, 1e-3);
+      return { x: cx + Math.cos(t) * R, y: cy + Math.sin(t) * R, angle: t + Math.PI / 2, out: [Math.cos(t), Math.sin(t)] };
+    },
+  });
+  return [
+    straight(R, 0, 1, 0, w - 2 * R, 1),
+    corner(w - R, R, -Math.PI / 2),
+    straight(w, R, 0, 1, h - 2 * R, 2),
+    corner(w - R, h - R, 0),
+    straight(w - R, h, -1, 0, w - 2 * R, 1),
+    corner(R, h - R, Math.PI / 2),
+    straight(0, h - R, 0, -1, h - 2 * R, 2),
+    corner(R, R, Math.PI),
+  ];
+}
+
+function layout(w, h, R, scale) {
   const rand = seeded(29);
   const stones = [];
-  const R = RADIUS;
-  const add = (x, y, a, b, angle, order, out) => {
-    stones.push({ d: pebble(rand, x + out[0] * (rand() * 2.5 - 0.5), y + out[1] * (rand() * 2.5 - 0.5), a, b, angle + (rand() - 0.5) * 0.35), tone: Math.floor(rand() * TONES), order });
-  };
-  const perimeter = 2 * (w + h);
-
-  // straight edges: [start x, start y, direction, outward normal, length, seed]
-  const edges = [
-    [R, 0, [1, 0], [0, -1], w - 2 * R, 1, 0],
-    [w, R, [0, 1], [1, 0], h - 2 * R, 2, w],
-    [w - R, h, [-1, 0], [0, 1], w - 2 * R, 1, w + h],
-    [0, h - R, [0, -1], [-1, 0], h - 2 * R, 2, 2 * w + h],
-  ];
-  for (const [sx, sy, dir, out, len, seed, before] of edges) {
-    const angle = Math.atan2(dir[1], dir[0]);
-    const cx = sx + (dir[0] * len) / 2;
-    const cy = sy + (dir[1] * len) / 2;
-    for (const s of halfEdge(len, seed)) {
+  let before = 0;
+  const parts = stretches(w, h, R);
+  const perimeter = parts.reduce((sum, part) => sum + part.len, 0);
+  for (const part of parts) {
+    if (part.len <= 0) continue;
+    for (const s of pack(part.len, part.seed, scale)) {
       for (const side of s.at === 0 ? [1] : [1, -1]) {
-        const x = cx + dir[0] * s.at * side;
-        const y = cy + dir[1] * s.at * side;
-        const order = (before + R + len / 2 + s.at * side) / perimeter;
-        add(x, y, s.a, s.b, angle, order, out);
+        const along = Math.min(part.len, Math.max(0, part.len / 2 + s.at * side));
+        const { x, y, angle, out } = part.at(along);
+        const drift = (rand() * 2.5 - 0.5) * scale;
+        const order = (before + along) / perimeter;
+        stones.push({ d: pebble(rand, x + out[0] * drift, y + out[1] * drift, s.a, s.b, angle + (rand() - 0.5) * 0.35), tone: Math.floor(rand() * TONES), order });
         // now and then a small pebble washed up just outside
-        if (s.pebble) {
-          const along = (s.pebbleOff - 0.5) * s.a * 1.6;
-          const off = s.b + 3 + s.pebbleSize;
-          stones.push({
-            d: pebble(rand, x + dir[0] * along + out[0] * off, y + dir[1] * along + out[1] * off, s.pebbleSize * 1.25, s.pebbleSize, rand() * Math.PI),
-            tone: Math.floor(rand() * TONES),
-            order: order + 0.002,
-          });
+        if (s.pebble && part.seed !== 3) {
+          const shift = (s.pebbleOff - 0.5) * s.a * 1.6;
+          const off = s.b + 3 * scale + s.pebbleSize;
+          const q = part.at(Math.min(part.len, Math.max(0, along + shift)));
+          stones.push({ d: pebble(rand, q.x + out[0] * off, q.y + out[1] * off, s.pebbleSize * 1.25, s.pebbleSize, rand() * Math.PI), tone: Math.floor(rand() * TONES), order: order + 0.002 });
         }
       }
     }
-  }
-
-  // corners: the same three stones round every one, a bigger one in the middle
-  const corners = [
-    [R, R, Math.PI, 0],
-    [w - R, R, -Math.PI / 2, w],
-    [w - R, h - R, 0, w + h],
-    [R, h - R, Math.PI / 2, 2 * w + h],
-  ];
-  for (const [cx, cy, start, before] of corners) {
-    [
-      [0.12, 10, 7],
-      [0.5, 16, 11.5],
-      [0.88, 10, 7],
-    ].forEach(([t, a, b]) => {
-      const ang = start + (t * Math.PI) / 2;
-      const x = cx + Math.cos(ang) * R;
-      const y = cy + Math.sin(ang) * R;
-      add(x, y, a, b, ang + Math.PI / 2, (before + t * 20) / perimeter, [Math.cos(ang), Math.sin(ang)]);
-    });
+    before += part.len;
   }
   return stones;
 }

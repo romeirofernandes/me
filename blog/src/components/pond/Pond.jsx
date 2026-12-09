@@ -46,8 +46,10 @@ export default function Pond() {
     const resize = () => {
       w = innerWidth;
       h = innerHeight;
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
-      water.resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(w / 3), Math.round(h / 3));
+      // the water is soft, so it doesn't need every retina pixel; the sunlight
+      // pass runs at half the css size
+      const dpr = Math.min(devicePixelRatio || 1, 1.25);
+      water.resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(w / 3), Math.round(h / 3), Math.round(w / 2), Math.round(h / 2));
       floor.width = fishCanvas.width = Math.round(w * SCALE);
       floor.height = fishCanvas.height = Math.round(h * SCALE);
       readCard();
@@ -75,10 +77,26 @@ export default function Pond() {
       }
     };
 
+    // only wipe where each fish was last frame, not the whole screen
+    let dirty = [];
     const drawFish = () => {
-      fishCtx.setTransform(1, 0, 0, 1, 0, 0);
-      fishCtx.clearRect(0, 0, fishCanvas.width, fishCanvas.height);
       fishCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      if (dirty.length) for (const [x, y, bw, bh] of dirty) fishCtx.clearRect(x, y, bw, bh);
+      else fishCtx.clearRect(0, 0, w, h);
+      dirty = fish.map((f) => {
+        let x0 = Infinity;
+        let y0 = Infinity;
+        let x1 = -Infinity;
+        let y1 = -Infinity;
+        for (const p of f.disp) {
+          x0 = Math.min(x0, p.x);
+          y0 = Math.min(y0, p.y);
+          x1 = Math.max(x1, p.x);
+          y1 = Math.max(y1, p.y);
+        }
+        const m = f.length * 0.5 + 16;
+        return [x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m * 2];
+      });
       for (const f of fish) f.draw(fishCtx);
       water.setFish(fishCanvas);
     };
@@ -87,7 +105,11 @@ export default function Pond() {
 
     const onDown = (e) => {
       if (!onWater(e)) return;
-      water.drop(e.clientX / w, e.clientY / h, 0.035, 0.9);
+      // a plop: the water is pushed down, then a little column springs back up
+      const x = e.clientX / w;
+      const y = e.clientY / h;
+      water.drop(x, y, 0.028, 1.1);
+      setTimeout(() => water.drop(x, y, 0.011, -0.55), 70);
       for (const f of fish) f.scare(e.clientX, e.clientY, 260);
       if (still) frame(performance.now());
     };
@@ -96,7 +118,14 @@ export default function Pond() {
     let prev = performance.now();
     let nextRain = prev + 1500;
     let tick = 0;
+    let pending = 0;
+    const SIM_STEP = 1 / 200; // the ripples run on their own clock, whatever the screen's refresh rate
     function frame(now) {
+      // 60 frames a second is plenty for water; 120Hz screens skip every other one
+      if (!still && now - prev < 15) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       if (++tick % 20 === 0) readCard();
@@ -105,10 +134,13 @@ export default function Pond() {
           water.drop(rand(), rand(), 0.012 + rand() * 0.01, 0.08 + rand() * 0.1);
           nextRain = now + 1500 + rand() * 2500;
         }
-        for (const f of fish) f.update(dt, now / 1000, w, h, card);
+        for (const f of fish) f.update(dt, now / 1000, w, h, card, fish);
       }
-      water.step();
-      water.step();
+      pending = Math.min(pending + (still ? SIM_STEP * 2 : dt), SIM_STEP * 10);
+      while (pending >= SIM_STEP) {
+        water.step();
+        pending -= SIM_STEP;
+      }
       drawFish();
       water.render(now / 1000, dark);
       if (!still) raf = requestAnimationFrame(frame);
@@ -133,7 +165,7 @@ export default function Pond() {
 
     resize();
     if (still) {
-      for (const f of fish) for (let i = 0; i < 30; i++) f.update(1 / 30, i / 30, w, h, card);
+      for (const f of fish) for (let i = 0; i < 30; i++) f.update(1 / 30, i / 30, w, h, card, fish);
       frame(performance.now());
     } else raf = requestAnimationFrame(frame);
 

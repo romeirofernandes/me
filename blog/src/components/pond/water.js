@@ -40,15 +40,13 @@ void main() {
   s.g += (avg - s.r) * 2.0;
   s.g *= u_damping;
   s.r += s.g;
-  s.r *= 0.998;
+  s.r *= 0.9992;
   o = s;
 }`;
 
-const RENDER = `#version 300 es
-precision highp float;
+// Shared by both passes: noise, and the slope of the water at a point.
+const COMMON = `
 uniform sampler2D u_state;
-uniform sampler2D u_floor;
-uniform sampler2D u_fish;
 uniform vec2 u_delta;
 uniform vec2 u_aspect;
 uniform float u_time;
@@ -69,17 +67,6 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    v += a * noise(p);
-    p = p * 2.03 + 7.1;
-    a *= 0.5;
-  }
-  return v;
-}
-
 // the surface is never quite still: a few small travelling waves, as a slope
 vec2 breeze(vec2 p, float t) {
   vec2 g = vec2(0.0);
@@ -90,13 +77,45 @@ vec2 breeze(vec2 p, float t) {
   return g;
 }
 
+// slope of the ripples, sampled a little wider than one cell so it stays
+// smooth when the low-res simulation is stretched over the screen
+vec2 ripples(vec2 uv) {
+  vec2 dx = vec2(u_delta.x * 1.5, 0.0);
+  vec2 dy = vec2(0.0, u_delta.y * 1.5);
+  float hl = texture(u_state, uv - dx).r + texture(u_state, uv - dx * 0.5 + dy * 0.5).r;
+  float hr = texture(u_state, uv + dx).r + texture(u_state, uv + dx * 0.5 - dy * 0.5).r;
+  float hd = texture(u_state, uv - dy).r + texture(u_state, uv - dy * 0.5 - dx * 0.5).r;
+  float hu = texture(u_state, uv + dy).r + texture(u_state, uv + dy * 0.5 + dx * 0.5).r;
+  vec2 grad = vec2(hr - hl, hu - hd) * 0.33;
+  return grad / (1.0 + length(grad) * 6.0);
+}
+`;
+
+// Pass one, at half resolution: everything about the sunlight, which is
+// soft enough not to need every pixel. r = caustic net, g = light shafts,
+// b = sky reflection, a = how sunny this patch of water is.
+const LIGHT = `#version 300 es
+precision highp float;
+${COMMON}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += a * noise(p);
+    p = p * 2.03 + 7.1;
+    a *= 0.5;
+  }
+  return v / 0.875;
+}
+
 vec2 hash2(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
   return fract(sin(p) * 43758.5453);
 }
 
-// Sunlight through a wavy surface lands as a net of bright lines around
-// dim rounded cells: the edges of a slowly drifting cellular pattern.
+// Sunlight through a wavy surface lands as a net of bright lines around dim
+// rounded cells: the edges of a slowly drifting cellular pattern.
 float cells(vec2 p, float t) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -104,9 +123,9 @@ float cells(vec2 p, float t) {
   float f2 = 8.0;
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
-      vec2 o = vec2(float(x), float(y));
-      vec2 h = hash2(i + o);
-      vec2 pt = o + 0.5 + 0.42 * sin(t * (0.6 + h * 0.5) + 6.2831 * h) - f;
+      vec2 c = vec2(float(x), float(y));
+      vec2 h = hash2(i + c);
+      vec2 pt = c + 0.5 + 0.42 * sin(t * (0.6 + h * 0.5) + 6.2831 * h) - f;
       float d = dot(pt, pt);
       if (d < f1) { f2 = f1; f1 = d; }
       else if (d < f2) { f2 = d; }
@@ -115,79 +134,76 @@ float cells(vec2 p, float t) {
   return sqrt(f2) - sqrt(f1);
 }
 
-float sunNet(vec2 p, float t) {
-  vec2 warp = vec2(fbm(p * 0.35 + t * 0.05), fbm(p * 0.35 - t * 0.04 + 5.2)) - 0.5;
-  p += warp * 1.4;
-  float e = cells(p, t);
-  float e2 = cells(p * 1.03 + 0.07, t + 0.15); // a second, slightly shifted copy softens the lines like real light
-  float line = exp(-e * 8.0) * 0.6 + exp(-e2 * 11.0) * 0.35 + exp(-e * 3.0) * 0.12;
-  // some stretches of the net are brighter than others
-  return line * (0.5 + 0.9 * fbm(p * 0.22 + t * 0.03));
-}
-
 void main() {
-  // sample the slope a little wider than one cell so it stays smooth when
-  // the low-res simulation is stretched over the screen
-  vec2 dx = vec2(u_delta.x * 1.5, 0.0);
-  vec2 dy = vec2(0.0, u_delta.y * 1.5);
-  float hl = texture(u_state, v_uv - dx).r + texture(u_state, v_uv - dx * 0.5 + dy * 0.5).r;
-  float hr = texture(u_state, v_uv + dx).r + texture(u_state, v_uv + dx * 0.5 - dy * 0.5).r;
-  float hd = texture(u_state, v_uv - dy).r + texture(u_state, v_uv - dy * 0.5 - dx * 0.5).r;
-  float hu = texture(u_state, v_uv + dy).r + texture(u_state, v_uv + dy * 0.5 + dx * 0.5).r;
-  vec2 grad = vec2(hr - hl, hu - hd) * 0.33;
-  grad = grad / (1.0 + length(grad) * 6.0);
-
   vec2 p = v_uv * u_aspect;
   float t = u_time;
-  vec2 g = grad + breeze(p, t);
+  vec2 g = ripples(v_uv) + breeze(p, t);
+
+  vec2 cp = (v_uv + g * 0.6) * u_aspect * 8.0;
+  float ct = t * 0.7;
+  float sunny = fbm(cp * 0.22 + t * 0.03);
+  vec2 warp = vec2(fbm(cp * 0.35 + t * 0.05), fbm(cp * 0.35 - t * 0.04 + 5.2)) - 0.5;
+  cp += warp * 1.4;
+  float e = cells(cp, ct);
+  float e2 = cells(cp * 1.03 + 0.07, ct + 0.15); // a shifted copy softens the lines like real light
+  float c = (exp(-e * 8.0) * 0.6 + exp(-e2 * 11.0) * 0.35 + exp(-e * 3.0) * 0.12) * (0.5 + 0.9 * sunny);
+  c = clamp(pow(c, 1.4) * 1.25, 0.0, 1.3);
+
+  // shafts of light slanting through the water from the top left
+  vec2 dir = normalize(vec2(0.82, -0.57));
+  float across = dot(p, vec2(-dir.y, dir.x));
+  float along = dot(p, dir);
+  float shafts = pow(0.5 + 0.5 * sin(across * 9.0 + t * 0.15 + noise(vec2(across * 3.0, t * 0.05)) * 3.0), 6.0);
+  shafts += pow(0.5 + 0.5 * sin(across * 15.0 - t * 0.11 + 2.0), 10.0) * 0.6;
+  shafts *= smoothstep(1.6, -0.2, along) * (0.6 + 0.4 * noise(vec2(across * 4.0, along * 0.5 - t * 0.04)));
+
+  float sky = smoothstep(0.45, 0.85, fbm(p * 1.2 + vec2(t * 0.015, -t * 0.01)));
+  o = vec4(c / 1.3, clamp(shafts * 0.5, 0.0, 1.0), sky, sunny);
+}`;
+
+// Pass two, every pixel: refract the floor and fish, light them, add glints.
+const RENDER = `#version 300 es
+precision highp float;
+${COMMON}
+uniform sampler2D u_floor;
+uniform sampler2D u_fish;
+uniform sampler2D u_light;
+
+void main() {
+  vec2 p = v_uv * u_aspect;
+  float t = u_time;
+  vec2 g = ripples(v_uv) + breeze(p, t);
+  vec4 L = texture(u_light, v_uv);
+  float c = L.r * 1.3;
 
   vec3 floorc = texture(u_floor, v_uv + g * 0.05).rgb;
   // fish swim between the floor and the surface, so they bend a bit less
   vec4 fish = texture(u_fish, v_uv + g * 0.035);
   vec3 col = mix(floorc, mix(fish.rgb, floorc, 0.12), fish.a);
 
-  // caustics: sunlight focused by the moving surface into a bright net that
-  // falls on the floor and on the fish's backs
-  float ct = t * 0.32;
-  vec2 cuv = (v_uv + g * 0.6) * u_aspect * 8.0;
-  float c = sunNet(cuv, ct * 2.2);
-  c = clamp(pow(c, 1.4) * 1.25, 0.0, 1.3);
-  float patchy = smoothstep(0.25, 0.75, fbm(p * 1.6 + t * 0.02));
   vec3 sun = vec3(1.0, 0.97, 0.85);
-  // the net is bright where light focuses and the cells between it go dim
+  // the net is bright where light focuses and the cells between go dim
   col *= mix(mix(0.66, 1.05, clamp(c, 0.0, 1.0)), 1.0, fish.a);
-  col += vec3(0.8, 1.0, 0.86) * c * mix(0.55, 0.22, u_dark) * (0.75 + patchy * 0.35) * (1.0 - fish.a * 0.65);
+  col += vec3(0.8, 1.0, 0.86) * c * mix(0.55, 0.22, u_dark) * (0.75 + L.a * 0.35) * (1.0 - fish.a * 0.65);
+  col += sun * L.g * 2.0 * mix(0.07, 0.03, u_dark);
 
-  // shafts of light slanting through the water from the top left
-  vec2 dir = normalize(vec2(0.82, -0.57));
-  float across = dot(p, vec2(-dir.y, dir.x));
-  float along = dot(p, dir);
-  float shafts = 0.0;
-  shafts += pow(0.5 + 0.5 * sin(across * 9.0 + t * 0.15 + noise(vec2(across * 3.0, t * 0.05)) * 3.0), 6.0);
-  shafts += pow(0.5 + 0.5 * sin(across * 15.0 - t * 0.11 + 2.0), 10.0) * 0.6;
-  shafts *= smoothstep(1.6, -0.2, along) * (0.6 + 0.4 * fbm(vec2(across * 4.0, along * 0.5 - t * 0.04)));
-  col += sun * shafts * mix(0.07, 0.03, u_dark);
-
-  // the surface itself: sky reflected in it, brighter where it faces the light
+  // the surface itself: light catching the slopes, and sky reflected in it
   vec3 n = normalize(vec3(-g * 34.0, 1.0));
   vec3 l = normalize(vec3(-0.55, 0.75, 0.9));
   vec3 hv = normalize(l + vec3(0.0, 0.0, 1.0));
   float spec = pow(max(dot(n, hv), 0.0), 24.0);
   col += smoothstep(0.15, 1.0, spec) * mix(0.3, 0.16, u_dark);
-  float sky = smoothstep(0.45, 0.85, fbm(p * 1.2 + vec2(t * 0.015, -t * 0.01)));
-  col = mix(col, mix(vec3(0.85, 0.95, 0.9), vec3(0.2, 0.3, 0.28), u_dark), sky * mix(0.07, 0.04, u_dark));
+  col = mix(col, mix(vec3(0.85, 0.95, 0.9), vec3(0.2, 0.3, 0.28), u_dark), L.b * mix(0.07, 0.04, u_dark));
   col *= 1.0 + dot(n.xy, vec2(-0.55, 0.75)) * 0.3;
 
   // sun glitter: tiny sharp sparkles where little wavelets catch the sun
   vec2 gp = p * 420.0;
   float tw = noise(gp + vec2(t * 3.0, -t * 2.1)) * noise(gp * 0.61 - vec2(t * 1.7, t * 2.6));
-  float glints = smoothstep(0.68, 0.86, tw) * smoothstep(0.5, 0.85, fbm(p * 2.2 - t * 0.03)) * (0.4 + spec * 3.0);
-  col += sun * glints * mix(0.55, 0.25, u_dark);
+  col += sun * smoothstep(0.68, 0.86, tw) * smoothstep(0.55, 0.85, L.a) * (0.4 + spec * 3.0) * mix(0.55, 0.25, u_dark);
 
   // film grain, like the water's been photographed
   col += (hash(gl_FragCoord.xy + floor(t * 12.0) * 17.0) - 0.5) * mix(0.07, 0.04, u_dark);
 
-  // a touch darker towards the edges of the screen
   vec2 e = v_uv - 0.5;
   col *= 1.0 - dot(e, e) * mix(0.35, 0.6, u_dark);
   o = vec4(col, 1.0);
@@ -227,13 +243,24 @@ function texture(gl, filter) {
   return t;
 }
 
+function target(gl, w, h) {
+  const tex = texture(gl, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { tex, fb, w, h };
+}
+
 export function createWater(canvas) {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: "high-performance" });
   if (!gl || !gl.getExtension("EXT_color_buffer_float")) return null;
   gl.getExtension("OES_texture_float_linear");
 
   const drop = program(gl, DROP);
   const update = program(gl, UPDATE);
+  const light = program(gl, LIGHT);
   const render = program(gl, RENDER);
 
   const quad = gl.createBuffer();
@@ -244,6 +271,8 @@ export function createWater(canvas) {
 
   const floorTex = texture(gl, gl.LINEAR);
   const fishTex = texture(gl, gl.LINEAR);
+  let fishSize = [0, 0];
+  let lightTarget = null;
   let states = [];
   let simW = 1;
   let simH = 1;
@@ -283,25 +312,33 @@ export function createWater(canvas) {
     current = 1 - current;
   }
 
-  function upload(tex, source) {
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  function shared(prog, w, h, time, dark) {
+    gl.useProgram(prog.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, states[current].tex);
+    gl.uniform1i(prog.u.u_state, 0);
+    gl.uniform2f(prog.u.u_delta, 1 / simW, 1 / simH);
+    gl.uniform2f(prog.u.u_aspect, w / h, 1);
+    gl.uniform1f(prog.u.u_time, time);
+    gl.uniform1f(prog.u.u_dark, dark ? 1 : 0);
   }
 
   return {
-    resize(w, h, sw, sh) {
+    resize(w, h, sw, sh, lw, lh) {
       canvas.width = w;
       canvas.height = h;
       makeStates(sw, sh);
+      if (lightTarget) {
+        gl.deleteTexture(lightTarget.tex);
+        gl.deleteFramebuffer(lightTarget.fb);
+      }
+      lightTarget = target(gl, lw, lh);
     },
-    // x, y in 0..1 from the top left
+    // x, y in 0..1 from the top left; positive strength pushes the water down
     drop(x, y, radius, strength) {
-      const aspect = [simW / simH, 1];
       pass(drop, (u) => {
         gl.uniform2f(u.u_center, x, 1 - y);
-        gl.uniform2f(u.u_aspect, aspect[0], aspect[1]);
+        gl.uniform2f(u.u_aspect, simW / simH, 1);
         gl.uniform1f(u.u_radius, radius);
         gl.uniform1f(u.u_strength, strength);
       });
@@ -309,32 +346,44 @@ export function createWater(canvas) {
     step() {
       pass(update, (u) => {
         gl.uniform2f(u.u_delta, 1 / simW, 1 / simH);
-        gl.uniform1f(u.u_damping, 0.988);
+        gl.uniform1f(u.u_damping, 0.9965);
       });
     },
     setFloor(source) {
-      upload(floorTex, source);
+      gl.bindTexture(gl.TEXTURE_2D, floorTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     },
+    // the fish change every frame: refill the texture in place, don't reallocate it
     setFish(source) {
-      upload(fishTex, source);
+      gl.bindTexture(gl.TEXTURE_2D, fishTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      if (fishSize[0] !== source.width || fishSize[1] !== source.height) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        fishSize = [source.width, source.height];
+      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     },
     render(time, dark) {
+      // the sunlight, at half resolution
+      gl.bindFramebuffer(gl.FRAMEBUFFER, lightTarget.fb);
+      gl.viewport(0, 0, lightTarget.w, lightTarget.h);
+      shared(light, lightTarget.w, lightTarget.h, time, dark);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.useProgram(render.p);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, states[current].tex);
-      gl.uniform1i(render.u.u_state, 0);
+      shared(render, canvas.width, canvas.height, time, dark);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, floorTex);
       gl.uniform1i(render.u.u_floor, 1);
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, fishTex);
       gl.uniform1i(render.u.u_fish, 2);
-      gl.uniform2f(render.u.u_delta, 1 / simW, 1 / simH);
-      gl.uniform2f(render.u.u_aspect, canvas.width / canvas.height, 1);
-      gl.uniform1f(render.u.u_time, time);
-      gl.uniform1f(render.u.u_dark, dark ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, lightTarget.tex);
+      gl.uniform1i(render.u.u_light, 3);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     // free everything but keep the context: React may mount the same canvas again
@@ -344,8 +393,12 @@ export function createWater(canvas) {
         gl.deleteFramebuffer(s.fb);
       }
       states = [];
+      if (lightTarget) {
+        gl.deleteTexture(lightTarget.tex);
+        gl.deleteFramebuffer(lightTarget.fb);
+      }
       for (const t of [floorTex, fishTex]) gl.deleteTexture(t);
-      for (const { p } of [drop, update, render]) gl.deleteProgram(p);
+      for (const { p } of [drop, update, light, render]) gl.deleteProgram(p);
       gl.deleteBuffer(quad);
     },
   };

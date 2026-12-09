@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { posts, byYear } from "@/lib/posts";
 import { useCurrentHeading } from "@/lib/useCurrentHeading";
 import { cn } from "@/lib/utils";
+import { scrollToHeading } from "@/lib/scrollTo";
 
 /** Every post by year, with this post's sections open beneath it. */
 export function Sidebar({ post }) {
@@ -33,6 +34,7 @@ export function Sidebar({ post }) {
                         <li key={heading.id}>
                           <a
                             href={`#${heading.id}`}
+                            onClick={(e) => scrollToHeading(e, heading.id)}
                             className={cn(
                               "-ml-[13px] block border-l pl-3 text-[0.84rem] leading-snug transition-colors",
                               current === heading.id ? "border-accent text-ink" : "border-transparent text-faint hover:text-muted",
