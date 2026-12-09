@@ -11,7 +11,7 @@ export default defineConfig([
     extends: [js.configs.recommended, reactHooks.configs["recommended-latest"], reactRefresh.configs.vite],
     languageOptions: {
       ecmaVersion: "latest",
-      globals: globals.browser,
+      globals: { ...globals.browser, __FIREBASE_CONFIG__: "readonly", __ADMIN_HASH__: "readonly" },
       parserOptions: { ecmaFeatures: { jsx: true }, sourceType: "module" },
     },
     rules: {

@@ -88,24 +88,23 @@ function Row({ number, title, favorite, open, onToggle, children }) {
           +
         </m.span>
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <m.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ height: SPRING, opacity: { duration: 0.2 } }}
-            className="overflow-hidden"
-          >
-            <div className="pb-5 pl-9 text-[0.98rem] [&>*+*]:mt-3 [&_figure]:!my-4">{children}</div>
-          </m.div>
+      {/* grid rows 0fr -> 1fr opens to the content's own height, no measuring */}
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-(--ease-out)",
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         )}
-      </AnimatePresence>
+        inert={!open}
+      >
+        <div className="overflow-hidden">
+          <div className="pb-5 pl-9 text-[0.98rem] [&>*+*]:mt-3 [&_figure]:!my-4">{children}</div>
+        </div>
+      </div>
     </>
   );
 }
 
-/** Marker for one row; <Features> does the rendering. */
+/** One row of a <Features> list. <Features> reads its props and does the rendering. */
 export function Feature({ children }) {
-  return children;
+  return <>{children}</>;
 }

@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { posts } from "@/lib/posts";
 import { subscribers } from "@/lib/newsletter";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
-// Emails every subscriber about a post. The password only keeps casual
-// visitors out - it ships in the bundle, so the real guard is the mail worker.
-const PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD;
+// Emails every subscriber about a post. The bundle only holds a hash of the
+// password (see vite.config.js), and this gate only keeps casual visitors out.
+const PASSWORD_HASH = __ADMIN_HASH__;
 const ENDPOINT = "https://y.theromeirofernandes.workers.dev/api/mail-blog-update";
 const SESSION = "admin_auth";
 const SITE = "https://blog.romeiro.dev";
@@ -21,20 +21,25 @@ export default function SendMail() {
   return <PageShell>{authed ? <Composer onLogout={() => (sessionStorage.removeItem(SESSION), setAuthed(false))} /> : <Login onLogin={() => (sessionStorage.setItem(SESSION, "true"), setAuthed(true))} />}</PageShell>;
 }
 
+async function sha256(text) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function Login({ onLogin }) {
   const [password, setPassword] = useState("");
   const [wrong, setWrong] = useState(false);
   return (
     <form
       className="mx-auto flex max-w-xs flex-col gap-3 py-32"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        if (PASSWORD && password === PASSWORD) onLogin();
+        if (PASSWORD_HASH && (await sha256(password)) === PASSWORD_HASH) onLogin();
         else setWrong(true);
       }}
     >
       <h1 className="label text-center text-ink">admin</h1>
-      <input type="password" autoFocus value={password} onChange={(e) => (setPassword(e.target.value), setWrong(false))} placeholder="password" aria-label="password" className={field} />
+      <input type="password" value={password} onChange={(e) => (setPassword(e.target.value), setWrong(false))} placeholder="password" aria-label="password" className={field} />
       {wrong && <p className="label text-center text-muted">wrong password</p>}
       <button type="submit" className={button}>enter</button>
     </form>
@@ -45,6 +50,7 @@ function Composer({ onLogout }) {
   const [emails, setEmails] = useState([]);
   const [form, setForm] = useState({ title: "", excerpt: "", url: "" });
   const [status, setStatus] = useState(null); // sending | sent | failed
+  const busy = useRef(false);
 
   useEffect(() => {
     subscribers().then(setEmails).catch(() => setEmails([]));
@@ -57,6 +63,8 @@ function Composer({ onLogout }) {
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   async function send() {
+    if (busy.current) return;
+    busy.current = true;
     setStatus("sending");
     try {
       const res = await fetch(ENDPOINT, {
@@ -67,6 +75,8 @@ function Composer({ onLogout }) {
       setStatus(res.ok ? "sent" : "failed");
     } catch {
       setStatus("failed");
+    } finally {
+      busy.current = false;
     }
   }
 
