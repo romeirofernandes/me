@@ -6,11 +6,9 @@ import { useTitle } from "@/lib/useTitle";
 export default function Home() {
   useTitle();
   return (
-    <PageShell>
-      <div className="pt-14 sm:pt-20">
-        <Intro />
-        <PostIndex />
-      </div>
+    <PageShell bare>
+      <Intro />
+      <PostIndex />
     </PageShell>
   );
 }

@@ -14,6 +14,7 @@ import { PostNav } from "@/components/post/PostNav";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { CursorControl } from "@/components/cursors/CursorControl";
+import { Patch } from "@/components/ui/Patch";
 import { LINKS } from "@/content/links";
 import { Newsletter } from "@/components/ui/Newsletter";
 import NotFound from "./NotFound";
@@ -68,7 +69,7 @@ function Article({ post }) {
             </div>
           </div>
 
-          <article className="rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
+          <Patch as="article" className="px-5 pt-14 pb-16 sm:px-10 sm:pt-20 lg:px-16">
             <m.header
               initial="hidden"
               animate="visible"
@@ -132,7 +133,7 @@ function Article({ post }) {
                 .
               </p>
             </div>
-          </article>
+          </Patch>
 
           <div className="mt-6 flex flex-col gap-6">
             <PostNav slug={post.slug} />

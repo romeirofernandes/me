@@ -5,6 +5,7 @@ import { posts, compact, formatDate } from "@/lib/posts";
 import { useAllViews } from "@/lib/views";
 import { EASE_OUT, blurIn } from "@/lib/motion";
 import { NoResults } from "./NoResults";
+import { Patch } from "@/components/ui/Patch";
 
 const slugs = posts.map((post) => post.slug);
 const totalWords = posts.reduce((sum, post) => sum + post.words, 0);
@@ -23,8 +24,8 @@ export function PostIndex() {
   }, [deferred]);
 
   return (
-    <section aria-labelledby="index-title" className="mt-14 sm:mt-16">
-      <div className="flex items-center gap-4 pb-3">
+    <section aria-labelledby="index-title" className="mt-10">
+      <div className="flex items-center gap-4 px-2 pb-4">
         <h2 id="index-title" className="label text-ink">
           writings
         </h2>
@@ -48,35 +49,43 @@ function Table({ results, views }) {
       animate="visible"
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
       variants={{ visible: { transition: { staggerChildren: 0.05, delayChildren: 0.2 } } }}
-      className="border-t border-ink"
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
       {results.map((post) => (
-        <m.li key={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }} className="border-b border-line">
-          <Row post={post} views={views[post.slug]} />
+        <m.li key={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }}>
+          <Card post={post} views={views[post.slug]} />
         </m.li>
       ))}
     </m.ol>
   );
 }
 
-function Row({ post, views }) {
+function Card({ post, views }) {
   return (
     <Link
       to={`/blogs/${post.slug}`}
-      className="group relative grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-3 py-3.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1.15fr)_4.5rem_6.5rem] sm:gap-x-5"
+      className="group block h-full transition-transform duration-300 ease-(--ease-out) hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
     >
-      <span className="pointer-events-none absolute inset-y-0 -inset-x-3 rounded-md bg-accent-wash opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-      <span className="label relative text-faint transition-colors group-hover:text-accent">{numberOf.get(post.slug)}</span>
-      <span className="relative text-[1.1rem] leading-snug text-ink transition-[color,translate] duration-300 ease-(--ease-out) group-hover:translate-x-1 group-hover:text-accent-ink">
-        {post.title}
-      </span>
-      <span className="relative col-start-2 text-[0.92rem] leading-snug text-muted sm:col-start-auto sm:truncate">{post.description}</span>
-      <span className="label relative hidden text-right text-faint tabular-nums sm:block" title={views ? `${views} views` : undefined}>
-        {compact(post.words)} w
-      </span>
-      <span className="label relative col-start-3 row-start-1 text-right text-faint sm:col-start-auto sm:row-start-auto">
-        {formatDate(post.date, { year: true })}
-      </span>
+      <Patch className="flex h-full flex-col px-6 pt-6 pb-5" stitchClassName="transition-colors duration-300 group-hover:text-accent">
+        <div className="label flex items-center justify-between text-faint">
+          <span className="transition-colors group-hover:text-accent">no. {numberOf.get(post.slug)}</span>
+          <span>{formatDate(post.date, { year: true })}</span>
+        </div>
+        <h3 className="mt-5 text-[1.3rem] leading-snug tracking-[-0.01em] text-balance text-ink transition-colors group-hover:text-accent-ink">
+          {post.title}
+        </h3>
+        <p className="mt-2 line-clamp-3 text-[0.95rem] leading-snug text-muted">{post.description}</p>
+        <p className="label mt-auto flex items-center gap-2 pt-6 text-faint">
+          <span>{compact(post.words)} words</span>
+          {views ? (
+            <>
+              <span className="text-line-strong">·</span>
+              <span>{compact(views)} views</span>
+            </>
+          ) : null}
+          <span className="ml-auto translate-x-[-4px] opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-x-0 group-hover:opacity-100 text-accent">read →</span>
+        </p>
+      </Patch>
     </Link>
   );
 }

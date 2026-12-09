@@ -9,7 +9,7 @@ export default function Resources() {
   const reduced = useReducedMotion();
   return (
     <PageShell>
-      <div className="mx-auto max-w-2xl pt-14">
+      <div className="mx-auto max-w-2xl">
         <h1 className="text-3xl text-ink">resources.</h1>
         <p className="mt-3 text-muted">the tabs i keep reopening while building websites - bookmark whatever you like.</p>
         <m.ul

@@ -24,7 +24,7 @@ export default function Unsubscribe() {
   const [title, body] = COPY[status];
   return (
     <PageShell>
-      <div className="mx-auto max-w-md py-32 text-center" role="status">
+      <div className="mx-auto max-w-md py-16 text-center" role="status">
         <p className="label text-accent">newsletter</p>
         <h1 className="mt-4 text-3xl text-ink">{title}</h1>
         <p className="mt-3 text-muted">{body}</p>

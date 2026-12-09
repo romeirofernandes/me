@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { isEmail, subscribe } from "@/lib/newsletter";
 import { SPRING } from "@/lib/motion";
+import { Patch } from "./Patch";
 import { cn } from "@/lib/utils";
 
 const MESSAGES = {
@@ -81,21 +82,21 @@ function Form({ email, state, change, submit, className }) {
 export function Newsletter({ className }) {
   const form = useSubscribe();
   return (
-    <section className={cn("rounded-lg border border-line bg-surface", className)} aria-labelledby="newsletter-title">
-      <div className="flex items-baseline gap-4 border-b border-line px-5 py-3">
+    <Patch as="section" className={className} aria-labelledby="newsletter-title">
+      <div className="flex items-baseline gap-4 mx-3 border-b border-dashed border-line-strong px-3 pt-5 pb-3">
         <span className="label w-8 text-faint">in:</span>
         <h2 id="newsletter-title" className="label text-ink">
           want the next one in your inbox?
         </h2>
       </div>
-      <div className="flex gap-4 px-5 py-4">
+      <div className="flex gap-4 px-6 pt-4 pb-6">
         <span className="label w-8 pt-0.5 text-faint">out:</span>
         <div className="flex-1">
           <p className="text-ink-soft">no spam, no noise. one email when a new post goes up, that's it.</p>
           <Form {...form} className="mt-4" />
         </div>
       </div>
-    </section>
+    </Patch>
   );
 }
 
