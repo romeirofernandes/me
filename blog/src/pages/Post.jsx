@@ -11,11 +11,10 @@ import { LightboxProvider } from "@/components/mdx/Lightbox";
 import { Sidebar } from "@/components/post/Sidebar";
 import { Ruler, ProgressBar } from "@/components/post/Ruler";
 import { PostNav } from "@/components/post/PostNav";
-import { Wordmark } from "@/components/layout/Wordmark";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { CursorControl } from "@/components/cursors/CursorControl";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { StitchFrame } from "@/components/layout/StitchFrame";
 import { LINKS } from "@/content/links";
-import { Newsletter } from "@/components/ui/Newsletter";
 import NotFound from "./NotFound";
 
 const bodies = new Map();
@@ -41,15 +40,16 @@ function Article({ post }) {
   return (
     <LightboxProvider>
       <ProgressBar />
-      <div className="mx-auto grid max-w-[90rem] gap-x-10 px-4 sm:px-8 xl:grid-cols-[15rem_minmax(0,1fr)] xl:pr-24">
+      <StitchFrame>
+      <Header />
+      <div className="mx-auto grid max-w-[90rem] gap-x-10 px-6 sm:px-12 xl:grid-cols-[15rem_minmax(0,1fr)] xl:pr-24">
         <aside className="hidden xl:block">
-          <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-10 pb-10 [scrollbar-width:none]">
-            <Wordmark size="sm" />
+          <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-12 pb-10 [scrollbar-width:none]">
             <Sidebar post={post} />
           </div>
         </aside>
 
-        <div className="min-w-0 pt-6 xl:pt-9">
+        <div className="min-w-0 pt-6">
           <div className="mb-4 flex items-center gap-3">
             <div className="flex items-center gap-0.5">
               <Step to={older} label="older post">‹</Step>
@@ -62,10 +62,6 @@ function Article({ post }) {
               <span>/</span>
               <span className="truncate text-ink">{post.title}</span>
             </p>
-            <div className="ml-auto flex items-center gap-0.5">
-              <CursorControl />
-              <ThemeToggle />
-            </div>
           </div>
 
           <article className="rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
@@ -134,13 +130,13 @@ function Article({ post }) {
             </div>
           </article>
 
-          <div className="mt-6 flex flex-col gap-6">
+          <div className="mt-6">
             <PostNav slug={post.slug} />
-            <Newsletter />
           </div>
-          <div className="h-16" />
         </div>
       </div>
+      <Footer className="pt-16" />
+      </StitchFrame>
       <Ruler headings={post.headings} />
     </LightboxProvider>
   );

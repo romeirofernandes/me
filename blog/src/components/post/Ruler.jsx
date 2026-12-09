@@ -17,7 +17,7 @@ export function Ruler({ headings }) {
   useMotionValueEvent(scrollYProgress, "change", (v) => setPercent(Math.round(Math.min(1, Math.max(0, v)) * 100)));
 
   return (
-    <nav aria-label="sections" className="fixed top-0 right-0 bottom-0 hidden w-20 flex-col items-center py-12 xl:flex">
+    <nav aria-label="sections" className="fixed top-0 right-6 bottom-0 hidden w-20 flex-col items-center py-12 xl:flex">
       <span className="label w-full text-center text-faint tabular-nums">
         <span className="text-accent">{percent}</span>%
       </span>
