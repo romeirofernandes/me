@@ -77,16 +77,17 @@ function Form({ email, state, change, submit, className }) {
   );
 }
 
-/** The boxed sign-up at the end of a post. */
 /** The sign-up form that sits in the footer. */
 export function NewsletterInline({ className }) {
   const form = useSubscribe();
   return (
     <section className={className} aria-labelledby="newsletter-inline-title">
-      <p id="newsletter-inline-title" className="label text-faint">
-        newsletter <span className="text-line-strong">·</span> one email per post, no spam
-      </p>
-      <Form {...form} className="mt-3" />
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
+        <p id="newsletter-inline-title" className="label shrink-0 text-faint">
+          newsletter
+        </p>
+        <Form {...form} className="md:w-80" />
+      </div>
     </section>
   );
 }

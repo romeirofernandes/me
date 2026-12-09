@@ -42,9 +42,9 @@ function Article({ post }) {
       <ProgressBar />
       <StitchFrame>
       <Header />
-      <div className="mx-auto grid max-w-[90rem] gap-x-10 px-6 sm:px-12 xl:grid-cols-[15rem_minmax(0,1fr)] xl:pr-24">
+      <div className="grid flex-auto gap-x-10 px-6 sm:px-12 lg:px-16 xl:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="hidden xl:block">
-          <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-12 pb-10 [scrollbar-width:none]">
+          <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-8 pb-10 [scrollbar-width:none]">
             <Sidebar post={post} />
           </div>
         </aside>

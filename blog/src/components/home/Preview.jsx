@@ -5,9 +5,9 @@ import { isBirthday } from "@/lib/birthday";
 import { AgeCounter } from "./AgeCounter";
 
 const facts = [
-  ["plays", "guitar, mostly the same four chords"],
-  ["overthinks", "fpl transfers, every gameweek"],
-  ["loves", "trying whatever shipped this week"],
+  ["plays", "guitar, four chords"],
+  ["overthinks", "fpl transfers"],
+  ["loves", "whatever shipped today"],
 ];
 
 /** The right-hand pane: about me by default, a peek at a post while you hover one. */

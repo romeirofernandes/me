@@ -19,7 +19,7 @@ export default function Home() {
 
   return (
     <PageShell fit>
-      <div className="grid gap-12 pt-4 lg:h-full lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-16">
+      <div className="grid gap-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-16">
         <aside className="lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-dashed lg:border-line-strong lg:pr-10 lg:[scrollbar-width:none]">
           <Preview post={post} views={post ? views[post.slug] : null} number={post ? postNumber(post.slug) : null} />
         </aside>

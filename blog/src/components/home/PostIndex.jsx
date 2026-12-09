@@ -60,12 +60,13 @@ function List({ results, onPeek }) {
                 {postNumber(post.slug)}
               </span>
               <span className="min-w-0 flex-1">
+                <span className="label mb-1 block text-faint sm:hidden">{formatDate(post.date, { year: true })}</span>
                 <span className="block text-[1.35rem] leading-snug tracking-[-0.01em] text-ink sm:text-[1.5rem]">
                   {post.title}
                 </span>
                 <span className="mt-1 block text-[0.95rem] leading-snug text-muted lg:hidden">{post.description}</span>
               </span>
-              <span className="label shrink-0 text-faint">{formatDate(post.date, { year: true })}</span>
+              <span className="label hidden shrink-0 text-faint sm:block">{formatDate(post.date, { year: true })}</span>
             </Link>
           </HoverItem>
         ))}

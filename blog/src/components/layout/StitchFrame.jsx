@@ -1,24 +1,24 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const RADIUS = 14; // page corners
-const BEND = 8; // the small corners where the stitch steps around the nav
-const PAD = 12; // gap between the nav (or footer) and the stitch
+const RADIUS = 18; // sheet corners
+const BEND = 10; // the corners where the stitch steps around the nav
+const PAD = 14; // gap between the nav (or footer) and the stitch
 
 /**
- * One running stitch around the page. It steps in to hug whatever is marked
- * `data-notch="top"` (the nav) and `data-notch="bottom"` (the footer), so
- * both look sewn on just outside the page.
+ * The page is one sheet with a running stitch around it. The stitch steps in
+ * to hug `data-notch="top"` (the nav) and `data-notch="bottom"` (the footer),
+ * so both look sewn on just outside it. With `fit`, the sheet is centred and
+ * never taller than the screen on laptops; its own panels scroll instead.
  */
-export function StitchFrame({ className, children }) {
-  const frame = useRef(null);
+export function StitchFrame({ fit = false, className, children }) {
+  const sheet = useRef(null);
   const [shape, setShape] = useState(null);
 
   useLayoutEffect(() => {
-    const box = frame.current;
-    const root = box.parentElement;
-    const top = root.querySelector('[data-notch="top"]');
-    const bottom = root.querySelector('[data-notch="bottom"]');
+    const box = sheet.current;
+    const top = box.querySelector('[data-notch="top"]');
+    const bottom = box.querySelector('[data-notch="bottom"]');
     const measure = () => {
       const f = box.getBoundingClientRect();
       const rel = (el) => {
@@ -35,23 +35,26 @@ export function StitchFrame({ className, children }) {
   }, []);
 
   return (
-    <div className={cn("relative p-2 sm:p-3.5", className)}>
-      <div ref={frame} aria-hidden="true" className="pointer-events-none absolute inset-2 text-stitch sm:inset-3.5">
+    <div className={cn("flex min-h-dvh justify-center p-2 sm:p-4", fit && "lg:h-dvh lg:items-center")}>
+      <div
+        ref={sheet}
+        className={cn("relative flex min-h-[calc(100dvh-1rem)] w-full max-w-[76rem] flex-col sm:min-h-[calc(100dvh-2rem)]", fit && "lg:max-h-full lg:min-h-0", className)}
+      >
         {shape ? (
-          <svg width={shape.w} height={shape.h} className="absolute inset-0 overflow-visible">
+          <svg aria-hidden="true" width={shape.w} height={shape.h} className="pointer-events-none absolute inset-0 overflow-visible text-stitch">
             <path
               d={outline(shape)}
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="6 5"
+              strokeWidth="1.25"
+              strokeDasharray="5 4.5"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
         ) : null}
+        {children}
       </div>
-      {children}
     </div>
   );
 }
