@@ -3,9 +3,10 @@ import { createWater } from "./water";
 import { drawFloor } from "./floor";
 import { Koi } from "./koi";
 import { seeded } from "./random";
+import { setPondActive } from "./active";
 
 const FISH = 9;
-const SCALE = 0.75; // floor and fish are drawn a bit under screen resolution
+const SCALE = 1; // floor and fish are drawn at css pixel size
 
 /**
  * A koi pond behind the page. Click the water for a ripple; click near a
@@ -19,6 +20,7 @@ export default function Pond() {
     const water = createWater(canvas);
     if (!water) return undefined;
     document.documentElement.dataset.pond = "";
+    setPondActive(true);
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const floor = document.createElement("canvas");
@@ -90,14 +92,6 @@ export default function Pond() {
       if (still) frame(performance.now());
     };
 
-    let lastMove = 0;
-    const onMove = (e) => {
-      if (still || e.timeStamp - lastMove < 30 || !onWater(e)) return;
-      lastMove = e.timeStamp;
-      water.drop(e.clientX / w, e.clientY / h, 0.014, 0.06);
-      for (const f of fish) f.scare(e.clientX, e.clientY, 70);
-    };
-
     let raf = 0;
     let prev = performance.now();
     let nextRain = prev + 1500;
@@ -145,17 +139,16 @@ export default function Pond() {
 
     addEventListener("resize", resize);
     addEventListener("pointerdown", onDown);
-    addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelAnimationFrame(raf);
       themeWatch.disconnect();
       removeEventListener("resize", resize);
       removeEventListener("pointerdown", onDown);
-      removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", onVisible);
       water.destroy();
       delete document.documentElement.dataset.pond;
+      setPondActive(false);
     };
   }, []);
 

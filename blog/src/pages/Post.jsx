@@ -50,7 +50,7 @@ function Article({ post }) {
         </aside>
 
         <div className="min-w-0 pt-6">
-          <div className="mb-4 flex items-center gap-3">
+          <div className="rise mb-4 flex items-center gap-3">
             <div className="flex items-center gap-0.5">
               <Step to={older} label="older post">‹</Step>
               <Step to={newer} label="newer post">›</Step>
@@ -93,20 +93,16 @@ function Article({ post }) {
               <m.div variants={blurIn(reduced)} className="rule-ticks mx-auto mt-8 w-12" />
             </m.header>
 
-            <m.div
-              initial={reduced ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.25, ease: EASE_OUT }}
-              className="prose mx-auto mt-12 max-w-[38rem]"
-            >
+            {/* the body sharpens in a paragraph at a time, after the title */}
+            <div className="prose stagger mx-auto mt-12 max-w-[38rem] [--from:320ms]">
               <MDXProvider components={mdxComponents}>
                 <Suspense fallback={<Placeholder />}>
                   <Body />
                 </Suspense>
               </MDXProvider>
-            </m.div>
+            </div>
 
-            <div className="mx-auto mt-16 max-w-[38rem]">
+            <div className="rise mx-auto mt-16 max-w-[38rem] [--from:700ms]">
               <p className="label flex items-center gap-3 text-faint">
                 <span className="h-px flex-1 bg-line" />
                 end
@@ -130,7 +126,7 @@ function Article({ post }) {
             </div>
           </article>
 
-          <div className="mt-6">
+          <div className="rise mt-6 [--from:800ms]">
             <PostNav slug={post.slug} />
           </div>
         </div>

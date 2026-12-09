@@ -73,6 +73,40 @@ float caustic(vec2 uv, float t) {
   return pow(abs(c), 8.0);
 }
 
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = p * 2.03 + 7.1;
+    a *= 0.5;
+  }
+  return v;
+}
+
+// the surface is never quite still: a few small travelling waves, as a slope
+vec2 breeze(vec2 p, float t) {
+  vec2 g = vec2(0.0);
+  g += vec2(0.8, 0.6) * cos(dot(p, vec2(0.8, 0.6)) * 38.0 + t * 1.9) * 0.0016;
+  g += vec2(-0.5, 0.85) * cos(dot(p, vec2(-0.5, 0.85)) * 53.0 + t * 2.4) * 0.0011;
+  g += vec2(0.95, -0.3) * cos(dot(p, vec2(0.95, -0.3)) * 71.0 + t * 2.9) * 0.0008;
+  g += (vec2(noise(p * 14.0 + t * 0.4), noise(p * 14.0 - t * 0.35 + 9.0)) - 0.5) * 0.0024;
+  return g;
+}
+
 void main() {
   // sample the slope a little wider than one cell so it stays smooth when
   // the low-res simulation is stretched over the screen
@@ -85,24 +119,50 @@ void main() {
   vec2 grad = vec2(hr - hl, hu - hd) * 0.33;
   grad = grad / (1.0 + length(grad) * 6.0);
 
-  vec2 uv = v_uv + grad * 0.05;
-  vec3 floorc = texture(u_floor, uv).rgb;
+  vec2 p = v_uv * u_aspect;
+  float t = u_time;
+  vec2 g = grad + breeze(p, t);
+
+  vec3 floorc = texture(u_floor, v_uv + g * 0.05).rgb;
   // fish swim between the floor and the surface, so they bend a bit less
-  vec4 fish = texture(u_fish, v_uv + grad * 0.035);
-  vec3 col = mix(floorc, mix(fish.rgb, floorc, 0.14), fish.a);
+  vec4 fish = texture(u_fish, v_uv + g * 0.035);
+  vec3 col = mix(floorc, mix(fish.rgb, floorc, 0.12), fish.a);
 
-  float t = u_time * 0.35;
-  vec2 cuv = (v_uv + grad * 0.12) * u_aspect * 1.6;
-  float c = caustic(cuv, t) * 0.6 + caustic(cuv * 1.7 + 3.1, t * 1.3) * 0.4;
-  col += vec3(0.75, 0.95, 0.9) * c * mix(0.22, 0.07, u_dark) * (1.0 - fish.a * 0.35);
+  // caustics: sunlight focused by the moving surface into a bright net that
+  // falls on the floor and on the fish's backs
+  float ct = t * 0.32;
+  vec2 cuv = (v_uv + g * 0.16) * u_aspect * 2.6;
+  float c = caustic(cuv, ct) * 0.65 + caustic(cuv * 1.6 + 3.1, ct * 1.25) * 0.35;
+  c = smoothstep(0.05, 0.9, c) * 1.3;
+  float patchy = smoothstep(0.25, 0.75, fbm(p * 1.6 + t * 0.02));
+  vec3 sun = vec3(1.0, 0.97, 0.85);
+  col += sun * c * mix(0.5, 0.16, u_dark) * (0.55 + patchy * 0.6) * (1.0 - fish.a * 0.3);
 
-  // light catching the slopes of the ripples
-  vec3 n = normalize(vec3(-grad.x * 34.0, -grad.y * 34.0, 1.0));
-  vec3 l = normalize(vec3(-0.6, 0.8, 1.0));
+  // shafts of light slanting through the water from the top left
+  vec2 dir = normalize(vec2(0.82, -0.57));
+  float across = dot(p, vec2(-dir.y, dir.x));
+  float along = dot(p, dir);
+  float shafts = 0.0;
+  shafts += pow(0.5 + 0.5 * sin(across * 9.0 + t * 0.15 + noise(vec2(across * 3.0, t * 0.05)) * 3.0), 6.0);
+  shafts += pow(0.5 + 0.5 * sin(across * 15.0 - t * 0.11 + 2.0), 10.0) * 0.6;
+  shafts *= smoothstep(1.6, -0.2, along) * (0.6 + 0.4 * fbm(vec2(across * 4.0, along * 0.5 - t * 0.04)));
+  col += sun * shafts * mix(0.07, 0.03, u_dark);
+
+  // the surface itself: sky reflected in it, brighter where it faces the light
+  vec3 n = normalize(vec3(-g * 34.0, 1.0));
+  vec3 l = normalize(vec3(-0.55, 0.75, 0.9));
   vec3 hv = normalize(l + vec3(0.0, 0.0, 1.0));
   float spec = pow(max(dot(n, hv), 0.0), 24.0);
-  col += smoothstep(0.15, 1.0, spec) * mix(0.32, 0.18, u_dark);
-  col *= 1.0 + dot(n.xy, vec2(-0.6, 0.8)) * 0.25;
+  col += smoothstep(0.15, 1.0, spec) * mix(0.3, 0.16, u_dark);
+  float sky = smoothstep(0.45, 0.85, fbm(p * 1.2 + vec2(t * 0.015, -t * 0.01)));
+  col = mix(col, mix(vec3(0.82, 0.93, 0.95), vec3(0.25, 0.32, 0.4), u_dark), sky * mix(0.1, 0.05, u_dark));
+  col *= 1.0 + dot(n.xy, vec2(-0.55, 0.75)) * 0.3;
+
+  // sun glitter: tiny sharp sparkles where little wavelets catch the sun
+  vec2 gp = p * 420.0;
+  float tw = noise(gp + vec2(t * 3.0, -t * 2.1)) * noise(gp * 0.61 - vec2(t * 1.7, t * 2.6));
+  float glints = smoothstep(0.68, 0.86, tw) * smoothstep(0.5, 0.85, fbm(p * 2.2 - t * 0.03)) * (0.4 + spec * 3.0);
+  col += sun * glints * mix(0.55, 0.25, u_dark);
 
   // a touch darker towards the edges of the screen
   vec2 e = v_uv - 0.5;

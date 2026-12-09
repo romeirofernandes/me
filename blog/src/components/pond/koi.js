@@ -7,8 +7,8 @@ const VARIETIES = [
   { base: "#f3eee4", fin: "#f6f1ea", patches: ["#df5a2c", "#e8693a"] }, // kohaku
   { base: "#f3eee4", patches: ["#df5a2c", "#1f1f22"] }, // sanke
   { base: "#1e1e21", fin: "#3a3a3e", patches: ["#e0592d", "#f1ece2"] }, // showa
-  { base: "#f0b23e", patches: ["#f7cf72"] }, // yamabuki
-  { base: "#ef7b2d", patches: ["#f59a4f"] }, // orange ogon
+  { base: "#f0b23e", sheen: "rgba(255,240,190,0.45)", patches: ["#f7cf72"] }, // yamabuki
+  { base: "#ef7b2d", sheen: "rgba(255,220,170,0.4)", patches: ["#f59a4f"] }, // orange ogon
   { base: "#f2ede3", patches: ["#202023"] }, // shiro utsuri
 ];
 
@@ -18,7 +18,7 @@ export class Koi {
   constructor(rand, w, h, index) {
     this.rand = rand;
     this.variety = VARIETIES[index % VARIETIES.length];
-    this.length = 58 + rand() * 34;
+    this.length = 66 + rand() * 38;
     this.width = this.length * 0.17;
     this.gap = this.length / SEGMENTS;
     this.base = 22 + rand() * 16; // calm swimming speed, px per second
@@ -40,6 +40,7 @@ export class Koi {
       side: (rand() - 0.5) * 1.1,
       size: 0.45 + rand() * 0.6,
       color: this.variety.patches[Math.floor(rand() * this.variety.patches.length)],
+      blobs: Array.from({ length: 3 }, () => ({ dx: (rand() - 0.5) * 1.2, dy: (rand() - 0.5) * 0.7, r: 0.55 + rand() * 0.5, rot: (rand() - 0.5) * 0.8 })),
     }));
   }
 
@@ -180,55 +181,115 @@ export class Koi {
     ctx.closePath();
   }
 
-  fins(ctx, color) {
-    const p = this.points[3];
-    const q = this.points[4];
-    const ang = Math.atan2(p.y - q.y, p.x - q.x);
-    const flap = Math.sin(this.beat * 0.9) * 0.25;
+  // position, heading and sideways normal at a point along the body (0..1)
+  at(f) {
+    const n = this.points.length - 1;
+    const x = Math.min(n - 1e-3, Math.max(0, f * n));
+    const i = Math.floor(x);
+    const k = x - i;
+    const a = this.points[i];
+    const b = this.points[i + 1];
+    const ang = Math.atan2(a.y - b.y, a.x - b.x);
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, ang, nx: -Math.sin(ang), ny: Math.cos(ang) };
+  }
+
+  // a soft fin: filled translucent, with a few rays drawn through it
+  fin(ctx, x, y, ang, len, wide, color, rays) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, -wide * 0.25);
+    ctx.bezierCurveTo(len * 0.35, -wide * 0.9, len * 0.9, -wide * 0.7, len, -wide * 0.05);
+    ctx.bezierCurveTo(len * 0.95, wide * 0.45, len * 0.4, wide * 0.55, 0, wide * 0.25);
+    ctx.closePath();
     ctx.fillStyle = color;
-    for (const side of [1, -1]) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(ang + side * (2.2 + flap));
-      ctx.beginPath();
-      ctx.ellipse(this.width * 0.95, 0, this.width * 1.0, this.width * 0.45, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
+    ctx.fill();
+    if (rays) {
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 0.6;
+      for (let r = 0; r < 5; r++) {
+        const t = (r + 0.5) / 5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(len * 0.5, (t - 0.5) * wide * 1.1, len * (0.75 + 0.2 * Math.sin(t * Math.PI)), (t - 0.62) * wide * 1.2);
+        ctx.stroke();
+      }
     }
-    // tail: two soft lobes that trail the last segment
+    ctx.restore();
+  }
+
+  fins(ctx, color, rays = false) {
+    const w = this.width;
+    const flap = Math.sin(this.beat * 0.9) * 0.3;
+    // pectoral fins, just behind the head; the big ones that paddle
+    const pec = this.at(0.24);
+    for (const side of [1, -1]) {
+      const ang = pec.ang + Math.PI + side * (1.15 + flap * side * 0.5 + this.flee * 0.5);
+      this.fin(ctx, pec.x + pec.nx * w * 0.5 * side, pec.y + pec.ny * w * 0.5 * side, ang, w * 2.0, w * 1.1, color, rays);
+    }
+    // pelvic fins, smaller, further back
+    const pel = this.at(0.52);
+    for (const side of [1, -1]) {
+      const ang = pel.ang + Math.PI + side * (0.85 - flap * 0.3);
+      this.fin(ctx, pel.x + pel.nx * w * 0.35 * side, pel.y + pel.ny * w * 0.35 * side, ang, w * 1.1, w * 0.6, color, rays);
+    }
+    // the tail: a long flowing fan whose tips lag behind the body's swing
     const n = this.points.length;
     const a = this.points[n - 1];
     const b = this.points[n - 3];
     const tailAng = Math.atan2(a.y - b.y, a.x - b.x) + Math.sin(this.beat - 1.2) * 0.35;
-    const len = this.length * 0.36;
+    const len = this.length * 0.4;
+    const sway = Math.sin(this.beat - 2) * w * 0.45;
     ctx.save();
     ctx.translate(a.x, a.y);
     ctx.rotate(tailAng);
     ctx.beginPath();
-    ctx.moveTo(-2, 0);
-    const sway = Math.sin(this.beat - 2) * this.width * 0.35;
-    ctx.quadraticCurveTo(len * 0.45, -this.width * 0.3, len, -this.width * 1.25 + sway);
-    ctx.quadraticCurveTo(len * 0.62, sway * 0.5, len, this.width * 1.25 + sway);
-    ctx.quadraticCurveTo(len * 0.45, this.width * 0.3, -2, 0);
+    ctx.moveTo(-3, -w * 0.12);
+    ctx.bezierCurveTo(len * 0.35, -w * 0.4, len * 0.7, -w * 1.1 + sway, len * 1.02, -w * 1.4 + sway);
+    ctx.bezierCurveTo(len * 0.85, -w * 0.6 + sway, len * 0.62, sway * 0.4, len * 0.7, sway * 0.3);
+    ctx.bezierCurveTo(len * 0.62, sway * 0.4, len * 0.85, w * 0.6 + sway, len * 1.02, w * 1.4 + sway);
+    ctx.bezierCurveTo(len * 0.7, w * 1.1 + sway, len * 0.35, w * 0.4, -3, w * 0.12);
+    ctx.closePath();
+    ctx.fillStyle = color;
     ctx.fill();
+    if (rays) {
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.lineWidth = 0.6;
+      for (let r = -3; r <= 3; r++) {
+        const t = r / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(len * 0.5, t * w * 0.5 + sway * 0.3, len * (0.95 - Math.abs(t) * 0.05 - (1 - Math.abs(t)) * 0.2), t * w * 1.3 + sway);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 
   draw(ctx) {
     const { base } = this.variety;
-    // shadow on the floor, a little offset like the sun is up and to the left
+    const w = this.width;
+    const n = this.points.length;
+
+    // shadow on the floor, offset like the sun is up and to the left
     ctx.save();
-    ctx.translate(7, 10);
-    ctx.globalAlpha = 0.28;
-    ctx.fillStyle = "#000";
+    ctx.translate(8, 11);
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#001014";
     this.bodyPath(ctx);
     ctx.fill();
-    this.fins(ctx, "#000");
+    this.fins(ctx, "#001014");
     ctx.restore();
 
-    ctx.globalAlpha = 0.42;
-    this.fins(ctx, this.variety.fin ?? base);
+    // fins sit under the body and let the floor show through
+    ctx.globalAlpha = 0.5;
+    this.fins(ctx, this.variety.fin ?? base, true);
     ctx.globalAlpha = 1;
+
+    // dorsal fin: a thin ribbon along the back that ripples as it swims
+    const back = [];
+    for (let f = 0.22; f <= 0.66; f += 0.04) back.push(this.at(f));
 
     this.bodyPath(ctx);
     ctx.fillStyle = base;
@@ -237,50 +298,100 @@ export class Koi {
     ctx.save();
     this.bodyPath(ctx);
     ctx.clip();
-    const n = this.points.length;
+
+    // markings: each patch is a few overlapping blobs, so the edges are uneven
     for (const spot of this.spots) {
-      const i = Math.min(n - 2, Math.floor(spot.at * (n - 1)));
-      const p = this.points[i];
-      const q = this.points[i + 1];
-      const ang = Math.atan2(p.y - q.y, p.x - q.x);
+      const p = this.at(spot.at);
       const off = spot.side * this.widthAt(spot.at);
+      const cx = p.x + p.nx * off;
+      const cy = p.y + p.ny * off;
       ctx.fillStyle = spot.color;
-      ctx.beginPath();
-      ctx.ellipse(
-        p.x + Math.cos(ang + Math.PI / 2) * off,
-        p.y + Math.sin(ang + Math.PI / 2) * off,
-        this.width * spot.size * 1.4,
-        this.width * spot.size,
-        ang,
-        0,
-        TAU,
-      );
-      ctx.fill();
+      for (const blob of spot.blobs) {
+        ctx.beginPath();
+        ctx.ellipse(
+          cx + Math.cos(p.ang) * blob.dx * w + p.nx * blob.dy * w,
+          cy + Math.sin(p.ang) * blob.dx * w + p.ny * blob.dy * w,
+          w * spot.size * blob.r * 1.35,
+          w * spot.size * blob.r,
+          p.ang + blob.rot,
+          0,
+          TAU,
+        );
+        ctx.fill();
+      }
     }
-    // a soft highlight down the back
-    ctx.strokeStyle = "rgba(255,255,255,0.18)";
-    ctx.lineWidth = this.width * 0.35;
+
+    // scales: a fine net of little arcs over the back half of the body
+    ctx.strokeStyle = "rgba(0,0,0,0.09)";
+    ctx.lineWidth = 0.55;
+    for (let f = 0.2; f < 0.82; f += 0.055) {
+      const p = this.at(f);
+      const half = this.widthAt(f);
+      for (let s = -2; s <= 2; s++) {
+        const o = (s / 2.6) * half + ((Math.round(f * 18) % 2) * half) / 5.2;
+        const x = p.x + p.nx * o;
+        const y = p.y + p.ny * o;
+        ctx.beginPath();
+        ctx.arc(x, y, w * 0.16, p.ang + Math.PI * 0.55, p.ang + Math.PI * 1.45);
+        ctx.stroke();
+      }
+    }
+
+    // round the body off: darker at the flanks, light down the spine
+    ctx.lineJoin = "round";
+    this.bodyPath(ctx);
+    ctx.strokeStyle = "rgba(0,12,16,0.22)";
+    ctx.lineWidth = w * 0.5;
+    ctx.stroke();
     ctx.lineCap = "round";
+    ctx.strokeStyle = this.variety.sheen ?? "rgba(255,255,255,0.2)";
+    ctx.lineWidth = w * 0.32;
     ctx.beginPath();
     ctx.moveTo(this.points[1].x, this.points[1].y);
     for (let i = 2; i < n - 3; i++) ctx.lineTo(this.points[i].x, this.points[i].y);
     ctx.stroke();
     ctx.restore();
 
-    // eyes
-    const h = this.points[0];
-    const k = this.points[1];
-    const ang = Math.atan2(h.y - k.y, h.x - k.x);
-    ctx.fillStyle = "rgba(10,10,12,0.85)";
+    // dorsal ribbon on top of the body
+    ctx.strokeStyle = "rgba(0,10,14,0.16)";
+    ctx.lineWidth = w * 0.18;
+    ctx.beginPath();
+    back.forEach((p, i) => {
+      const wob = Math.sin(this.beat * 1.4 - i * 0.9) * w * 0.12;
+      const x = p.x + p.nx * wob;
+      const y = p.y + p.ny * wob;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // head: barbels, eyes with a glint
+    const h = this.at(0);
+    const nose = { x: h.x + Math.cos(h.ang) * w * 0.55, y: h.y + Math.sin(h.ang) * w * 0.55 };
+    ctx.strokeStyle = "rgba(40,30,25,0.45)";
+    ctx.lineWidth = 0.7;
     for (const side of [1, -1]) {
       ctx.beginPath();
-      ctx.arc(
-        h.x + Math.cos(ang) * this.width * 0.35 + Math.cos(ang + side * Math.PI / 2) * this.width * 0.45,
-        h.y + Math.sin(ang) * this.width * 0.35 + Math.sin(ang + side * Math.PI / 2) * this.width * 0.45,
-        Math.max(1, this.width * 0.09),
-        0,
-        TAU,
+      ctx.moveTo(nose.x + h.nx * w * 0.18 * side, nose.y + h.ny * w * 0.18 * side);
+      ctx.quadraticCurveTo(
+        nose.x + Math.cos(h.ang) * w * 0.25 + h.nx * w * 0.45 * side,
+        nose.y + Math.sin(h.ang) * w * 0.25 + h.ny * w * 0.45 * side,
+        nose.x - Math.cos(h.ang) * w * 0.05 + h.nx * w * 0.62 * side,
+        nose.y - Math.sin(h.ang) * w * 0.05 + h.ny * w * 0.62 * side,
       );
+      ctx.stroke();
+    }
+    for (const side of [1, -1]) {
+      const ex = h.x + Math.cos(h.ang) * w * 0.3 + h.nx * w * 0.42 * side;
+      const ey = h.y + Math.sin(h.ang) * w * 0.3 + h.ny * w * 0.42 * side;
+      const r = Math.max(1, w * 0.1);
+      ctx.fillStyle = "rgba(12,10,10,0.9)";
+      ctx.beginPath();
+      ctx.arc(ex, ey, r, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.beginPath();
+      ctx.arc(ex - r * 0.35, ey - r * 0.35, r * 0.35, 0, TAU);
       ctx.fill();
     }
   }

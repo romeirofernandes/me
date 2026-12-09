@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function Sidebar({ post }) {
   const current = useCurrentHeading(post.headings);
   return (
-    <nav aria-label="all posts" className="flex flex-col gap-7">
+    <nav aria-label="all posts" className="stagger flex flex-col gap-7 [--from:120ms]">
       {byYear(posts).map(([year, list]) => (
         <div key={year}>
           <p className="label text-faint">{year}</p>

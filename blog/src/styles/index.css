@@ -12,6 +12,13 @@
 :root {
   color-scheme: light;
 
+  /* river stones round the sheet when it sits in the pond */
+  --pebble-0: oklch(0.72 0.012 80);
+  --pebble-1: oklch(0.64 0.014 60);
+  --pebble-2: oklch(0.8 0.01 90);
+  --pebble-3: oklch(0.58 0.012 150);
+  --pebble-4: oklch(0.68 0.02 50);
+
   /* cool drafting paper with one cobalt ink, like a printed manual */
   --paper: oklch(0.972 0.005 270);
   --surface: oklch(0.995 0.002 270);
@@ -38,6 +45,12 @@
 
 .dark {
   color-scheme: dark;
+
+  --pebble-0: oklch(0.42 0.01 80);
+  --pebble-1: oklch(0.36 0.012 60);
+  --pebble-2: oklch(0.48 0.008 90);
+  --pebble-3: oklch(0.34 0.012 150);
+  --pebble-4: oklch(0.4 0.016 50);
 
   --paper: oklch(0.155 0.01 270);
   --surface: oklch(0.185 0.012 270);
@@ -162,6 +175,45 @@ button {
   }
 }
 
+/* the pebbles round the sheet drop into place one after another */
+@keyframes pebble-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.6);
+  }
+}
+
+.pebble-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pebble-in 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+/* pages arrive a piece at a time, each one sharpening out of a blur */
+@keyframes blur-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(8px);
+  }
+}
+
+.rise,
+.stagger > * {
+  animation: blur-rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--from, 0ms) + var(--i, 0) * 60ms);
+}
+
+.stagger > :nth-child(2) { --i: 1; }
+.stagger > :nth-child(3) { --i: 2; }
+.stagger > :nth-child(4) { --i: 3; }
+.stagger > :nth-child(5) { --i: 4; }
+.stagger > :nth-child(6) { --i: 5; }
+.stagger > :nth-child(7) { --i: 6; }
+.stagger > :nth-child(8) { --i: 7; }
+.stagger > :nth-child(9) { --i: 8; }
+.stagger > :nth-child(n + 10) { --i: 9; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -169,6 +221,12 @@ button {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .rise,
+  .stagger > *,
+  .pebble-in {
+    animation: none !important;
   }
 }
 
