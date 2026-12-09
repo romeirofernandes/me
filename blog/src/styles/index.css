@@ -27,8 +27,7 @@
   --accent-line: oklch(0.82 0.08 270);
   --accent-soft: oklch(0.94 0.03 270);
   --accent-wash: oklch(0.5 0.24 266 / 0.06);
-  --weave: oklch(0.5 0.05 270 / 0.075);
-  --stitch: oklch(0.62 0.13 266 / 0.75);
+  --stitch: oklch(0.74 0.012 270);
 
   --shadow-card: 0 0 0 1px oklch(0.22 0.012 270 / 0.06), 0 1px 2px oklch(0.22 0.012 270 / 0.04),
     0 8px 24px -12px oklch(0.22 0.012 270 / 0.12);
@@ -54,8 +53,7 @@
   --accent-line: oklch(0.42 0.1 268);
   --accent-soft: oklch(0.26 0.05 268);
   --accent-wash: oklch(0.68 0.17 266 / 0.08);
-  --weave: oklch(0.8 0.03 270 / 0.05);
-  --stitch: oklch(0.6 0.12 266 / 0.7);
+  --stitch: oklch(0.4 0.014 270);
 
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.06), 0 12px 32px -16px oklch(0 0 0 / 0.6);
 }
@@ -105,18 +103,6 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-/* the page is a plain woven cloth - threads go over one, under one */
-body::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-color: var(--weave);
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cg fill-opacity='.35'%3E%3Crect y='2' width='16' height='4'/%3E%3Crect y='10' width='16' height='4'/%3E%3Crect x='2' width='4' height='16'/%3E%3Crect x='10' width='4' height='16'/%3E%3C/g%3E%3Cg%3E%3Crect x='-0.5' y='2' width='9' height='4' rx='2'/%3E%3Crect x='7.5' y='10' width='9' height='4' rx='2'/%3E%3Crect x='15.5' y='2' width='9' height='4' rx='2'/%3E%3Crect x='-8.5' y='10' width='9' height='4' rx='2'/%3E%3Crect x='10' y='-0.5' width='4' height='9' rx='2'/%3E%3Crect x='2' y='7.5' width='4' height='9' rx='2'/%3E%3Crect x='10' y='15.5' width='4' height='9' rx='2'/%3E%3Crect x='2' y='-8.5' width='4' height='9' rx='2'/%3E%3C/g%3E%3C/svg%3E");
-  mask-size: 16px 16px;
 }
 
 ::selection {

@@ -1,19 +1,14 @@
 import { Footer } from "./Footer";
 import { Header } from "./Header";
-import { Patch } from "@/components/ui/Patch";
+import { StitchFrame } from "./StitchFrame";
 
-/**
- * Nav patch on top, links and newsletter at the bottom. The page itself is
- * sewn on as one big patch, unless it brings its own (`bare`).
- */
-export function PageShell({ bare = false, children }) {
+/** Every page except a post: nav on its own strip, content, links at the bottom. */
+export function PageShell({ children }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <StitchFrame className="flex flex-col">
       <Header />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 sm:px-6">
-        {bare ? children : <Patch className="px-5 py-14 sm:px-10 sm:py-16">{children}</Patch>}
-      </main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-20 xl:px-8">{children}</main>
       <Footer />
-    </div>
+    </StitchFrame>
   );
 }

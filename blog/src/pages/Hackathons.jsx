@@ -21,7 +21,7 @@ export default function Hackathons() {
 
   return (
     <PageShell>
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl pt-14">
         <h1 className="text-3xl text-ink">hackathons.</h1>
         <p className="mt-3 text-muted">the wins, the losses and everything in between. mostly losses, honestly.</p>
 
