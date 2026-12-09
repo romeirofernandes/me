@@ -68,7 +68,7 @@ export class Koi {
     return true;
   }
 
-  update(dt, t, w, h, card, school) {
+  update(dt, t, w, h, card, school, home) {
     const head = this.points[0];
     const dirX = Math.cos(this.angle);
     const dirY = Math.sin(this.angle);
@@ -114,6 +114,19 @@ export class Koi {
           const depth = Math.min(1, exits[0][0] / 40);
           push((0.6 + depth) * weight, exits[0][1], exits[0][2]);
         }
+      }
+    }
+
+    // each fish keeps to its own stretch of the pond, so they spread out
+    // around the page instead of bunching up in one corner
+    if (home) {
+      const dx = home.x - head.x;
+      const dy = home.y - head.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 110) {
+        const pull = Math.min(1, (d - 110) / 300) * 0.9;
+        tx += (dx / d) * pull;
+        ty += (dy / d) * pull;
       }
     }
 

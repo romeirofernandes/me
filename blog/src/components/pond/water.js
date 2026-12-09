@@ -183,8 +183,9 @@ void main() {
 
   vec3 sun = vec3(1.0, 0.97, 0.85);
   // the net is bright where light focuses and the cells between go dim
-  col *= mix(mix(0.66, 1.05, clamp(c, 0.0, 1.0)), 1.0, fish.a);
-  col += vec3(0.8, 1.0, 0.86) * c * mix(0.55, 0.22, u_dark) * (0.75 + L.a * 0.35) * (1.0 - fish.a * 0.65);
+  // kept gentle: you should notice the light, not squint at it
+  col *= mix(mix(0.84, 1.03, clamp(c, 0.0, 1.0)), 1.0, fish.a);
+  col += vec3(0.8, 1.0, 0.86) * c * mix(0.26, 0.14, u_dark) * (0.75 + L.a * 0.35) * (1.0 - fish.a * 0.7);
   col += sun * L.g * 2.0 * mix(0.07, 0.03, u_dark);
 
   // the surface itself: light catching the slopes, and sky reflected in it

@@ -33,7 +33,7 @@ export function Ruler({ headings }) {
       <span className="label w-full text-center text-faint tabular-nums">
         <span className="text-accent">{percent}</span>%
       </span>
-      <div className="relative mt-4 w-px flex-1 bg-line">
+      <div className="relative mt-4 w-px flex-1 bg-ink/25 dark:bg-line-strong">
         <m.div className="absolute inset-0 origin-top bg-accent" style={{ scaleY }} />
         {marks.map((mark) => (
           <Mark key={mark.id} mark={mark} passed={percent / 100 >= mark.at - 0.001} current={current === mark.id} />
@@ -61,7 +61,7 @@ function Mark({ mark, passed, current }) {
       <span
         className={cn(
           "block size-[7px] border transition-[background-color,border-color,scale] duration-300 ease-(--ease-out) group-hover:scale-125",
-          passed ? "border-accent bg-accent" : "border-line-strong bg-paper",
+          passed ? "border-accent bg-accent" : "border-ink/40 bg-paper dark:border-line-strong",
           current && "scale-125",
         )}
       />

@@ -56,24 +56,42 @@ export default function Pond() {
       if (!fish.length) {
         fish = Array.from({ length: FISH }, (_, i) => new Koi(rand, w, h, i));
         // start them in the margins, not hidden under the page
-        for (const f of fish) settle(f);
+        fish.forEach(settle);
       }
       paintFloor();
       if (still && raf === 0 && tick > 0) frame(performance.now());
     };
 
-    const settle = (f) => {
-      if (!card) return;
-      for (let tries = 0; tries < 40; tries++) {
-        const { x, y } = f.head;
-        const inside = x > card.left - 30 && x < card.right + 30 && y > card.top - 30 && y < card.bottom + 30;
-        if (!inside) return;
-        const dx = rand() * w - x;
-        const dy = rand() * h - y;
-        for (const p of f.points) {
-          p.x += dx;
-          p.y += dy;
-        }
+    // A loop through the middle of the margin all round the page. Every fish
+    // gets its own point on it, and the points drift slowly round, so the
+    // fish are spread out but still wander the whole pond over time.
+    const homeFor = (i, t) => {
+      if (!card) return null;
+      // only the part of the page that's on screen; long posts run off it
+      const l = Math.max(45, card.left / 2);
+      const r = Math.min(w - 45, (card.right + w) / 2);
+      const tp = Math.max(45, Math.max(card.top, 0) / 2);
+      const bt = Math.min(h - 45, (Math.min(card.bottom, h) + h) / 2);
+      const loop = 2 * (r - l + bt - tp);
+      let s = (((i + 0.5) / fish.length + t * 0.004) % 1) * loop;
+      if (s < r - l) return { x: l + s, y: tp };
+      s -= r - l;
+      if (s < bt - tp) return { x: r, y: tp + s };
+      s -= bt - tp;
+      if (s < r - l) return { x: r - s, y: bt };
+      s -= r - l;
+      return { x: l, y: bt - s };
+    };
+
+    // start every fish at its spot rather than wherever the dice landed
+    const settle = (f, i) => {
+      const home = homeFor(i, 0);
+      if (!home) return;
+      const dx = home.x - f.head.x;
+      const dy = home.y - f.head.y;
+      for (const p of f.points) {
+        p.x += dx;
+        p.y += dy;
       }
     };
 
@@ -134,7 +152,7 @@ export default function Pond() {
           water.drop(rand(), rand(), 0.012 + rand() * 0.01, 0.08 + rand() * 0.1);
           nextRain = now + 1500 + rand() * 2500;
         }
-        for (const f of fish) f.update(dt, now / 1000, w, h, card, fish);
+        fish.forEach((f, i) => f.update(dt, now / 1000, w, h, card, fish, homeFor(i, now / 1000)));
       }
       pending = Math.min(pending + (still ? SIM_STEP * 2 : dt), SIM_STEP * 10);
       while (pending >= SIM_STEP) {
@@ -165,7 +183,9 @@ export default function Pond() {
 
     resize();
     if (still) {
-      for (const f of fish) for (let i = 0; i < 30; i++) f.update(1 / 30, i / 30, w, h, card, fish);
+      fish.forEach((f, k) => {
+        for (let i = 0; i < 30; i++) f.update(1 / 30, i / 30, w, h, card, fish, homeFor(k, 0));
+      });
       frame(performance.now());
     } else raf = requestAnimationFrame(frame);
 
