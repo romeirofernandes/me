@@ -1,17 +1,16 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { posts, byYear, compact, formatDate } from "@/lib/posts";
+import { posts, compact, formatDate } from "@/lib/posts";
 import { useAllViews } from "@/lib/views";
 import { EASE_OUT, blurIn } from "@/lib/motion";
 import { NoResults } from "./NoResults";
-import { cn } from "@/lib/utils";
 
 const slugs = posts.map((post) => post.slug);
 const totalWords = posts.reduce((sum, post) => sum + post.words, 0);
 const numberOf = new Map(posts.map((post, i) => [post.slug, String(posts.length - i).padStart(2, "0")]));
 
-export function PostIndex({ className }) {
+export function PostIndex() {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const views = useAllViews(slugs);
@@ -24,55 +23,39 @@ export function PostIndex({ className }) {
   }, [deferred]);
 
   return (
-    <section aria-labelledby="index-title" className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex items-center gap-4 border-b border-line pb-2">
-        <h1 id="index-title" className="label text-faint">
+    <section aria-labelledby="index-title" className="mt-14 sm:mt-16">
+      <div className="flex items-center gap-4 pb-3">
+        <h2 id="index-title" className="label text-ink">
           writings
-        </h1>
+        </h2>
         <p className="label hidden text-faint sm:block">
           {posts.length} posts · {compact(totalWords)} words{totalViews ? ` · ${compact(totalViews)} views` : ""}
         </p>
         <Search value={query} onChange={setQuery} />
       </div>
-
-      <div className="relative min-h-0 flex-1 lg:overflow-y-auto lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-3rem),transparent)] lg:[scrollbar-width:thin]">
-        <AnimatePresence mode="wait" initial={false}>
-          {results.length === 0 ? (
-            <NoResults key="none" />
-          ) : (
-            <List key="list" results={results} views={views} />
-          )}
-        </AnimatePresence>
-      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        {results.length === 0 ? <NoResults key="none" /> : <Table key="list" results={results} views={views} />}
+      </AnimatePresence>
     </section>
   );
 }
 
-function List({ results, views }) {
+function Table({ results, views }) {
   const reduced = useReducedMotion();
   return (
-    <m.div
+    <m.ol
       initial="hidden"
       animate="visible"
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
-      variants={{ visible: { transition: { staggerChildren: 0.05, delayChildren: 0.15 } } }}
-      className="flex flex-col gap-4 pt-4 pb-10"
+      variants={{ visible: { transition: { staggerChildren: 0.05, delayChildren: 0.2 } } }}
+      className="border-t border-ink"
     >
-      {byYear(results).map(([year, list]) => (
-        <div key={year}>
-          <m.p variants={blurIn(reduced)} className="label mb-1 text-faint">
-            {year}
-          </m.p>
-          <ol>
-            {list.map((post) => (
-              <m.li key={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }}>
-                <Row post={post} views={views[post.slug]} />
-              </m.li>
-            ))}
-          </ol>
-        </div>
+      {results.map((post) => (
+        <m.li key={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }} className="border-b border-line">
+          <Row post={post} views={views[post.slug]} />
+        </m.li>
       ))}
-    </m.div>
+    </m.ol>
   );
 }
 
@@ -80,24 +63,20 @@ function Row({ post, views }) {
   return (
     <Link
       to={`/blogs/${post.slug}`}
-      className="group -mx-3 grid grid-cols-[1.75rem_1fr] gap-x-2 rounded-md px-3 py-2 transition-colors duration-200 hover:bg-accent-wash"
+      className="group relative grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-3 py-3.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1.15fr)_4.5rem_6.5rem] sm:gap-x-5"
     >
-      <span className="label pt-[0.45rem] text-faint transition-colors group-hover:text-accent">{numberOf.get(post.slug)}</span>
-      <div className="min-w-0">
-        <div className="flex items-baseline">
-          <span className="text-[1.1rem] leading-snug text-ink transition-colors duration-200 group-hover:text-accent-ink">
-            {post.title}
-          </span>
-          <span className="leader hidden sm:block" />
-          <span className="label ml-3 shrink-0 text-faint sm:ml-0">{formatDate(post.date)}</span>
-        </div>
-        <div className="mt-0.5 flex items-baseline justify-between gap-4">
-          <p className="text-[0.92rem] text-muted sm:truncate">{post.description}</p>
-          <span className="label hidden shrink-0 text-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:block">
-            {compact(post.words)} words{views ? ` · ${views} views` : ""}
-          </span>
-        </div>
-      </div>
+      <span className="pointer-events-none absolute inset-y-0 -inset-x-3 rounded-md bg-accent-wash opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+      <span className="label relative text-faint transition-colors group-hover:text-accent">{numberOf.get(post.slug)}</span>
+      <span className="relative text-[1.1rem] leading-snug text-ink transition-[color,translate] duration-300 ease-(--ease-out) group-hover:translate-x-1 group-hover:text-accent-ink">
+        {post.title}
+      </span>
+      <span className="relative col-start-2 text-[0.92rem] leading-snug text-muted sm:col-start-auto sm:truncate">{post.description}</span>
+      <span className="label relative hidden text-right text-faint tabular-nums sm:block" title={views ? `${views} views` : undefined}>
+        {compact(post.words)} w
+      </span>
+      <span className="label relative col-start-3 row-start-1 text-right text-faint sm:col-start-auto sm:row-start-auto">
+        {formatDate(post.date, { year: true })}
+      </span>
     </Link>
   );
 }

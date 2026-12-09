@@ -104,12 +104,9 @@ export function NewsletterInline({ className }) {
   const form = useSubscribe();
   return (
     <section className={className} aria-labelledby="newsletter-inline-title">
-      <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-        <p id="newsletter-inline-title" className="label text-faint">
-          newsletter
-        </p>
-        <p className="label text-faint">one email per post, no spam</p>
-      </div>
+      <p id="newsletter-inline-title" className="label text-faint">
+        newsletter <span className="text-line-strong">·</span> one email per post, no spam
+      </p>
       <Form {...form} className="mt-3" />
     </section>
   );

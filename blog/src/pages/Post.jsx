@@ -14,7 +14,6 @@ import { PostNav } from "@/components/post/PostNav";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { CursorControl } from "@/components/cursors/CursorControl";
-import { Footer } from "@/components/layout/Footer";
 import { LINKS } from "@/content/links";
 import { Newsletter } from "@/components/ui/Newsletter";
 import NotFound from "./NotFound";
@@ -139,7 +138,7 @@ function Article({ post }) {
             <PostNav slug={post.slug} />
             <Newsletter />
           </div>
-          <Footer className="mt-16 max-w-none px-0 sm:px-0" />
+          <div className="h-16" />
         </div>
       </div>
       <Ruler headings={post.headings} />
