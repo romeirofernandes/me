@@ -1,38 +1,83 @@
 import { useEffect, useState } from "react";
-import { m, useScroll, useSpring, useTransform, useMotionValueEvent } from "motion/react";
-import { cn } from "@/lib/utils";
+import { m, useScroll, useSpring, useMotionValueEvent } from "motion/react";
 import { useCurrentHeading } from "@/lib/useCurrentHeading";
-
-const TICKS = 60;
+import { cn } from "@/lib/utils";
 
 /**
- * The reading ruler on the right edge. A tick per step of the page, a longer
- * one per heading, and a marker that rides down as you read.
+ * A quiet reading rail on the right edge: one hairline that fills as you read,
+ * a square for every heading, and the heading's name when you point at it.
  */
 export function Ruler({ headings }) {
   const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 260, damping: 40, restDelta: 0.001 });
-  const top = useTransform(progress, (v) => `${v * 100}%`);
-  const [value, setValue] = useState("0.00");
-  const [marks, setMarks] = useState([]);
-  const [hover, setHover] = useState(null);
+  const scaleY = useSpring(scrollYProgress, { stiffness: 260, damping: 40, restDelta: 0.001 });
+  const [percent, setPercent] = useState(0);
+  const marks = useHeadingPositions(headings);
   const current = useCurrentHeading(headings);
 
-  useMotionValueEvent(scrollYProgress, "change", (v) => setValue(Math.min(1, Math.max(0, v)).toFixed(2)));
+  useMotionValueEvent(scrollYProgress, "change", (v) => setPercent(Math.round(Math.min(1, Math.max(0, v)) * 100)));
 
-  // where each heading sits along the page, as a fraction of the scroll
+  return (
+    <nav aria-label="sections" className="fixed top-0 right-0 bottom-0 hidden w-20 flex-col items-center py-12 xl:flex">
+      <span className="label w-full text-center text-faint tabular-nums">
+        <span className="text-accent">{percent}</span>%
+      </span>
+      <div className="relative mt-4 w-px flex-1 bg-line">
+        <m.div className="absolute inset-0 origin-top bg-accent" style={{ scaleY }} />
+        {marks.map((mark) => (
+          <Mark key={mark.id} mark={mark} passed={percent / 100 >= mark.at - 0.001} current={current === mark.id} />
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function Mark({ mark, passed, current }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <a
+      href={`#${mark.id}`}
+      aria-label={mark.text}
+      aria-current={current ? "location" : undefined}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      onFocus={() => setHover(true)}
+      onBlur={() => setHover(false)}
+      className="group absolute left-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center"
+      style={{ top: `${mark.at * 100}%` }}
+    >
+      <span
+        className={cn(
+          "block size-[7px] border transition-[background-color,border-color,scale] duration-300 ease-(--ease-out) group-hover:scale-125",
+          passed ? "border-accent bg-accent" : "border-line-strong bg-paper",
+          current && "scale-125",
+        )}
+      />
+      <m.span
+        initial={false}
+        animate={{ opacity: hover ? 1 : 0, x: hover ? 0 : 4, filter: hover ? "blur(0px)" : "blur(2px)" }}
+        transition={{ duration: 0.18 }}
+        className="label pointer-events-none absolute right-7 rounded-[4px] bg-ink px-2 py-1 whitespace-nowrap text-paper"
+      >
+        {mark.text}
+      </m.span>
+    </a>
+  );
+}
+
+/** Where each heading sits along the page, as a fraction of the scroll. */
+function useHeadingPositions(headings) {
+  const [marks, setMarks] = useState([]);
   useEffect(() => {
     const measure = () => {
       const max = document.documentElement.scrollHeight - innerHeight;
+      if (max <= 0) return;
       setMarks(
-        headings
-          .map(({ id, text }) => {
-            const el = document.getElementById(id);
-            if (!el) return null;
-            const y = el.getBoundingClientRect().top + scrollY - 96;
-            return { id, text, at: Math.min(1, Math.max(0, y / max)) };
-          })
-          .filter(Boolean),
+        headings.flatMap(({ id, text }) => {
+          const el = document.getElementById(id);
+          if (!el) return [];
+          const y = el.getBoundingClientRect().top + scrollY - innerHeight * 0.35;
+          return [{ id, text, at: Math.min(1, Math.max(0, y / max)) }];
+        }),
       );
     };
     measure();
@@ -40,43 +85,7 @@ export function Ruler({ headings }) {
     observer.observe(document.body);
     return () => observer.disconnect();
   }, [headings]);
-
-  return (
-    <div className="fixed top-0 right-0 bottom-0 hidden w-24 flex-col items-end pt-10 pb-24 pr-5 xl:flex" aria-label="reading progress">
-      <span className="label mb-3 text-accent tabular-nums">{value}</span>
-      <div className="relative flex-1">
-        <div className="absolute inset-y-0 right-0 flex flex-col justify-between" aria-hidden="true">
-          {Array.from({ length: TICKS }, (_, i) => (
-            <span key={i} className={cn("h-px bg-line-strong", i % 5 === 0 ? "w-3" : "w-1.5")} />
-          ))}
-        </div>
-        {marks.map((mark) => (
-          <a
-            key={mark.id}
-            href={`#${mark.id}`}
-            data-plain
-            onPointerEnter={() => setHover(mark.id)}
-            onPointerLeave={() => setHover(null)}
-            onFocus={() => setHover(mark.id)}
-            onBlur={() => setHover(null)}
-            className="group absolute right-0 flex h-3 -translate-y-1/2 items-center"
-            style={{ top: `${mark.at * 100}%` }}
-          >
-            <m.span
-              initial={false}
-              animate={{ opacity: hover === mark.id ? 1 : 0, x: hover === mark.id ? 0 : 6, filter: hover === mark.id ? "blur(0px)" : "blur(2px)" }}
-              transition={{ duration: 0.2 }}
-              className="label pointer-events-none absolute right-8 rounded-sm bg-surface px-1.5 py-0.5 whitespace-nowrap text-ink shadow-card"
-            >
-              {mark.text}
-            </m.span>
-            <span className={cn("h-px w-6 transition-colors", current === mark.id ? "bg-accent" : "bg-ink/50 group-hover:bg-accent")} />
-          </a>
-        ))}
-        <m.span className="absolute right-0 h-0.5 w-9 -translate-y-1/2 bg-accent" style={{ top }} aria-hidden="true" />
-      </div>
-    </div>
-  );
+  return marks;
 }
 
 /** A thin bar across the top on small screens. */

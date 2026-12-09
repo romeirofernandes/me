@@ -13,6 +13,7 @@ import { Ruler, ProgressBar } from "@/components/post/Ruler";
 import { PostNav } from "@/components/post/PostNav";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { CursorControl } from "@/components/cursors/CursorControl";
 import { Footer } from "@/components/layout/Footer";
 import { LINKS } from "@/content/links";
 import { Newsletter } from "@/components/ui/Newsletter";
@@ -41,7 +42,7 @@ function Article({ post }) {
   return (
     <LightboxProvider>
       <ProgressBar />
-      <div className="mx-auto grid max-w-[90rem] gap-x-10 px-4 sm:px-8 xl:grid-cols-[15rem_minmax(0,1fr)] xl:pr-28">
+      <div className="mx-auto grid max-w-[90rem] gap-x-10 px-4 sm:px-8 xl:grid-cols-[15rem_minmax(0,1fr)] xl:pr-24">
         <aside className="hidden xl:block">
           <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-10 pb-10 [scrollbar-width:none]">
             <Wordmark size="sm" />
@@ -62,7 +63,10 @@ function Article({ post }) {
               <span>/</span>
               <span className="truncate text-ink">{post.title}</span>
             </p>
-            <ThemeToggle className="ml-auto" />
+            <div className="ml-auto flex items-center gap-0.5">
+              <CursorControl />
+              <ThemeToggle />
+            </div>
           </div>
 
           <article className="rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
@@ -131,14 +135,14 @@ function Article({ post }) {
             </div>
           </article>
 
-          <div className="mx-auto mt-10 flex max-w-[44rem] flex-col gap-10">
+          <div className="mt-6 flex flex-col gap-6">
             <PostNav slug={post.slug} />
             <Newsletter />
           </div>
+          <Footer className="mt-16 max-w-none px-0 sm:px-0" />
         </div>
       </div>
       <Ruler headings={post.headings} />
-      <Footer />
     </LightboxProvider>
   );
 }
