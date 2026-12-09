@@ -42,3 +42,8 @@ export function Tooltip({ label, side = "bottom", open: allowed = true, classNam
     </span>
   );
 }
+
+/** A key cap for shortcut hints inside a tooltip. */
+export function Kbd({ children }) {
+  return <kbd className="ml-1.5 rounded-[3px] border border-current px-1 opacity-60">{children}</kbd>;
+}

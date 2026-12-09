@@ -1,21 +1,29 @@
+import { useRef } from "react";
 import { m } from "motion/react";
 import { useTheme } from "@/lib/theme";
 import { SPRING_SOFT } from "@/lib/motion";
-import { Tooltip } from "@/components/ui/Tooltip";
+import { Tooltip, Kbd } from "@/components/ui/Tooltip";
+import { useHotkey } from "@/lib/useHotkey";
 
 /** A half-lit disc that turns over between light and dark. */
 export function ThemeToggle({ className }) {
   const [theme, toggle] = useTheme();
   const dark = theme === "dark";
   const label = dark ? "light mode" : "dark mode";
+  const button = useRef(null);
+  // the new theme grows out of the button, whether it was clicked or "d" was pressed
+  const flip = () => {
+    const box = button.current.getBoundingClientRect();
+    toggle({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  };
+  useHotkey("d", flip);
   return (
-    <Tooltip label={label} className={className}>
+    <Tooltip label={<>{label} <Kbd>d</Kbd></>} className={className}>
       <button
+        ref={button}
         type="button"
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          toggle({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-        }}
+        onClick={flip}
+        aria-keyshortcuts="d"
         aria-label={`switch to ${label}`}
         className="grid size-8 place-items-center rounded-full text-muted transition-[background-color,color,scale] duration-200 ease-(--ease-out) hover:bg-accent-wash hover:text-accent active:scale-[0.92]"
       >

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { setCursorName, setCursorsEnabled, useCursorPrefs } from "@/lib/cursors";
 import { SPRING } from "@/lib/motion";
-import { Tooltip } from "@/components/ui/Tooltip";
+import { Tooltip, Kbd } from "@/components/ui/Tooltip";
+import { useHotkey } from "@/lib/useHotkey";
 import { CursorTag } from "./CursorTag";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ export function CursorControl({ className }) {
   const { enabled, name } = useCursorPrefs();
   const [open, setOpen] = useState(false);
   const root = useRef(null);
+  useHotkey("c", () => setCursorsEnabled(!enabled));
 
   useEffect(() => {
     if (!open) return;
@@ -26,12 +28,13 @@ export function CursorControl({ className }) {
 
   return (
     <div ref={root} className={cn("relative hidden [@media(pointer:fine)]:block", className)}>
-      <Tooltip label="live cursors" open={!open}>
+      <Tooltip label={<>{enabled ? "hide cursors" : "show cursors"} <Kbd>c</Kbd></>} open={!open}>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label="live cursors"
+          aria-keyshortcuts="c"
           className={cn(
             "grid size-8 place-items-center rounded-full transition-[background-color,color,scale] duration-200 ease-(--ease-out) hover:bg-accent-wash hover:text-accent active:scale-[0.92]",
             open ? "bg-accent-wash text-accent" : "text-muted",
@@ -53,7 +56,9 @@ export function CursorControl({ className }) {
             className="absolute top-full right-0 z-50 mt-2 w-64 origin-top-right rounded-lg border border-line bg-surface p-3 text-left shadow-card"
           >
             <div className="flex items-center justify-between">
-              <p className="label text-ink">live cursors</p>
+              <p className="label text-ink">
+                live cursors <Kbd>c</Kbd>
+              </p>
               <Switch checked={enabled} onChange={setCursorsEnabled} label="show live cursors" />
             </div>
             <p className="mt-2 text-[0.85rem] leading-snug text-muted">
