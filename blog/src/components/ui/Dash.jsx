@@ -1,8 +1,12 @@
 import { STITCH } from "./stitch";
+import { PebbleLine } from "@/components/pond/PebbleRim";
+import { usePondActive } from "@/components/pond/active";
 import { cn } from "@/lib/utils";
 
-/** A dashed rule in the page's stitch. Position it with className. */
+/** A dashed rule in the page's stitch, or a row of pebbles over the pond. Position it with className. */
 export function Dash({ vertical = false, className }) {
+  const pond = usePondActive();
+  if (pond) return <PebbleLine vertical={vertical} className={className} />;
   return (
     <svg
       aria-hidden="true"

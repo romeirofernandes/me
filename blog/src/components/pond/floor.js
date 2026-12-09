@@ -3,8 +3,8 @@ import { seeded } from "./random";
 // The bottom of the pond: water tint, sand, a few stones and some weeds.
 // Drawn once per size/theme into a canvas that the water shader refracts.
 const THEMES = {
-  light: { deep: "#2c5f63", shallow: "#5d9690", sand: [214, 226, 214], stone: ["#7d8a80", "#6a786f", "#98a091", "#8a8574"], weed: ["#21483b", "#2d5d48", "#3f7356"] },
-  dark: { deep: "#07161b", shallow: "#123238", sand: [120, 150, 150], stone: ["#26332f", "#1f2a27", "#33403b"], weed: ["#0c241f", "#12332a", "#1a4234"] },
+  light: { deep: "#22442f", shallow: "#457a58", sand: [200, 226, 205], stone: ["#3c4a40", "#5a5f3a", "#2f3b34", "#6b6a44"], weed: ["#0e2614", "#173a1d", "#24502a"] },
+  dark: { deep: "#06120d", shallow: "#10281d", sand: [110, 150, 120], stone: ["#1c2620", "#262a1a", "#18201b"], weed: ["#06140a", "#0b2010", "#123018"] },
 };
 
 export function drawFloor(canvas, dark) {
@@ -43,16 +43,17 @@ export function drawFloor(canvas, dark) {
   const scale = Math.min(1.1, Math.min(w, h) / 600);
 
   // stones, each with a soft shadow and a lit top
-  for (let i = 0; i < 38; i++) {
+  // a few big smooth stones, the kind that sit on a pond floor
+  for (let i = 0; i < 16; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const rx = (5 + rand() * 18) * scale;
+    const rx = (14 + rand() * 26) * scale;
     const ry = rx * (0.6 + rand() * 0.35);
     const rot = rand() * Math.PI;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
-    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillStyle = "rgba(0,0,0,0.32)";
     ctx.beginPath();
     ctx.ellipse(rx * 0.25, ry * 0.35, rx * 1.05, ry * 1.05, 0, 0, Math.PI * 2);
     ctx.filter = "blur(3px)";
@@ -60,12 +61,12 @@ export function drawFloor(canvas, dark) {
     ctx.filter = "none";
     const g = ctx.createRadialGradient(-rx * 0.35, -ry * 0.4, 0, 0, 0, rx);
     const tone = c.stone[Math.floor(rand() * c.stone.length)];
-    g.addColorStop(0, "rgba(255,255,255,0.14)");
-    g.addColorStop(0.4, tone);
-    g.addColorStop(1, "rgba(0,0,0,0.22)");
+    g.addColorStop(0, "rgba(235,245,225,0.42)");
+    g.addColorStop(0.3, tone);
+    g.addColorStop(1, "rgba(0,0,0,0.5)");
     ctx.fillStyle = g;
     // pebbles are lumpy, not eggs: wobble the outline a little
-    ctx.globalAlpha = 0.6 + rand() * 0.25;
+    ctx.globalAlpha = 0.85 + rand() * 0.15;
     ctx.beginPath();
     const lumps = [rand(), rand(), rand()];
     for (let a = 0; a <= 24; a++) {
@@ -86,10 +87,12 @@ export function drawFloor(canvas, dark) {
     const edge = rand() < 0.7;
     const x = edge ? (rand() < 0.5 ? rand() * w * 0.12 : w - rand() * w * 0.12) : rand() * w;
     const y = rand() * h;
-    const blades = 5 + Math.floor(rand() * 7);
+    // a tuft fans out from one root, like grass growing from the bottom
+    const blades = 7 + Math.floor(rand() * 8);
+    const lean = rand() * Math.PI * 2;
     for (let b = 0; b < blades; b++) {
-      const angle = rand() * Math.PI * 2;
-      const len = (40 + rand() * 90) * scale;
+      const angle = lean + (rand() - 0.5) * 1.5;
+      const len = (50 + rand() * 110) * scale;
       const bend = (rand() - 0.5) * 1.2;
       const tipX = x + Math.cos(angle) * len;
       const tipY = y + Math.sin(angle) * len;

@@ -30,6 +30,7 @@ export function PebbleRim() {
   }, []);
 
   const stones = useMemo(() => (size ? layout(size.w, size.h) : []), [size]);
+  const gravel = useMemo(() => (size ? grit(size.w, size.h) : ""), [size]);
   const total = stones.length;
 
   return (
@@ -38,15 +39,14 @@ export function PebbleRim() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible [filter:drop-shadow(1px_2.5px_1.5px_rgb(0_12_16/0.45))]"
     >
-      <defs>
-        {Array.from({ length: TONES }, (_, k) => (
-          <radialGradient key={k} id={`${id}-${k}`} cx="0.4" cy="0.34" r="0.78" fx="0.34" fy="0.28">
-            <stop offset="0" style={{ stopColor: `color-mix(in oklch, var(--pebble-${k}), white 38%)` }} />
-            <stop offset="0.45" style={{ stopColor: `var(--pebble-${k})` }} />
-            <stop offset="1" style={{ stopColor: `color-mix(in oklch, var(--pebble-${k}), black 42%)` }} />
-          </radialGradient>
-        ))}
-      </defs>
+      <Tones id={id} />
+      {/* a bed of wet gravel under the stones, so no water shows between them */}
+      {size ? (
+        <g className={animate ? "pebble-bed-in" : undefined}>
+          <rect x="-2" y="-2" width={size.w + 4} height={size.h + 4} rx={RADIUS + 2} fill="none" stroke="var(--pebble-bed)" strokeWidth="11" />
+          <path d={gravel} fill="var(--pebble-grit)" />
+        </g>
+      ) : null}
       {stones.map((s, i) => (
         <path
           key={i}
@@ -58,6 +58,100 @@ export function PebbleRim() {
       ))}
     </svg>
   );
+}
+
+function Tones({ id }) {
+  return (
+    <defs>
+      {Array.from({ length: TONES }, (_, k) => (
+        <radialGradient key={k} id={`${id}-${k}`} cx="0.4" cy="0.34" r="0.78" fx="0.34" fy="0.28">
+          <stop offset="0" style={{ stopColor: `color-mix(in oklch, var(--pebble-${k}), white 38%)` }} />
+          <stop offset="0.45" style={{ stopColor: `var(--pebble-${k})` }} />
+          <stop offset="1" style={{ stopColor: `color-mix(in oklch, var(--pebble-${k}), black 42%)` }} />
+        </radialGradient>
+      ))}
+    </defs>
+  );
+}
+
+/**
+ * A row of very small pebbles, in place of a dashed divider. Laid out from
+ * the middle outwards and mirrored, like the rim.
+ */
+export function PebbleLine({ vertical = false, className }) {
+  const ref = useRef(null);
+  const id = useId().replace(/:/g, "");
+  const [length, setLength] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      const next = Math.round(vertical ? r.height : r.width);
+      setLength((l) => (Math.abs(l - next) < 1 ? l : next));
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [vertical]);
+
+  const stones = useMemo(() => {
+    const rand = seeded(vertical ? 61 : 43);
+    const out = [];
+    const half = [];
+    let pos = 0;
+    for (let i = 0; pos < length / 2 - 3; i++) {
+      const a = 2.2 + rand() * 1.9 + (rand() < 0.12 ? 1.2 : 0);
+      const at = i === 0 ? 0 : pos + a;
+      if (at + a > length / 2) break;
+      half.push({ at, a, b: a * (0.6 + rand() * 0.3) });
+      pos = at + a + 0.4 + rand() * 1.2;
+    }
+    const mid = length / 2;
+    for (const s of half) {
+      for (const side of s.at === 0 ? [1] : [1, -1]) {
+        const along = mid + s.at * side;
+        const across = (rand() - 0.5) * 1.6;
+        const [x, y] = vertical ? [across, along] : [along, across];
+        out.push({ d: pebble(rand, x, y, s.a, s.b, (vertical ? Math.PI / 2 : 0) + (rand() - 0.5) * 0.6), tone: Math.floor(rand() * TONES) });
+      }
+    }
+    return out;
+  }, [length, vertical]);
+
+  return (
+    <svg
+      ref={ref}
+      aria-hidden="true"
+      className={`pointer-events-none overflow-visible [filter:drop-shadow(0.5px_1px_0.6px_rgb(0_12_16/0.4))] ${vertical ? "h-full w-px" : "h-px w-full"} ${className ?? ""}`}
+    >
+      <Tones id={id} />
+      {stones.map((s, i) => (
+        <path key={i} d={s.d} fill={`url(#${id}-${s.tone})`} />
+      ))}
+    </svg>
+  );
+}
+
+// grains of gravel scattered over the bed, all in one path
+function grit(w, h) {
+  const rand = seeded(5);
+  const per = 2 * (w + h);
+  let d = "";
+  for (let i = 0; i < per / 3.2; i++) {
+    const t = rand() * per;
+    const across = -2 + (rand() - 0.5) * 9;
+    let x;
+    let y;
+    if (t < w) [x, y] = [t, across];
+    else if (t < w + h) [x, y] = [w + across, t - w];
+    else if (t < 2 * w + h) [x, y] = [t - w - h, h + across];
+    else [x, y] = [across, t - 2 * w - h];
+    const r = 0.8 + rand() * 1.4;
+    d += `M${f(x - r)} ${f(y)}a${f(r)} ${f(r * 0.8)} 0 1 0 ${f(r * 2)} 0a${f(r)} ${f(r * 0.8)} 0 1 0 ${f(-r * 2)} 0`;
+  }
+  return d;
 }
 
 // a lumpy closed outline around (x, y), turned to `angle`
@@ -97,7 +191,7 @@ function halfEdge(length, seed) {
     const at = first ? 0 : pos + a;
     if (at + a > length / 2 - 2) break;
     out.push({ at, a, b, pebble: rand() < 0.3, pebbleSize: 2.4 + rand() * 2.6, pebbleOff: rand() });
-    pos = at + a - 1.5 + rand() * 2.5;
+    pos = at + a - 4 + rand() * 1.5; // stones always overlap: no water between them
     first = false;
   }
   return out;
@@ -108,7 +202,7 @@ function layout(w, h) {
   const stones = [];
   const R = RADIUS;
   const add = (x, y, a, b, angle, order, out) => {
-    stones.push({ d: pebble(rand, x + out[0] * (rand() * 4 - 0.5), y + out[1] * (rand() * 4 - 0.5), a, b, angle + (rand() - 0.5) * 0.35), tone: Math.floor(rand() * TONES), order });
+    stones.push({ d: pebble(rand, x + out[0] * (rand() * 2.5 - 0.5), y + out[1] * (rand() * 2.5 - 0.5), a, b, angle + (rand() - 0.5) * 0.35), tone: Math.floor(rand() * TONES), order });
   };
   const perimeter = 2 * (w + h);
 

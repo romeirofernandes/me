@@ -18,6 +18,8 @@
   --pebble-2: oklch(0.8 0.01 90);
   --pebble-3: oklch(0.58 0.012 150);
   --pebble-4: oklch(0.68 0.02 50);
+  --pebble-bed: oklch(0.34 0.025 120);
+  --pebble-grit: oklch(0.52 0.02 100);
 
   /* cool drafting paper with one cobalt ink, like a printed manual */
   --paper: oklch(0.972 0.005 270);
@@ -51,6 +53,8 @@
   --pebble-2: oklch(0.48 0.008 90);
   --pebble-3: oklch(0.34 0.012 150);
   --pebble-4: oklch(0.4 0.016 50);
+  --pebble-bed: oklch(0.16 0.012 140);
+  --pebble-grit: oklch(0.3 0.012 110);
 
   --paper: oklch(0.155 0.01 270);
   --surface: oklch(0.185 0.012 270);
@@ -189,6 +193,10 @@ button {
   animation: pebble-in 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 
+.pebble-bed-in {
+  animation: blur-rise 0.6s ease-out both;
+}
+
 /* pages arrive a piece at a time, each one sharpening out of a blur */
 @keyframes blur-rise {
   from {
@@ -225,7 +233,8 @@ button {
 
   .rise,
   .stagger > *,
-  .pebble-in {
+  .pebble-in,
+  .pebble-bed-in {
     animation: none !important;
   }
 }

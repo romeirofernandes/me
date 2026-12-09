@@ -56,23 +56,6 @@ uniform float u_dark;
 in vec2 v_uv;
 out vec4 o;
 
-// Tileable caustic pattern (after Dave Hoskins' water caustics).
-float caustic(vec2 uv, float t) {
-  const float TAU = 6.28318530718;
-  vec2 p = mod(uv * TAU, TAU) - 250.0;
-  vec2 i = p;
-  float c = 1.0;
-  float inten = 0.005;
-  for (int n = 0; n < 5; n++) {
-    float tt = t * (1.0 - 3.5 / float(n + 1));
-    i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
-    c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
-  }
-  c /= 5.0;
-  c = 1.17 - pow(c, 1.4);
-  return pow(abs(c), 8.0);
-}
-
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -107,6 +90,41 @@ vec2 breeze(vec2 p, float t) {
   return g;
 }
 
+vec2 hash2(vec2 p) {
+  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+  return fract(sin(p) * 43758.5453);
+}
+
+// Sunlight through a wavy surface lands as a net of bright lines around
+// dim rounded cells: the edges of a slowly drifting cellular pattern.
+float cells(vec2 p, float t) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  float f1 = 8.0;
+  float f2 = 8.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 o = vec2(float(x), float(y));
+      vec2 h = hash2(i + o);
+      vec2 pt = o + 0.5 + 0.42 * sin(t * (0.6 + h * 0.5) + 6.2831 * h) - f;
+      float d = dot(pt, pt);
+      if (d < f1) { f2 = f1; f1 = d; }
+      else if (d < f2) { f2 = d; }
+    }
+  }
+  return sqrt(f2) - sqrt(f1);
+}
+
+float sunNet(vec2 p, float t) {
+  vec2 warp = vec2(fbm(p * 0.35 + t * 0.05), fbm(p * 0.35 - t * 0.04 + 5.2)) - 0.5;
+  p += warp * 1.4;
+  float e = cells(p, t);
+  float e2 = cells(p * 1.03 + 0.07, t + 0.15); // a second, slightly shifted copy softens the lines like real light
+  float line = exp(-e * 8.0) * 0.6 + exp(-e2 * 11.0) * 0.35 + exp(-e * 3.0) * 0.12;
+  // some stretches of the net are brighter than others
+  return line * (0.5 + 0.9 * fbm(p * 0.22 + t * 0.03));
+}
+
 void main() {
   // sample the slope a little wider than one cell so it stays smooth when
   // the low-res simulation is stretched over the screen
@@ -131,12 +149,14 @@ void main() {
   // caustics: sunlight focused by the moving surface into a bright net that
   // falls on the floor and on the fish's backs
   float ct = t * 0.32;
-  vec2 cuv = (v_uv + g * 0.16) * u_aspect * 2.6;
-  float c = caustic(cuv, ct) * 0.65 + caustic(cuv * 1.6 + 3.1, ct * 1.25) * 0.35;
-  c = smoothstep(0.05, 0.9, c) * 1.3;
+  vec2 cuv = (v_uv + g * 0.6) * u_aspect * 8.0;
+  float c = sunNet(cuv, ct * 2.2);
+  c = clamp(pow(c, 1.4) * 1.25, 0.0, 1.3);
   float patchy = smoothstep(0.25, 0.75, fbm(p * 1.6 + t * 0.02));
   vec3 sun = vec3(1.0, 0.97, 0.85);
-  col += sun * c * mix(0.5, 0.16, u_dark) * (0.55 + patchy * 0.6) * (1.0 - fish.a * 0.3);
+  // the net is bright where light focuses and the cells between it go dim
+  col *= mix(mix(0.66, 1.05, clamp(c, 0.0, 1.0)), 1.0, fish.a);
+  col += vec3(0.8, 1.0, 0.86) * c * mix(0.55, 0.22, u_dark) * (0.75 + patchy * 0.35) * (1.0 - fish.a * 0.65);
 
   // shafts of light slanting through the water from the top left
   vec2 dir = normalize(vec2(0.82, -0.57));
@@ -155,7 +175,7 @@ void main() {
   float spec = pow(max(dot(n, hv), 0.0), 24.0);
   col += smoothstep(0.15, 1.0, spec) * mix(0.3, 0.16, u_dark);
   float sky = smoothstep(0.45, 0.85, fbm(p * 1.2 + vec2(t * 0.015, -t * 0.01)));
-  col = mix(col, mix(vec3(0.82, 0.93, 0.95), vec3(0.25, 0.32, 0.4), u_dark), sky * mix(0.1, 0.05, u_dark));
+  col = mix(col, mix(vec3(0.85, 0.95, 0.9), vec3(0.2, 0.3, 0.28), u_dark), sky * mix(0.07, 0.04, u_dark));
   col *= 1.0 + dot(n.xy, vec2(-0.55, 0.75)) * 0.3;
 
   // sun glitter: tiny sharp sparkles where little wavelets catch the sun
@@ -163,6 +183,9 @@ void main() {
   float tw = noise(gp + vec2(t * 3.0, -t * 2.1)) * noise(gp * 0.61 - vec2(t * 1.7, t * 2.6));
   float glints = smoothstep(0.68, 0.86, tw) * smoothstep(0.5, 0.85, fbm(p * 2.2 - t * 0.03)) * (0.4 + spec * 3.0);
   col += sun * glints * mix(0.55, 0.25, u_dark);
+
+  // film grain, like the water's been photographed
+  col += (hash(gl_FragCoord.xy + floor(t * 12.0) * 17.0) - 0.5) * mix(0.07, 0.04, u_dark);
 
   // a touch darker towards the edges of the screen
   vec2 e = v_uv - 0.5;

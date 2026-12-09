@@ -4,13 +4,14 @@ const TAU = Math.PI * 2;
 const SEGMENTS = 14;
 
 const VARIETIES = [
-  { base: "#f3eee4", fin: "#f6f1ea", patches: ["#df5a2c", "#e8693a"] }, // kohaku
-  { base: "#f3eee4", patches: ["#df5a2c", "#1f1f22"] }, // sanke
-  { base: "#1e1e21", fin: "#3a3a3e", patches: ["#e0592d", "#f1ece2"] }, // showa
-  { base: "#f0b23e", sheen: "rgba(255,240,190,0.45)", patches: ["#f7cf72"] }, // yamabuki
-  { base: "#ef7b2d", sheen: "rgba(255,220,170,0.4)", patches: ["#f59a4f"] }, // orange ogon
-  { base: "#f2ede3", patches: ["#202023"] }, // shiro utsuri
+  { base: "#f3ece2", fin: "#f1e4d2", patches: ["#e04a2a", "#e85a30"] }, // kohaku
+  { base: "#ee8a2e", fin: "#f0c99c", sheen: "rgba(255,225,170,0.45)", patches: ["#f6d7a6"], speck: "#fff3dc", specks: 26 }, // orange ogon, white flecks
+  { base: "#f2b530", fin: "#f1d58a", sheen: "rgba(255,240,190,0.45)", patches: ["#1b1916"], speck: "#3a2c14", specks: 18 }, // ki utsuri
+  { base: "#d5dfe9", fin: "#e9ebeb", patches: ["#e8752f", "#ef8a3e"], speck: "#26282c", specks: 34 }, // asagi, pale blue with freckles
+  { base: "#f3ece2", fin: "#efe2d0", patches: ["#df4d2b", "#1f1f22"], speck: "#1f1f22", specks: 10 }, // sanke
+  { base: "#1e1e21", fin: "#4a4a4e", patches: ["#e0592d", "#f1ece2"] }, // showa
 ];
+
 
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -18,7 +19,7 @@ export class Koi {
   constructor(rand, w, h, index) {
     this.rand = rand;
     this.variety = VARIETIES[index % VARIETIES.length];
-    this.length = 66 + rand() * 38;
+    this.length = 82 + rand() * 40;
     this.width = this.length * 0.17;
     this.gap = this.length / SEGMENTS;
     this.base = 22 + rand() * 16; // calm swimming speed, px per second
@@ -34,6 +35,8 @@ export class Koi {
       x: x - Math.cos(this.angle) * this.gap * i,
       y: y - Math.sin(this.angle) * this.gap * i,
     }));
+    // freckles, fixed in place on the body
+    this.specks = Array.from({ length: this.variety.specks ?? 0 }, () => ({ at: 0.06 + rand() * 0.72, side: (rand() - 0.5) * 1.7, r: 0.35 + rand() * 0.8 }));
     // patches sit at fixed spots along the body
     this.spots = Array.from({ length: 2 + Math.floor(rand() * 4) }, () => ({
       at: 0.08 + rand() * 0.62,
@@ -283,7 +286,7 @@ export class Koi {
     ctx.restore();
 
     // fins sit under the body and let the floor show through
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.62;
     this.fins(ctx, this.variety.fin ?? base, true);
     ctx.globalAlpha = 1;
 
@@ -317,6 +320,17 @@ export class Koi {
           0,
           TAU,
         );
+        ctx.fill();
+      }
+    }
+
+    if (this.specks.length) {
+      ctx.fillStyle = this.variety.speck;
+      for (const k of this.specks) {
+        const p = this.at(k.at);
+        const off = k.side * this.widthAt(k.at);
+        ctx.beginPath();
+        ctx.arc(p.x + p.nx * off, p.y + p.ny * off, k.r * Math.max(0.6, w * 0.07), 0, TAU);
         ctx.fill();
       }
     }
