@@ -24,13 +24,22 @@ function apply(theme, origin) {
   if (!document.startViewTransition || reduced) return swap();
 
   const transition = document.startViewTransition(swap);
-  if (!origin) return;
-  const { x, y } = origin;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  // slow circle out from the button, both snapshots blurred mid-way so the
+  // swap feels like a focus pull rather than a hard wipe
+  const timing = { duration: 900, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
   transition.ready.then(() => {
+    const { x = innerWidth / 2, y = 0 } = origin ?? {};
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     root.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: 520, easing: "cubic-bezier(0.23, 1, 0.32, 1)", pseudoElement: "::view-transition-new(root)" },
+      {
+        clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
+        filter: ["blur(12px)", "blur(4px)", "blur(0px)"],
+      },
+      { ...timing, pseudoElement: "::view-transition-new(root)" },
+    );
+    root.animate(
+      { filter: ["blur(0px)", "blur(6px)"], opacity: [1, 0.85] },
+      { ...timing, pseudoElement: "::view-transition-old(root)" },
     );
   });
 }
