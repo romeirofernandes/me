@@ -3,6 +3,7 @@ import { m, useScroll, useSpring, useMotionValueEvent } from "motion/react";
 import { useCurrentHeading } from "@/lib/useCurrentHeading";
 import { cn } from "@/lib/utils";
 import { scrollToHeading } from "@/lib/scrollTo";
+import { useScroller, useScrollerRef } from "@/lib/scroller";
 import { PebbleRim } from "@/components/pond/PebbleRim";
 import { usePondActive } from "@/components/pond/active";
 
@@ -11,7 +12,8 @@ import { usePondActive } from "@/components/pond/active";
  * a square for every heading, and the heading's name when you point at it.
  */
 export function Ruler({ headings }) {
-  const { scrollYProgress } = useScroll();
+  const container = useScrollerRef();
+  const { scrollYProgress } = useScroll({ container });
   const scaleY = useSpring(scrollYProgress, { stiffness: 260, damping: 40, restDelta: 0.001 });
   const [percent, setPercent] = useState(0);
   const marks = useHeadingPositions(headings);
@@ -80,30 +82,35 @@ function Mark({ mark, passed, current }) {
 /** Where each heading sits along the page, as a fraction of the scroll. */
 function useHeadingPositions(headings) {
   const [marks, setMarks] = useState([]);
+  const scroller = useScroller();
   useEffect(() => {
+    if (!scroller) return undefined;
     const measure = () => {
-      const max = document.documentElement.scrollHeight - innerHeight;
+      const view = scroller.clientHeight;
+      const max = scroller.scrollHeight - view;
       if (max <= 0) return;
       setMarks(
         headings.flatMap(({ id, text }) => {
           const el = document.getElementById(id);
           if (!el) return [];
-          const y = el.getBoundingClientRect().top + scrollY - innerHeight * 0.35;
+          const y = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - view * 0.35;
           return [{ id, text, at: Math.min(1, Math.max(0, y / max)) }];
         }),
       );
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(document.body);
+    observer.observe(scroller.firstElementChild ?? scroller);
+    observer.observe(scroller);
     return () => observer.disconnect();
-  }, [headings]);
+  }, [headings, scroller]);
   return marks;
 }
 
 /** A thin bar across the top on small screens. */
 export function ProgressBar() {
-  const { scrollYProgress } = useScroll();
+  const container = useScrollerRef();
+  const { scrollYProgress } = useScroll({ container });
   const scaleX = useSpring(scrollYProgress, { stiffness: 260, damping: 40, restDelta: 0.001 });
   return <m.div className="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-accent xl:hidden" style={{ scaleX }} />;
 }

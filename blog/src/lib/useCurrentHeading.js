@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
+import { useScroller } from "./scroller";
 
 /** The heading the reader is currently under. */
 export function useCurrentHeading(headings) {
   const [current, setCurrent] = useState(null);
+  const scroller = useScroller();
   useEffect(() => {
+    if (!scroller) return undefined;
     const els = headings.map(({ id }) => document.getElementById(id)).filter(Boolean);
-    if (!els.length) return;
+    if (!els.length) return undefined;
     const onScroll = () => {
       let active = null;
-      for (const el of els) if (el.getBoundingClientRect().top < innerHeight * 0.35) active = el.id;
+      const box = scroller.getBoundingClientRect();
+      for (const el of els) if (el.getBoundingClientRect().top - box.top < box.height * 0.35) active = el.id;
       setCurrent(active);
     };
     onScroll();
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => removeEventListener("scroll", onScroll);
-  }, [headings]);
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, [headings, scroller]);
   return current;
 }

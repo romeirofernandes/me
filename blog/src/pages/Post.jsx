@@ -44,7 +44,7 @@ function Article({ post }) {
       <Header />
       <div className="grid flex-auto gap-x-10 px-6 sm:px-10 lg:px-10 xl:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="hidden xl:block">
-          <div className="sticky top-0 flex max-h-dvh flex-col gap-10 overflow-y-auto pt-8 pb-10 [scrollbar-width:none]">
+          <div className="sticky top-0 flex max-h-[calc(100dvh-6rem)] flex-col gap-10 overflow-y-auto pt-8 pb-10 [scrollbar-width:none]">
             <Sidebar post={post} />
           </div>
         </aside>

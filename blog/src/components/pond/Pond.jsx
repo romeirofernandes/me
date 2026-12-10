@@ -213,7 +213,7 @@ export default function Pond() {
     let nextRain = prev + 1500;
     let tick = 0;
     let pending = 0;
-    const SIM_STEP = 1 / 200; // the ripples run on their own clock, whatever the screen's refresh rate
+    const SIM_STEP = 1 / 120; // the ripples run on their own clock, whatever the screen's refresh rate; fewer steps, slower rings
     function frame(now) {
       // 60 frames a second is plenty for water; 120Hz screens skip every other one
       if (!still && now - prev < 15) {
