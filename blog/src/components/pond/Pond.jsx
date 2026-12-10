@@ -5,7 +5,8 @@ import { Koi } from "./koi";
 import { seeded } from "./random";
 import { setPondActive } from "./active";
 
-const FISH = 9;
+// fewer, smaller fish on phones and tablets, where the strip of water is thin
+const school = (w) => (w < 640 ? { count: 5, size: 0.72 } : w < 1024 ? { count: 7, size: 0.85 } : { count: 9, size: 1 });
 const SCALE = 1; // floor and fish are drawn at css pixel size
 // If a machine can't keep up, the pond steps down a level rather than stutter:
 // fewer water pixels first, then fish redrawn every other frame.
@@ -40,11 +41,17 @@ export default function Pond() {
     let fish = [];
     let card = null;
     let dark = document.documentElement.classList.contains("dark");
-    let level = 0;
+    // phones and tablets start a step down: their GPUs are smaller, their pixels denser
+    let level = matchMedia("(pointer: coarse)").matches ? 1 : 0;
+    // with only a thin strip of water round the page (phones, tablets) the fish
+    // can't swim around it, so they slip underneath and hug the screen's edges
+    let tight = false;
 
     const readCard = () => {
       const r = document.querySelector("[data-sheet]")?.getBoundingClientRect();
       card = r && r.width > 0 ? r : null;
+      tight = !card || Math.min(card.left, w - card.right) < 70;
+      for (const f of fish) f.edge = tight ? 12 : 50;
     };
 
     const paintFloor = () => {
@@ -54,7 +61,9 @@ export default function Pond() {
 
     const resize = () => {
       w = innerWidth;
-      h = innerHeight;
+      // the canvas is as tall as the screen with the browser bars hidden, so
+      // them sliding in and out on phones doesn't reset the water
+      h = canvas.clientHeight || innerHeight;
       // the water is soft, so it doesn't need every retina pixel; the sunlight
       // pass runs at half the css size
       const dpr = Math.min(devicePixelRatio || 1, LEVELS[level].dpr);
@@ -62,12 +71,13 @@ export default function Pond() {
       floor.width = fishCanvas.width = Math.round(w * SCALE);
       floor.height = fishCanvas.height = Math.round(h * SCALE);
       fresh = true;
-      readCard();
       if (!fish.length) {
-        fish = Array.from({ length: FISH }, (_, i) => new Koi(rand, w, h, i));
+        const { count, size } = school(w);
+        fish = Array.from({ length: count }, (_, i) => new Koi(rand, w, h, i, size));
+        readCard();
         // start them in the margins, not hidden under the page
         fish.forEach(settle);
-      }
+      } else readCard();
       paintFloor();
       if (still && raf === 0 && tick > 0) frame(performance.now());
     };
@@ -78,10 +88,10 @@ export default function Pond() {
     const homeFor = (i, t) => {
       if (!card) return null;
       // only the part of the page that's on screen; long posts run off it
-      const l = Math.max(45, card.left / 2);
-      const r = Math.min(w - 45, (card.right + w) / 2);
-      const tp = Math.max(45, Math.max(card.top, 0) / 2);
-      const bt = Math.min(h - 45, (Math.min(card.bottom, h) + h) / 2);
+      const l = tight ? 20 : Math.max(45, card.left / 2);
+      const r = tight ? w - 20 : Math.min(w - 45, (card.right + w) / 2);
+      const tp = tight ? 20 : Math.max(45, Math.max(card.top, 0) / 2);
+      const bt = tight ? h - 20 : Math.min(h - 45, (Math.min(card.bottom, h) + h) / 2);
       const loop = 2 * (r - l + bt - tp);
       let s = (((i + 0.5) / fish.length + t * 0.004) % 1) * loop;
       if (s < r - l) return { x: l + s, y: tp };
@@ -219,7 +229,7 @@ export default function Pond() {
           water.drop(rand(), rand(), 0.012 + rand() * 0.01, 0.08 + rand() * 0.1);
           nextRain = now + 1500 + rand() * 2500;
         }
-        fish.forEach((f, i) => f.update(dt, now / 1000, w, h, card, fish, homeFor(i, now / 1000)));
+        fish.forEach((f, i) => f.update(dt, now / 1000, w, h, tight ? null : card, fish, homeFor(i, now / 1000)));
       }
       pending = Math.min(pending + (still ? SIM_STEP * 2 : dt), SIM_STEP * 10);
       while (pending >= SIM_STEP) {
@@ -249,21 +259,28 @@ export default function Pond() {
     });
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
+    // phones fire a resize whenever the address bar slides; only redo the
+    // water when the screen really changed size
+    const onResize = () => {
+      if (innerWidth === w && (canvas.clientHeight || innerHeight) === h) readCard();
+      else resize();
+    };
+
     resize();
     if (still) {
       fish.forEach((f, k) => {
-        for (let i = 0; i < 30; i++) f.update(1 / 30, i / 30, w, h, card, fish, homeFor(k, 0));
+        for (let i = 0; i < 30; i++) f.update(1 / 30, i / 30, w, h, tight ? null : card, fish, homeFor(k, 0));
       });
       frame(performance.now());
     } else raf = requestAnimationFrame(frame);
 
-    addEventListener("resize", resize);
+    addEventListener("resize", onResize);
     addEventListener("pointerdown", onDown);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelAnimationFrame(raf);
       themeWatch.disconnect();
-      removeEventListener("resize", resize);
+      removeEventListener("resize", onResize);
       removeEventListener("pointerdown", onDown);
       document.removeEventListener("visibilitychange", onVisible);
       water.destroy();
@@ -272,5 +289,5 @@ export default function Pond() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 size-full" />;
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full" />;
 }

@@ -146,7 +146,7 @@ void main() {
   cp += warp * 1.4;
   float e = cells(cp, ct);
   float e2 = cells(cp * 1.03 + 0.07, ct + 0.15); // a shifted copy softens the lines like real light
-  float c = (exp(-e * 8.0) * 0.6 + exp(-e2 * 11.0) * 0.35 + exp(-e * 3.0) * 0.12) * (0.5 + 0.9 * sunny);
+  float c = (exp(-e * 8.0) * 0.55 + exp(-e2 * 11.0) * 0.3 + exp(-e * 3.2) * 0.22) * (0.5 + 0.9 * sunny);
   c = clamp(pow(c, 1.4) * 1.25, 0.0, 1.3);
 
   // shafts of light slanting through the water from the top left
@@ -168,6 +168,7 @@ ${COMMON}
 uniform sampler2D u_floor;
 uniform sampler2D u_fish;
 uniform sampler2D u_light;
+uniform float u_grain; // screen pixels per css pixel, so the sand is the same size everywhere
 
 void main() {
   vec2 p = v_uv * u_aspect;
@@ -185,8 +186,8 @@ void main() {
   vec3 sun = vec3(1.0, 0.97, 0.85);
   // the net is bright where light focuses and the cells between go dim
   // kept gentle: you should notice the light, not squint at it
-  col *= mix(mix(0.84, 1.03, clamp(c, 0.0, 1.0)), 1.0, fish.a);
-  col += vec3(0.8, 1.0, 0.86) * c * mix(0.26, 0.14, u_dark) * (0.75 + L.a * 0.35) * (1.0 - fish.a * 0.7);
+  col *= mix(mix(0.8, 1.05, clamp(c, 0.0, 1.0)), 1.0, fish.a);
+  col += vec3(0.92, 1.0, 0.9) * c * mix(0.4, 0.16, u_dark) * (0.75 + L.a * 0.35) * (1.0 - fish.a * 0.7);
   col += sun * L.g * 2.0 * mix(0.07, 0.03, u_dark);
 
   // the surface itself: light catching the slopes, and sky reflected in it
@@ -203,8 +204,13 @@ void main() {
   float tw = noise(gp + vec2(t * 3.0, -t * 2.1)) * noise(gp * 0.61 - vec2(t * 1.7, t * 2.6));
   col += sun * smoothstep(0.68, 0.86, tw) * smoothstep(0.55, 0.85, L.a) * (0.4 + spec * 3.0) * mix(0.55, 0.25, u_dark);
 
-  // film grain, like the water's been photographed
-  col += (hash(gl_FragCoord.xy + floor(t * 12.0) * 17.0) - 0.5) * mix(0.07, 0.04, u_dark);
+  // sand on the bottom: a still, speckled grain of light and dark grains,
+  // strongest where the sun lands, so the light looks like it's on sand
+  vec2 fc = gl_FragCoord.xy / u_grain;
+  float sand = hash(floor(fc / 1.4)) * 0.65 + hash(floor(fc / 3.1) + 31.0) * 0.35 - 0.5;
+  col *= 1.0 + sand * mix(0.38, 0.24, u_dark) * (1.0 - fish.a * 0.8);
+  // and a faint film grain on top, like the water's been photographed
+  col += (hash(gl_FragCoord.xy + floor(t * 12.0) * 17.0) - 0.5) * mix(0.03, 0.025, u_dark);
 
   vec2 e = v_uv - 0.5;
   col *= 1.0 - dot(e, e) * mix(0.35, 0.6, u_dark);
@@ -390,6 +396,7 @@ export function createWater(canvas) {
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, lightTarget.tex);
       gl.uniform1i(render.u.u_light, 3);
+      gl.uniform1f(render.u.u_grain, canvas.width / (canvas.clientWidth || canvas.width));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     // free everything but keep the context: React may mount the same canvas again

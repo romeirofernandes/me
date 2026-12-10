@@ -16,13 +16,14 @@ const VARIETIES = [
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Koi {
-  constructor(rand, w, h, index) {
+  constructor(rand, w, h, index, size = 1) {
     this.rand = rand;
     this.variety = VARIETIES[index % VARIETIES.length];
-    this.length = 82 + rand() * 40;
+    this.length = (82 + rand() * 40) * size;
     this.width = this.length * 0.17;
     this.gap = this.length / SEGMENTS;
-    this.base = 22 + rand() * 16; // calm swimming speed, px per second
+    this.base = (22 + rand() * 16) * Math.sqrt(size); // calm swimming speed, px per second
+    this.edge = 50; // how close to the screen's edge it's happy to swim
     this.speed = this.base;
     this.angle = rand() * TAU;
     this.wander = 0;
@@ -85,7 +86,7 @@ export class Koi {
     const look = 60 + this.speed * 0.9;
     const ax = head.x + dirX * look;
     const ay = head.y + dirY * look;
-    const edge = 50;
+    const { edge } = this;
     const push = (amount, x, y) => {
       tx += x * amount;
       ty += y * amount;

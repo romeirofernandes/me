@@ -9,7 +9,7 @@ let seen = false; // the stones settle in once per visit, not on every page
  * in the pond. Each edge is laid out from its middle outwards and mirrored,
  * so the ring reads as placed by hand, while every stone keeps its own shape.
  */
-export function PebbleRim({ radius = 18, scale = 1, className = "z-10" }) {
+export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, className = "z-10" }) {
   const ref = useRef(null);
   const id = useId().replace(/:/g, "");
   const [size, setSize] = useState(null);
@@ -28,6 +28,8 @@ export function PebbleRim({ radius = 18, scale = 1, className = "z-10" }) {
     return () => observer.disconnect();
   }, []);
 
+  // phones and tablets have a thinner strip of water round the page, so smaller stones
+  const scale = responsive && size ? base * (size.w < 600 ? 0.7 : size.w < 960 ? 0.85 : 1) : base;
   const stones = useMemo(() => (size ? layout(size.w, size.h, radius, scale) : []), [size, radius, scale]);
   const gravel = useMemo(() => (size ? grit(size.w, size.h, scale) : ""), [size, scale]);
   const total = stones.length;
@@ -194,7 +196,11 @@ function pack(length, seed, scale) {
     const a = (8.5 + rand() * 7 + (rand() < 0.2 ? 4 : 0)) * scale;
     const b = a * (0.62 + rand() * 0.24);
     const at = i === 0 ? 0 : pos + a;
-    if (i > 0 && at > length / 2) break;
+    if (i > 0 && at > length / 2) {
+      // the last stones reach short of the end: one more, right on it, closes the gap
+      if (pos < length / 2 + 2 * scale) out.push({ at: length / 2, a, b, pebble: false, pebbleSize: 0, pebbleOff: 0 });
+      break;
+    }
     out.push({ at, a, b, pebble: rand() < 0.3, pebbleSize: (2.4 + rand() * 2.6) * scale, pebbleOff: rand() });
     pos = at + a - 4 * scale + rand() * 1.5 * scale;
   }

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, domMax, MotionConfig } from "motion/react";
 import { Analytics } from "@vercel/analytics/react";
@@ -29,7 +29,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
           <LiveCursors />
-          <PondOnLaptops />
+          <Pond />
         </Suspense>
         <Analytics />
       </MotionConfig>
@@ -45,16 +45,4 @@ function ScrollReset() {
     else window.scrollTo(0, 0);
   }, [pathname, hash]);
   return null;
-}
-
-// The pond only fills the margins of big screens you point at with a mouse.
-const LAPTOP = "(min-width: 1024px) and (pointer: fine)";
-const subscribe = (cb) => {
-  const query = matchMedia(LAPTOP);
-  query.addEventListener("change", cb);
-  return () => query.removeEventListener("change", cb);
-};
-function PondOnLaptops() {
-  const laptop = useSyncExternalStore(subscribe, () => matchMedia(LAPTOP).matches, () => false);
-  return laptop ? <Pond /> : null;
 }

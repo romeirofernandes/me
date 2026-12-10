@@ -3,7 +3,7 @@ import { seeded } from "./random";
 // The bottom of the pond: water tint, sand, a few stones and some weeds.
 // Drawn once per size/theme into a canvas that the water shader refracts.
 const THEMES = {
-  light: { deep: "#22442f", shallow: "#457a58", sand: [200, 226, 205], stone: ["#3c4a40", "#5a5f3a", "#2f3b34", "#6b6a44"], weed: ["#0e2614", "#173a1d", "#24502a"] },
+  light: { deep: "#305234", shallow: "#548656", sand: [214, 232, 200], stone: ["#3c4a40", "#5a5f3a", "#2f3b34", "#6b6a44"], weed: ["#0e2614", "#173a1d", "#24502a"] },
   dark: { deep: "#06120d", shallow: "#10281d", sand: [110, 150, 120], stone: ["#1c2620", "#262a1a", "#18201b"], weed: ["#06140a", "#0b2010", "#123018"] },
 };
 
