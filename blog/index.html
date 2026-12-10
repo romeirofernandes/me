@@ -28,12 +28,24 @@
       })();
     </script>
     <style>
-      /* the water's colour, until the water itself has drawn */
-      html[data-pond] { background: #0d7a75; }
+      /* Until the app is running: the water's colours, and the page's sheet in
+         the same place and size as the real one (see Sheet.jsx), so the very
+         first frame is already the site. The app replaces it, the stones
+         settle in round it and the water fades in over these colours. */
+      html[data-pond] { background: radial-gradient(ellipse 80% 70% at 45% 42%, #1a9a90, #0b716f 60%, #075a5e); }
+      html:not([data-pond]) .shell { display: none; }
+      .shell { box-sizing: border-box; display: flex; justify-content: center; height: 100dvh; padding: 1rem; }
+      .shell > div { width: 100%; max-width: 76rem; height: 100%; border-radius: 18px; background: oklch(0.968 0.006 95);
+        mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 30px, #000 calc(100% - 30px), rgb(0 0 0 / 0.3)), linear-gradient(to bottom, rgb(0 0 0 / 0.3), #000 30px, #000 calc(100% - 30px), rgb(0 0 0 / 0.3));
+        mask-composite: intersect; -webkit-mask-composite: source-in; }
+      html.dark .shell > div { background: oklch(0.2 0.022 215); }
+      @media (min-width: 640px) { .shell { padding: 1.5rem; } }
+      @media (min-width: 768px) { .shell { padding: 2.25rem; } }
+      @media (min-width: 1024px) { .shell { padding: 3rem; align-items: center; } .shell > div { height: min(100%, 52rem); } }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="shell" aria-hidden="true"><div></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

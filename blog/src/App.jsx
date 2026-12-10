@@ -30,8 +30,14 @@ export default function App() {
             <Route path="/send-email" element={<SendMail />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-          <LiveCursors />
+        </Suspense>
+        {/* each extra on its own, so the page never waits for the water or the
+            cursors (and the database behind them) to download */}
+        <Suspense fallback={null}>
           <PondOffPhones />
+        </Suspense>
+        <Suspense fallback={null}>
+          <LiveCursors />
         </Suspense>
         <Analytics />
       </MotionConfig>
