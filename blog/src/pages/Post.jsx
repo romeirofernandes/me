@@ -141,7 +141,8 @@ function Article({ post }) {
 function Rail({ post }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="rise flex flex-col gap-5 px-8 pt-8 pb-6">
+      {/* above the pebble row below it, so the tooltips and the cursors popup sit on top */}
+      <div className="rise relative z-10 flex flex-col gap-5 px-8 pt-8 pb-6">
         <Nav className="flex-col items-start gap-2.5" />
         <div className="-ml-1.5 flex items-center gap-0.5">
           <CursorControl align="left" />
