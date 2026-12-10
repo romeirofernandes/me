@@ -41,6 +41,13 @@ void main() {
   s.g *= u_damping;
   s.r += s.g;
   s.r *= 0.9992;
+  // a soft sponge along the screen's edges soaks rings up as they arrive,
+  // as if the pond carried on past the screen, so they never bounce back
+  vec2 edge = min(v_uv, 1.0 - v_uv) / u_delta;
+  float soak = 1.0 - clamp(min(edge.x, edge.y) / 32.0, 0.0, 1.0);
+  float keep = 1.0 - 0.07 * soak * soak;
+  s.r *= keep;
+  s.g *= keep;
   o = s;
 }`;
 
