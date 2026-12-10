@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { MDXProvider } from "@mdx-js/react";
 import { m, useReducedMotion } from "motion/react";
 import { getPost, loadPost, neighbours, formatDate, compact } from "@/lib/posts";
+import { loadJustify } from "@/lib/justify";
 import { usePostViews } from "@/lib/views";
 import { useTitle } from "@/lib/useTitle";
 import { EASE_OUT, blurIn } from "@/lib/motion";
@@ -17,7 +18,7 @@ import NotFound from "./NotFound";
 
 const bodies = new Map();
 const bodyFor = (slug) => {
-  if (!bodies.has(slug)) bodies.set(slug, lazy(() => loadPost(slug).then((Body) => ({ default: Body }))));
+  if (!bodies.has(slug)) bodies.set(slug, lazy(() => Promise.all([loadPost(slug), loadJustify()]).then(([Body]) => ({ default: Body }))));
   return bodies.get(slug);
 };
 

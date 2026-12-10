@@ -393,6 +393,51 @@ button {
 }
 
 
+/* justified paragraphs (lib/justify.js): the source stays laid out to be
+   measured but unseen, the copy is set one line to a row */
+.fj-out {
+  display: none;
+}
+
+p[data-justified] {
+  position: relative;
+  font-variant-ligatures: none;
+
+  & > .fj-source {
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  & > .fj-out {
+    display: block;
+  }
+}
+
+.fj-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.fj-hyphen::after {
+  content: "-";
+}
+
+.fj-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  white-space: pre;
+  letter-spacing: 0;
+  word-spacing: 0;
+  font-variant-ligatures: none;
+  visibility: hidden;
+}
+
 @utility hatch {
   background-image: repeating-linear-gradient(-45deg, var(--accent-line) 0 1px, transparent 1px 6px);
 }
