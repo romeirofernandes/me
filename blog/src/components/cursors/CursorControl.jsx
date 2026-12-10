@@ -8,7 +8,7 @@ import { CursorTag } from "./CursorTag";
 import { cn } from "@/lib/utils";
 
 /** Header button: turn other readers' cursors on or off, and name your own. */
-export function CursorControl({ className }) {
+export function CursorControl({ className, align = "right" }) {
   const { enabled, name } = useCursorPrefs();
   const [open, setOpen] = useState(false);
   const root = useRef(null);
@@ -53,7 +53,7 @@ export function CursorControl({ className }) {
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -2, scale: 0.98, transition: { duration: 0.12 } }}
             transition={SPRING}
-            className="absolute top-full right-0 z-50 mt-2 w-64 origin-top-right rounded-lg border border-line bg-surface p-3 text-left shadow-card"
+            className={cn("absolute top-full z-50 mt-2 w-64 rounded-lg border border-line bg-surface p-3 text-left shadow-card", align === "left" ? "left-0 origin-top-left" : "right-0 origin-top-right")}
           >
             <div className="flex items-center justify-between">
               <p className="label text-ink">

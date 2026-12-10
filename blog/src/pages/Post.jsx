@@ -14,6 +14,10 @@ import { PostNav } from "@/components/post/PostNav";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Sheet } from "@/components/layout/Sheet";
+import { Nav } from "@/components/layout/Nav";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { CursorControl } from "@/components/cursors/CursorControl";
+import { Dash } from "@/components/ui/Dash";
 import { LINKS } from "@/content/links";
 import NotFound from "./NotFound";
 
@@ -40,15 +44,10 @@ function Article({ post }) {
   return (
     <LightboxProvider>
       <ProgressBar />
-      <Sheet>
-      <Header />
-      <div className="grid flex-auto gap-x-10 px-6 sm:px-10 lg:px-10 xl:grid-cols-[13rem_minmax(0,1fr)]">
-        <aside className="hidden xl:block">
-          <div className="sticky top-0 flex max-h-[calc(100dvh-6rem)] flex-col gap-10 overflow-y-auto pt-8 pb-10 [scrollbar-width:none]">
-            <Sidebar post={post} />
-          </div>
-        </aside>
-
+      <Sheet aside={<Rail post={post} />}>
+      {/* on big screens the nav lives in the still column on the left instead */}
+      <Header className="xl:hidden" />
+      <div className="flex-auto px-6 sm:px-10 lg:px-10 xl:pb-10">
         <div className="min-w-0 pt-6">
           <div className="rise mb-4 flex items-center gap-3">
             <div className="flex items-center gap-0.5">
@@ -131,10 +130,32 @@ function Article({ post }) {
           </div>
         </div>
       </div>
-      <Footer className="mt-16" />
+      <Footer className="mt-16 xl:hidden" />
       </Sheet>
       <Ruler headings={post.headings} />
     </LightboxProvider>
+  );
+}
+
+// The still column on the left: where to go, the two toggles, then every post
+// with this one's sections open.
+function Rail({ post }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="rise flex flex-col gap-5 px-8 pt-8 pb-6">
+        <Nav className="flex-col items-start gap-2.5" />
+        <div className="-ml-1.5 flex items-center gap-0.5">
+          <CursorControl align="left" />
+          <ThemeToggle />
+        </div>
+      </div>
+      <div className="relative">
+        <Dash className="absolute inset-x-0 top-0" />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 pt-7 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <Sidebar post={post} />
+      </div>
+    </div>
   );
 }
 

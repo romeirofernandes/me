@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { STITCH } from "@/components/ui/stitch";
 import { PebbleRim } from "@/components/pond/PebbleRim";
 import { usePondActive } from "@/components/pond/active";
+import { Dash } from "@/components/ui/Dash";
 import { setScroller } from "@/lib/scroller";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +14,10 @@ const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home",
  * fills the screen and the page scrolls inside it, so the stones round it
  * never move. With `fit`, laptops get a sheet of a fixed size, centred, so
  * swapping what's inside never resizes it; its panels scroll instead.
+ * An `aside` (big screens only) is a column down the left that stays still
+ * while the rest scrolls beside it.
  */
-export function Sheet({ fit = false, className, children }) {
+export function Sheet({ fit = false, aside, className, children }) {
   const pond = usePondActive();
   const ref = useRef(null);
 
@@ -47,11 +50,18 @@ export function Sheet({ fit = false, className, children }) {
         data-sheet
         className={cn(
           "relative flex h-full w-full max-w-[76rem] flex-col rounded-[18px] bg-paper",
+          aside && "xl:flex-row",
           pond && "shadow-[0_24px_60px_-20px_rgb(0_20_25/0.55)]",
           fit && "lg:h-[min(100%,52rem)]",
           className,
         )}
       >
+        {aside ? (
+          <>
+            <aside className="relative z-20 hidden w-[17rem] shrink-0 flex-col xl:flex">{aside}</aside>
+            <Dash vertical className="absolute inset-y-0 left-[17rem] hidden xl:block" />
+          </>
+        ) : null}
         <div
           ref={ref}
           data-scroller

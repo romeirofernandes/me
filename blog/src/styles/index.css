@@ -127,6 +127,11 @@ body {
   border-radius: 2px;
 }
 
+/* the page's scroll area takes focus only so the keys scroll it; no ring */
+[data-scroller]:focus-visible {
+  outline: none;
+}
+
 button {
   cursor: pointer;
 }

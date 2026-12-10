@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { m, useScroll, useSpring, useMotionValueEvent } from "motion/react";
 import { useCurrentHeading } from "@/lib/useCurrentHeading";
 import { cn } from "@/lib/utils";
-import { scrollToHeading } from "@/lib/scrollTo";
+import { headingTarget, scrollToHeading } from "@/lib/scrollTo";
 import { useScroller, useScrollerRef } from "@/lib/scroller";
 import { PebbleRim } from "@/components/pond/PebbleRim";
 import { usePondActive } from "@/components/pond/active";
@@ -15,12 +15,13 @@ export function Ruler({ headings }) {
   const container = useScrollerRef();
   const { scrollYProgress } = useScroll({ container });
   const scaleY = useSpring(scrollYProgress, { stiffness: 260, damping: 40, restDelta: 0.001 });
-  const [percent, setPercent] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const percent = Math.round(progress * 100);
   const marks = useHeadingPositions(headings);
   const current = useCurrentHeading(headings);
   const pond = usePondActive();
 
-  useMotionValueEvent(scrollYProgress, "change", (v) => setPercent(Math.round(Math.min(1, Math.max(0, v)) * 100)));
+  useMotionValueEvent(scrollYProgress, "change", (v) => setProgress(Math.min(1, Math.max(0, v))));
 
   return (
     <nav
@@ -38,7 +39,7 @@ export function Ruler({ headings }) {
       <div className="relative mt-4 w-px flex-1 bg-ink/25 dark:bg-line-strong">
         <m.div className="absolute inset-0 origin-top bg-accent" style={{ scaleY }} />
         {marks.map((mark) => (
-          <Mark key={mark.id} mark={mark} passed={percent / 100 >= mark.at - 0.001} current={current === mark.id} />
+          <Mark key={mark.id} mark={mark} passed={progress >= mark.at - 0.002} current={current === mark.id} />
         ))}
       </div>
     </nav>
@@ -86,22 +87,22 @@ function useHeadingPositions(headings) {
   useEffect(() => {
     if (!scroller) return undefined;
     const measure = () => {
-      const view = scroller.clientHeight;
-      const max = scroller.scrollHeight - view;
+      const max = scroller.scrollHeight - scroller.clientHeight;
       if (max <= 0) return;
       setMarks(
         headings.flatMap(({ id, text }) => {
           const el = document.getElementById(id);
           if (!el) return [];
-          const y = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - view * 0.35;
-          return [{ id, text, at: Math.min(1, Math.max(0, y / max)) }];
+          // exactly where a click on the mark scrolls to
+          return [{ id, text, at: headingTarget(scroller, el) / max }];
         }),
       );
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(scroller.firstElementChild ?? scroller);
+    // re-measure whenever anything in the page changes size (images loading in)
     observer.observe(scroller);
+    for (const child of scroller.children) observer.observe(child);
     return () => observer.disconnect();
   }, [headings, scroller]);
   return marks;
