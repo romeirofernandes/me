@@ -28,3 +28,10 @@ export function useScrollerRef() {
 }
 
 export const getScroller = () => current;
+
+// and the Lenis instance smoothing it, so jumps to a section glide the same way
+let lenis = null;
+export const setLenis = (value) => {
+  lenis = value;
+};
+export const getLenis = () => lenis;

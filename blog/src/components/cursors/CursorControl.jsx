@@ -41,7 +41,8 @@ export function CursorControl({ className, align = "right" }) {
           )}
         >
           <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
-            <path d="M3 2.5 12.5 6l-4 1.6L7 12 3 2.5Z" strokeLinejoin="round" />
+            {/* nudged so the arrow's weight, not its box, sits in the middle, level with the theme icon */}
+            <path d="M3 2.5 12.5 6l-4 1.6L7 12 3 2.5Z" strokeLinejoin="round" strokeWidth="1.14" transform="translate(8 8.1) scale(1.1) translate(-7.5 -6.85)" />
             {!enabled && <path d="m2 14 12-12" strokeLinecap="round" />}
           </svg>
         </button>

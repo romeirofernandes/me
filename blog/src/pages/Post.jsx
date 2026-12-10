@@ -9,7 +9,7 @@ import { EASE_OUT, blurIn } from "@/lib/motion";
 import { mdxComponents } from "@/components/mdx";
 import { LightboxProvider } from "@/components/mdx/Lightbox";
 import { Sidebar } from "@/components/post/Sidebar";
-import { Ruler, ProgressBar } from "@/components/post/Ruler";
+import { ProgressBar } from "@/components/post/ProgressBar";
 import { PostNav } from "@/components/post/PostNav";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -132,7 +132,6 @@ function Article({ post }) {
       </div>
       <Footer className="mt-16 xl:hidden" />
       </Sheet>
-      <Ruler headings={post.headings} />
     </LightboxProvider>
   );
 }

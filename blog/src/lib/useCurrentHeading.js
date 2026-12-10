@@ -12,8 +12,8 @@ export function useCurrentHeading(headings) {
       // looked up each time: the post's body loads in after the page
       const els = headings.map(({ id }) => document.getElementById(id)).filter(Boolean);
       let active = null;
-      // the last heading you've scrolled to or past - the same spot the
-      // reading rail marks, so the rail fills to a mark as its section lights up
+      // the last heading you've scrolled to or past - the same spot a jump to
+      // a section lands on, so the one you jumped to always lights up
       for (const el of els) if (headingTarget(scroller, el) <= scroller.scrollTop + 2) active = el.id;
       setCurrent(active);
     };

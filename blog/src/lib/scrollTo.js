@@ -1,11 +1,11 @@
-import { getScroller } from "./scroller";
+import { getLenis, getScroller } from "./scroller";
 
 // How far below the top of the page a section lands when you jump to it.
 const GAP = 32;
 
 /**
- * Where the page scrolls to for a heading. The reading rail puts its marks at
- * exactly this spot too, so jumping to a section fills the rail up to its mark.
+ * Where the page scrolls to for a heading. The sidebar lights a section up at
+ * exactly this spot too, so jumping to one always highlights it.
  */
 export function headingTarget(scroller, el) {
   const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - GAP;
@@ -19,7 +19,23 @@ export function scrollToHeading(event, id) {
   event.preventDefault();
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scroller = getScroller();
-  if (scroller) scroller.scrollTo({ top: headingTarget(scroller, el), behavior: still ? "auto" : "smooth" });
+  const lenis = getLenis();
+  if (scroller && lenis) {
+    // images further down load in as the page passes them, moving the heading
+    // mid-glide; so measure again on landing and finish the last bit
+    const go = (tries) => {
+      lenis.resize();
+      lenis.scrollTo(headingTarget(scroller, el), {
+        duration: tries ? 0.5 : 1.1,
+        immediate: still,
+        onComplete: () => {
+          if (tries < 3 && Math.abs(headingTarget(scroller, el) - scroller.scrollTop) > 2) go(tries + 1);
+        },
+      });
+    };
+    go(0);
+  }
+  else if (scroller) scroller.scrollTo({ top: headingTarget(scroller, el), behavior: still ? "auto" : "smooth" });
   else el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
   history.replaceState(history.state, "", `#${id}`);
 }

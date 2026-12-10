@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  */
 export function PageShell({ fit = false, children }) {
   return (
-    <Sheet fit={fit}>
+    <Sheet>
       <Header />
       <main className={cn("flex-auto px-6 py-8 sm:px-10 lg:px-10", fit && "lg:flex lg:min-h-0 lg:flex-col lg:py-0")}>{children}</main>
       <Footer />

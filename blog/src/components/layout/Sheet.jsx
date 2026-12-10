@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
+import Lenis from "lenis";
 import { STITCH } from "@/components/ui/stitch";
 import { PebbleRim } from "@/components/pond/PebbleRim";
 import { usePondActive } from "@/components/pond/active";
 import { Dash } from "@/components/ui/Dash";
-import { setScroller } from "@/lib/scroller";
+import { setLenis, setScroller } from "@/lib/scroller";
 import { cn } from "@/lib/utils";
 
 const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
@@ -11,13 +12,13 @@ const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home",
 /**
  * The page: one rounded sheet with a stitched outline, or floating on the koi
  * pond in a ring of stones when the pond runs (see Pond). The sheet always
- * fills the screen and the page scrolls inside it, so the stones round it
- * never move. With `fit`, laptops get a sheet of a fixed size, centred, so
- * swapping what's inside never resizes it; its panels scroll instead.
+ * fills the screen and the page scrolls inside it, smoothed by Lenis, so the
+ * stones round it never move. On laptops every page gets a sheet of the same
+ * size, centred, so moving between pages never resizes it.
  * An `aside` (big screens only) is a column down the left that stays still
  * while the rest scrolls beside it.
  */
-export function Sheet({ fit = false, aside, className, children }) {
+export function Sheet({ aside, className, children }) {
   const pond = usePondActive();
   const ref = useRef(null);
 
@@ -29,30 +30,32 @@ export function Sheet({ fit = false, aside, className, children }) {
     const onKey = (e) => {
       if (KEYS.has(e.key) && (document.activeElement === document.body || document.activeElement === null)) el.focus({ preventScroll: true });
     };
-    // a scroll over the water still scrolls the page
-    const onWheel = (e) => {
-      if (el.contains(e.target) || e.ctrlKey) return;
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
-      el.scrollBy({ top: e.deltaY * unit, left: e.deltaX * unit, behavior: "instant" });
-    };
+    // smooth scrolling. It listens to the whole window, so a scroll over the
+    // water still scrolls the page; panels that scroll by themselves keep their own
+    const lenis = new Lenis({ wrapper: el, content: el, eventsTarget: window, allowNestedScroll: true, autoRaf: true, lerp: 0.09 });
+    setLenis(lenis);
+    // Lenis only watches one element for growth; the page is several
+    const grow = new ResizeObserver(() => lenis.resize());
+    for (const child of el.children) grow.observe(child);
     addEventListener("keydown", onKey);
-    addEventListener("wheel", onWheel, { passive: true });
     return () => {
       removeEventListener("keydown", onKey);
-      removeEventListener("wheel", onWheel);
+      grow.disconnect();
+      lenis.destroy();
+      setLenis(null);
       setScroller(null);
     };
   }, []);
 
   return (
-    <div className={cn("flex h-dvh justify-center p-4 sm:p-6 md:p-9 lg:p-12", fit && "lg:items-center")}>
+    <div className="flex h-dvh justify-center p-4 sm:p-6 md:p-9 lg:items-center lg:p-12">
       <div
         data-sheet
         className={cn(
           "relative flex h-full w-full max-w-[76rem] flex-col rounded-[18px] bg-paper",
           aside && "xl:flex-row",
           pond && "shadow-[0_24px_60px_-20px_rgb(0_20_25/0.55)]",
-          fit && "lg:h-[min(100%,52rem)]",
+          "lg:h-[min(100%,52rem)]",
           className,
         )}
       >
