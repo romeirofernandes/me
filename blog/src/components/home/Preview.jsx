@@ -2,9 +2,7 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { compact, formatDate } from "@/lib/posts";
 import { EASE_OUT } from "@/lib/motion";
 import { isBirthday } from "@/lib/birthday";
-
-const BORN = Date.parse("2005-10-11T02:37:00Z");
-const age = () => Math.floor((Date.now() - BORN) / (365.2425 * 24 * 60 * 60 * 1000));
+import { AgeCounter } from "./AgeCounter";
 
 const facts = [
   ["plays", "guitar, four chords"],
@@ -41,7 +39,11 @@ function About() {
         <span className="text-faint"> - wins, losses, 3am bugs.</span>
       </p>
       <dl className="mt-8 space-y-2 lg:mt-auto">
-        <Fact name="age">{age()}</Fact>
+        <Fact name="age">
+          <span className="font-pixel text-[0.8rem] text-accent">
+            <AgeCounter />
+          </span>
+        </Fact>
         {isBirthday() && <Fact name="today">it's my birthday :)</Fact>}
         {facts.map(([name, value]) => (
           <Fact key={name} name={name}>
