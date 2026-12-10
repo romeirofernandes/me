@@ -2,7 +2,9 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { compact, formatDate } from "@/lib/posts";
 import { EASE_OUT } from "@/lib/motion";
 import { isBirthday } from "@/lib/birthday";
-import { AgeCounter } from "./AgeCounter";
+
+const BORN = Date.parse("2005-10-11T02:37:00Z");
+const age = () => Math.floor((Date.now() - BORN) / (365.2425 * 24 * 60 * 60 * 1000));
 
 const facts = [
   ["plays", "guitar, four chords"],
@@ -11,7 +13,7 @@ const facts = [
 ];
 
 /** The right-hand pane: about me by default, a peek at a post while you hover one. */
-export function Preview({ post, views, number }) {
+export function Preview({ post, views }) {
   const reduced = useReducedMotion();
   const swap = reduced
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
@@ -24,7 +26,7 @@ export function Preview({ post, views, number }) {
     <div className="relative flex flex-1 flex-col">
       <AnimatePresence mode="wait" initial={false}>
         <m.div key={post?.slug ?? "about"} {...swap} transition={{ duration: 0.22, ease: EASE_OUT }} className="flex flex-1 flex-col">
-          {post ? <Peek post={post} views={views} number={number} /> : <About />}
+          {post ? <Peek post={post} views={views} /> : <About />}
         </m.div>
       </AnimatePresence>
     </div>
@@ -34,17 +36,12 @@ export function Preview({ post, views, number }) {
 function About() {
   return (
     <>
-      <p className="label text-faint">about</p>
-      <p className="mt-4 text-[1.3rem] leading-[1.35] tracking-[-0.01em] text-pretty text-ink">
+      <p className="text-[1.08rem] leading-[1.5] text-pretty text-ink-soft">
         i'm romeiro. i build websites, go to too many hackathons and write down how they went
         <span className="text-faint"> - wins, losses, 3am bugs.</span>
       </p>
-      <dl className="mt-7 border-t border-dashed border-line-strong lg:mt-auto">
-        <Fact name="age">
-          <span className="font-pixel text-[0.8rem] text-accent">
-            <AgeCounter />
-          </span>
-        </Fact>
+      <dl className="mt-8 space-y-2 lg:mt-auto">
+        <Fact name="age">{age()}</Fact>
         {isBirthday() && <Fact name="today">it's my birthday :)</Fact>}
         {facts.map(([name, value]) => (
           <Fact key={name} name={name}>
@@ -52,60 +49,36 @@ function About() {
           </Fact>
         ))}
       </dl>
-      <p className="label mt-5 hidden leading-relaxed text-faint lg:block">
-        hover a post to peek at it
-      </p>
     </>
   );
 }
 
 function Fact({ name, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-line-strong py-2.5">
-      <dt className="label shrink-0 text-faint">{name}</dt>
-      <dd className="text-right text-[0.95rem] text-ink-soft">{children}</dd>
+    <div className="flex items-baseline gap-4">
+      <dt className="label w-24 shrink-0 text-faint">{name}</dt>
+      <dd className="text-[0.95rem] text-muted">{children}</dd>
     </div>
   );
 }
 
-function Peek({ post, views, number }) {
+function Peek({ post, views }) {
+  const numbers = [`${compact(post.words)} words`, `${post.minutes} min`, views ? `${compact(views)} views` : null].filter(Boolean);
   return (
     <>
-      <p className="label flex gap-2 text-faint">
-        <span className="text-accent">no. {number}</span>
-        <span className="text-line-strong">/</span>
-        {formatDate(post.date, { year: true })}
-      </p>
-      <h2 className="mt-4 text-[1.6rem] leading-[1.15] tracking-[-0.015em] text-balance text-ink [overflow-wrap:anywhere]">{post.title}</h2>
+      <p className="label text-faint">{formatDate(post.date, { year: true })}</p>
+      <h2 className="mt-3 text-[1.45rem] leading-[1.2] tracking-[-0.015em] text-balance text-ink [overflow-wrap:anywhere]">{post.title}</h2>
       {post.description ? <p className="mt-3 text-pretty text-muted [overflow-wrap:anywhere]">{post.description}</p> : null}
-      <dl className="mt-6 grid grid-cols-3 border-y border-dashed border-line-strong">
-        <Stat name="words" value={compact(post.words)} />
-        <Stat name="minutes" value={post.minutes} />
-        <Stat name="views" value={views ? compact(views) : "—"} />
-      </dl>
+      <p className="label mt-5 text-faint">{numbers.join(" · ")}</p>
       {post.headings.length > 0 && (
-        <>
-          <p className="label mt-6 text-faint">inside</p>
-          <ol className="mt-2 space-y-1">
-            {post.headings.slice(0, 5).map((heading, i) => (
-              <li key={heading.id} className="flex gap-3 text-[0.95rem] leading-snug text-ink-soft">
-                <span className="label w-4 shrink-0 pt-1 text-faint">{i + 1}</span>
-                <span className="truncate">{heading.text}</span>
-              </li>
-            ))}
-          </ol>
-        </>
+        <ol className="mt-6 space-y-1.5 border-l border-line pl-4">
+          {post.headings.slice(0, 5).map((heading) => (
+            <li key={heading.id} className="truncate text-[0.95rem] leading-snug text-ink-soft">
+              {heading.text}
+            </li>
+          ))}
+        </ol>
       )}
-      <p className="label mt-6 text-accent lg:mt-auto lg:pt-6">click to read →</p>
     </>
-  );
-}
-
-function Stat({ name, value }) {
-  return (
-    <div className="py-3 not-first:border-l not-first:border-dashed not-first:border-line-strong not-first:pl-4">
-      <dd className="text-xl text-ink tabular-nums">{value}</dd>
-      <dt className="label text-faint">{name}</dt>
-    </div>
   );
 }

@@ -360,6 +360,12 @@ export function createWater(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: "high-performance" });
   if (!gl || !gl.getExtension("EXT_color_buffer_float")) return null;
   gl.getExtension("OES_texture_float_linear");
+  // which GPU this is, roughly: drawn in software, a laptop's built-in Intel
+  // chip, or something that copes. Lets the pond start light on weak ones
+  // instead of finding out by stuttering.
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const gpu = /swiftshader|llvmpipe|software|basic render/i.test(name) ? "soft" : /intel/i.test(name) && !/\barc\b/i.test(name) ? "weak" : "ok";
 
   const drop = program(gl, DROP);
   const update = program(gl, UPDATE);
@@ -437,6 +443,7 @@ export function createWater(canvas) {
   }
 
   return {
+    gpu,
     resize(w, h, sw, sh, lw, lh) {
       canvas.width = w;
       canvas.height = h;

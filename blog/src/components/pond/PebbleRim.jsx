@@ -1,16 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { seeded } from "./random";
 import { canvasFor, paintGrit, paintStone, palette, run } from "./stones";
 
 let seen = false; // the stones settle in once per visit, not on every page
-
-// light or dark, following the class on <html>
-const subscribeTheme = (cb) => {
-  const watch = new MutationObserver(cb);
-  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  return () => watch.disconnect();
-};
-const useDark = () => useSyncExternalStore(subscribeTheme, () => document.documentElement.classList.contains("dark"), () => false);
 
 function useSize(ref) {
   const [size, setSize] = useState(null);
@@ -57,14 +49,19 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   // phones and tablets have a thinner strip of water round the page, so smaller stones
   const s = responsive && size ? base * (size.w < 600 ? 0.7 : size.w < 960 ? 0.85 : 1) : base;
   const R = radius;
-  const pad = Math.ceil(30 * s); // room round the line for stones, strays and shadows
+  const pad = Math.ceil(30 * s); // room round the line for stones and their shadows
   const reach = Math.ceil(50 * s); // how far the corner pieces run down the sides
 
   const sides = useMemo(() => ({ left: side(101, s), right: side(202, s) }), [s]);
-  const tiles = useMemo(
-    () => (painted ? { left: tile(sides.left, -1, pad, s, dark), right: tile(sides.right, 1, pad, s, dark) } : null),
-    [painted, sides, pad, s, dark],
-  );
+  const [tiles, setTiles] = useState(null);
+  useEffect(() => {
+    if (!painted) return undefined;
+    let live = true;
+    sideTiles(sides, pad, s, dark).then((t) => live && setTiles(t));
+    return () => {
+      live = false;
+    };
+  }, [painted, sides, pad, s, dark]);
 
   useLayoutEffect(() => {
     seen = true;
@@ -109,8 +106,8 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
     <div ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
       {size && painted ? (
         <>
-          {strip("left", 180)}
-          {strip("right", 180)}
+          {tiles ? strip("left", 180) : null}
+          {tiles ? strip("right", 180) : null}
           {end(top, "top", 60)}
           {end(bottom, "bottom", 320)}
         </>
@@ -128,15 +125,7 @@ function side(seed, s) {
     (r) => (4 - r() * 1.5) * s,
     (r) => (r() * 2.5 - 0.5) * s,
   );
-  // now and then a small pebble washed up just outside
-  const rand = seeded(seed + 7);
-  const strays = [];
-  for (const st of stones) {
-    if (rand() > 0.3) continue;
-    const b = (2.4 + rand() * 2.6) * s;
-    strays.push({ at: st.at + (rand() - 0.5) * st.a * 1.6, a: b * 1.25, b, across: st.b + 3 * s + b, tilt: rand() * Math.PI, seed: Math.floor(rand() * 2 ** 31) });
-  }
-  return { stones: [...stones, ...strays], length, seed };
+  return { stones, length, seed };
 }
 
 // A side's stone, at `y` down the sheet, on the edge at x = edge, pushed outwards by `dir`.
@@ -156,7 +145,24 @@ function tile(run_, dir, pad, s, dark) {
   paintGrit(ctx, pal, rand, grit);
   // each stone three times, so the ones crossing the ends wrap round
   for (const st of run_.stones) for (const k of [-1, 0, 1]) paintStone(ctx, onSide(st, pad, dir, st.at + k * T), pal, dpr);
-  return { url: canvas.toDataURL(), length: T };
+  return { canvas, length: T };
+}
+
+// The two side strips, painted once per size and turned into images off the
+// main thread (toBlob encodes in the background, toDataURL would stall the
+// page for a good tenth of a second on a slow laptop). Kept for the visit, so
+// moving between pages doesn't paint them again.
+const sideCache = new Map();
+function sideTiles(sides, pad, s, dark) {
+  const key = `${pad}|${s}|${dark}`;
+  if (!sideCache.has(key)) {
+    const one = (run_, dir) => {
+      const { canvas, length } = tile(run_, dir, pad, s, dark);
+      return new Promise((done) => canvas.toBlob((blob) => done({ url: URL.createObjectURL(blob), length })));
+    };
+    sideCache.set(key, Promise.all([one(sides.left, -1), one(sides.right, 1)]).then(([left, right]) => ({ left, right })));
+  }
+  return sideCache.get(key);
 }
 
 // The stones along one stretch, from its middle outwards and mirrored, with
@@ -184,8 +190,6 @@ function pack(len, seed, s, ends = true) {
         b: st.a * (0.62 + rand() * 0.24),
         drift: (rand() * 2.5 - 0.5) * s,
         tilt: (rand() - 0.5) * 0.35,
-        stray: rand() < 0.3 ? (2.4 + rand() * 2.6) * s : 0,
-        shift: rand() - 0.5,
         seed: Math.floor(rand() * 2 ** 31),
       });
     }
@@ -274,70 +278,7 @@ function paintEnd(canvas, which, w, h, R, s, pad, reach, sides, dark) {
     for (const st of pack(part.len, seeds[i], s, i === 1 || w - 2 * R < 1)) {
       const p = part.at(st.along);
       paintStone(ctx, { x: p.x + p.out[0] * st.drift, y: p.y + p.out[1] * st.drift, a: st.a, b: st.b, angle: p.angle + st.tilt, seed: st.seed }, pal, dpr);
-      if (st.stray && i === 1) {
-        const q = part.at(Math.min(part.len, Math.max(0, st.along + st.shift * st.a * 1.6)));
-        const off = st.b + 3 * s + st.stray;
-        paintStone(ctx, { x: q.x + p.out[0] * off, y: q.y + p.out[1] * off, a: st.stray * 1.25, b: st.stray, angle: st.seed % 3, seed: st.seed + 1 }, pal, dpr);
-      }
     }
   });
 }
 
-/**
- * A row of very small pebbles, in place of a dashed divider: a short strip
- * of them that repeats, so it costs the same however long the line is.
- */
-export function PebbleLine({ vertical = false, className }) {
-  const dark = useDark();
-  const t = useMemo(() => {
-    // loose pebbles with gaps between them, resting in a groove cut into the page
-    const r = run(
-      vertical ? 61 : 43,
-      320,
-      (rand) => 1.9 + rand() * 1.8 + (rand() < 0.15 ? 1.4 : 0),
-      (rand) => (rand() < 0.45 ? 0.8 - rand() * 0.4 : -(3 + rand() * 16)),
-      (rand) => (rand() - 0.5) * 1.2,
-    );
-    const pal = palette(dark);
-    const canvas = document.createElement("canvas");
-    const T = r.length;
-    const thick = 14;
-    const [cw, ch] = vertical ? [thick, T] : [T, thick];
-    const { ctx, dpr } = canvasFor(canvas, cw, ch);
-    const mid = thick / 2;
-    // the groove: a dark line with a lit lip on its far side, sun top left
-    const [shadow, lip] = pal.groove;
-    ctx.fillStyle = shadow;
-    if (vertical) ctx.fillRect(mid - 0.75, 0, 1.5, T);
-    else ctx.fillRect(0, mid - 0.75, T, 1.5);
-    ctx.fillStyle = lip;
-    if (vertical) ctx.fillRect(mid + 0.75, 0, 1, T);
-    else ctx.fillRect(0, mid + 0.75, T, 1);
-    for (const st of r.stones) {
-      for (const k of [-1, 0, 1]) {
-        const along = st.at + k * T;
-        const [x, y] = vertical ? [mid + st.across, along] : [along, mid + st.across];
-        paintStone(ctx, { x, y, a: st.a, b: st.b, angle: (vertical ? Math.PI / 2 : 0) + st.tilt * 1.5, seed: st.seed }, pal, dpr);
-      }
-    }
-    return { url: canvas.toDataURL(), T, thick };
-  }, [vertical, dark]);
-
-  return (
-    <div aria-hidden="true" className={`pointer-events-none ${vertical ? "h-full w-px" : "h-px w-full"} ${className ?? ""}`}>
-      <div
-        className="absolute"
-        style={{
-          ...(vertical ? { top: 0, bottom: 0, left: 0.5 - t.thick / 2, width: t.thick } : { left: 0, right: 0, top: 0.5 - t.thick / 2, height: t.thick }),
-          backgroundImage: `url(${t.url})`,
-          backgroundSize: vertical ? `${t.thick}px ${t.T}px` : `${t.T}px ${t.thick}px`,
-          backgroundRepeat: vertical ? "repeat-y" : "repeat-x",
-          backgroundPosition: "center",
-          // the rows thin out before they reach the rim, so they read as
-          // stones laid on the page rather than walls cutting it into boxes
-          maskImage: `linear-gradient(${vertical ? "to bottom" : "to right"}, transparent, #000 56px, #000 calc(100% - 56px), transparent)`,
-        }}
-      />
-    </div>
-  );
-}

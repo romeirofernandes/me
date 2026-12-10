@@ -10,7 +10,6 @@ export function Footer({ className }) {
       <Dash className="absolute inset-x-0 top-0" />
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-          <p className="label text-faint">elsewhere</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {Object.entries(LINKS).map(([name, href]) => (
               <li key={name}>

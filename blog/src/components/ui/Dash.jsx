@@ -1,12 +1,15 @@
 import { STITCH } from "./stitch";
-import { PebbleLine } from "@/components/pond/PebbleRim";
 import { usePondActive } from "@/components/pond/active";
 import { cn } from "@/lib/utils";
 
-/** A dashed rule in the page's stitch, or a row of pebbles over the pond. Position it with className. */
+/** A dashed rule in the page's stitch, or a plain hairline over the pond. Position it with className. */
 export function Dash({ vertical = false, className }) {
   const pond = usePondActive();
-  if (pond) return <PebbleLine vertical={vertical} className={className} />;
+  if (pond) {
+    // fades out at both ends, so it never runs into the stones
+    const fade = `linear-gradient(${vertical ? "to bottom" : "to right"}, transparent, #000 40px, #000 calc(100% - 40px), transparent)`;
+    return <div aria-hidden="true" className={cn("pointer-events-none bg-line", vertical ? "h-full w-px" : "h-px w-full", className)} style={{ maskImage: fade }} />;
+  }
   return (
     <svg
       aria-hidden="true"

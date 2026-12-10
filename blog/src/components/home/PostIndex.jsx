@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { posts, compact, formatDate, numberAt } from "@/lib/posts";
+import { posts, formatDate } from "@/lib/posts";
 import { EASE_OUT, blurIn } from "@/lib/motion";
 import { HoverItem, HoverList } from "@/components/ui/HoverList";
 import { NoResults } from "./NoResults";
@@ -16,8 +16,6 @@ export function PostIndex({ items = posts, onPeek, className }) {
     if (!q) return items;
     return items.filter((post) => `${post.title} ${post.description}`.toLowerCase().includes(q));
   }, [deferred, items]);
-  const numbers = useMemo(() => new Map(items.map((post, i) => [post.slug, numberAt(items, i)])), [items]);
-  const totalWords = items.reduce((sum, post) => sum + post.words, 0);
 
   return (
     <section aria-labelledby="index-title" className={className}>
@@ -25,13 +23,6 @@ export function PostIndex({ items = posts, onPeek, className }) {
         <h2 id="index-title" className="label text-ink">
           writings
         </h2>
-        <p className="label text-faint">
-          {items.length} {items.length === 1 ? "post" : "posts"}
-          <span className="hidden sm:inline">
-            {" "}
-            <span className="text-line-strong">/</span> {compact(totalWords)} words
-          </span>
-        </p>
         <Search value={query} onChange={setQuery} />
       </div>
       <div className="-mx-4 px-4 pt-2 pb-6 [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -41,7 +32,7 @@ export function PostIndex({ items = posts, onPeek, className }) {
           ) : results.length === 0 ? (
             <NoResults key="none" />
           ) : (
-            <List key="list" results={results} numbers={numbers} onPeek={onPeek} />
+            <List key="list" results={results} onPeek={onPeek} />
           )}
         </AnimatePresence>
       </div>
@@ -49,7 +40,7 @@ export function PostIndex({ items = posts, onPeek, className }) {
   );
 }
 
-function List({ results, numbers, onPeek }) {
+function List({ results, onPeek }) {
   const reduced = useReducedMotion();
   return (
     <m.div
@@ -62,9 +53,6 @@ function List({ results, numbers, onPeek }) {
         {results.map((post) => (
           <HoverItem key={post.slug} value={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }}>
             <Link to={`/blogs/${post.slug}`} className="group flex items-baseline gap-5 py-3.5 outline-offset-4">
-              <span className="label w-6 shrink-0 text-faint transition-colors group-hover:text-accent">
-                {numbers.get(post.slug)}
-              </span>
               <span className="min-w-0 flex-1">
                 <span className="label mb-1 block text-faint sm:hidden">{formatDate(post.date, { year: true })}</span>
                 <span className="block text-[1.35rem] leading-snug [overflow-wrap:anywhere] tracking-[-0.01em] text-ink sm:text-[1.5rem]">
@@ -114,7 +102,6 @@ function Search({ value, onChange }) {
         placeholder="search"
         className="label w-20 bg-transparent text-ink outline-none placeholder:text-faint focus:w-32 [transition:width_.35s_var(--ease-out)]"
       />
-      <kbd className="label hidden rounded-[3px] border border-line px-1 text-faint group-focus-within:opacity-0 [@media(pointer:fine)]:inline">/</kbd>
     </label>
   );
 }

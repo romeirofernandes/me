@@ -58,7 +58,9 @@ export default function Pond() {
     // the water looks the same in both themes: only the page goes dark
     const dark = false;
     // phones and tablets start a step down: their GPUs are smaller, their pixels denser
-    let level = matchMedia("(pointer: coarse)").matches ? 1 : 0;
+    // software rendering starts on the lightest setting, built-in Intel
+    // graphics a step down; the frame-rate check below takes it from there
+    let level = water.gpu === "soft" ? LEVELS.length - 1 : water.gpu === "weak" || matchMedia("(pointer: coarse)").matches ? 1 : 0;
     // with only a thin strip of water round the page (phones, tablets) the fish
     // can't swim around it, so they slip underneath and hug the screen's edges
     let tight = false;
@@ -255,16 +257,22 @@ export default function Pond() {
       if (still) frame(performance.now());
     };
 
-    // every couple of seconds, check the frame rate and step down if it's poor
+    // every half second, check the frame rate and step down if it's poor.
+    // This goes by the clock, not by frames: on a weak GPU running at 20fps,
+    // counting frames meant several seconds of stutter before each step down.
+    // Really slow, and it drops two steps at once.
+    const born = performance.now();
     let spent = 0;
     let counted = 0;
     const watchSpeed = (dt) => {
-      // ignore the first second and a half: the page itself is still loading
-      if (still || tick < 90 || level === LEVELS.length - 1) return;
+      // ignore the first second: the page itself is still loading
+      if (still || level === LEVELS.length - 1 || performance.now() - born < 1000) return;
       spent += dt;
-      if (++counted < 120) return;
-      if (spent / counted > 0.021) {
-        level++;
+      counted++;
+      if (spent < 0.5) return;
+      const each = spent / counted;
+      if (each > 0.021) {
+        level = Math.min(LEVELS.length - 1, level + (each > 0.04 ? 2 : 1));
         resize();
       }
       spent = 0;

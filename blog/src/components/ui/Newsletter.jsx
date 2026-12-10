@@ -83,7 +83,7 @@ export function NewsletterInline({ className }) {
   return (
     <section className={className} aria-labelledby="newsletter-inline-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-        <p id="newsletter-inline-title" className="label shrink-0 text-faint">
+        <p id="newsletter-inline-title" className="sr-only">
           newsletter
         </p>
         <Form {...form} className="md:w-80" />
