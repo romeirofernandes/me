@@ -12,15 +12,6 @@
 :root {
   color-scheme: light;
 
-  /* river stones round the sheet when it sits in the pond */
-  --pebble-0: oklch(0.72 0.012 80);
-  --pebble-1: oklch(0.64 0.014 60);
-  --pebble-2: oklch(0.8 0.01 90);
-  --pebble-3: oklch(0.58 0.012 150);
-  --pebble-4: oklch(0.68 0.02 50);
-  --pebble-bed: oklch(0.34 0.025 120);
-  --pebble-grit: oklch(0.52 0.02 100);
-
   /* cool drafting paper with one cobalt ink, like a printed manual */
   --paper: oklch(0.972 0.005 270);
   --surface: oklch(0.995 0.002 270);
@@ -47,14 +38,6 @@
 
 .dark {
   color-scheme: dark;
-
-  --pebble-0: oklch(0.42 0.01 80);
-  --pebble-1: oklch(0.36 0.012 60);
-  --pebble-2: oklch(0.48 0.008 90);
-  --pebble-3: oklch(0.34 0.012 150);
-  --pebble-4: oklch(0.4 0.016 50);
-  --pebble-bed: oklch(0.16 0.012 140);
-  --pebble-grit: oklch(0.3 0.012 110);
 
   --paper: oklch(0.155 0.01 270);
   --surface: oklch(0.185 0.012 270);
@@ -108,6 +91,17 @@ html {
   background: var(--paper);
   scrollbar-gutter: stable;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* over the pond a scrollbar is just a pale stripe down the water; the page
+   still scrolls, and posts have their own reading rail */
+html[data-pond] {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+
+html[data-pond]::-webkit-scrollbar {
+  display: none;
 }
 
 body {
@@ -179,22 +173,9 @@ button {
   }
 }
 
-/* the pebbles round the sheet drop into place one after another */
-@keyframes pebble-in {
-  from {
-    opacity: 0;
-    transform: translateY(-5px) scale(0.6);
-  }
-}
-
-.pebble-in {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pebble-in 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both;
-}
-
-.pebble-bed-in {
-  animation: blur-rise 0.6s ease-out both;
+/* the stones round the sheet settle in, a piece at a time */
+.rim-in {
+  animation: blur-rise 0.9s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 /* pages arrive a piece at a time, each one sharpening out of a blur */
@@ -233,8 +214,7 @@ button {
 
   .rise,
   .stagger > *,
-  .pebble-in,
-  .pebble-bed-in {
+  .rim-in {
     animation: none !important;
   }
 }

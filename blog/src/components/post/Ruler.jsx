@@ -29,7 +29,7 @@ export function Ruler({ headings }) {
         pond && "inset-y-12 right-5 w-14 rounded-[28px] bg-paper py-5 shadow-[0_16px_36px_-14px_rgb(0_20_25/0.55)]",
       )}
     >
-      {pond ? <PebbleRim radius={28} scale={0.62} className="z-0" /> : null}
+      {pond ? <PebbleRim radius={28} scale={0.36} className="z-0" /> : null}
       <span className="label w-full text-center text-faint tabular-nums">
         <span className="text-accent">{percent}</span>%
       </span>

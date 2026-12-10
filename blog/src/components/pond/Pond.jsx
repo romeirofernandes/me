@@ -182,8 +182,8 @@ export default function Pond() {
       // a plop: the water is pushed down, then a little column springs back up
       const x = e.clientX / w;
       const y = e.clientY / h;
-      water.drop(x, y, 0.013, 0.5);
-      setTimeout(() => water.drop(x, y, 0.005, -0.25), 60);
+      water.drop(x, y, 0.011, 0.32);
+      setTimeout(() => water.drop(x, y, 0.005, -0.15), 60);
       for (const f of fish) f.scare(e.clientX, e.clientY, 260);
       if (still) frame(performance.now());
     };

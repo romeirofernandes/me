@@ -361,7 +361,7 @@ export function createWater(canvas) {
     step() {
       pass(update, (u) => {
         gl.uniform2f(u.u_delta, 1 / simW, 1 / simH);
-        gl.uniform1f(u.u_damping, 0.9965);
+        gl.uniform1f(u.u_damping, 0.975); // rings die out within a couple of hundred pixels
       });
     },
     setFloor(source) {
