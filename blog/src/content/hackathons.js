@@ -1,4 +1,5 @@
-// Every hackathon so far, oldest first. `place` is 1, 2 or 3 for a podium.
+// Every hackathon so far, oldest first. `place` is 1, 2 or 3 for a podium,
+// `placed` a finish short of one, and `post` the slug of a write-up about it.
 export const hackathons = [
   { name: "SIH 2024", result: "lost" },
   { name: "BNB 24", result: "lost" },
@@ -11,10 +12,10 @@ export const hackathons = [
   { name: "BucketStudy", result: "1st place", place: 1 },
   { name: "Hack4Health", result: "honourable mention", placed: true },
   { name: "KLEOS 3.0", result: "lost" },
-  { name: "Sunhacks", result: "domain winner", place: 1 },
-  { name: "SIH 2025", result: "lost" },
-  { name: "BNB 25", result: "finalists", placed: true },
-  { name: "Google GenAI Exchange", result: "2nd place", place: 2 },
+  { name: "Sunhacks", result: "domain winner", place: 1, post: "5x-hackathon-winner" },
+  { name: "SIH 2025", result: "lost", post: "macbook-exams-and-more" },
+  { name: "BNB 25", result: "finalists", placed: true, post: "7305-days-old-now" },
+  { name: "Google GenAI Exchange", result: "2nd place", place: 2, post: "genai-hackathon-25" },
   { name: "HackCrypt", result: "lost" },
   { name: "Hackquinox", result: "lost" },
   { name: "WiCS", result: "lost" },
