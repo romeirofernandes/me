@@ -127,6 +127,12 @@ body {
   border-radius: 2px;
 }
 
+/* no ring on the round icon buttons: when you tab to them they light up the
+   way they do on hover instead */
+[data-icon-button]:focus-visible {
+  outline: none;
+}
+
 /* the page's scroll area takes focus only so the keys scroll it; no ring */
 [data-scroller]:focus-visible {
   outline: none;

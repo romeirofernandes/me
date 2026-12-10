@@ -35,8 +35,9 @@ export function CursorControl({ className, align = "right" }) {
           aria-expanded={open}
           aria-label="live cursors"
           aria-keyshortcuts="c"
+          data-icon-button
           className={cn(
-            "grid size-8 place-items-center rounded-full transition-[background-color,color,scale] duration-200 ease-(--ease-out) hover:bg-accent-wash hover:text-accent active:scale-[0.92]",
+            "grid size-8 place-items-center rounded-full transition-[background-color,color,scale] duration-200 ease-(--ease-out) hover:bg-accent-wash hover:text-accent focus-visible:bg-accent-wash focus-visible:text-accent active:scale-[0.92]",
             open ? "bg-accent-wash text-accent" : "text-muted",
           )}
         >

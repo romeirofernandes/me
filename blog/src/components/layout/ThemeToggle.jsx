@@ -27,8 +27,9 @@ export function ThemeToggle({ className }) {
         type="button"
         onClick={flip}
         aria-keyshortcuts="d"
+        data-icon-button
         aria-label={`switch to ${label}`}
-        className="grid size-8 place-items-center rounded-full text-muted transition-[background-color,color,scale] duration-200 ease-(--ease-out) hover:bg-accent-wash hover:text-accent active:scale-[0.92]"
+        className="grid size-8 place-items-center rounded-full text-muted transition-[background-color,color,scale] duration-200 ease-(--ease-out) hover:bg-accent-wash hover:text-accent focus-visible:bg-accent-wash focus-visible:text-accent active:scale-[0.92]"
       >
         <m.svg
           viewBox="0 0 16 16"
