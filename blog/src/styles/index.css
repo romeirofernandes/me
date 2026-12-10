@@ -209,7 +209,7 @@ button {
 
 /* the stones round the sheet settle in, a piece at a time */
 .rim-in {
-  animation: blur-rise 0.9s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: blur-rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 /* pages arrive a piece at a time, each one sharpening out of a blur */
@@ -223,8 +223,8 @@ button {
 
 .rise,
 .stagger > * {
-  animation: blur-rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) both;
-  animation-delay: calc(var(--from, 0ms) + var(--i, 0) * 60ms);
+  animation: blur-rise 0.55s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--from, 0ms) * 0.5 + var(--i, 0) * 40ms);
 }
 
 .stagger > :nth-child(2) { --i: 1; }

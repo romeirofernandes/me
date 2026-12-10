@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { seeded } from "./random";
 import { canvasFor, paintGrit, paintStone, palette, run } from "./stones";
 
@@ -42,6 +42,14 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   const top = useRef(null);
   const bottom = useRef(null);
   const size = useSize(ref);
+  // the stones are painted a frame after the page, so painting them never
+  // holds back the words
+  const [painted, setPainted] = useState(seen);
+  useEffect(() => {
+    if (painted) return undefined;
+    const id = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(id);
+  }, [painted]);
   // the ring sits in the water, which is sunlit in both themes
   const dark = false;
   const [animate] = useState(() => !seen);
@@ -53,7 +61,10 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   const reach = Math.ceil(50 * s); // how far the corner pieces run down the sides
 
   const sides = useMemo(() => ({ left: side(101, s), right: side(202, s) }), [s]);
-  const tiles = useMemo(() => ({ left: tile(sides.left, -1, pad, s, dark), right: tile(sides.right, 1, pad, s, dark) }), [sides, pad, s, dark]);
+  const tiles = useMemo(
+    () => (painted ? { left: tile(sides.left, -1, pad, s, dark), right: tile(sides.right, 1, pad, s, dark) } : null),
+    [painted, sides, pad, s, dark],
+  );
 
   useLayoutEffect(() => {
     seen = true;
@@ -63,12 +74,12 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   const w = size?.w ?? 0;
   const h = size?.h ?? 0;
   useLayoutEffect(() => {
-    if (w) paintEnd(top.current, "top", w, h, R, s, pad, reach, sides, dark);
+    if (w && painted) paintEnd(top.current, "top", w, h, R, s, pad, reach, sides, dark);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the top end doesn't care how tall the page is
-  }, [w, R, s, pad, reach, sides, dark]);
+  }, [w, R, s, pad, reach, sides, dark, painted]);
   useLayoutEffect(() => {
-    if (w) paintEnd(bottom.current, "bottom", w, h, R, s, pad, reach, sides, dark);
-  }, [w, h, R, s, pad, reach, sides, dark]);
+    if (w && painted) paintEnd(bottom.current, "bottom", w, h, R, s, pad, reach, sides, dark);
+  }, [w, h, R, s, pad, reach, sides, dark, painted]);
 
   const settle = (delay) => (animate ? { className: "rim-in", style: { animationDelay: `${delay}ms` } } : { style: {} });
   const strip = (which, delay) => {
@@ -96,7 +107,7 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
 
   return (
     <div ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
-      {size ? (
+      {size && painted ? (
         <>
           {strip("left", 180)}
           {strip("right", 180)}
