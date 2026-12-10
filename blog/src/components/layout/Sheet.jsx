@@ -5,6 +5,7 @@ import { PebbleRim } from "@/components/pond/PebbleRim";
 import { usePondActive } from "@/components/pond/active";
 import { Dash } from "@/components/ui/Dash";
 import { setLenis, setScroller } from "@/lib/scroller";
+import { usePhone } from "@/lib/usePhone";
 import { cn } from "@/lib/utils";
 
 const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
@@ -16,13 +17,16 @@ const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home",
  * stones round it never move. On laptops every page gets a sheet of the same
  * size, centred, so moving between pages never resizes it.
  * An `aside` (big screens only) is a column down the left that stays still
- * while the rest scrolls beside it.
+ * while the rest scrolls beside it. Phones get none of this: a plain stitched
+ * page that the browser scrolls as normal.
  */
 export function Sheet({ aside, className, children }) {
   const pond = usePondActive();
+  const phone = usePhone();
   const ref = useRef(null);
 
   useEffect(() => {
+    if (phone) return undefined;
     const el = ref.current;
     setScroller(el);
     // keys scroll the page as they always did, even before anything's focused
@@ -45,14 +49,15 @@ export function Sheet({ aside, className, children }) {
       setLenis(null);
       setScroller(null);
     };
-  }, []);
+  }, [phone]);
 
   return (
-    <div className="flex h-dvh justify-center p-4 sm:p-6 md:p-9 lg:items-center lg:p-12">
+    <div className={cn("flex justify-center", phone ? "min-h-dvh p-2" : "h-dvh p-4 sm:p-6 md:p-9 lg:items-center lg:p-12")}>
       <div
         data-sheet
         className={cn(
-          "relative flex h-full w-full max-w-[76rem] flex-col rounded-[18px] bg-paper",
+          "relative flex w-full max-w-[76rem] flex-col rounded-[18px] bg-paper",
+          phone ? "min-h-[calc(100dvh-1rem)]" : "h-full",
           aside && "xl:flex-row",
           pond && "shadow-[0_24px_60px_-20px_rgb(0_20_25/0.55)]",
           "lg:h-[min(100%,52rem)]",
@@ -69,7 +74,10 @@ export function Sheet({ aside, className, children }) {
           ref={ref}
           data-scroller
           tabIndex={-1}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-[inherit] outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className={cn(
+            "flex flex-1 flex-col rounded-[inherit] outline-none",
+            !phone && "min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          )}
         >
           {children}
         </div>
