@@ -16,7 +16,10 @@ export function ThemeToggle({ className }) {
     const box = button.current.getBoundingClientRect();
     toggle({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   };
-  useHotkey("d", flip);
+  // a page can hold two of these (the post page's header one is hidden on big
+  // screens); only the one you can see answers the key, or the circle would
+  // grow from the hidden one's corner
+  useHotkey("d", () => button.current?.getClientRects().length && flip());
   return (
     <Tooltip label={<>{label} <Kbd>d</Kbd></>} className={className}>
       <button
