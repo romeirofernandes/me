@@ -59,7 +59,9 @@ export function Sheet({ aside, className, children }) {
           "relative flex w-full max-w-[76rem] flex-col rounded-[18px] bg-paper",
           phone ? "min-h-[calc(100dvh-1rem)]" : "h-full",
           aside && "xl:flex-row",
-          pond && "shadow-[0_24px_60px_-20px_rgb(0_20_25/0.55)]",
+          // in the pond the water draws the page's shadow (refracted, on the floor);
+          // here only the shade the stones throw onto the paper's edge, sun top left
+          pond && "shadow-[inset_4px_5px_9px_-5px_rgb(30_28_20/0.28)] dark:shadow-[inset_4px_5px_10px_-5px_rgb(0_0_0/0.6)]",
           "lg:h-[min(100%,52rem)]",
           className,
         )}

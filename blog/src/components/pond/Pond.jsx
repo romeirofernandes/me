@@ -2,12 +2,18 @@ import { useEffect, useRef } from "react";
 import { createWater } from "./water";
 import { drawFloor } from "./floor";
 import { Koi } from "./koi";
+import { LilyPad } from "./lily";
 import { seeded } from "./random";
 import { setPondActive } from "./active";
 
 // fewer, smaller fish on phones and tablets, where the strip of water is thin
 const school = (w) => (w < 640 ? { count: 5, size: 0.72 } : w < 1024 ? { count: 7, size: 0.85 } : { count: 9, size: 1 });
 const SCALE = 1; // floor and fish are drawn at css pixel size
+// How deep each fish swims, 0 just under the surface to 1 down by the floor.
+// Past halfway they're drawn on the deep layer, which the water blurs and fogs.
+const DEPTHS = [0.12, 0.82, 0.3, 0.95, 0.05, 0.68, 0.42, 0.88, 0.2];
+const DEEP = 0.55;
+const WATER = { light: "#1d4a3a", dark: "#04120d" };
 // If a machine can't keep up, the pond steps down a level rather than stutter:
 // fewer water pixels first, then fish redrawn every other frame.
 const LEVELS = [
@@ -33,12 +39,16 @@ export default function Pond() {
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const floor = document.createElement("canvas");
-    let fishCanvas = document.createElement("canvas");
-    let fishCtx = fishCanvas.getContext("2d");
+    // two layers: fish near the surface (and the lily pads), and fish deep down
+    let layers = [0, 1].map(() => {
+      const canvas = document.createElement("canvas");
+      return { canvas, ctx: canvas.getContext("2d"), boxes: [] };
+    });
     const rand = seeded(11);
     let w = 0;
     let h = 0;
     let fish = [];
+    let pads = [];
     let card = null;
     let dark = document.documentElement.classList.contains("dark");
     // phones and tablets start a step down: their GPUs are smaller, their pixels denser
@@ -52,6 +62,7 @@ export default function Pond() {
       card = r && r.width > 0 ? r : null;
       tight = !card || Math.min(card.left, w - card.right) < 70;
       for (const f of fish) f.edge = tight ? 12 : 50;
+      water.setSheet(card, w, h);
     };
 
     const paintFloor = () => {
@@ -68,15 +79,32 @@ export default function Pond() {
       // pass runs at half the css size
       const dpr = Math.min(devicePixelRatio || 1, LEVELS[level].dpr);
       water.resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(w / 3), Math.round(h / 3), Math.round(w / 2), Math.round(h / 2));
-      floor.width = fishCanvas.width = Math.round(w * SCALE);
-      floor.height = fishCanvas.height = Math.round(h * SCALE);
+      floor.width = Math.round(w * SCALE);
+      floor.height = Math.round(h * SCALE);
+      for (const layer of layers) {
+        layer.canvas.width = floor.width;
+        layer.canvas.height = floor.height;
+      }
       fresh = true;
       if (!fish.length) {
         const { count, size } = school(w);
-        fish = Array.from({ length: count }, (_, i) => new Koi(rand, w, h, i, size));
+        fish = Array.from({ length: count }, (_, i) => {
+          const depth = DEPTHS[i % DEPTHS.length];
+          // further down looks smaller and swims a touch slower
+          const f = new Koi(rand, w, h, i, size * (1 - depth * 0.26));
+          f.depth = depth;
+          f.layer = depth > DEEP ? 1 : 0;
+          return f;
+        });
+        // a few lily pads drift in the wider margins
+        if (w >= 1024) pads = [0, 1, 2].map((i) => new LilyPad(rand, 1, i === 1));
         readCard();
         // start them in the margins, not hidden under the page
         fish.forEach(settle);
+        pads.forEach((pad, i) => {
+          const home = padHome(i, 0);
+          if (home) pad.place(home.x, home.y);
+        });
       } else readCard();
       paintFloor();
       if (still && raf === 0 && tick > 0) frame(performance.now());
@@ -103,6 +131,25 @@ export default function Pond() {
       return { x: l, y: bt - s };
     };
 
+    // lily pads keep to their own spots on the same loop, between the fish
+    const padHome = (i, t) => {
+      if (!card || tight) return null;
+      const spots = [0.06, 0.4, 0.71];
+      const l = Math.max(45, card.left / 2);
+      const r = Math.min(w - 45, (card.right + w) / 2);
+      const tp = Math.max(45, Math.max(card.top, 0) / 2);
+      const bt = Math.min(h - 45, (Math.min(card.bottom, h) + h) / 2);
+      const loop = 2 * (r - l + bt - tp);
+      let s = ((spots[i] + t * 0.0012) % 1) * loop;
+      if (s < r - l) return { x: l + s, y: tp };
+      s -= r - l;
+      if (s < bt - tp) return { x: r, y: tp + s };
+      s -= bt - tp;
+      if (s < r - l) return { x: r - s, y: bt };
+      s -= r - l;
+      return { x: l, y: bt - s };
+    };
+
     // start every fish at its spot rather than wherever the dice landed
     const settle = (f, i) => {
       const home = homeFor(i, 0);
@@ -119,16 +166,16 @@ export default function Pond() {
     // fish layer to the GPU is nearly free in Chrome but slow in Safari, so the
     // first frames are timed; if it's slow, the layer moves to main memory and
     // only the patches round each fish are sent.
-    let boxes = [];
     let fresh = true;
     let patches = false;
     let uploads = [];
     const switchToPatches = () => {
-      const next = document.createElement("canvas");
-      next.width = fishCanvas.width;
-      next.height = fishCanvas.height;
-      fishCanvas = next;
-      fishCtx = next.getContext("2d", { willReadFrequently: true });
+      layers = layers.map(({ canvas: old }) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = old.width;
+        canvas.height = old.height;
+        return { canvas, ctx: canvas.getContext("2d", { willReadFrequently: true }), boxes: [] };
+      });
       patches = true;
       fresh = true;
     };
@@ -147,32 +194,45 @@ export default function Pond() {
       return [x0 - m, y0 - m, x1 + m, y1 + m];
     };
     const drawFish = () => {
-      const cw = fishCanvas.width;
-      const ch = fishCanvas.height;
-      fishCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-      if (fresh) fishCtx.clearRect(0, 0, w, h);
-      else for (const [x0, y0, x1, y1] of boxes) fishCtx.clearRect(x0, y0, x1 - x0, y1 - y0);
-      const next = fish.map(boxOf);
-      for (const f of fish) f.draw(fishCtx);
-      if (fresh || !patches) {
-        const t0 = performance.now();
-        water.setFish(fishCanvas);
-        fresh = false;
-        if (!patches && uploads.length < 30) {
-          uploads.push(performance.now() - t0);
-          if (uploads.length === 30 && uploads.sort((x, y) => x - y)[15] > 1.5) switchToPatches();
+      const tone = dark ? WATER.dark : WATER.light;
+      let uploadTime = 0;
+      layers.forEach((layer, k) => {
+        const { canvas: lc, ctx } = layer;
+        const cw = lc.width;
+        const ch = lc.height;
+        // fish first, then the pads on top: the fish slip underneath them
+        const things = k === 0 ? [...fish.filter((f) => f.layer === 0), ...pads] : fish.filter((f) => f.layer === 1);
+        ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        if (fresh) ctx.clearRect(0, 0, w, h);
+        else for (const [x0, y0, x1, y1] of layer.boxes) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+        const next = things.map(boxOf);
+        for (const f of things) {
+          if (f instanceof LilyPad) f.draw(ctx, dark);
+          // within a layer, the deeper ones still fade a little more
+          else f.draw(ctx, k === 1 ? (f.depth - DEEP) * 0.5 : f.depth * 0.35, tone);
         }
-      } else {
-        next.forEach((b, i) => {
-          const a = boxes[i] || b;
-          const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) * SCALE));
-          const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) * SCALE));
-          const x1 = Math.min(cw, Math.ceil(Math.max(a[2], b[2]) * SCALE));
-          const y1 = Math.min(ch, Math.ceil(Math.max(a[3], b[3]) * SCALE));
-          if (x1 > x0 && y1 > y0) water.patchFish(x0, y0, fishCtx.getImageData(x0, y0, x1 - x0, y1 - y0));
-        });
+        if (fresh || !patches) {
+          const t0 = performance.now();
+          water.setFish(k, lc);
+          uploadTime += performance.now() - t0;
+        }
+        else {
+          next.forEach((nb, i) => {
+            const a = layer.boxes[i] || nb;
+            const x0 = Math.max(0, Math.floor(Math.min(a[0], nb[0]) * SCALE));
+            const y0 = Math.max(0, Math.floor(Math.min(a[1], nb[1]) * SCALE));
+            const x1 = Math.min(cw, Math.ceil(Math.max(a[2], nb[2]) * SCALE));
+            const y1 = Math.min(ch, Math.ceil(Math.max(a[3], nb[3]) * SCALE));
+            if (x1 > x0 && y1 > y0) water.patchFish(k, x0, y0, ctx.getImageData(x0, y0, x1 - x0, y1 - y0));
+          });
+        }
+        layer.boxes = next;
+      });
+      if (!patches && !fresh && uploads.length < 30) {
+        uploads.push(uploadTime);
+        if (uploads.length === 30 && uploads.sort((x, y) => x - y)[15] > 3) switchToPatches();
       }
-      boxes = next;
+      fresh = false;
     };
 
     const onWater = (e) => !e.target.closest?.("[data-sheet], a, button, input, textarea, nav");
@@ -185,6 +245,7 @@ export default function Pond() {
       water.drop(x, y, 0.011, 0.32);
       setTimeout(() => water.drop(x, y, 0.005, -0.15), 60);
       for (const f of fish) f.scare(e.clientX, e.clientY, 260);
+      for (const pad of pads) pad.scare(e.clientX, e.clientY, 220);
       if (still) frame(performance.now());
     };
 
@@ -230,6 +291,7 @@ export default function Pond() {
           nextRain = now + 1500 + rand() * 2500;
         }
         fish.forEach((f, i) => f.update(dt, now / 1000, w, h, tight ? null : card, fish, homeFor(i, now / 1000)));
+        pads.forEach((pad, i) => pad.update(dt, now / 1000, padHome(i, now / 1000), card));
       }
       pending = Math.min(pending + (still ? SIM_STEP * 2 : dt), SIM_STEP * 10);
       while (pending >= SIM_STEP) {

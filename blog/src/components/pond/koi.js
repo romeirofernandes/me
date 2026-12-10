@@ -24,6 +24,7 @@ export class Koi {
     this.gap = this.length / SEGMENTS;
     this.base = (22 + rand() * 16) * Math.sqrt(size); // calm swimming speed, px per second
     this.edge = 50; // how close to the screen's edge it's happy to swim
+    this.layer = 0; // 0 just under the surface, 1 down near the bottom
     this.speed = this.base;
     this.angle = rand() * TAU;
     this.wander = 0;
@@ -132,8 +133,9 @@ export class Koi {
     }
 
     // give the others a little room
+    // (only the ones at its own depth: the others pass over or under)
     for (const other of school) {
-      if (other === this) continue;
+      if (other === this || other.layer !== this.layer || !other.points) continue;
       const dx = head.x - other.points[0].x;
       const dy = head.y - other.points[0].y;
       const d = Math.hypot(dx, dy);
@@ -325,20 +327,12 @@ export class Koi {
     ctx.restore();
   }
 
-  draw(ctx) {
+  // `haze` washes the fish towards the water's colour, the deeper it swims.
+  // Its shadow is the water shader's job: it knows how far down the floor is.
+  draw(ctx, haze = 0, water = "#14382c") {
     const { base } = this.variety;
     const w = this.width;
     const n = this.disp.length;
-
-    // shadow on the floor, offset like the sun is up and to the left
-    ctx.save();
-    ctx.translate(8, 11);
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = "#001014";
-    this.bodyPath(ctx);
-    ctx.fill();
-    this.fins(ctx, "#001014");
-    ctx.restore();
 
     // fins sit under the body and let the floor show through
     ctx.globalAlpha = 0.62;
@@ -485,6 +479,16 @@ export class Koi {
       ctx.beginPath();
       ctx.arc(ex - r * 0.35, ey - r * 0.35, r * 0.35, 0, TAU);
       ctx.fill();
+    }
+    if (haze > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.globalAlpha = haze;
+      ctx.fillStyle = water;
+      this.bodyPath(ctx);
+      ctx.fill();
+      this.fins(ctx, water);
+      ctx.restore();
     }
   }
 }

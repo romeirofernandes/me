@@ -278,12 +278,13 @@ function paintEnd(canvas, which, w, h, R, s, pad, reach, sides, dark) {
 export function PebbleLine({ vertical = false, className }) {
   const dark = useDark();
   const t = useMemo(() => {
+    // loose pebbles with gaps between them, resting in a groove cut into the page
     const r = run(
       vertical ? 61 : 43,
-      260,
-      (rand) => 2.2 + rand() * 1.9 + (rand() < 0.12 ? 1.2 : 0),
-      (rand) => 1.1 - rand() * 0.5,
-      (rand) => (rand() - 0.5) * 1.6,
+      320,
+      (rand) => 1.9 + rand() * 1.8 + (rand() < 0.15 ? 1.4 : 0),
+      (rand) => (rand() < 0.45 ? 0.8 - rand() * 0.4 : -(3 + rand() * 16)),
+      (rand) => (rand() - 0.5) * 1.2,
     );
     const pal = palette(dark);
     const canvas = document.createElement("canvas");
@@ -292,9 +293,14 @@ export function PebbleLine({ vertical = false, className }) {
     const [cw, ch] = vertical ? [thick, T] : [T, thick];
     const { ctx, dpr } = canvasFor(canvas, cw, ch);
     const mid = thick / 2;
-    ctx.fillStyle = pal.grit[0];
-    if (vertical) ctx.fillRect(mid - 1.1, 0, 2.2, T);
-    else ctx.fillRect(0, mid - 1.1, T, 2.2);
+    // the groove: a dark line with a lit lip on its far side, sun top left
+    const [shadow, lip] = pal.groove;
+    ctx.fillStyle = shadow;
+    if (vertical) ctx.fillRect(mid - 0.75, 0, 1.5, T);
+    else ctx.fillRect(0, mid - 0.75, T, 1.5);
+    ctx.fillStyle = lip;
+    if (vertical) ctx.fillRect(mid + 0.75, 0, 1, T);
+    else ctx.fillRect(0, mid + 0.75, T, 1);
     for (const st of r.stones) {
       for (const k of [-1, 0, 1]) {
         const along = st.at + k * T;
@@ -315,6 +321,9 @@ export function PebbleLine({ vertical = false, className }) {
           backgroundSize: vertical ? `${t.thick}px ${t.T}px` : `${t.T}px ${t.thick}px`,
           backgroundRepeat: vertical ? "repeat-y" : "repeat-x",
           backgroundPosition: "center",
+          // the rows thin out before they reach the rim, so they read as
+          // stones laid on the page rather than walls cutting it into boxes
+          maskImage: `linear-gradient(${vertical ? "to bottom" : "to right"}, transparent, #000 56px, #000 calc(100% - 56px), transparent)`,
         }}
       />
     </div>
