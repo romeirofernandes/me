@@ -42,7 +42,8 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   const top = useRef(null);
   const bottom = useRef(null);
   const size = useSize(ref);
-  const dark = useDark();
+  // the ring sits in the water, which is sunlit in both themes
+  const dark = false;
   const [animate] = useState(() => !seen);
 
   // phones and tablets have a thinner strip of water round the page, so smaller stones

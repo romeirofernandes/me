@@ -20,8 +20,17 @@
         if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.style.colorScheme = theme;
+        // Big screens get the pond. Mark it now, before anything paints, so the
+        // page is laid out for the water from the first frame rather than
+        // flashing the plain page first (phones keep the plain page; this is
+        // the same test as src/lib/usePhone.js).
+        if (!matchMedia("(max-width: 639px), (pointer: coarse) and (max-height: 500px)").matches) document.documentElement.setAttribute("data-pond", "");
       })();
     </script>
+    <style>
+      /* the water's colour, until the water itself has drawn */
+      html[data-pond] { background: #0d7a75; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

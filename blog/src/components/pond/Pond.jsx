@@ -33,7 +33,12 @@ export default function Pond() {
   useEffect(() => {
     const canvas = ref.current;
     const water = createWater(canvas);
-    if (!water) return undefined;
+    if (!water) {
+      // no WebGL2 after all: back to the plain page
+      delete document.documentElement.dataset.pond;
+      setPondActive(false);
+      return undefined;
+    }
     document.documentElement.dataset.pond = "";
     setPondActive(true);
 
@@ -50,7 +55,8 @@ export default function Pond() {
     let fish = [];
     let pads = [];
     let card = null;
-    let dark = document.documentElement.classList.contains("dark");
+    // the water looks the same in both themes: only the page goes dark
+    const dark = false;
     // phones and tablets start a step down: their GPUs are smaller, their pixels denser
     let level = matchMedia("(pointer: coarse)").matches ? 1 : 0;
     // with only a thin strip of water round the page (phones, tablets) the fish
@@ -300,6 +306,8 @@ export default function Pond() {
       }
       if (tick % LEVELS[level].fishEvery === 0 || still) drawFish();
       water.render(now / 1000, dark);
+      // the water fades in over its own colour once it has something to show
+      if (tick === 2) canvas.style.opacity = "1";
       if (!still) raf = requestAnimationFrame(frame);
     }
 
@@ -311,15 +319,6 @@ export default function Pond() {
         raf = requestAnimationFrame(frame);
       }
     };
-
-    const themeWatch = new MutationObserver(() => {
-      const next = document.documentElement.classList.contains("dark");
-      if (next === dark) return;
-      dark = next;
-      paintFloor();
-      if (still) frame(performance.now());
-    });
-    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     // phones fire a resize whenever the address bar slides; only redo the
     // water when the screen really changed size
@@ -341,7 +340,6 @@ export default function Pond() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelAnimationFrame(raf);
-      themeWatch.disconnect();
       removeEventListener("resize", onResize);
       removeEventListener("pointerdown", onDown);
       document.removeEventListener("visibilitychange", onVisible);
@@ -351,5 +349,5 @@ export default function Pond() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full" />;
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-700" />;
 }

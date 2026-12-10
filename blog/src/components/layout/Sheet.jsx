@@ -56,16 +56,15 @@ export function Sheet({ aside, className, children }) {
       <div
         data-sheet
         className={cn(
-          "relative flex w-full max-w-[76rem] flex-col rounded-[18px] bg-paper",
+          "relative flex w-full max-w-[76rem] flex-col rounded-[18px]",
+          !pond && "bg-paper",
           phone ? "min-h-[calc(100dvh-1rem)]" : "h-full",
           aside && "xl:flex-row",
-          // in the pond the water draws the page's shadow (refracted, on the floor);
-          // here only the shade the stones throw onto the paper's edge, sun top left
-          pond && "shadow-[inset_4px_5px_9px_-5px_rgb(30_28_20/0.28)] dark:shadow-[inset_4px_5px_10px_-5px_rgb(0_0_0/0.6)]",
           "lg:h-[min(100%,52rem)]",
           className,
         )}
       >
+        {pond ? <SoftEdge /> : null}
         {aside ? (
           <>
             <aside className="relative z-20 hidden w-[17rem] shrink-0 flex-col xl:flex">{aside}</aside>
@@ -77,7 +76,7 @@ export function Sheet({ aside, className, children }) {
           data-scroller
           tabIndex={-1}
           className={cn(
-            "flex flex-1 flex-col rounded-[inherit] outline-none",
+            "relative flex flex-1 flex-col rounded-[inherit] outline-none",
             !phone && "min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           )}
         >
@@ -91,6 +90,36 @@ export function Sheet({ aside, className, children }) {
           </svg>
         )}
       </div>
+    </div>
+  );
+}
+
+// How far in from the edge the paper takes to go from see-through to solid.
+const FEATHER = 30;
+const fade = (dir) => `linear-gradient(${dir}, rgb(0 0 0 / 0.3), #000 ${FEATHER}px, #000 calc(100% - ${FEATHER}px), rgb(0 0 0 / 0.3))`;
+
+/**
+ * The paper in the pond, with soft edges: towards the stones it thins out,
+ * and the water shows through it, blurred, as if the page were sitting just
+ * under the surface at its rim. The blur is only computed in four thin strips
+ * round the edge, which is all that's seen through.
+ */
+function SoftEdge() {
+  const strip = "absolute backdrop-blur-[9px] backdrop-saturate-[1.15]";
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit]">
+      <div className={cn(strip, "inset-x-0 top-0 rounded-t-[inherit]")} style={{ height: FEATHER }} />
+      <div className={cn(strip, "inset-x-0 bottom-0 rounded-b-[inherit]")} style={{ height: FEATHER }} />
+      <div className={cn(strip, "left-0")} style={{ top: FEATHER, bottom: FEATHER, width: FEATHER }} />
+      <div className={cn(strip, "right-0")} style={{ top: FEATHER, bottom: FEATHER, width: FEATHER }} />
+      <div
+        className="absolute inset-0 rounded-[inherit] bg-paper"
+        style={{
+          maskImage: `${fade("to right")}, ${fade("to bottom")}`,
+          maskComposite: "intersect",
+          WebkitMaskComposite: "source-in",
+        }}
+      />
     </div>
   );
 }

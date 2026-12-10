@@ -32,6 +32,23 @@ function buildTimeConfig(mode) {
   };
 }
 
+// The two fonts every page uses start downloading with the html, rather than
+// once the css has been fetched and read.
+function preloadFonts() {
+  return {
+    name: "preload-fonts",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        if (!ctx.bundle) return [];
+        return Object.keys(ctx.bundle)
+          .filter((f) => /(departure-mono-latin-400-normal|newsreader-latin-opsz-normal)-[\w-]+\.woff2$/.test(f))
+          .map((f) => ({ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/${f}`, crossorigin: "" }, injectTo: "head-prepend" }));
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   define: buildTimeConfig(mode),
   plugins: [
@@ -45,6 +62,7 @@ export default defineConfig(({ mode }) => ({
       }),
     },
     react({ include: /\.(jsx|js|mdx)$/ }),
+    preloadFonts(),
     tailwindcss(),
   ],
   resolve: {

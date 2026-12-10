@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 // Whether the pond is running, so the page can dress itself for it.
-let active = false;
+// index.html decides before the first paint; the pond confirms or undoes it.
+let active = typeof document !== "undefined" && document.documentElement.hasAttribute("data-pond");
 const listeners = new Set();
 
 export function setPondActive(value) {
