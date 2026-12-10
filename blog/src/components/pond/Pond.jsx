@@ -13,7 +13,7 @@ const SCALE = 1; // floor and fish are drawn at css pixel size
 // Past halfway they're drawn on the deep layer, which the water blurs and fogs.
 const DEPTHS = [0.12, 0.82, 0.3, 0.95, 0.05, 0.68, 0.42, 0.88, 0.2];
 const DEEP = 0.55;
-const WATER = { light: "#1d4a3a", dark: "#04120d" };
+const WATER = { light: "#04545a", dark: "#021417" };
 // If a machine can't keep up, the pond steps down a level rather than stutter:
 // fewer water pixels first, then fish redrawn every other frame.
 const LEVELS = [

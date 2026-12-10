@@ -227,7 +227,7 @@ void main() {
   float shelf = smoothstep(24.0, 170.0, sd);
   float depth = clamp(0.12 + shelf * 0.62 + (fbm(p * 1.4 + vec2(3.0, 7.0)) - 0.5) * 0.7, 0.0, 1.0);
 
-  vec3 fog = mix(vec3(0.075, 0.2, 0.17), vec3(0.012, 0.045, 0.04), u_dark);
+  vec3 fog = mix(vec3(0.004, 0.24, 0.27), vec3(0.003, 0.045, 0.05), u_dark);
   vec3 sun = vec3(1.0, 0.97, 0.85);
 
   // the floor: bent more and softer the deeper it lies
@@ -239,7 +239,7 @@ void main() {
   // sunlight on the floor: sharp nets in the shallows, faint and broad when deep
   float reach = 1.0 - depth * 0.62;
   col *= mix(1.0, mix(0.8, 1.06, clamp(c, 0.0, 1.0)), reach);
-  col += vec3(0.92, 1.0, 0.9) * c * mix(0.42, 0.16, u_dark) * (0.75 + L.a * 0.35) * reach;
+  col += vec3(0.9, 1.0, 0.96) * c * mix(0.42, 0.16, u_dark) * (0.75 + L.a * 0.35) * reach;
 
   // shadows on the floor. The higher something is, the further its shadow
   // falls and the softer it gets; and the deeper the water, the further still
@@ -276,7 +276,7 @@ void main() {
   col += sun * L.g * 2.0 * mix(0.07, 0.03, u_dark);
   // silt: a far layer, small and dim, and a near one, bigger and softer
   float far = motes(p, 70.0, 0.1, vec2(0.25, -0.12), t, 3.0);
-  col += mix(vec3(0.78, 0.9, 0.78), vec3(0.4, 0.55, 0.5), u_dark) * far * mix(0.09, 0.06, u_dark);
+  col += mix(vec3(0.85, 0.97, 0.92), vec3(0.4, 0.58, 0.55), u_dark) * far * mix(0.09, 0.06, u_dark);
 
   // the fish near the top: sharp, true colours, the light net running over their backs
   vec4 fish = texture(u_fish, fuv);
@@ -287,7 +287,7 @@ void main() {
     col = mix(col, fc2, fish.a);
   }
   float near = motes(p + g * 0.4, 22.0, 0.16, vec2(-0.35, 0.2), t, 9.0);
-  col += mix(vec3(0.85, 0.95, 0.85), vec3(0.45, 0.6, 0.55), u_dark) * near * mix(0.07, 0.05, u_dark);
+  col += mix(vec3(0.9, 1.0, 0.95), vec3(0.45, 0.62, 0.6), u_dark) * near * mix(0.07, 0.05, u_dark);
 
   // the surface itself: light catching the slopes, and sky reflected in it
   vec3 n = normalize(vec3(-g * 34.0, 1.0));
@@ -296,7 +296,7 @@ void main() {
   float spec = pow(max(dot(n, hv), 0.0), 24.0);
   col += smoothstep(0.15, 1.0, spec) * mix(0.3, 0.16, u_dark);
   // deep water mirrors more of the sky than the bright shallows do
-  col = mix(col, mix(vec3(0.85, 0.95, 0.9), vec3(0.2, 0.3, 0.28), u_dark), L.b * mix(0.06, 0.035, u_dark) * (0.6 + depth * 0.8));
+  col = mix(col, mix(vec3(0.86, 0.98, 0.96), vec3(0.16, 0.3, 0.3), u_dark), L.b * mix(0.06, 0.035, u_dark) * (0.6 + depth * 0.8));
   col *= 1.0 + dot(n.xy, vec2(-0.55, 0.75)) * 0.3;
 
   // sun glitter: tiny sharp sparkles where little wavelets catch the sun

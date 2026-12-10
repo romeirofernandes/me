@@ -97,7 +97,7 @@ html {
    still scrolls, and posts have their own reading rail */
 /* In the pond the page takes on the stones' warmth, so the paper, the rim
    and the water read as one scene: the same neutral as the river stones on
-   the light side, the pond's own green-black after dark. */
+   the light side, the pond's own teal-black after dark. */
 html[data-pond]:not(.dark) {
   --paper: oklch(0.968 0.006 95);
   --surface: oklch(0.992 0.004 95);
@@ -110,11 +110,11 @@ html[data-pond]:not(.dark) {
 }
 
 html[data-pond].dark {
-  --paper: oklch(0.165 0.008 165);
-  --surface: oklch(0.195 0.009 165);
-  --line: oklch(0.28 0.01 165);
-  --line-strong: oklch(0.35 0.012 165);
-  --stitch: oklch(0.4 0.012 165);
+  --paper: oklch(0.165 0.01 200);
+  --surface: oklch(0.195 0.011 200);
+  --line: oklch(0.28 0.012 200);
+  --line-strong: oklch(0.35 0.014 200);
+  --stitch: oklch(0.4 0.014 200);
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.05), 6px 12px 32px -16px oklch(0 0 0 / 0.6);
 }
 
