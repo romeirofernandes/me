@@ -36,7 +36,7 @@ export function PebbleRim({ radius = 18, scale = 1, className = "z-10" }) {
     <svg
       ref={ref}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 size-full overflow-visible [filter:drop-shadow(1px_2.5px_1.5px_rgb(0_12_16/0.45))] ${className}`}
+      className={`pointer-events-none absolute inset-0 size-full overflow-visible will-change-transform [filter:drop-shadow(1px_2.5px_1.5px_rgb(0_12_16/0.45))] ${className}`}
     >
       <Tones id={id} />
       {/* a bed of wet gravel under the stones, so no water shows between them */}
@@ -123,7 +123,7 @@ export function PebbleLine({ vertical = false, className }) {
     <svg
       ref={ref}
       aria-hidden="true"
-      className={`pointer-events-none overflow-visible [filter:drop-shadow(0.5px_1px_0.6px_rgb(0_12_16/0.4))] ${vertical ? "h-full w-px" : "h-px w-full"} ${className ?? ""}`}
+      className={`pointer-events-none overflow-visible will-change-transform [filter:drop-shadow(0.5px_1px_0.6px_rgb(0_12_16/0.4))] ${vertical ? "h-full w-px" : "h-px w-full"} ${className ?? ""}`}
     >
       <Tones id={id} />
       {vertical ? (

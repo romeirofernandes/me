@@ -7,6 +7,14 @@ import { setPondActive } from "./active";
 
 const FISH = 9;
 const SCALE = 1; // floor and fish are drawn at css pixel size
+// If a machine can't keep up, the pond steps down a level rather than stutter:
+// fewer water pixels first, then fish redrawn every other frame.
+const LEVELS = [
+  { dpr: 1.25, fishEvery: 1 },
+  { dpr: 1, fishEvery: 1 },
+  { dpr: 0.75, fishEvery: 2 },
+  { dpr: 0.6, fishEvery: 2 },
+];
 
 /**
  * A koi pond behind the page. Click the water for a ripple; click near a
@@ -24,14 +32,15 @@ export default function Pond() {
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const floor = document.createElement("canvas");
-    const fishCanvas = document.createElement("canvas");
-    const fishCtx = fishCanvas.getContext("2d");
+    let fishCanvas = document.createElement("canvas");
+    let fishCtx = fishCanvas.getContext("2d");
     const rand = seeded(11);
     let w = 0;
     let h = 0;
     let fish = [];
     let card = null;
     let dark = document.documentElement.classList.contains("dark");
+    let level = 0;
 
     const readCard = () => {
       const r = document.querySelector("[data-sheet]")?.getBoundingClientRect();
@@ -48,10 +57,11 @@ export default function Pond() {
       h = innerHeight;
       // the water is soft, so it doesn't need every retina pixel; the sunlight
       // pass runs at half the css size
-      const dpr = Math.min(devicePixelRatio || 1, 1.25);
+      const dpr = Math.min(devicePixelRatio || 1, LEVELS[level].dpr);
       water.resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(w / 3), Math.round(h / 3), Math.round(w / 2), Math.round(h / 2));
       floor.width = fishCanvas.width = Math.round(w * SCALE);
       floor.height = fishCanvas.height = Math.round(h * SCALE);
+      fresh = true;
       readCard();
       if (!fish.length) {
         fish = Array.from({ length: FISH }, (_, i) => new Koi(rand, w, h, i));
@@ -95,28 +105,64 @@ export default function Pond() {
       }
     };
 
-    // only wipe where each fish was last frame, not the whole screen
-    let dirty = [];
+    // Only wipe where each fish was last frame, then redraw. Handing the whole
+    // fish layer to the GPU is nearly free in Chrome but slow in Safari, so the
+    // first frames are timed; if it's slow, the layer moves to main memory and
+    // only the patches round each fish are sent.
+    let boxes = [];
+    let fresh = true;
+    let patches = false;
+    let uploads = [];
+    const switchToPatches = () => {
+      const next = document.createElement("canvas");
+      next.width = fishCanvas.width;
+      next.height = fishCanvas.height;
+      fishCanvas = next;
+      fishCtx = next.getContext("2d", { willReadFrequently: true });
+      patches = true;
+      fresh = true;
+    };
+    const boxOf = (f) => {
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const p of f.disp) {
+        x0 = Math.min(x0, p.x);
+        y0 = Math.min(y0, p.y);
+        x1 = Math.max(x1, p.x);
+        y1 = Math.max(y1, p.y);
+      }
+      const m = f.length * 0.5 + 16;
+      return [x0 - m, y0 - m, x1 + m, y1 + m];
+    };
     const drawFish = () => {
+      const cw = fishCanvas.width;
+      const ch = fishCanvas.height;
       fishCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-      if (dirty.length) for (const [x, y, bw, bh] of dirty) fishCtx.clearRect(x, y, bw, bh);
-      else fishCtx.clearRect(0, 0, w, h);
-      dirty = fish.map((f) => {
-        let x0 = Infinity;
-        let y0 = Infinity;
-        let x1 = -Infinity;
-        let y1 = -Infinity;
-        for (const p of f.disp) {
-          x0 = Math.min(x0, p.x);
-          y0 = Math.min(y0, p.y);
-          x1 = Math.max(x1, p.x);
-          y1 = Math.max(y1, p.y);
-        }
-        const m = f.length * 0.5 + 16;
-        return [x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m * 2];
-      });
+      if (fresh) fishCtx.clearRect(0, 0, w, h);
+      else for (const [x0, y0, x1, y1] of boxes) fishCtx.clearRect(x0, y0, x1 - x0, y1 - y0);
+      const next = fish.map(boxOf);
       for (const f of fish) f.draw(fishCtx);
-      water.setFish(fishCanvas);
+      if (fresh || !patches) {
+        const t0 = performance.now();
+        water.setFish(fishCanvas);
+        fresh = false;
+        if (!patches && uploads.length < 30) {
+          uploads.push(performance.now() - t0);
+          if (uploads.length === 30 && uploads.sort((x, y) => x - y)[15] > 1.5) switchToPatches();
+        }
+      } else {
+        next.forEach((b, i) => {
+          const a = boxes[i] || b;
+          const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) * SCALE));
+          const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) * SCALE));
+          const x1 = Math.min(cw, Math.ceil(Math.max(a[2], b[2]) * SCALE));
+          const y1 = Math.min(ch, Math.ceil(Math.max(a[3], b[3]) * SCALE));
+          if (x1 > x0 && y1 > y0) water.patchFish(x0, y0, fishCtx.getImageData(x0, y0, x1 - x0, y1 - y0));
+        });
+      }
+      boxes = next;
     };
 
     const onWater = (e) => !e.target.closest?.("[data-sheet], a, button, input, textarea, nav");
@@ -126,10 +172,30 @@ export default function Pond() {
       // a plop: the water is pushed down, then a little column springs back up
       const x = e.clientX / w;
       const y = e.clientY / h;
-      water.drop(x, y, 0.028, 1.1);
-      setTimeout(() => water.drop(x, y, 0.011, -0.55), 70);
+      water.drop(x, y, 0.013, 0.5);
+      setTimeout(() => water.drop(x, y, 0.005, -0.25), 60);
       for (const f of fish) f.scare(e.clientX, e.clientY, 260);
       if (still) frame(performance.now());
+    };
+
+    // every couple of seconds, check the frame rate and step down if it's poor
+    let spent = 0;
+    let counted = 0;
+    const watchSpeed = (dt) => {
+      // ignore the first second and a half: the page itself is still loading
+      if (still || tick < 90 || level === LEVELS.length - 1) return;
+      spent += dt;
+      if (++counted < 120) return;
+      if (spent / counted > 0.021) {
+        level++;
+        resize();
+      }
+      spent = 0;
+      counted = 0;
+    };
+    const resetSpeed = () => {
+      spent = 0;
+      counted = 0;
     };
 
     let raf = 0;
@@ -147,6 +213,7 @@ export default function Pond() {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       if (++tick % 20 === 0) readCard();
+      watchSpeed(dt);
       if (!still) {
         if (now > nextRain) {
           water.drop(rand(), rand(), 0.012 + rand() * 0.01, 0.08 + rand() * 0.1);
@@ -159,7 +226,7 @@ export default function Pond() {
         water.step();
         pending -= SIM_STEP;
       }
-      drawFish();
+      if (tick % LEVELS[level].fishEvery === 0 || still) drawFish();
       water.render(now / 1000, dark);
       if (!still) raf = requestAnimationFrame(frame);
     }
@@ -168,6 +235,7 @@ export default function Pond() {
       cancelAnimationFrame(raf);
       if (!document.hidden && !still) {
         prev = performance.now();
+        resetSpeed();
         raf = requestAnimationFrame(frame);
       }
     };

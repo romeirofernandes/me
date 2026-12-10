@@ -265,13 +265,13 @@ export class Koi {
     if (rays) {
       ctx.strokeStyle = "rgba(255,255,255,0.22)";
       ctx.lineWidth = 0.6;
+      ctx.beginPath();
       for (let r = 0; r < 5; r++) {
         const t = (r + 0.5) / 5;
-        ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.quadraticCurveTo(len * 0.5, (t - 0.5) * wide * 1.1, len * (0.75 + 0.2 * Math.sin(t * Math.PI)), (t - 0.62) * wide * 1.2);
-        ctx.stroke();
       }
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -313,13 +313,13 @@ export class Koi {
     if (rays) {
       ctx.strokeStyle = "rgba(255,255,255,0.2)";
       ctx.lineWidth = 0.6;
+      ctx.beginPath();
       for (let r = -3; r <= 3; r++) {
         const t = r / 3;
-        ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.quadraticCurveTo(len * 0.5, t * w * 0.5 + sway * 0.3, len * (0.95 - Math.abs(t) * 0.05 - (1 - Math.abs(t)) * 0.2), t * w * 1.3 + sway);
-        ctx.stroke();
       }
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -362,65 +362,71 @@ export class Koi {
       const off = spot.side * this.widthAt(spot.at);
       const cx = p.x + p.nx * off;
       const cy = p.y + p.ny * off;
+      // one path per patch: far cheaper to paint than a fill per blob
       ctx.fillStyle = spot.color;
+      ctx.beginPath();
       for (const blob of spot.blobs) {
-        ctx.beginPath();
-        ctx.ellipse(
-          cx + Math.cos(p.ang) * blob.dx * w + p.nx * blob.dy * w,
-          cy + Math.sin(p.ang) * blob.dx * w + p.ny * blob.dy * w,
-          w * spot.size * blob.r * 1.35,
-          w * spot.size * blob.r,
-          p.ang + blob.rot,
-          0,
-          TAU,
-        );
-        ctx.fill();
+        const ex = cx + Math.cos(p.ang) * blob.dx * w + p.nx * blob.dy * w;
+        const ey = cy + Math.sin(p.ang) * blob.dx * w + p.ny * blob.dy * w;
+        const er = w * spot.size * blob.r * 1.35;
+        const rot = p.ang + blob.rot;
+        ctx.moveTo(ex + Math.cos(rot) * er, ey + Math.sin(rot) * er);
+        ctx.ellipse(ex, ey, er, w * spot.size * blob.r, rot, 0, TAU);
       }
       for (const bit of spot.bits) {
         const rx = Math.cos(bit.a) * w * spot.size * 1.35 * bit.d;
         const ry = Math.sin(bit.a) * w * spot.size * bit.d;
-        ctx.beginPath();
-        ctx.arc(cx + Math.cos(p.ang) * rx + p.nx * ry, cy + Math.sin(p.ang) * rx + p.ny * ry, w * bit.r, 0, TAU);
-        ctx.fill();
+        const bx = cx + Math.cos(p.ang) * rx + p.nx * ry;
+        const by = cy + Math.sin(p.ang) * rx + p.ny * ry;
+        ctx.moveTo(bx + w * bit.r, by);
+        ctx.arc(bx, by, w * bit.r, 0, TAU);
       }
+      ctx.fill();
     }
 
     // gill covers: a soft curve on each side just behind the eyes
     const gill = this.at(0.17);
     ctx.strokeStyle = "rgba(0,0,0,0.13)";
     ctx.lineWidth = 0.9;
+    const gr = this.widthAt(0.17) * 0.95;
+    ctx.beginPath();
     for (const side of [1, -1]) {
-      ctx.beginPath();
-      ctx.arc(gill.x, gill.y, this.widthAt(0.17) * 0.95, gill.ang + side * 0.35, gill.ang + side * 1.25, side < 0);
-      ctx.stroke();
+      const a0 = gill.ang + side * 0.35;
+      ctx.moveTo(gill.x + Math.cos(a0) * gr, gill.y + Math.sin(a0) * gr);
+      ctx.arc(gill.x, gill.y, gr, a0, gill.ang + side * 1.25, side < 0);
     }
+    ctx.stroke();
 
     if (this.specks.length) {
       ctx.fillStyle = this.variety.speck;
+      ctx.beginPath();
       for (const k of this.specks) {
         const p = this.at(k.at);
         const off = k.side * this.widthAt(k.at);
-        ctx.beginPath();
-        ctx.arc(p.x + p.nx * off, p.y + p.ny * off, k.r * Math.max(0.6, w * 0.07), 0, TAU);
-        ctx.fill();
+        const r = k.r * Math.max(0.6, w * 0.07);
+        ctx.moveTo(p.x + p.nx * off + r, p.y + p.ny * off);
+        ctx.arc(p.x + p.nx * off, p.y + p.ny * off, r, 0, TAU);
       }
+      ctx.fill();
     }
 
     // scales: a fine net of little arcs over the back half of the body
     ctx.strokeStyle = "rgba(0,0,0,0.09)";
     ctx.lineWidth = 0.55;
+    ctx.beginPath();
     for (let f = 0.2; f < 0.82; f += 0.055) {
       const p = this.at(f);
       const half = this.widthAt(f);
+      const a0 = p.ang + Math.PI * 0.55;
       for (let s = -2; s <= 2; s++) {
         const o = (s / 2.6) * half + ((Math.round(f * 18) % 2) * half) / 5.2;
         const x = p.x + p.nx * o;
         const y = p.y + p.ny * o;
-        ctx.beginPath();
-        ctx.arc(x, y, w * 0.16, p.ang + Math.PI * 0.55, p.ang + Math.PI * 1.45);
-        ctx.stroke();
+        ctx.moveTo(x + Math.cos(a0) * w * 0.16, y + Math.sin(a0) * w * 0.16);
+        ctx.arc(x, y, w * 0.16, a0, p.ang + Math.PI * 1.45);
       }
     }
+    ctx.stroke();
 
     // round the body off: darker at the flanks, light down the spine
     ctx.lineJoin = "round";

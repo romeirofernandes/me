@@ -178,7 +178,8 @@ void main() {
 
   vec3 floorc = texture(u_floor, v_uv + g * 0.05).rgb;
   // fish swim between the floor and the surface, so they bend a bit less
-  vec4 fish = texture(u_fish, v_uv + g * 0.035);
+  vec2 fuv = v_uv + g * 0.035;
+  vec4 fish = texture(u_fish, vec2(fuv.x, 1.0 - fuv.y));
   vec3 col = mix(floorc, mix(fish.rgb, floorc, 0.12), fish.a);
 
   vec3 sun = vec3(1.0, 0.97, 0.85);
@@ -356,15 +357,19 @@ export function createWater(canvas) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     },
-    // the fish change every frame: refill the texture in place, don't reallocate it
+    // the whole fish layer, refilled in place unless its size changed.
+    // Rows stay top-down (flipping on upload is slow); the shader flips.
     setFish(source) {
       gl.bindTexture(gl.TEXTURE_2D, fishTex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       if (fishSize[0] !== source.width || fishSize[1] !== source.height) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         fishSize = [source.width, source.height];
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    },
+    // or just the patches round each fish, where whole uploads are slow
+    patchFish(x, y, pixels) {
+      gl.bindTexture(gl.TEXTURE_2D, fishTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     },
     render(time, dark) {
       // the sunlight, at half resolution
