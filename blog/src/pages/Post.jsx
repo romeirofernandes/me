@@ -1,9 +1,8 @@
-import { Suspense, lazy, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { MDXProvider } from "@mdx-js/react";
 import { m, useReducedMotion } from "motion/react";
-import { getPost, loadPost, neighbours, formatDate, compact } from "@/lib/posts";
-import { loadJustify } from "@/lib/justify";
+import { getPost, neighbours, formatDate, compact } from "@/lib/posts";
+import { readBody } from "@/lib/body";
 import { usePostViews } from "@/lib/views";
 import { useTitle } from "@/lib/useTitle";
 import { EASE_OUT, blurIn } from "@/lib/motion";
@@ -16,12 +15,6 @@ import { RailPage } from "@/components/layout/SideRail";
 import { LINKS } from "@/content/links";
 import NotFound from "./NotFound";
 
-const bodies = new Map();
-const bodyFor = (slug) => {
-  if (!bodies.has(slug)) bodies.set(slug, lazy(() => Promise.all([loadPost(slug), loadJustify()]).then(([Body]) => ({ default: Body }))));
-  return bodies.get(slug);
-};
-
 export default function Post() {
   const { slug } = useParams();
   const post = getPost(slug);
@@ -30,10 +23,11 @@ export default function Post() {
 }
 
 function Article({ post }) {
+  // suspends until the body is here, before any hook below runs
+  const Body = readBody(post.slug);
   useTitle(post.title, post.description);
   const views = usePostViews(post.slug);
   const reduced = useReducedMotion();
-  const Body = useMemo(() => bodyFor(post.slug), [post.slug]);
   const { older, newer } = neighbours(post.slug);
 
   return (
@@ -87,9 +81,7 @@ function Article({ post }) {
             {/* the body sharpens in a paragraph at a time, after the title */}
             <div className="prose stagger mx-auto mt-12 max-w-[38rem] [--from:320ms]">
               <MDXProvider components={mdxComponents}>
-                <Suspense fallback={<Placeholder />}>
-                  <Body />
-                </Suspense>
+                <Body />
               </MDXProvider>
             </div>
 
@@ -133,15 +125,5 @@ function Step({ to, label, children }) {
     <Link to={`/blogs/${to.slug}`} aria-label={`${label}: ${to.title}`} className={`${className} text-muted hover:bg-accent-wash hover:text-accent active:scale-90`}>
       {children}
     </Link>
-  );
-}
-
-function Placeholder() {
-  return (
-    <div className="flex flex-col gap-3" aria-hidden="true">
-      {[100, 92, 97, 60].map((w, i) => (
-        <span key={i} className="h-4 animate-pulse rounded-sm bg-line" style={{ width: `${w}%`, animationDelay: `${i * 80}ms` }} />
-      ))}
-    </div>
   );
 }

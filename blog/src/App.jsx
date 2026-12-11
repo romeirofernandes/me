@@ -4,12 +4,14 @@ import { LazyMotion, domMax, MotionConfig } from "motion/react";
 import { Analytics } from "@vercel/analytics/react";
 import { getScroller } from "./lib/scroller";
 import { usePhone } from "./lib/usePhone";
+import { preloadAll } from "./lib/body";
 import Home from "./pages/Home";
 import Post from "./pages/Post";
 import NotFound from "./pages/NotFound";
 
-const Hackathons = lazy(() => import("./pages/Hackathons"));
-const Resources = lazy(() => import("./pages/Resources"));
+const pages = { hackathons: () => import("./pages/Hackathons"), resources: () => import("./pages/Resources") };
+const Hackathons = lazy(pages.hackathons);
+const Resources = lazy(pages.resources);
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const SendMail = lazy(() => import("./pages/SendMail"));
 const Pond = lazy(() => import("./components/pond/Pond"));
@@ -20,7 +22,9 @@ export default function App() {
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <ScrollReset />
-        <Suspense>
+        <Preload />
+        {/* a page still on its way shows the same bare sheet as the first frame */}
+        <Suspense fallback={<Shell />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/blogs/:slug" element={<Post />} />
@@ -54,6 +58,28 @@ function ScrollReset() {
     else (getScroller() ?? window).scrollTo(0, 0);
   }, [pathname, hash]);
   return null;
+}
+
+// After the first page settles, everything else is fetched in the background,
+// so moving around never waits on the network.
+function Preload() {
+  useEffect(() => {
+    const id = setTimeout(() => {
+      preloadAll();
+      Object.values(pages).forEach((load) => load().catch(() => {}));
+    }, 800);
+    return () => clearTimeout(id);
+  }, []);
+  return null;
+}
+
+// The blank sheet index.html draws on the first frame (styled there).
+function Shell() {
+  return (
+    <div className="shell" aria-hidden="true">
+      <div />
+    </div>
+  );
 }
 
 // Phones keep it plain; the pond (and its download) is for bigger screens.
