@@ -216,7 +216,7 @@ button {
 /* the stones round the sheet surface slowly out of the water, all at once:
    a long, even fade that sharpens as it comes, without sliding */
 .rim-in {
-  animation: rim-surface 1.8s cubic-bezier(0.45, 0, 0.25, 1) both;
+  animation: rim-surface 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 
 @keyframes rim-surface {
