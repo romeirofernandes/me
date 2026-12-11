@@ -247,9 +247,6 @@ void main() {
   vec2 fall = vec2(1.0, 1.35) / u_res * (0.55 + depth * 0.9);
   float shade = texture(u_fishDeep, fuv - fall * 6.0, 1.4).a * 0.4;
   shade += texture(u_fish, fuv - fall * 19.0, 2.6).a * 0.42;
-  // the page itself floats on the stones and throws a wide soft shadow
-  float page = 1.0 - smoothstep(-30.0, 46.0, sheetSdf(sp - vec2(16.0, 24.0) * (0.6 + depth)));
-  shade += page * 0.3;
   // and the water darkens where it laps into the gaps between the stones
   shade += (1.0 - smoothstep(8.0, 26.0, sd)) * 0.2;
   col *= 1.0 - min(shade, 0.75);
