@@ -52,7 +52,12 @@ export function Sheet({ aside, className, children }) {
   }, [phone]);
 
   return (
-    <div className={cn("flex justify-center", phone ? "min-h-dvh p-2" : "h-dvh p-4 sm:p-6 md:p-9 lg:items-center lg:p-12")}>
+    <div
+      className={cn("flex justify-center", phone ? "min-h-dvh p-2" : "h-dvh items-center")}
+      // the water round the sheet grows with the window, so at any size there's
+      // a real band of pond (fish, pads, light) to see around the page
+      style={phone ? undefined : { padding: "clamp(1.5rem, 11vh, 7.5rem) clamp(2rem, 10vw, 13rem)" }}
+    >
       <div
         data-sheet
         className={cn(
