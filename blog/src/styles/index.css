@@ -213,9 +213,17 @@ button {
   }
 }
 
-/* the stones round the sheet settle in, a piece at a time */
+/* the stones round the sheet surface slowly out of the water, all at once:
+   a long, even fade that sharpens as it comes, without sliding */
 .rim-in {
-  animation: blur-rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: rim-surface 1.8s cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+@keyframes rim-surface {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
 }
 
 /* pages arrive a piece at a time, each one sharpening out of a blur */
