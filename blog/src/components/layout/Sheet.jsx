@@ -79,6 +79,9 @@ export function Sheet({ aside, className, children }) {
             "relative flex flex-1 flex-col rounded-[inherit] outline-none",
             !phone && "min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           )}
+          // over the pond the words fade in and out at the top and bottom, so
+          // they sink into the paper instead of being cut off by its edge
+          style={pond && !phone ? { maskImage: SINK } : undefined}
         >
           {children}
         </div>
@@ -98,6 +101,7 @@ export function Sheet({ aside, className, children }) {
 // and how wide the blurred band under it is (wider, so its square inner
 // corners stay hidden under solid paper).
 const FEATHER = 30;
+const SINK = "linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent)";
 const BAND = 52;
 
 /**

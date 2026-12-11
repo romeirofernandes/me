@@ -55,7 +55,7 @@ function Article({ post }) {
             </p>
           </div>
 
-          <article className="rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
+          <article className="card rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
             <m.header
               initial="hidden"
               animate="visible"

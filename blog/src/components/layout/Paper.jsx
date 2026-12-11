@@ -20,7 +20,7 @@ export function Paper({ crumb, meta, title, intro, children }) {
         <span className="truncate text-ink">{crumb}</span>
       </p>
 
-      <article className="rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
+      <article className="card rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
         <m.header
           initial="hidden"
           animate="visible"

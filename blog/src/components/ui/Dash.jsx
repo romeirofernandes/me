@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils";
 export function Dash({ vertical = false, className }) {
   const pond = usePondActive();
   if (pond) {
-    // fades out at both ends, so it never runs into the stones
-    const fade = `linear-gradient(${vertical ? "to bottom" : "to right"}, transparent, #000 40px, #000 calc(100% - 40px), transparent)`;
+    // fades out at both ends, so it never runs into the stones; the tall
+    // column rule fades over a quarter of its length, so it melts into the paper
+    const edge = vertical ? "25%" : "40px";
+    const fade = `linear-gradient(${vertical ? "to bottom" : "to right"}, transparent, #000 ${edge}, #000 calc(100% - ${edge}), transparent)`;
     return <div aria-hidden="true" className={cn("pointer-events-none bg-line", vertical ? "h-full w-px" : "h-px w-full", className)} style={{ maskImage: fade }} />;
   }
   return (

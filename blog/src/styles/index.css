@@ -118,6 +118,12 @@ html[data-pond].dark {
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.05), 6px 12px 32px -16px oklch(0 0 0 / 0.6);
 }
 
+/* over the pond the post is set straight onto the paper, not on a card above it */
+html[data-pond] .card {
+  background: transparent;
+  box-shadow: none;
+}
+
 html[data-pond] {
   scrollbar-gutter: auto;
   scrollbar-width: none;
