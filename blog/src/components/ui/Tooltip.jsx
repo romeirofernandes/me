@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,19 @@ export function Tooltip({ label, side = "bottom", open: allowed = true, classNam
   const [hover, setHover] = useState(false);
   const id = useId();
   const show = hover && allowed;
+  const tip = useRef(null);
+  const [nudge, setNudge] = useState(0);
+  // the page scrolls inside a rounded sheet that clips (and fades) its edges,
+  // so a tip that would run past the sheet slides back in to stay whole
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!show || !el) return;
+    const room = (el.closest("[data-scroller]") ?? document.documentElement).getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const pad = 16;
+    const delta = Math.min(0, room.right - pad - r.right) || Math.max(0, room.left + pad - r.left);
+    if (delta) setNudge((n) => n + delta);
+  }, [show]);
   return (
     <span
       className={cn("relative inline-flex", className)}
@@ -24,8 +37,10 @@ export function Tooltip({ label, side = "bottom", open: allowed = true, classNam
       <AnimatePresence>
         {show && (
           <m.span
+            ref={tip}
             id={id}
             role="tooltip"
+            style={{ marginLeft: nudge }}
             initial={{ opacity: 0, y: side === "bottom" ? -3 : 3, scale: 0.96, filter: "blur(2px)" }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
