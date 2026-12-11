@@ -71,12 +71,12 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   const w = size?.w ?? 0;
   const h = size?.h ?? 0;
   useLayoutEffect(() => {
-    if (w && painted) paintEnd(top.current, "top", w, h, R, s, pad, reach, sides, dark);
+    if (w && tiles) paintEnd(top.current, "top", w, h, R, s, pad, reach, sides, dark);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the top end doesn't care how tall the page is
-  }, [w, R, s, pad, reach, sides, dark, painted]);
+  }, [w, R, s, pad, reach, sides, dark, tiles]);
   useLayoutEffect(() => {
-    if (w && painted) paintEnd(bottom.current, "bottom", w, h, R, s, pad, reach, sides, dark);
-  }, [w, h, R, s, pad, reach, sides, dark, painted]);
+    if (w && tiles) paintEnd(bottom.current, "bottom", w, h, R, s, pad, reach, sides, dark);
+  }, [w, h, R, s, pad, reach, sides, dark, tiles]);
 
   const settle = (delay) => (animate ? { className: "rim-in", style: { animationDelay: `${delay}ms` } } : { style: {} });
   const strip = (which, delay) => {
@@ -104,12 +104,13 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
 
   return (
     <div ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
-      {size && painted ? (
+      {/* the whole ring settles in at once, when the sides are ready too */}
+      {size && tiles ? (
         <>
-          {tiles ? strip("left", 180) : null}
-          {tiles ? strip("right", 180) : null}
-          {end(top, "top", 60)}
-          {end(bottom, "bottom", 320)}
+          {strip("left", 0)}
+          {strip("right", 0)}
+          {end(top, "top", 0)}
+          {end(bottom, "bottom", 0)}
         </>
       ) : null}
     </div>
