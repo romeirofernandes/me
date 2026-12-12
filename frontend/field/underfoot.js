@@ -65,10 +65,15 @@ export const terrainDetail=`
   // Refracted bands of sunlight intersect on the seabed.
   float wet=1.-smoothstep(57.25,58.,length(q));
   if(wet>.01){
-    float band=sin(dot(q,vec3(2.3,1.9,3.21))+weather*.93+lo*3.)
-              +sin(dot(q,vec3(-1.9,3.25,.74))-weather*.82+patchiness*4.);
-    float lace=1.-smoothstep(.02,.22+footprint*2.,abs(band+.08*mid));
-    diffuseColor.rgb+=vec3(.15,.32,.24)*lace*wet*smoothstep(37.,54.,length(q))*(1.-smoothstep(.044,.24,footprint));
+    vec3 ripple=q+vec3(.15,-.17,.21)*sin(q.yzx*1.74+weather*.56)+lo*.39+patchiness*.91;
+    vec3 wave=vec3(dot(ripple,vec3(3.32,1.05,1.94)),dot(ripple,vec3(-2.27,2.81,1.03)),dot(ripple,vec3(.64,-2.13,3.9)));
+    vec3 light=cos(wave+weather*vec3(.88,-.63,.49)+.82*sin(wave.yzx*.72+weather*.53));
+    float band=light.x+.68*light.y+.52*light.z+mid*.29;
+    float lace=1.-smoothstep(.0,.18+footprint*1.6,abs(band));
+    float rays=smoothstep(.05,.69,.32-lo+.44*light.y);
+    float sand=sin(7.9*q.x+3.1*q.z+lo*2.4+4.9*patchiness);
+    diffuseColor.rgb*=1.+(.063*sand+.24*lo)*wet*fine;
+    diffuseColor.rgb+=vec3(.20,.38,.27)*lace*wet*(.24+.88*rays)*smoothstep(37.,54.,length(q))*(1.-smoothstep(.044,.24,footprint));
   }
 `;
 

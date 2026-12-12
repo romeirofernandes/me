@@ -1,6 +1,9 @@
+import {underwater} from "./underwater.js";
+import {pondKoi,reefSchools} from "./fish.js";
+import {jellyColony} from "./moon-jelly.js";
 import { bicycle,poseCyclist } from "./bicycle.js";
 import { bicycles } from "./cycling.js";
-import { oceanTime,waveHeight } from "./waves.js";
+import { habitatTime,oceanTime,waveHeight } from "./waves.js";
 import { condensation } from "./condensation.js";
 import { createJet } from "./jet.js";
 import { renderBudget } from "./quality.js";
@@ -13,22 +16,24 @@ import {campfire} from "./camp.js";
 import {trailMarker,markerObstacles,timberJetty} from "./landmarks.js";
 import {lighthouse} from "./lighthouse.js";
 import {jellyfish,jellyHeight,jellyPulse} from "./reef.js";
-import {reefBed,jellyHalo} from "./reef-model.js";
+import {reefBed} from "./reef-model.js";
 import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
 import {course,plotPoint,roomPoint} from './places.js';
 import {cottage,mooringPad,pageDisplay} from "./cottages.js";
 import {hearth,houses,insideHouse,solids,offsets} from "./places.js";
-import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
+import {gulls} from "./gulls.js";
+import {pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { gripOars, skiff } from "./skiff.js";
-import { poseOar,floatBoat,boatDesigns } from "./rowing.js";
+import { anchorage,poseOar,floatBoat,boatDesigns } from "./rowing.js";
 import * as T from "three";
 import { meadow } from "./meadow.js";
 import { terrain, grove } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
-import { balloon, wildlife } from "./residents.js";
+import { balloon } from "./residents.js";
+import { sailboat } from "./sloop.js";
 import { ground, pond } from "./island.js";
 export function createWorld(canvas, sites, collections) {
   const constrained = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
@@ -70,16 +75,17 @@ export function createWorld(canvas, sites, collections) {
   let lastShadow = -Infinity;
   const { sky, sea, uniforms } = atmosphere();
   scene.add(sky);
+  const waterLight=underwater(scene);
   const grass = meadow(uniforms.time),
     land = terrain(uniforms.time);
   land.receiveShadow = true;
-  const forest=grove(24,uniforms.time), reefs=reefBed(30);
-  world.add(land, ...grass.cells, ...forest, ...reefs);
+  const forest=grove(24,uniforms.time), reefs=reefBed(30,uniforms.time);
+  world.add(land, ...grass.cells, ...forest);
   let craft = balloon();
   const jet=createJet();
   world.add(jet.root);
   const player = traveler(),
-    { fish, jelly, sail } = wildlife();
+    sail = sailboat();
   let boat = skiff("reed");
   const boats={reed:boat,heron:skiff("heron"),tern:skiff("tern")}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
   const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
@@ -119,27 +125,13 @@ export function createWorld(canvas, sites, collections) {
     balloon.add(flames[id]);
   }
   world.add(boat.root, craft, player.root, sail);
-  sail.position.set(-28, 0, 94);
-  const school=Array.from({length:10},()=>fish.clone()),
-    reef = [],
-    birds = [];
-  world.add(...school);
+  const school=pondKoi(uniforms.time), shoals=reefSchools(uniforms.time),
+    reef = jellyColony(jellyfish),
+    {birds,update:flyGulls}=gulls();
+  world.add(...school,...shoals.fish);
 
-  const halo=jellyHalo();
-  for(const animal of jellyfish){
-    const obj=jelly.clone();
-    obj.material=jelly.material.clone();
-    obj.material.emissive.setHex(0x72e5dc);
-    const aura=new T.Sprite(halo.clone());
-    aura.position.y=.26;
-    aura.scale.setScalar(2.8);
-    obj.add(aura);
-    obj.userData.aura=aura;
-    obj.position.set(animal.x,animal.depth,animal.z);
-    reef.push(obj);
-    world.add(obj);
-  }
-  for(let i=0;i<8;i++){const bird=gull();world.add(bird);birds.push(bird)}
+  world.add(...reef);
+  world.add(...birds);
   const dock=timberJetty();
   world.add(dock);
   const markers = sites.map(site => {
@@ -179,7 +171,7 @@ export function createWorld(canvas, sites, collections) {
     sail,
     shadow,
     ...butterflies.sprites,
-    ...school,
+    ...school,...shoals.fish,
     ...birds,
     ...extraFleet,...reef,...crumbs,...interior,...markers,camp.root,dock,beacon.root,sock.mesh,readingLight,landingLight,...tracks,
   ]);
@@ -188,12 +180,12 @@ export function createWorld(canvas, sites, collections) {
     if (moving.has(obj)) anchors.push(mobileAnchor(world, obj));
     else bend(obj);
   }
-  world.add(...grass.tufts);
+  world.add(...grass.tufts,...reefs);
   const patches=[...forest,...reefs,...grass.cells,...grass.tufts].map(mesh=>{
     const {center,radius:size}=mesh.boundingSphere??mesh.geometry.boundingSphere;
     const z=radius*Math.asin(center.z/center.length());
     const x=radius*Math.atan2(center.x,center.y);
-    return {mesh,x,z,size,reef:reefs.includes(mesh),meadow:mesh.isInstancedMesh||grass.cells.includes(mesh)};
+    return {mesh,x,z,size,reef:reefs.includes(mesh),meadow:grass.tufts.includes(mesh)||grass.cells.includes(mesh)};
   });
   world.add(sea,flies.group);
   const trails=condensation(world,jet.root);
@@ -217,7 +209,7 @@ export function createWorld(canvas, sites, collections) {
   }
   // Store impacts in the sea's own coordinates so a wake stays behind the mover.
   const jeepWake={};
-  let nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
+  let nextLap=0, nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
   function waterImpact(contact,t,effort){
       const lat=contact.z/radius,lon=contact.x/radius;
       uniforms.impacts.value[nextImpact].set(radius*Math.sin(lon)*Math.cos(lat),radius*Math.cos(lon)*Math.cos(lat),radius*Math.sin(lat),t);
@@ -264,6 +256,7 @@ export function createWorld(canvas, sites, collections) {
       camera.updateProjectionMatrix();
     }
     const dt = prev < 0 ? 0 : Math.max(0, Math.min(0.1, t - prev));
+    const nature=habitatTime(s,t);
     const tide = uniforms.tide.value = oceanTime(s,t);
     prev = t;
     craft=balloons[s.balloon.id];boat=boats[s.boat.id];
@@ -385,13 +378,13 @@ export function createWorld(canvas, sites, collections) {
    let closest=null, gap=8;
    for(const animal of jellyfish){
      const [east,north]=roomPoint(s,animal.x,animal.z);
-     const distance=Math.hypot(east,north,jellyHeight(animal,t)-s.y-1);
+     const distance=Math.hypot(east,north,jellyHeight(animal,nature)-s.y-1);
      if(distance<gap){closest=animal;gap=distance}
    }
    if(closest){
-     readingLight.position.set(closest.x,jellyHeight(closest,t)+.3,closest.z);
+     readingLight.position.set(closest.x,jellyHeight(closest,nature)+.3,closest.z);
      readingLight.color.setHex(0x8be5d9);
-     readingLight.intensity=(1-T.MathUtils.smoothstep(gap,4,8))*(2+.4*jellyPulse(closest,t));
+     readingLight.intensity=(1-T.MathUtils.smoothstep(gap,4,8))*(2+.4*jellyPulse(closest,nature));
    }
  }
  const first=s.first||indoors;
@@ -443,7 +436,7 @@ export function createWorld(canvas, sites, collections) {
       for(const animal of jellyfish){
         const [east,north,up]=roomPoint(s,animal.x,animal.z);
         if(!Number.isFinite(east))continue;
-        const r=radius+jellyHeight(animal,t);
+        const r=radius+jellyHeight(animal,nature);
         const x=east*r*up/radius, y=r*up-radius-eye.y, z=-north*r*up/radius;
         const along=x*ray.x+y*ray.y+z*ray.z;
         if(along<0||along>clear+.8)continue;
@@ -487,14 +480,15 @@ export function createWorld(canvas, sites, collections) {
       surface=waveHeight(p.x,p.z,tide);
     }
     const under = uniforms.submerged.value = altitude < surface;
+    waterLight(s,t,day,uniforms.sun.value,under);
     sea.material.side = under ? T.BackSide : T.FrontSide;
     sky.visible = !under;
     sky.material.uniforms.orbit.value=orbit;
     sky.position.copy(camera.position);
     sky.rotation.y=-(s.frameTurn||0);
     scene.background ??= new T.Color();
-    scene.background.set(under ? 0x276071 : 0x263449);
-    scene.fog.color.set(under ? 0x306b78 : day > 0.5 ? 0xbacfd2 : 0x505a79);
+    scene.background.set(under ? 0x12506a : 0x263449);
+    scene.fog.color.set(under ? 0x206b81 : day > 0.5 ? 0xbacfd2 : 0x505a79);
     scene.fog.color.multiplyScalar(1-.58*night);
     if(under){
       const dim=.38+.62*day*(1-T.MathUtils.smoothstep(-s.y,1,16));
@@ -544,29 +538,19 @@ export function createWorld(canvas, sites, collections) {
       anchors.push(mobileAnchor(world,crumb));
     }
     pondLife(school,crumbs,s,t,dt);
+    shoals.update(s,nature,under);
     reef.forEach((obj, i) => {
-      obj.visible = under || s.y < -.8;
-      const animal=jellyfish[i], pulse=jellyPulse(animal,t);
-      obj.position.y=jellyHeight(animal,t);
-      obj.scale.y=1+.1*pulse;
-      const darkness=1-day*(1-T.MathUtils.smoothstep(-obj.position.y,1,10));
-      obj.material.emissiveIntensity=.05+darkness*(.58+.25*pulse);
-      obj.userData.aura.material.opacity=darkness*(.44+.14*pulse);
-
+      obj.visible=(under||s.y<-.8)&&course(s,jellyfish[i]).distance<23;
+      if(obj.visible)obj.userData.update(nature,day);
     });
-    birds.forEach((b, i) => {
-      const a = t * 0.11 + i;
-      b.position.set(
-        18 * Math.sin(a),
-        12 + i * 0.65 + Math.sin(a),
-        27 + 12 * Math.cos(a),
-      );
-      b.rotation.y = a + 1.57;
-      b.children.slice(1).forEach(
-        (m, j) => (m.rotation.z = (j ? 1 : -1) * Math.sin(t * 4 + i) * 0.44),
-      );
-    });
-    sail.rotation.z = 0.035 * Math.sin(t * 0.7);
+    flyGulls(s,nature,under);
+    sail.userData.update(s,tide,nature);
+    if(sail.visible&&t>=nextLap&&course(s,anchorage).distance<22){
+      const side=sail.rotation.z>0?1:-1;
+      const crest=plotPoint(anchorage,side*1.04,Math.sin(t*2));
+      waterImpact(crest,t,.21+Math.abs(sail.rotation.z));
+      nextLap=t+.62;
+    }
     disturbWater(s,t,speed);
     // Floating Jeeps leave a wake from the propeller and a bow wave at speed.
     for(const v of Object.values(s.fleet)){

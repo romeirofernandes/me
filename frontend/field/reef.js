@@ -2,7 +2,7 @@ import {ground} from "./island.js";
 import {plotPoint, roomPoint} from "./places.js";
 import {bearingChange,radius} from "./planet.js";
 
-// Both renderers and the swimming simulation use these same animals.
+// The swimming simulation uses the same coordinates and pulse as each bell.
 export const jellyfish = [];
 function place(x,z) {
   const bottom=ground(x,z);
@@ -69,10 +69,10 @@ export function resolveJellyfish(s,t){
 // Small colonies grow on either side of the animals' route down the shelf.
 export const colonies=[];
 for(const animal of jellyfish){
-  for(let k=0;k<3;k++){
-    const angle=animal.phase*2.39996+k*2.1;
-    const point=plotPoint(animal,(2+k)*Math.cos(angle),(2+k)*Math.sin(angle));
+  for(let k=0;k<6;k++){
+    const angle=animal.phase*2.39996+k*2.28;
+    const point=plotPoint(animal,(1.97+k*.64)*Math.cos(angle),(1.97+k*.64)*Math.sin(angle));
     const y=ground(point.x,point.z);
-    if(y< -1.75)colonies.push({...point,y,angle,kind:(animal.phase+k)%3});
+    if(y< -1.75)colonies.push({...point,y,angle,kind:(animal.phase+k)%4});
   }
 }

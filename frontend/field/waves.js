@@ -18,6 +18,12 @@ const spectrum = [
   return { axis:direction.map(v => v * scale), speed, height, phase };
 });
 
+// Animals use cycles in hundredths of a radian. Keep time small enough
+// for shader floats and continuous when the room clock rolls over.
+export function habitatTime(s,t) {
+  return ((s.seaEpoch ?? performance.timeOrigin / 1000) + t) % (400*Math.PI);
+}
+
 export function oceanTime(s, t) {
   return ((s.seaEpoch ?? performance.timeOrigin / 1000) + t) % period;
 }

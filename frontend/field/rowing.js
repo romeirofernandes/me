@@ -2,12 +2,17 @@ import { waveHeight } from "./waves.js";
 import { ground } from "./island.js";
 import { travel } from "./planet.js";
 import {plotPoint,roomPoint,jettyFloor} from "./places.js";
+export const anchorage = { x: 51, z: 54 };
 export const mooring = { x: 12, z: 74, heading: Math.PI / 2 };
 function hullClear(center,heading) {
   for(const length of [-1.85,-.9,0,.9,1.85]){
     const beam=.12+.61*Math.cos(length*Math.PI/3.8);
     for(const side of [-beam,beam]){
       const p=plotPoint(center,side*Math.cos(heading)+length*Math.sin(heading),length*Math.cos(heading)-side*Math.sin(heading));
+      if(Math.abs(p.z-anchorage.z)<3.3){
+        const [x,z]=roomPoint(anchorage,p.x,p.z);
+        if(Math.hypot(x/1.21,z/3.23)<1)return false;
+      }
       if(ground(p.x,p.z)>-.2 || Number.isFinite(jettyFloor(p.x,p.z))) return false;
     }
   }
@@ -28,18 +33,18 @@ export function resolveHull(s,b){
 }
 // Average the support under the keel. Port and starboard see different
 // heights in a cross sea, as do the bow and stern when rowing into a wave.
-export function floatBoat(b,time) {
+export function floatBoat(b,time,halfLength=1.28,beam=.55) {
   const sn=Math.sin(b.heading),cs=Math.cos(b.heading);
   const sample=(x,z)=>{
     const p=plotPoint(b,x*cs+z*sn,z*cs-x*sn);
     return waveHeight(p.x,p.z,time);
   };
-  const bow=sample(0,1.28),stern=sample(0,-1.28);
-  const port=sample(-.55,0),starboard=sample(.55,0);
+  const bow=sample(0,halfLength),stern=sample(0,-halfLength);
+  const port=sample(-beam,0),starboard=sample(beam,0);
   b.heave=(bow+stern+2*(port+starboard))/6;
-  b.pitch=-Math.atan2(bow-stern,2.56)-.008*Math.min(4,Math.abs(b.speed));
+  b.pitch=-Math.atan2(bow-stern,2*halfLength)-.008*Math.min(4,Math.abs(b.speed));
   const heel=Math.max(-.13,Math.min(.13,b.spin*b.speed*.025));
-  b.roll=Math.atan2(starboard-port,1.1)*.86-heel;
+  b.roll=Math.atan2(starboard-port,2*beam)*.86-heel;
 }
 
 export function row(b, forward, turn, dt, time) {

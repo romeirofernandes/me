@@ -1,5 +1,5 @@
 import {bikeContact,pedal,cycleTurn} from "./cycling.js";
-import {oceanTime,waveHeight} from "./waves.js";
+import {habitatTime,oceanTime,waveHeight} from "./waves.js";
 // One fixed physics tick for the explorer: on foot, swimming, or at the
 // controls of a Jeep, rowboat or balloon.
 import {drive,jeepContact} from "./driving.js";
@@ -208,7 +208,7 @@ function step(dt, t) {
     const tilt=limit(Math.atan2(-s.vy,Math.max(.8,speed)),-.55,.8);
     s.swimPitch=.12+(1.32+tilt)*s.swimExtension;
     s.swimLift=.03+1.03*s.swimExtension;
-    resolveJellyfish(s,t);
+    resolveJellyfish(s,habitatTime(s,t));
     s.y=Math.max(s.y,ground(s.x,s.z));
   } else {
     s.swimExtension=s.swimPitch=s.swimLift=0;

@@ -1,25 +1,18 @@
 import {foodPosition} from "./actions.js";
 import * as T from 'three';
-import {model} from './landscape.js';
 import {assembly} from './assembly.js';
 import {ground} from './island.js';
 import {pond,pondPoint} from './pond.js';
-export function gull(){
- const bird=new T.Group();bird.add(model(p=>{
- p("oval",0,0,0,.095,.10,.28,"#e5e4d3");p("oval",0,.07,.19,.087,.09,.11,"#f4ecd8");
- p("cone",0,.065,.32,.042,.14,.042,"#d6a251",Math.PI/2);p("oval",0,.025,-.28,.108,.025,.15,"#b9c4c0");
- for(const side of [-1,1])p("oval",side*.075,.09,.229,.014,.016,.015,"#343f45")}));
- for(const side of [-1,1]){const wing=new T.Group();wing.add(model(p=>{
- p("oval",side*.18,0,-.01,.225,.033,.105,"#afbfc2",0,side*.17);
- for(let k=0;k<5;k++)p("oval",side*(.34+k*.048),-.01,-.045-k*.034,.16-k*.014,.019,.046,"#526778",0,side*(.2+k*.08))
- }));bird.add(wing)}return bird
-}
 export function pondLife(school,foodMeshes,s,t,dt){
 
  school.forEach((fish,i)=>{
  const ai=fish.userData, p=fish.position;
  if(ai.until===undefined){p.set(pond.x+Math.sin(i)*3,-.6,pond.z+Math.cos(i)*2);ai.until=0;ai.yaw=i;ai.speed=.6}
- if(t>ai.until){const target=pondPoint(Math.random()*Math.PI*2,.72*Math.sqrt(Math.random()));ai.x=target.x;ai.z=target.z;ai.depth=-.28-Math.random()*.82;ai.until=t+1.8+Math.random()*4}
+ if(t>=ai.until){
+   const phase=i*2.4+Math.floor(t/4+i*.12)*2.09;
+   const target=pondPoint(phase,.48+.26*Math.sin(phase*2));
+   ai.x=target.x;ai.z=target.z;ai.depth=-.57-.29*Math.cos(phase*1.42);ai.until=t+3.6;
+ }
  let meal=null,best=6;for(const f of s.food){const d=Math.hypot(f.x-p.x,f.z-p.z);if(f.landed&&d<best){best=d;meal=f}}
  let dx=(meal?.x??ai.x)-p.x,dz=(meal?.z??ai.z)-p.z;
  for(const other of school){if(other===fish)continue;const ox=p.x-other.position.x,oz=p.z-other.position.z,d=ox*ox+oz*oz;if(d<.3){dx+=ox/(d+.04)*.15;dz+=oz/(d+.04)*.15}}
@@ -29,7 +22,7 @@ export function pondLife(school,foodMeshes,s,t,dt){
  if(ground(nextX,nextZ)<-.45){p.x=nextX;p.z=nextZ}
  else{ai.x=pond.x;ai.z=pond.z;ai.until=t+2}
  p.y+=((meal?-.14:ai.depth)-p.y)*(1-Math.exp(-dt*2));p.y=Math.max(p.y,ground(p.x,p.z)+.13);
- fish.rotation.set(.06*Math.sin(t+i),ai.yaw,.07*Math.sin(t*2+i),"YXZ");fish.children[0].rotation.y=.48*Math.sin(t*(4+ai.speed*2)+i);
+ fish.rotation.set(.06*Math.sin(t+i),ai.yaw,.07*Math.sin(t*2+i),"YXZ");
  if(meal&&best<.36&&p.y>-.3)s.food.splice(s.food.indexOf(meal),1)
  });
  foodMeshes.forEach((obj,i)=>{const f=s.food[i];obj.visible=!!f;if(!f)return;const p=foodPosition(f,t);obj.position.set(p.x,p.y,p.z)})
