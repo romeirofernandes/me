@@ -1,3 +1,4 @@
+import {skydome,skyLight} from "./sky.js";
 import {capillaries} from "./capillary.js";
 import {swellShader,windAxis} from "./waves.js";
 import { radius } from "./planet.js";
@@ -16,90 +17,17 @@ function seabed(){
   texture.needsUpdate=true;
   return texture;
 }
-const noise = `
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float fbm(vec2 p){return noise(p)*.55+noise(p*2.07)*.28+noise(p*4.1)*.12+noise(p*8.)*.05;}
-`;
 export function atmosphere() {
   const uniforms = {
     impacts:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,-20))},
     strength:{value:new Float32Array(8)},
     hullMotion:{value:Array.from({length:3},()=>new T.Vector3())},
     tide: {value:0}, submerged: {value:false},
-    time: { value: 0 }, hullInverse:{value:Array.from({length:3},()=>new T.Matrix4())},
+    skyTurn:{value:0},weather:{value:0},time: { value: 0 }, hullInverse:{value:Array.from({length:3},()=>new T.Matrix4())},
     sun: { value: new T.Vector3() },
     light: { value: 1 },
   };
-  const sky = new T.Mesh(
-    new T.SphereGeometry(430, 30, 20),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      uniforms: {...uniforms,sun:{value:new T.Vector3()},orbit:{value:0}},
-      vertexShader:
-        "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 dir;uniform vec3 sun;uniform float time,light,orbit;uniform mat4 modelMatrix;
-
- ${noise}
- float starLayer(vec2 uv,float scale,float cutoff){
-   vec2 g=uv*scale, cell=floor(g);
-   vec2 offset=vec2(hash(cell+17.),hash(cell+85.))*.72+.14;
-   float r=length(fract(g)-offset);
-   return step(cutoff,hash(cell))*(1.-smoothstep(.012,.16,r));
- }
- vec3 galaxy(vec3 d){
-   vec2 uv=vec2(atan(d.x,d.z)/6.283185+.5,asin(d.y)/3.14159+.5);
-   float lat=dot(d,normalize(vec3(.32,.73,-.57)));
-   vec2 dustUV=vec2(dot(d,vec3(1.,.2,.6)),dot(d,vec3(-.5,.8,.3)))*5.;
-   float dust=fbm(dustUV*2.8),band=exp(-pow(abs(lat+.08*(dust-.5))*5.8,2.));
-   vec3 bg=vec3(.012,.019,.047)+vec3(.16,.118,.23)*band*(.2+dust)*fbm(dustUV*9.);
-   bg+=vec3(.09,.135,.18)*exp(-abs(lat)*12.)*smoothstep(.43,.72,dust);
-   vec3 stars=vec3(.79,.84,1.)*starLayer(uv,520.,.90)+vec3(.96,.80,.63)*starLayer(uv,175.,.95);
-   return bg+stars;
- }
- void main(){vec3 d=normalize(dir);float height=max(0.,cameraPosition.y);
- float dip=smoothstep(10.,38.,height)*.81;
- float h=clamp((d.y+dip)/(1.+dip*.28),0.,1.),dusk=1.-smoothstep(.0,.45,abs(sun.y));
- vec3 low=mix(vec3(.21,.23,.36),mix(vec3(.85,.925,.98),vec3(1.,.77,.62),dusk),light);
- vec3 high=mix(vec3(.045,.075,.18),vec3(.105,.38,.69),light);
- vec3 col=mix(low,high,pow(h,.65));
- vec2 skyUV=d.xz/(.7+h);
- vec2 grid=skyUV*285.,cell=floor(grid);
- float seed=hash(cell),phase=hash(cell+17.);
- float flicker=.77+.15*sin(time*(1.+phase)+seed*72.)+.08*sin(time*2.1+phase*32.);
- vec2 sub=fract(grid)-.5;
- float stars=step(.994,seed)*(1.-smoothstep(.04,.33,length(sub)))*flicker*(1.-light)*smoothstep(.04,.3,h);
- // A short, tapered trail crosses a different patch of sky each cycle.
- float cycle=floor(time/21.),age=mod(time,21.)-3.;
- float a=6.28318*hash(vec2(cycle,3.));
- vec2 radial=vec2(cos(a),sin(a)),axis=normalize(radial*.65+vec2(-radial.y,radial.x));
- vec2 head=radial*(.32+.45*hash(vec2(cycle,7.)))+axis*age*.20;
- vec2 offset=skyUV-head;
- float tail=-dot(offset,axis),width=abs(dot(offset,vec2(-axis.y,axis.x)));
- float trail=(1.-smoothstep(.0006,.003,width))*smoothstep(-.003,.003,tail)*(1.-smoothstep(.0,.12,tail));
- stars+=trail*smoothstep(0.,.12,age)*(1.-smoothstep(.66,.98,age))*(1.-light)*smoothstep(.1,.24,h);
- col+=stars;vec3 orb=sun.y<-.08?-sun:sun;float dist=length(d-orb);
- col+=vec3(1.,.78,.51)*(exp(-dist*8.)*.5+exp(-dist*2.)*.19);col=mix(col,vec3(1.,.94,.79),1.-smoothstep(.032,.037,dist));
- // Broad, drifting cumulus. A little warm paper tone on the lit edges echoes the portfolio sky.
- vec2 p=d.xz/(.18+h)*1.48+vec2(time*.012,time*.002);
- vec2 curl=vec2(noise(p*.74),noise(p*.74+21.));
- float mass=fbm(p+curl*.8)+.095*(noise(p*16.)-.5);
- float vapor=smoothstep(.48,.60,mass)*smoothstep(.016,.16,h);
- float sunward=fbm(p+curl*.8+normalize(sun.xz)*.16);
- float rim=clamp(.45+(mass-sunward)*4.6+(mass-.52)*1.7,0.,1.);
- vec3 cloud=mix(vec3(.51,.65,.79),vec3(1.,.985,.951),rim);
- col=mix(col,cloud*mix(.23,1.,light),vapor*.96);
- float night=smoothstep(.14,.62,-sun.y);
- col*=1.-.57*night*(1.-stars)*(smoothstep(.031,.065,dist));if(orbit>.0){
-   vec3 center=vec3(0.,-58.,0.)-cameraPosition;
-   vec3 ray=normalize((modelMatrix*vec4(dir,0.)).xyz);
-   float gap=length(cross(center,ray))-61.;
-   float halo=exp(-abs(gap)*.135)*step(0.,dot(center,ray));
-   col=mix(col,galaxy(d)+vec3(.17,.45,.78)*halo*mix(.28,.82,light),orbit);
- }gl_FragColor=vec4(col,1.);}`,
-    }),
-  );
+  const sky=skydome(uniforms);
   const sea = new T.Mesh(
     new T.SphereGeometry(radius, 320, 176),
     new T.ShaderMaterial({
@@ -131,9 +59,10 @@ export function atmosphere() {
         #include <shadowmap_pars_fragment>
         #include <shadowmask_pars_fragment>
         varying vec3 local;varying vec3 p;uniform float time,light;
- uniform sampler2D chop; uniform float tide;
+ uniform sampler2D chop,clouds; uniform float tide,weather,skyTurn;
  varying vec3 swellSlope;varying float swell;uniform bool submerged;
  uniform vec4 impacts[8];uniform float strength[8];uniform mat4 modelMatrix;uniform sampler2D seabed;
+ ${skyLight}
  uniform vec3 sun, hullMotion[3]; uniform mat4 hullInverse[3];
  void main(){
  float wash=0.;
@@ -230,10 +159,16 @@ export function atmosphere() {
    // the local vertical to account for the globe falling away from the eye.
    vec3 r=reflect(-viewDir,normal);
    float skyHeight=max(.0,dot(r,up));
-   vec3 horizon=mix(vec3(.117,.166,.258),mix(vec3(.737,.843,.907),vec3(.99,.737,.57),dusk),light);
-   vec3 zenith=mix(vec3(.036,.06,.149),vec3(.11,.383,.659),light);
-   vec3 skyColor=mix(horizon,zenith,smoothstep(.04,.85,skyHeight));
-   skyColor+=vec3(.074,.066,.054)*light*m;
+   vec3 horizon=skylight(0.,sun.y,dot(r,sun));
+   vec3 skyColor=skylight(skyHeight,sun.y,dot(r,sun));
+   // Reflect the same cloud bank as the dome, blurred by the capillaries.
+   vec3 pivot=cross(up,vec3(0.,1.,0.));
+   vec3 reflected=r+cross(pivot,r)+cross(pivot,cross(pivot,r))/max(.01,1.+up.y);
+   vec2 cloudUv=vec2(.5+(atan(reflected.x,reflected.z)+skyTurn)/6.283185+weather/1256.637061,
+                     asin(clamp(skyHeight,0.,1.))*.63661977);
+   vec2 cover=textureLod(clouds,cloudUv,4.7+rough).rg;
+   vec3 cloudLight=mix(vec3(.647,.735,.811),vec3(.98,.726,.556),dusk)+.23*cover.y;
+   skyColor=mix(skyColor,cloudLight*mix(.23,1.,light),cover.r*smoothstep(.0,.25,skyHeight)*.77);
    c=mix(c,skyColor*(1.-.45*night),.87*fresnel);
    c=mix(c,horizon,.088*pow(grazing,2.1));
    opacity=mix(opacity,1.,max(fresnel,pow(grazing,3.)));

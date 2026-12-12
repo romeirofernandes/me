@@ -58,6 +58,8 @@ export function createWorld(canvas, sites, collections) {
   const light = new T.HemisphereLight(0xffefd3, 0x839897, 1.65),
     sun = new T.DirectionalLight(0xffebc1, 1.45);
   scene.add(light, sun, sun.target);
+  const warmLight=new T.Color(0xff9453),goldenHour=new T.Color(0xf1c7ad);
+  const skyBlue=new T.Color(0xe1efff),cloudHaze=new T.Color(0xbed7e6),groundBounce=new T.Color(0x9d9885);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sun.castShadow = true;
@@ -338,22 +340,29 @@ export function createWorld(canvas, sites, collections) {
     butterflies.update(t,day);
     uniforms.light.value = day;
     uniforms.time.value = t;
+    uniforms.weather.value=nature;
+    uniforms.skyTurn.value=(s.frameTurn||0)%(Math.PI*2);
     uniforms.sun.value.set(Math.cos(theta), Math.sin(theta), -0.48).normalize();
     sky.material.uniforms.sun.value.copy(uniforms.sun.value);
     // Keep illumination and the visible sky in the same transported frame.
     uniforms.sun.value.applyAxisAngle(sun.up,-(s.frameTurn||0));
     sun.position.copy(uniforms.sun.value);
-    sun.position.y = Math.max(0.38, Math.abs(sun.position.y));
+    const moon=uniforms.sun.value.y<-.105;
+    if(moon)sun.position.negate();
+    sun.position.y = Math.max(.21, sun.position.y);
     sun.target.position.y=Math.max(0,s.y);
     sun.position.normalize().multiplyScalar(105).add(sun.target.position);
-    sun.color.set(day>.4?0xffebd1:0xc2d5f4);
+    const sunset=1-T.MathUtils.smoothstep(Math.abs(uniforms.sun.value.y),.02,.45);
+    sun.color.set(moon?0xa7c6f3:0xfff0d7);
+    if(!moon)sun.color.lerp(warmLight,sunset*.89);
     if (t - lastShadow > quality.shadowInterval) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
     light.intensity = 0.9 + day * .63 - .61 * night;
-    sun.intensity = 0.65 + day * 1.85 - .40 * night;
-    light.color.set(day > 0.5 ? 0xd8ebff : 0xa7bee8);
+    sun.intensity=moon?.18+.185*night:2.45*T.MathUtils.smoothstep(uniforms.sun.value.y,-.133,.23)+.185;
+    light.color.set(0x9db7e7).lerp(skyBlue,day);
+    light.groundColor.set(0x6d7991).lerp(groundBounce,day);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>{if(page.root.visible)page.update(s.pages[key])});
  jet.update(s,t);
@@ -503,7 +512,8 @@ export function createWorld(canvas, sites, collections) {
     sky.rotation.y=-(s.frameTurn||0);
     scene.background ??= new T.Color();
     scene.background.set(under ? 0x12506a : 0x263449);
-    scene.fog.color.set(under ? 0x206b81 : day > 0.5 ? 0xbacfd2 : 0x505a79);
+    if(under)scene.fog.color.set(0x206b81);
+    else scene.fog.color.set(0x576588).lerp(cloudHaze,day).lerp(goldenHour,sunset*day*.82);
     scene.fog.color.multiplyScalar(1-.58*night);
     if(under){
       const dim=.38+.62*day*(1-T.MathUtils.smoothstep(-s.y,1,16));
