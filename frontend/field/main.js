@@ -264,6 +264,7 @@ canvas.onpointermove = (e) => {
   if(s.flight?.target||s.flight?.transfer)return;
   if(s.flight)s.flight.look=limit(s.flight.look+dx*.005,-1.5,1.5);
   else s.yaw += dx * .0035;
+  if(s.cycling)s.bikeLook=.78;
   s.pitch = limit(s.pitch - dy * .0035, -1.35, 1.35);
 };
 canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () => { drag = null; };

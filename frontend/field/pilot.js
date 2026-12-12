@@ -56,6 +56,6 @@ export function pilotView(s,aspect,first){
   const offset=step?step.x*walking:0,along=step?step.z*walking:0;
   return {yaw,x:offset*cs+along*sn,z:offset*sn-along*cs,
     height:mix(.524,1.41,lift)+walking*(.236+(step?.height||0)),
-    back:mix(mix(6.28/portrait,(9.45+f.speed*.046)/portrait,lift),5.1,walking),
+    back:mix(mix(6.28/Math.min(1,aspect),(9.45+f.speed*.046)/portrait,lift),5.1,walking),
     pitch:mix(mix(-.247,-.58,lift),-.18+(step?.pitch||0),walking)};
 }

@@ -67,6 +67,9 @@ export class IslandRoom {
       for(const [id,v] of Object.entries(saved??{})){
         const own=this.fleet[id];
         if(!own || !v || !position(v) || own.kind!==v.kind)continue;
+        // Saving the fleet includes bikes that have never moved. Keep the
+        // current trail direction for those, and every rider's actual park.
+        if(own.kind==="bike" && !Number.isFinite(v.sampleTime) && course(own,v).distance<.001 && !v.phase && !v.crank)continue;
         Object.assign(own,parked(v),{id,kind:own.kind,seats:own.seats});
         // A saved pose can predate regrading a lodge, or a different tide.
         // Preserve the parking spot and settle the wheels on today's surface.

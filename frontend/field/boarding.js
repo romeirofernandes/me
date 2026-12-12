@@ -16,7 +16,9 @@ export function createBoarding(s,session){
       s.balloon=v;
       if(boarding)startBasketStep(s,true);
     }else{
-      if(v.kind==="bike"){s.bike=v;s.pitch=0;s.zoom=0}
+      if(v.kind==="bike"){
+        Object.assign(s,{bike:v,pitch:0,zoom:0,bikeLook:0,bikePace:0,bikeGrade:0,dismounting:false});
+      }
       if(v.kind==="boat")s.boat=v;
       if(boarding){
         startVehicleStep(s,true);
@@ -32,7 +34,7 @@ export function createBoarding(s,session){
     const outside=!atExit&&v.kind==="bike"?cycleExit(s):null;
     if(!lost)session().release();
     if(s.seat===0)v.speed=v.spin=v.vx=v.vz=0;
-    Object.assign(s,{vehicle:null,seat:-1,cycling:false,driving:false,riding:false,rowing:false,basketStep:null,vehicleStep:null,burner:false,route:null});
+    Object.assign(s,{vehicle:null,seat:-1,dismounting:false,cycling:false,driving:false,riding:false,rowing:false,basketStep:null,vehicleStep:null,burner:false,route:null});
     if(atExit){
       s.swimming=s.y<(s.surface||0)-.7;
       s.grounded=!s.swimming;

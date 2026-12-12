@@ -431,3 +431,16 @@ test("saved wheels are settled on the current terrain after an island update",as
     assert.deepEqual(v.seats,fleet[id].seats);
   }
 });
+
+test("untouched bikes use new trail headings while ridden bikes keep their parking spots",async()=>{
+  const saved=createFleet();
+  saved.marigold.heading=-2.782;
+  Object.assign(saved.juniper,{x:140,z:-16,heading:-2.7,sampleTime:104});
+  const room=new IslandRoom();
+  let restored;
+  const loaded=new IslandRoom({storage:{get:async()=>saved},blockConcurrencyWhile:fn=>{restored=fn()}});
+  await restored;
+  assert.equal(loaded.fleet.marigold.heading,room.fleet.marigold.heading);
+  assert.equal(loaded.fleet.juniper.heading,-2.7);
+  assert.equal(loaded.fleet.juniper.x,140);
+});

@@ -77,10 +77,14 @@ function updateHud(hour) {
   if(!s.vehicle){s.jeep=nearest("jeep");s.bike=nearest("bike");s.boat=nearest("boat");s.balloon=nearest("balloon")}
   if (s.vehicle) {
     place=s.vehicle.name||(s.rowing?boatName(s.vehicle):"Balloon");
-    message=s.cycling?(s.bike.float>.5?"Pedal across the water. The floats fold away on land.":touch.matches?"Push to pedal. Release to brake.":"W pedal · A / D steer · S reverse · Space brake"):
+    message=s.cycling?(s.bike.float>.5?"Pedal across the water. The floats fold away on land.":touch.matches?"Push to pedal. Release to brake.":"W pedal · A / D turn · S brake or back up"):
       s.seat===1?"Passenger seat":s.driving?(s.jeep.float>.5?"Afloat on the floats. W / S drives the propeller, A / D works the rudder.":touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
       s.rowing?"Row forward or back and steer with the oars.":(touch.matches?"Hold the centre and slide to climb or descend.":"Space to climb. Shift to descend. WASD to steer.");
-    if(s.cycling&&Math.abs(s.bike.speed)>1.25)message+=" Slow down to dismount.";
+    if(s.cycling&&(s.dismounting||Math.abs(s.bike.speed)>.3)){
+      prompt=s.dismounting?"Keep riding · E":"Brake & dismount · E";
+      if(s.dismounting)message="Stopping the bike";
+      action=()=>{s.dismounting=!s.dismounting};
+    }
     else if(s.cycling&&!cycleExit(s))message="Move to an open spot to dismount.";
     else if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
     else if(!s.riding || s.balloon.y-Math.max(0,ground(s.balloon.x,s.balloon.z))<1){

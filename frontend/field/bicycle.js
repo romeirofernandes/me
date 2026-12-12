@@ -151,9 +151,12 @@ export function bicycle(spec){
   const pedals=[pedal,pedal.clone()],floats=[float,float.clone()];
   root.add(...pedals,...floats);
 
-  function update(v,time){
+  let support=0;
+  function update(v,time,dt){
     if(v.seats[0]===null && v.float>0)parkCycle(v,time);
     const wet=T.MathUtils.smoothstep(v.float,.03,.92);
+    const stop=(1-wet)*(1-T.MathUtils.smoothstep(Math.abs(v.speed),.01,1.81));
+    support=T.MathUtils.damp(support,stop,17,dt);
     root.position.set(v.x,v.y,v.z);
     root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");
     fork.rotation.y=v.steer;
@@ -169,17 +172,20 @@ export function bicycle(spec){
       f.scale.set(wet,wet,wet);
     }
   }
-  return {root,update,fork,pedals};
+  return {root,update,fork,pedals,get support(){return support}};
 }
 
 const target=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
-const mount=new T.Matrix4(),frameMatrix=new T.Matrix4();
+const mount=new T.Matrix4(),frameMatrix=new T.Matrix4(),foot=new T.Vector3();
 export function poseCyclist(actor,model,weight){
   if(weight<=0)return;
   const root=actor.root,bike=model.root;
   bike.updateWorldMatrix(true,false);root.parent.updateWorldMatrix(true,false);
   // Sit_Chair_Idle places the hips .50 m above and .37 m behind the rig origin.
-  mount.makeTranslation(0,.233,.208);
+  // Slide just ahead of the saddle and put a boot down as the bike
+  // stops. In deep water the floats support both feet on the pedals.
+  const stand=model.support;
+  mount.makeTranslation(-.17*stand,.233-.306*stand,.208+.194*stand);
   frameMatrix.copy(root.parent.matrixWorld).invert().multiply(bike.matrixWorld).multiply(mount);
   frameMatrix.decompose(target,rotation,scale);
   root.position.lerp(target,weight);
@@ -187,6 +193,11 @@ export function poseCyclist(actor,model,weight){
   for(let i=0;i<2;i++){
     const side=i?1:-1;
     actor.reachOar(i,model.fork.localToWorld(target.set(side*.245,1.183,-.224)),weight,12);
-    actor.reachFoot(i,model.pedals[i].localToWorld(target.set(0,.165,-.064)),weight,true);
+    model.pedals[i].localToWorld(target.set(0,.165,-.064));
+    if(!i&&stand>0){
+      bike.localToWorld(foot.set(-.396,.158,-.016));
+      target.lerp(foot,stand);
+    }
+    actor.reachFoot(i,target,weight,true);
   }
 }

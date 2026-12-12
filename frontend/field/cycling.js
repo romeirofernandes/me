@@ -7,17 +7,17 @@ import { waveHeight } from "./waves.js";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const tau=2*Math.PI;
 export const wheelRadius=.36, wheelbase=1.18, crankLength=.113;
+// Park along the clear path outside each porch, looking past the posts.
 const paints=[
-  ["marigold","Marigold",0xe6a83e],["juniper","Juniper",0x448472],
-  ["coral","Coral",0xcc5f44],["bluebell","Bluebell",0x518ab3],["rowan","Rowan",0x9b4142],
+  ["marigold","Marigold",0xe6a83e,-1.606],["juniper","Juniper",0x448472,-1.674],
+  ["coral","Coral",0xcc5f44,-1.96],["bluebell","Bluebell",0x518ab3,-2.112],["rowan","Rowan",0x9b4142,4.04],
 ];
 export const bicycles=[
   {id:"kingfisher",name:"Kingfisher",paint:0x318e97,x:1.74,z:-15.83,heading:-.55},
-  {id:"sandpiper",name:"Sandpiper",paint:0xe6ba67,x:9.1,z:62,heading:-.42},
+  {id:"sandpiper",name:"Sandpiper",paint:0xe6ba67,x:9.1,z:62,heading:-1.26},
   ...houses.map((h,i)=>{
-    const [id,name,paint]=paints[i];
+    const [id,name,paint,heading]=paints[i];
     const p=plotPoint(h,3,-7.32);
-    const heading=course(p,plotPoint(h,2,-10)).bearing;
     return {id,name,paint,...p,heading};
   }),
 ];
@@ -42,7 +42,7 @@ export function cycleSupport(v,time){
 export function parkCycle(v,time=0){
   const c=cycleSupport(v,time);
   Object.assign(v,{y:c.height,pitch:c.pitch,roll:c.roll,float:c.water,speed:0,steer:0,
-    vx:0,vy:0,vz:0,spin:0,throttle:0,crank:v.crank??0});
+    vx:0,vy:0,vz:0,spin:0,throttle:0,reverseWait:0,crank:v.crank??0});
 }
 
 // The contact shape is a capsule from axle to axle. A narrow bike can pass
@@ -111,28 +111,67 @@ function cycleBlocked(next,from,fleet,visitors){
   return false;
 }
 
+const damp=(x,target,rate,dt)=>x+(target-x)*(-Math.expm1(-rate*dt));
+const smooth=(x,a,b)=>{
+  const t=clamp((x-a)/(b-a),0,1);
+  return t*t*(3-2*t);
+};
+const slow=(v,step)=>Math.abs(v)<=step?0:v-Math.sign(v)*step;
+
+// A tap gives a small course correction. Holding a turn sheds speed so
+// there is room to turn down a path without tapping the brakes first.
+function steerCycle(v,turn,velocity,wet,snow,dt){
+  const speed=Math.abs(velocity);
+  const tight=1-smooth(speed,3.2,10.8);
+  const rate=(1.015+.654*tight-.395*(1-smooth(speed,.15,2.8)))*
+    (1-.27*wet)*(snow?.9:1);
+  const requested=turn*rate*(velocity<-.06?-1:1);
+  const response=Math.abs(requested)<Math.abs(v.spin)||requested*v.spin<0?28:15;
+  const spin=damp(v.spin,requested,response,dt);
+  // Below walking speed the rider can put a boot down and pivot the bike.
+  // At speed, match the fork to the radius of the arc on the ground.
+  const steer=Math.atan2(turn*rate*wheelbase,Math.max(2.32,speed));
+  v.steer=damp(v.steer,steer,turn?15:25,dt);
+  return Math.abs(spin)<.001?0:spin;
+}
+
 export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map()){
   const wet=v.float||0;
   const speed=v.speed,abs=Math.abs(speed);
   const snow=!wet&&winterGround(v.x,v.z);
-  const steer=turn*.63/(1+abs*.135);
-  v.steer+=(steer-v.steer)*(1-Math.exp(-dt*9));
-  const stopping=brake || input*speed<-.08;
+  input=clamp(input,-1,1);
+  turn=clamp(turn,-1,1);
+  // Hold S to brake through zero. A deliberate second press backs up
+  // immediately. A single long press allows a short pause before backing.
+  if(input>=0||brake)v.reverseWait=0;
+  else if(speed>.02)v.reverseWait=.37;
+  else v.reverseWait=Math.max(0,(v.reverseWait||0)-dt);
+  const stopping=brake||input*speed<-.001||v.reverseWait>0;
   const drive=stopping?0:input;
-  v.throttle+=(drive-v.throttle)*(1-Math.exp(-dt*8));
-  // Resistive forces include slope, rolling resistance and quadratic drag.
-  // Backing up is a foot-powered shuffle and is capped at walking speed.
-  const thrust=v.throttle*(drive<0?3.7:6.7)*(1-.48*wet)*(snow?.84:1);
-  const slope=clamp(8.2*Math.sin(v.pitch),-5.35,5.35)*(1-wet);
-  const resistance=(.045+.26*wet)*abs*speed;
-  const friction=stopping?(snow?6.1:10.2):.55+.54*wet+(snow?.39:0);
-  const acceleration=thrust+slope-resistance;
-  let velocity=speed+acceleration*dt;
-  velocity=Math.sign(velocity)*Math.max(0,Math.abs(velocity)-friction*dt);
-  if(stopping&&velocity*speed<=0 || !input&&abs<.075)velocity=0;
-  velocity=clamp(velocity,-2.25,13.5);
-  const lateralLimit=(snow?3.8:6.5)/Math.max(1,Math.abs(velocity));
-  const yawRate=clamp(velocity*Math.tan(v.steer)/wheelbase,-lateralLimit,lateralLimit)*(1-.48*wet);
+  v.throttle=damp(v.throttle,drive,drive?15:22,dt);
+  const slope=clamp(6.65*Math.sin(v.pitch),-4.24,4.24)*(1-wet);
+  let velocity;
+  if(stopping){
+    velocity=slow(speed,(brake?15.2:12.65)*(snow?.81:1)*dt);
+  }else if(!drive){
+    // A little freewheeling followed by a progressive stop. Static
+    // friction holds the wheels even on a sloping garden path.
+    const hill=slope*Math.sign(speed)*smooth(abs,.42,3);
+    const drag=2.38+abs*(.172+.94*wet)+.025*abs*abs-.48*hill;
+    velocity=slow(speed,drag*dt);
+  }else{
+    const strength=Math.abs(drive);
+    const backing=drive<0;
+    const bend=smooth(Math.abs(v.spin),.43,1.12)*(1-wet);
+    const target=backing?-2.18*strength:
+      (10.72-7.15*wet-(snow?.81:0)+.49*slope-3.18*bend)*strength;
+    const power=(backing?5.65:8.51-3.36*wet+.73*slope)*(snow?.87:1);
+    const push=Math.min(power*Math.abs(v.throttle),Math.abs(target-speed)*2.21);
+    const step=Math.abs(target)<abs?Math.min(5.8,Math.abs(target-speed)*2.36):push;
+    velocity=speed+clamp(target-speed,-step*dt,step*dt);
+  }
+  velocity=clamp(velocity,-2.18,12.85);
+  const yawRate=steerCycle(v,turn,velocity,wet,snow,dt);
   const half=v.heading+yawRate*dt*.5;
   const next={...v,heading:v.heading+yawRate*dt};
   const run=velocity*dt*Math.cos(v.pitch);
@@ -143,19 +182,30 @@ export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map()){
   // A crest can steepen the contact plane while the bike is stationary at
   // a bank. Reject a climb into the cliff, but always allow rolling back down.
   const uphill=c.pitch*Math.sign(velocity)<-.98;
-  if(velocity && (uphill || c.height-v.y>.38 && !wet || cycleBlocked(next,v,fleet,visitors))){
+  if((velocity||yawRate) && (uphill || c.height-v.y>.38 && !wet || cycleBlocked(next,v,fleet,visitors))){
     if(abs>1.7)v.bump=abs;
-    v.vx=v.vz=v.speed=v.throttle=v.spin=0;
+    // A blocked wheel must not lock the steering. While stopped the
+    // rider can still ease the handlebars away from a post or a fence.
+    if(turn){
+      const spin=steerCycle(v,turn,0,wet,snow,dt);
+      const pivot={...v,heading:v.heading+spin*dt};
+      if(!cycleBlocked(pivot,v,fleet,visitors)){
+        v.heading=pivot.heading;v.spin=spin;
+        const rest=cycleSupport(v,time);
+        v.pitch=rest.pitch;v.y=rest.height;v.float=rest.water;
+      }else v.spin=0;
+    }else v.spin=0;
+    v.vx=v.vz=v.speed=v.throttle=0;
     v.roll*=1-Math.min(1,dt*8);
     return;
   }
-  const lean=-Math.atan2(yawRate*velocity,9.81)*(1-.83*c.water);
+  const lean=-clamp(Math.atan2(yawRate*velocity,9.81)*.707,-.507,.507)*(1-.83*c.water);
   const gain=1-Math.exp(-dt*11);
   v.roll+=(c.roll+lean-v.roll)*gain;
   v.pitch+=(c.pitch-v.pitch)*(1-Math.exp(-dt*21));
   v.x=next.x;v.z=next.z;v.y=c.height;
   v.heading=next.heading;v.float=c.water;v.speed=velocity;v.spin=yawRate;
-  v.vx=velocity*Math.sin(v.heading);v.vz=velocity*Math.cos(v.heading);
+  v.vx=velocity*Math.sin(v.heading)*Math.cos(v.pitch);v.vz=velocity*Math.cos(v.heading)*Math.cos(v.pitch);
   v.phase=(v.phase+velocity*dt/wheelRadius)%tau;
   if(drive&&velocity*drive>0){
     const cadence=clamp(velocity/(wheelRadius*(2.85-1.69*wet)),-5,10.6);
@@ -186,4 +236,33 @@ export function cycleTurn(from,bike){
   const frame=bearingChange(from.x,from.z,bike.x,bike.z);
   const delta=bike.heading-from.heading-frame;
   return frame+Math.atan2(Math.sin(delta),Math.cos(delta));
+}
+
+// Mouse and arrow-key glances follow the bike through a turn. When the
+// rider resumes pedalling, recenter behind the saddle without snapping
+// across the date line or spinning at a pole.
+export function followCycle(s,from,dt,looking=false){
+  const bike=s.bike;
+  const frame=bearingChange(from.x,from.z,bike.x,bike.z);
+  s.frameTurn=(s.frameTurn||0)+frame;
+  const turn=cycleTurn(from,bike);
+  s.yaw+=turn;
+  s.bikeLook=looking ? .78 : Math.max(0,(s.bikeLook||0)-dt);
+  const pace=Math.abs(bike.speed);
+  const active=pace>.18||Math.abs(bike.spin)>.12;
+  if(!s.bikeLook&&active){
+    const delta=Math.atan2(Math.sin(bike.heading-s.yaw),Math.cos(bike.heading-s.yaw));
+    s.yaw+=clamp(damp(0,delta,6.8,dt),-3.42*dt,3.42*dt);
+    s.pitch=damp(s.pitch,0,4.8,dt);
+  }
+  s.bikeGrade=damp(s.bikeGrade||0,clamp(bike.pitch,-.58,.58),6.7,dt);
+  s.bikePace=damp(s.bikePace||0,smooth(pace,1,10),4.3,dt);
+}
+
+// Ignore tiny horizontal thumb errors while riding straight. A diagonal
+// push still reaches cruising speed, with fine steering around the centre.
+export function cycleInput(stick){
+  const axis=(v,dead)=>Math.sign(v)*clamp((Math.abs(v)-dead)/(1-dead),0,1);
+  const turn=axis(stick.x,.104);
+  return {forward:clamp(axis(stick.y,.069)*1.23,-1,1),turn:turn*(.72+.28*Math.abs(turn))};
 }

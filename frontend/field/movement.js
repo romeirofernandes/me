@@ -1,11 +1,11 @@
 import {jetContact} from "./jet-transfer.js";
-import {bikeContact,pedal,cycleTurn} from "./cycling.js";
+import {bikeContact,pedal,cycleInput,followCycle} from "./cycling.js";
 import {habitatTime,oceanTime,waveHeight} from "./waves.js";
 // One fixed physics tick for the explorer: on foot, swimming, or at the
 // controls of a Jeep, rowboat or balloon.
 import {drive,jeepContact} from "./driving.js";
 import {onboardPoint,separate} from "./fleet.js";
-import {advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
+import {startVehicleStep,advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {flyRoute} from "./navigation.js";
 import {moorings,campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
@@ -107,10 +107,15 @@ function step(dt, t) {
   }
   if(s.cycling){
     const bike=s.bike, before={x:bike.x,z:bike.z,heading:bike.heading};
-    const brake=rise||touch.matches&&!stick.engaged&&!forward;
-    pedal(bike,forward,side,brake,dt,oceanTime(s,t),Object.values(s.fleet),s.visitors);
-    s.yaw+=cycleTurn(before,bike);
+    const control=stick.engaged?cycleInput(stick):{forward,turn:side};
+    const brake=rise||s.dismounting||touch.matches&&!stick.engaged&&!forward&&!side;
+    pedal(bike,control.forward,s.dismounting?0:control.turn,brake,dt,oceanTime(s,t),Object.values(s.fleet),s.visitors);
+    followCycle(s,before,dt,arrowX||arrowY);
     Object.assign(s,onboardPoint(bike,0),{facing:bike.heading});
+    if(s.dismounting&&!bike.speed){
+      s.dismounting=false;
+      startVehicleStep(s,false);
+    }
     return;
   }
   if(s.driving){

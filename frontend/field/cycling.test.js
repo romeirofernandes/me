@@ -134,3 +134,105 @@ test("room validation rejects impossible bicycle heights, indoor shortcuts and s
   const post=landingPosts[0],left=plotPoint(post,-.85,0),right=plotPoint(post,.85,0);
   assert.ok(!validCycleMove(left,{...right,y:ground(right.x,right.z)}));
 });
+
+test("short steering taps respond from rest and release promptly at speed",()=>{
+  for(const hz of [30,60,120])for(const speed of [0,1,5,10]){
+    const v=cycle(0,-30,0),start={...v};
+    v.speed=speed;
+    ride(v,.24,speed?1:0,1,false,hz);
+    assert.ok(v.heading>.17&&v.heading<.402);
+    const heading=v.heading;
+    ride(v,.24,speed?1:0,0,false,hz);
+    assert.ok(v.heading-heading<.077);
+    assert.ok(Math.abs(v.spin)<.01);
+    if(!speed)assert.ok(course(start,v).distance<1e-7);
+  }
+});
+
+test("S brakes to rest before backing up and the rider can release the brakes on a hill",()=>{
+  for(const hz of [30,60,120]){
+    const v=cycle(0,-30,Math.PI);
+    v.speed=9;
+    ride(v,.91,-1,0,false,hz);
+    assert.equal(v.speed,0);
+    const rest={...v};
+    ride(v,1.5,0,0,false,hz);
+    assert.equal(v.speed,0);
+    assert.ok(course(rest,v).distance<.00001);
+    ride(v,.4,-1,0,false,hz);
+    assert.ok(v.speed< -1);
+    ride(v,1,1,0,true,hz);
+    assert.equal(v.speed,0);
+    v.speed=7;
+    ride(v,1.5,-1,0,false,hz);
+    assert.ok(v.speed< -1.5);
+  }
+});
+
+test("coasting slows progressively even on a downhill path",()=>{
+  for(const hz of [30,60,120]){
+    const v=cycle(0,-30,Math.PI),start={...v};
+    v.speed=10;
+    let last=10;
+    for(let k=0;k<4*hz;k++){
+      ride(v,1/hz,0,0,false,hz);
+      assert.ok(v.speed<=last&&v.speed>=0);
+      last=v.speed;
+    }
+    assert.equal(v.speed,0);
+    assert.ok(course(start,v).distance<15);
+  }
+});
+
+test("a rider can turn away from a fence without reversing",()=>{
+  const v=cycle(1,-29,0),count=solids.length;
+  try{
+    obstacle(1,-26,ground(1,-26)-.3,1,.13,1.5);
+    ride(v,1.5,1);
+    assert.ok(v.bump);
+    const point={...v};
+    ride(v,1.35,0,1);
+    assert.ok(v.heading>1.4);
+    ride(v,.95,1);
+    assert.ok(course(point,v).distance>2);
+  }finally{solids.length=count}
+});
+
+test("centering the view after a glance preserves pole transport and small thumb errors",async()=>{
+  const {cycleInput,followCycle}=await import("./cycling.js");
+  const v=cycle(0,circuit/4-1,0),s={bike:v,yaw:0,pitch:0};
+  assert.equal(cycleInput({x:.073,y:.94}).turn,0);
+  assert.equal(cycleInput({x:.36,y:.91}).forward,1);
+  assert.ok(cycleInput({x:.36,y:.91}).turn>.15);
+  for(let i=0;i<90;i++){
+    const before={...v};
+    ride(v,1/60,1);
+    followCycle(s,before,1/60);
+    assert.ok(Math.abs(Math.sin(s.yaw-v.heading))<.0001);
+  }
+  assert.ok(Math.cos(s.frameTurn)<-.9);
+  s.yaw+=.96;s.pitch=.42;
+  followCycle(s,{...v},1/60,true);
+  for(let i=0;i<32;i++)followCycle(s,{...v},1/60);
+  assert.ok(Math.abs(s.yaw-v.heading)>.9);
+  for(let i=0;i<80;i++)followCycle(s,{...v},1/60);
+  assert.ok(Math.abs(Math.sin(s.yaw-v.heading))<.004);
+  assert.ok(Math.abs(s.pitch)<.004);
+});
+
+test("tapping dismount at cruising speed brakes before putting either foot down",async()=>{
+  const {createStep}=await import("./movement.js");
+  const v=cycle(0,-30,0);
+  v.speed=9;
+  const s={...onboardPoint(v,0),cycling:true,bike:v,vehicle:v,seat:0,fleet:{bike:v},
+    seaEpoch:0,dismounting:true,food:[],visitors:new Map(),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0};
+  let released=0;
+  const step=createStep({s,keys:new Set(["KeyW"]),stick:{},touch:{},session:{stepParked(){}},
+    exitVehicle(){released++},dazed:()=>false});
+  for(let i=0;i<160&&!released;i++){
+    step(1/60,i/60);
+    if(s.vehicleStep)assert.equal(v.speed,0);
+  }
+  assert.equal(released,1);
+  assert.ok(!bikeContact(s,v));
+});

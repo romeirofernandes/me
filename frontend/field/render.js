@@ -1,4 +1,4 @@
-import {jetContact} from "./jet-transfer.js";
+import {cameraProbe,cameraReach} from "./follow-camera.js";
 import {pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
@@ -26,7 +26,7 @@ import {traveler} from "./explorer.js";
 import {windsock} from './windsock.js';
 import {course,plotPoint,roomPoint} from './places.js';
 import {cottage,mooringPad,pageDisplay} from "./cottages.js";
-import {hearth,houses,insideHouse,solids,offsets} from "./places.js";
+import {hearth,houses,insideHouse} from "./places.js";
 import {gulls} from "./gulls.js";
 import {pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
@@ -252,6 +252,7 @@ export function createWorld(canvas, sites, collections) {
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,160),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0;
   let prev = -1;
+  let reach=1;
   return function draw(s, t, hour) {
     const quality = budget(prev < 0 ? 0 : t - prev);
     const w = canvas.clientWidth,
@@ -289,7 +290,7 @@ export function createWorld(canvas, sites, collections) {
       if(v.kind==="bike"){
         const model=bikes[v.id];
         model.root.visible=course(s,v).distance<43 && s.zoom<26;
-        if(model.root.visible)model.update(v,tide);
+        if(model.root.visible)model.update(v,tide,dt);
       }
       if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
       if(v.kind==="boat"){
@@ -419,12 +420,12 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(pilot?.yaw??s.yaw),
       cz = Math.cos(pilot?.yaw??s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.95 : s.rowing ? 7 : s.camp ? campDistance : 5.1+11.9*flightView) + s.zoom);
+      back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+11.9*flightView) + s.zoom);
     const pitch = pilot?.pitch ??
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.camp?(first?-.517:-.135+.06*close):s.cycling&&first?-.211:s.flight ? (first ? -.49 : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.camp?(first?-.517:-.135+.06*close):s.cycling?(first?-.202:-.278-.038*(s.bikePace||0)-.36*(s.bikeGrade||0)):s.flight ? (first ? -.49 : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       pilot?.x??0,
       s.y +
@@ -447,14 +448,13 @@ export function createWorld(canvas, sites, collections) {
       eye.y - back * Math.sin(pitch),
       eye.z + cz * back * Math.cos(pitch),
     );
-    function groundAtCamera(east,north){const p=plotPoint(s,east,north);return ground(p.x,p.z)}
-    desired.y = Math.max(
-      desired.y,
-      groundAtCamera(desired.x,-desired.z) + 0.2,
-    );
-    if(!first&&!s.flight&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,{x,z}=plotPoint(s,desired.x*f,-desired.z*f),h=eye.y+(desired.y-eye.y)*f;
-      if(jetContact({x,y:h,z},s.parked,.095)||solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
-    }}
+    const probe=cameraProbe(s,desired.x,desired.y,desired.z);
+    desired.y+=Math.max(0,ground(probe.x,probe.z)+.22-probe.y);
+    if(!first&&!s.flight&&!s.riding&&s.zoom<1){
+      const clear=cameraReach(s,eye,desired);
+      reach=Math.min(clear,reach+dt*3.9);
+      if(reach<1)desired.lerpVectors(eye,desired,reach);
+    }else reach=1;
     if(!first && s.swimming && s.zoom<1){
       // Shorten the orbit if a bell or its tentacles lie between the eye and camera.
       const ray=target.subVectors(desired,eye), length=ray.length();
@@ -616,10 +616,20 @@ export function createWorld(canvas, sites, collections) {
       const bike=bikes[s.vehicle.id];
       poseCyclist(player,bike,seated);
       if(first){
-        bike.root.localToWorld(eye.set(0,1.636,-.326));
+        // Steady the rider's eye around the headset. Rapid changes
+        // between the two contact heights should not fling the grips
+        // from the centre of the screen to below the viewport.
+        const bikePitch=(s.bikeGrade??s.vehicle.pitch)*.68;
+        const yaw=s.vehicle.heading,portrait=1-Math.min(1,camera.aspect);
+        const back=.72+.315*portrait,rise=.441+.18*portrait;
+        const horizontal=back*Math.cos(bikePitch)-rise*Math.sin(bikePitch);
+        const vertical=rise*Math.cos(bikePitch)+back*Math.sin(bikePitch);
+        bike.root.localToWorld(eye.set(0,1.154,.238));
+        eye.x-=Math.sin(yaw)*horizontal;
+        eye.y+=vertical;
+        eye.z+=Math.cos(yaw)*horizontal;
         camera.position.lerp(eye,seated);
-        const bikePitch=Math.cos(s.yaw-s.vehicle.heading)*s.vehicle.pitch;
-        camera.rotateX(-bikePitch*.72*seated);
+        camera.rotateX(-Math.cos(s.yaw-yaw)*bikePitch*seated);
         if(!reducedMotion.matches)camera.rotateZ(-s.vehicle.roll*.28*seated);
       }
     }
