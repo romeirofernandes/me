@@ -1,3 +1,4 @@
+import { launch, stepFlight } from "./flight.js";
 // The island: wires the world, the explorer, the island session and the
 // on-screen controls together, then runs the frame loop.
 import {createFleet} from "./fleet.js";
@@ -56,6 +57,8 @@ const updateMap=chart(s,mountControls,walkingTrail);
 let draw;
 try {
   draw = createWorld(canvas, sites,collections);
+  s.jetEnabled=true;
+  if(!new URLSearchParams(location.search).has("walk")) launch(s,true);
 } catch (error) {
   console.warn("Jumanji switched to its Canvas renderer", error);
   const replacement = canvas.cloneNode();
@@ -101,6 +104,7 @@ function interact(){
   const action=hud.action;
   if(!action||s.stumble||s.basketStep||s.vehicleStep||s.toss)return;
   action();
+  hud.update(s.dial ?? new Date().getHours());
 }
 act.onclick = () => {
   interact();
@@ -128,6 +132,7 @@ $("#instructions").onclick=()=>{
   clear();document.exitPointerLock?.();help.showModal();
 };
 $("#return-home").onclick=()=>{
+  s.flight=null;
   exitVehicle();
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
@@ -199,7 +204,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function jump() {
-  if (!s.vehicle && !s.stumble && !dazed() && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
+  if (!s.flight && !s.vehicle && !s.stumble && !dazed() && !s.camp && !s.basketStep && !s.toss && s.grounded && !s.swimming && !s.riding && !s.rowing) {
     s.vy = 8.1;
     s.grounded = false;
   }
@@ -221,6 +226,7 @@ canvas.onpointermove = (e) => {
   const dx = locked ? e.movementX : e.clientX - drag.x;
   const dy = locked ? e.movementY : e.clientY - drag.y;
   if (drag) { drag.x = e.clientX; drag.y = e.clientY; }
+  if(s.flight?.target)return;
   s.yaw += dx * .0035;
   s.pitch = limit(s.pitch - dy * .0035, -1.35, 1.35);
 };
@@ -243,8 +249,10 @@ function frame(ms) {
   session.sample(t);
   while (acc >= 1 / 60) {
     const height = s.y;
-    step(1 / 60, t);
-    if(touch.matches && !s.driving && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
+    if(s.flight){
+      if(!help.open && !$("#identity-dialog").open && $("#atlas").hidden)stepFlight(s,keys,stick,1/60);
+    }else step(1 / 60, t);
+    if(!s.flight && touch.matches && !s.driving && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
   }

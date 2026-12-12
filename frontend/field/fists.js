@@ -7,7 +7,7 @@ export function mountFists(s,session,sounds,button){
   const dazed=()=>s.stunned && performance.now()/1000<s.stunned.until;
   function punch(){
     const now=performance.now()/1000;
-    if(s.vehicle||s.swimming||s.sleeping||s.camp||s.stumble||s.toss||s.basketStep||s.vehicleStep||dazed()||now-lastPunch<.38)return;
+    if(s.flight||s.vehicle||s.swimming||s.sleeping||s.camp||s.stumble||s.toss||s.basketStep||s.vehicleStep||dazed()||now-lastPunch<.38)return;
     lastPunch=now;s.punch={start:now,hand:nextHand};nextHand=1-nextHand;
     sounds.swing();session.punch(s.punch.hand);
   }

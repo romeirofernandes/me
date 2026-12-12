@@ -1,3 +1,4 @@
+import { createJet } from "./jet.js";
 import { renderBudget } from "./quality.js";
 import {impactFrame,flashDuration} from "./impact-flash.js";
 import {seatBlend,jeepSit} from "./actions.js";
@@ -67,6 +68,8 @@ export function createWorld(canvas, sites, collections) {
   land.receiveShadow = true;
   world.add(land, grass, grove());
   let craft = balloon();
+  const jet=createJet();
+  world.add(jet.root);
   const player = traveler(),
     { fish, jelly, sail } = wildlife();
   let boat = skiff("reed");
@@ -163,7 +166,7 @@ export function createWorld(canvas, sites, collections) {
   const moving = new Set([
     craft,
     boat.root,
-    player.root,
+    player.root, jet.root,
     sail,
     shadow,
     ...butterflies.sprites,
@@ -310,7 +313,8 @@ export function createWorld(canvas, sites, collections) {
     light.color.set(day > 0.5 ? 0xd8ebff : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>page.update(s.pages[key]));
- const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
+ jet.update(s,t);
+ const indoors=!s.flight&&insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=insideHouse(s.x,s.z);
  if(cabin){
    readingLight.color.setHex(0xffdaa3);
@@ -354,16 +358,16 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.driving ? 5.1+jeepView : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.flight ? 8.7/Math.min(1,camera.aspect*1.4) : s.driving ? 5.1+jeepView : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.flight ? (first ? -.59 : -.81) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       0,
       s.y +
-        (s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
+        (s.flight ? (first ? .46 : 1.68) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
@@ -382,7 +386,7 @@ export function createWorld(canvas, sites, collections) {
       desired.y,
       groundAtCamera(desired.x,-desired.z) + 0.2,
     );
-    if(!first&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,{x,z}=plotPoint(s,desired.x*f,-desired.z*f),h=eye.y+(desired.y-eye.y)*f;
+    if(!first&&!s.flight&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,{x,z}=plotPoint(s,desired.x*f,-desired.z*f),h=eye.y+(desired.y-eye.y)*f;
       if(solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
     }}
     if(!first && s.swimming && s.zoom<1){
@@ -425,6 +429,7 @@ export function createWorld(canvas, sites, collections) {
     }
     camera.up.set(0,1,0);
     camera.lookAt(target);
+    if(s.flight)camera.rotateZ(s.flight.bank*(first?.6:.16)*(1-orbit));
     const under =
       Math.hypot(camera.position.x, 58 + camera.position.y, camera.position.z) <
       58;
@@ -467,7 +472,7 @@ export function createWorld(canvas, sites, collections) {
       });
       if(id===s.balloon.id)firelight.intensity=lit?5+.8*Math.sin(t*21):.65;
     }
-    player.root.visible = !first;
+    player.root.visible = !first && !s.flight;
     if (!s.driving && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
       s.facing +=

@@ -126,6 +126,15 @@ export function islandSounds(button){
       return;
     }
     last=t;
+    if(s.flight || voices.turbine){
+      const turbine=voice("turbine",()=>noiseVoice(brown,"bandpass",180,.65));
+      const slipstream=voice("slipstream",()=>noiseVoice(noise,"bandpass",900,.8));
+      const load=s.flight ? clamp(.32+s.flight.speed/30+Math.abs(s.vy)/28,0,1) : 0;
+      glide(turbine.f.frequency,100+load*205,.23);
+      glide(turbine.out.gain,load*.29,.18);
+      glide(slipstream.f.frequency,520+load*1280,.27);
+      glide(slipstream.out.gain,load*.047,.18);
+    }
     const jeep=s.driving?s.jeep:null;
     // Boarding and leaving: seat creak and a door-latch clunk.
     if(s.vehicle!==memory.vehicle||s.seat!==memory.seat){

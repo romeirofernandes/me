@@ -1,3 +1,4 @@
+import {nearestPad} from "./flight.js";
 import { ground,flightFloor,moveBalloon } from "./island.js";
 import {
   course,
@@ -130,6 +131,10 @@ export function chart(s, mountControls, walkingTrail) {
     toggle = document.querySelector("#expand");
   const panel=toggle.closest(".map-panel"),dialog=document.querySelector("#map-dialog");
   function expanded(on) {
+    document.querySelector("#atlas p").textContent=s.flight?"Choose one of the five landing pads.":"Choose a landmark or click the map to drop a pin.";
+    if(on && !s.flight && panel.dataset.flight)controls.reset();
+    if(on)panel.dataset.flight=s.flight?"1":"";
+    if(on && s.flight)controls.select(destinations.find(d=>d.name===(s.flight.target||nearestPad(s)).house.name));
     if(on&&!dialog.open){dialog.append(panel);dialog.showModal()}
     else if(!on&&dialog.open){dialog.close();dialog.before(panel);toggle.focus()}
 
@@ -166,6 +171,10 @@ export function chart(s, mountControls, walkingTrail) {
     const near = [...destinations, ...controls.pins].find(
       (d) => Math.hypot(px(d.x) - x, py(d.z) - y) < 12,
     );
+    if(s.flight){
+      if(near?.collection)controls.select(near);
+      return;
+    }
     controls.select(
       near || {
         name: "Pin " + (controls.pins.length + 1),
@@ -183,14 +192,15 @@ export function chart(s, mountControls, walkingTrail) {
       s.trail = walkingTrail(s, s.marker);
     g.filter=document.documentElement.dataset.theme==="day"?"saturate(.85)":"brightness(.68) saturate(.78)";
     g.drawImage(base,left,top,w/zoom,h/zoom,0,0,w,h);g.filter="none";
-    if (s.route) {
-      const p = { ...s.balloon };
+    const route=s.flight?.target || s.route;
+    if (route) {
+      const p = s.flight ? {x:s.x,z:s.z} : { ...s.balloon };
       g.strokeStyle = "#f8cf83";
       g.setLineDash([4, 3]);
       g.beginPath();
       g.moveTo(px(p.x), py(p.z));
       for (let i = 0; i < 100; i++) {
-        const { distance, bearing } = course(p, s.route);
+        const { distance, bearing } = course(p, route);
         if (distance < 1) break;
         const prev = p.x;
         travel(
@@ -222,13 +232,14 @@ export function chart(s, mountControls, walkingTrail) {
       g.stroke();
     }
     const labels=[], labelScale=atlas.hidden?1:Math.max(1, .85*w/Math.max(1,c.clientWidth));
-    const details = zoom>=2 ? [
+    const details = !s.flight && zoom>=2 ? [
       ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
       {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
       ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="jeep"?v.name:v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
     ] : [];
     const pins=new Set(controls.pins);
     for (const d of [...controls.pins, ...destinations,...details]) {
+      if(s.flight && !d.collection)continue;
       if(px(d.x)<0||py(d.z)<0||px(d.x)>w||py(d.z)>h)continue;
       if (!atlas.hidden) {
         g.font='500 '+(13*labelScale)+'px "Geist Variable",sans-serif';
@@ -240,8 +251,11 @@ export function chart(s, mountControls, walkingTrail) {
           g.fillStyle="#f0f3ef";g.fillText(d.name,l+4*labelScale,top+13*labelScale);break;
         }
       }
-      g.fillStyle = d === s.route ? "#ffbc68" : "#f1ebca";
-      if(pins.has(d)){
+      g.fillStyle = d === s.route || d.name===s.flight?.target?.house.name ? "#ffbc68" : "#f1ebca";
+      if(s.flight){
+        g.beginPath();g.arc(px(d.x),py(d.z),atlas.hidden?7:5,0,2*Math.PI);g.fill();
+        g.strokeStyle="#172727";g.lineWidth=2;g.stroke();
+      }else if(pins.has(d)){
         g.save();g.translate(px(d.x),py(d.z));g.scale(w/c.clientWidth,w/c.clientWidth);
         g.fillStyle="#ffbc73";g.strokeStyle="#2b231d";g.lineWidth=1.7;
         g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-11,-11,-4,-16,0,-16);g.bezierCurveTo(6,-16,10,-10,0,0);g.fill();g.stroke();
@@ -251,7 +265,7 @@ export function chart(s, mountControls, walkingTrail) {
     for(const other of s.visitors.values()){
       g.fillStyle="#9fdbc9";g.beginPath();g.arc(px(other.x),py(other.z),3,0,2*Math.PI);g.fill();
     }
-    for(const balloon of Object.values(s.fleet).filter(v=>v.kind==="balloon" && v!==s.vehicle)){
+    if(!s.flight)for(const balloon of Object.values(s.fleet).filter(v=>v.kind==="balloon" && v!==s.vehicle)){
       const x=px(balloon.x),y=py(balloon.z);
       g.fillStyle = "#ffc477";
       g.strokeStyle = "#60412e";

@@ -1,3 +1,4 @@
+import { approach, canLaunch, launch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
 import {startVehicleStep,startBasketStep,startToss} from "./actions.js";
@@ -22,6 +23,24 @@ function updateHud(hour) {
     html.classList.add("dark");
   }
   html.dataset.surroundings=s.swimming?"water":winterGround(s.x,s.z)?"ice":insideHouse(s.x,s.z)?"inside":"meadow";
+  let prompt="", message="", place="";
+  action=null;
+  visit.hidden=true;
+  if(s.flight){
+    const f=s.flight, pad=f.target||nearestPad(s);
+    $("#swap").hidden=$("#horn").hidden=$("#punch").hidden=true;
+    html.dataset.surroundings="sky";
+    place="Maverick · "+Math.round(f.speed)+" m/s";
+    if(f.target){
+      message="Approaching "+pad.house.name+" · "+Math.ceil(course(s,pad).distance)+" m";
+      prompt="Go around · E";
+      action=()=>{f.target=null;f.departing=s.y<22};
+    }else{
+      message=touch.matches?"Steer with the stick. Choose a landing on the map.":"A / D steer · W / S speed · Space / Shift altitude";
+      prompt="Land at "+pad.house.name+" · E";
+      action=()=>approach(s,pad);
+    }
+  }else{
   let near = null,
     distance = 6;
   for (const site of sites) {
@@ -31,9 +50,8 @@ function updateHud(hour) {
       near = site;
     }
   }
-  let prompt = "",
-    message = near?.text || "",
-    place = near?.name || (winterGround(s.x,s.z) ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
+  message = near?.text || "";
+  place = near?.name || (winterGround(s.x,s.z) ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
   action = null;
   visit.hidden = true;
   delete visit.dataset.letter;
@@ -129,6 +147,14 @@ function updateHud(hour) {
 
  if(s.basketStep||s.vehicleStep||s.toss){action=null;prompt=""}
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
+ if(!action && canLaunch(s)){
+   place=nearestPad(s).house.name+" · Landing pad";
+   message="";
+   prompt="Take off · E";
+   action=()=>launch(s);
+ }
+ }
+ view.textContent = (s.first ? "Third" : "First") + " person · V";
  updateMap();
   const heading = ((Math.round((s.yaw * 180) / Math.PI) % 360) + 360) % 360;
   $("#heading").textContent =

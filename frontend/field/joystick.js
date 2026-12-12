@@ -46,7 +46,7 @@ export function mountJoystick(base, player, onTap, { quickTap = false } = {}) {
     moved = vertical = false;
     start = { x: e.clientX, y: e.clientY, at: performance.now() };
     base.dataset.active = "";
-    if (player.riding || player.swimming) {
+    if (player.flight || player.riding || player.swimming) {
       timer = setTimeout(() => { vertical = true; base.dataset.vertical = ""; }, 320);
     }
     move(e);

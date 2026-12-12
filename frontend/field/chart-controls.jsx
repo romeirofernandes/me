@@ -1,3 +1,5 @@
+import { approach } from "./flight.js";
+import { moorings } from "./places.js";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import GlideSelect from "./vendor/GlideSelect";
@@ -22,7 +24,7 @@ export function mountControls(s, guide, close) {
   function Controls({ selected }) {
     const [name, select] = useState(selected.name);
     const [speed, setSpeed] = useState(s.cruise);
-    const options = [...destinations, ...pins],
+    const options = s.flight ? destinations.filter(d=>d.collection) : [...destinations, ...pins],
       target = options.find((d) => d.name === name) || selected;
     // [ and ] step through destinations while the map is open.
     useEffect(() => {
@@ -52,6 +54,12 @@ export function mountControls(s, guide, close) {
             accentColor="var(--primary)"
           />
         </div>
+        {s.flight ? <div className="map-actions">
+          <Button size="sm" data-key="KeyE" onClick={()=>{
+            approach(s,moorings.find(p=>p.house.name===target.name));
+            close();
+          }}>Land at {target.name} · E</Button>
+        </div> : <>
         <div className="map-field">
           <span>Journey speed</span>
           <SlingSlider
@@ -105,13 +113,15 @@ export function mountControls(s, guide, close) {
             Clear route · C
           </Button>
         </div>
+      </>}
       </>
     );
   }
-  const show = (d) => root.render(<Controls key={d.name} selected={d} />);
+  const show = (d) => root.render(<Controls key={String(!!s.flight)+d.name} selected={d} />);
   show(destinations[0]);
   return {
     pins,
+    reset(){show(destinations[0])},
     select(d) {
       if (!d) {
         return;

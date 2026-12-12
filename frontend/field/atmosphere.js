@@ -54,7 +54,9 @@ export function atmosphere() {
    vec3 stars=vec3(.79,.84,1.)*starLayer(uv,520.,.90)+vec3(.96,.80,.63)*starLayer(uv,175.,.95);
    return bg+stars;
  }
- void main(){vec3 d=normalize(dir);float h=max(0.,d.y),dusk=1.-smoothstep(.0,.45,abs(sun.y));
+ void main(){vec3 d=normalize(dir);float height=max(0.,cameraPosition.y);
+ float dip=smoothstep(10.,38.,height)*.81;
+ float h=clamp((d.y+dip)/(1.+dip*.28),0.,1.),dusk=1.-smoothstep(.0,.45,abs(sun.y));
  vec3 low=mix(vec3(.21,.23,.36),mix(vec3(.85,.925,.98),vec3(1.,.77,.62),dusk),light);
  vec3 high=mix(vec3(.045,.075,.18),vec3(.105,.38,.69),light);
  vec3 col=mix(low,high,pow(h,.65));

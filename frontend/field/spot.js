@@ -19,7 +19,7 @@ function spot(s){
     const out=wheelPoint(v,(s.seat===0?-1:1)*1.65,0);
     return {x:out.x,z:out.z,y:Math.max(v.kind==="boat"?-.72:-30,ground(out.x,out.z)),yaw:s.yaw,facing:v.heading};
   }
-  if(s.sleeping)return null;
+  if(s.flight || s.sleeping)return null;
   return {x:s.x,y:s.y,z:s.z,yaw:s.yaw,facing:s.facing};
 }
 export function keepSpot(s){
