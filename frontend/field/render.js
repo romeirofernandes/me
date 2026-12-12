@@ -280,7 +280,13 @@ export function createWorld(canvas, sites, collections) {
     }
     if(firelight.parent!==craft)craft.add(firelight);
     sock.update(t,dt);
-    for(const obj of interior)obj.userData.update?.(s,dt);
+    // Skip whole buildings beyond the horizon, including their shadow pass.
+    // Leave enough margin for the chase camera and the tallest rooftops.
+    const horizon=radius*Math.acos(radius/(radius+Math.max(0,s.y)+12))+66;
+    for(const obj of interior){
+      obj.visible=s.zoom>12 || course(s,obj.position).distance<horizon;
+      if(obj.visible)obj.userData.update?.(s,dt);
+    }
     while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
     tracks.forEach((mark,i)=>{
       const q=s.trail?.[Math.floor(i/3)];mark.visible=!!q;if(!q)return;
@@ -318,7 +324,7 @@ export function createWorld(canvas, sites, collections) {
  displays.forEach(([key,page])=>page.update(s.pages[key]));
  jet.update(s,t);
  const indoors=!s.flight&&insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
- const cabin=insideHouse(s.x,s.z);
+ const cabin=!s.flight && insideHouse(s.x,s.z);
  if(cabin){
    readingLight.color.setHex(0xffdaa3);
    const floor=ground(cabin.x,cabin.z), upstairs=s.y-ground(s.x,s.z)>2.8;

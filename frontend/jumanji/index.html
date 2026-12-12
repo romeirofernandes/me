@@ -58,6 +58,13 @@
     <dialog id="help-dialog" aria-labelledby="help-title">
       <div class="help-heading"><h2 id="help-title">Instructions</h2>
         <form method="dialog"><button autofocus>Close · Esc</button></form></div>
+      <div class="help-settings">
+        <div class="sound-row">
+          <button id="renderer" type="button">Reload in lite mode</button>
+          <button id="resume" type="button">Resume on foot</button>
+        </div>
+        <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
+      </div>
       <dl class="touch-help">
         <div><dt>Fly the jet</dt><dd>Steer with the stick. Tap Land for the nearest pad or choose a destination on the map. Take off again from any pad.</dd></div>
         <div><dt>Move and steer</dt><dd>Drag the joystick. Push farther to go faster. The camera follows.</dd></div>
@@ -106,9 +113,6 @@
           <div><dt>Portfolio</dt><dd><kbd>B</kbd></dd></div>
           <div><dt>This card</dt><dd><kbd>I</kbd></dd></div>
         </dl></section>
-      </div>
-      <div class="help-settings">
-        <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
       </div>
     </dialog>
     <dialog id="letter-dialog" aria-labelledby="letter-title">

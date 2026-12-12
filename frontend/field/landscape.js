@@ -4,7 +4,7 @@ import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { circuit } from "./planet.js";
-import {hearth,insideHouse,solids,winterGround} from "./places.js";
+import {hearth,insideHouse,solids,winterGround,moorings,course} from "./places.js";
 import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
 
@@ -243,6 +243,7 @@ export function meadow() {
     const drift=Math.sin(x*.38+Math.sin(z*.18)*1.6)+Math.cos(z*.4);
     const kind=drift>.85&&i%3===0 ? Math.min(2,Math.floor((drift-.85)*3)) : 3;
     const h=kind===3?.15+random()*.28:.36+random()*.24;
+    if(moorings.some(m=>Math.abs(m.z-z)<4 && course(m,{x,z}).distance<3.6))continue;
     for(let j=0;j<2;j++){
       const a=i*2.4+j*Math.PI/2,dx=Math.cos(a)*h*.46,dz=Math.sin(a)*h*.46;
       for(const [side,up] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){
@@ -280,8 +281,8 @@ export function grove() {
     for (let i = 0; i < 68; i++) {
       const angle = random() * Math.PI * 2,
         r = 33 + random() * 25,
-        x = i === 0 ? 8 : i === 1 ? -12 : Math.cos(angle) * r,
-        z = i === 0 ? -4 : i === 1 ? -1 : Math.sin(angle) * r,
+        x = i === 0 ? 9 : i === 1 ? -12 : Math.cos(angle) * r,
+        z = i === 0 ? -13 : i === 1 ? -1 : Math.sin(angle) * r,
         y = ground(x, z);
       if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
       const h=4.6+random()*2.7;
@@ -307,7 +308,7 @@ export function grove() {
     }
     // Granite ribs break through the turf in groups, with smaller fragments
     // descending the slope from the parent outcrop.
-    for(const [cx,cz] of [[-7,-19],[12,-8],[-22,7],[29,19],[-34,-21],[21,43]]){
+    for(const [cx,cz] of [[-7,-19],[17,-10],[-22,7],[29,19],[-34,-21],[21,43]]){
       for(let j=0;j<6;j++){
         const x=cx+j*.74,z=cz+.52*Math.sin(j*1.9),y=ground(x,z);
         if (y<1 || insideHouse(x,z))continue;
@@ -360,6 +361,7 @@ export function grove() {
         y = ground(x, z);
       if (y < -0.5) continue;
       const thickness=.68+random()*.55;
+      if(moorings.some(m=>course(m,{x,z}).distance<5.5))continue;
       solid(part(i%3?"shale":"granite",x,y+.12,z,1.25,thickness*(i%3?.66:1),.90,
         i%3?"#818079":"#969389",.16,a,.13));
       if(i%4===0 && y>2)growOak(part,solid,x+.7,ground(x+.7,z),z,3.6+random()*1.7,i+68);

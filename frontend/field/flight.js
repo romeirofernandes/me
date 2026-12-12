@@ -18,7 +18,7 @@ export function canLaunch(s) {
 
 export function launch(s, airborne = false) {
   const pad = nearestPad(s);
-  const start = airborne ? {x:-26,z:-59,y:32} : {x:pad.x,z:pad.z,y:ground(pad.x,pad.z)+.64};
+  const start = airborne ? {x:-31,z:-38,y:32} : {x:pad.x,z:pad.z,y:ground(pad.x,pad.z)+.64};
   const yaw = airborne ? course(start,moorings[0]).bearing : course(pad,pad.house).bearing;
   Object.assign(s,start,{yaw,facing:yaw,first:false,pitch:0,zoom:0,grounded:false,
     vx:0,vy:0,vz:0,frameTurn:0,route:null,marker:null,trail:[],parked:null,
@@ -54,12 +54,11 @@ export function stepFlight(s, keys, stick, dt) {
     altitude=distance<=.12 ? floor : distance>4 ? 29 : floor+(29-floor)*Math.min(1,distance/4);
     if(distance<.12 && s.y<=floor+.035 && Math.abs(delta)<.05) {
       const out=plotPoint(pad,-2.6,0);
-      const yaw=course(out,pad.house).bearing;
+      const yaw=course(out,plotPoint(pad.house,0,-4.5)).bearing;
       Object.assign(s,out,{y:ground(out.x,out.z),yaw,facing:yaw,pitch:0,zoom:0,first:false,
         flight:null,parked:pad,grounded:true,vx:0,vy:0,vz:0});
       return;
     }
-
   }
   f.bank=ease(f.bank,-yawRate*.43,4,dt);
   s.yaw+=yawRate*dt;

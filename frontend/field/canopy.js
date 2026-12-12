@@ -35,7 +35,7 @@ export function mountCanopy(canvas) {
           <path d="M451 696V784" stroke="#678376" stroke-width="12" stroke-dasharray="6 8"/>
           <path d="M452 697V733" stroke="#96ffd6" stroke-width="11" stroke-dasharray="6 8"/>
           <path d="M486 643H676" stroke="#212b34" stroke-width="6" stroke-dasharray="3 5"/>
-          <path d="M54 696L306 675" stroke="#2a333c" stroke-width="8"/>
+          <path d="M54 730L306 709" stroke="#2a333c" stroke-width="8"/>
         </g>
       </defs>
       <rect width="1400" height="800" fill="url(#visor)"/>

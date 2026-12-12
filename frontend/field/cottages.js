@@ -108,6 +108,13 @@ export function mooringPad(h) {
   root.add(model(p => {
     // A thick disc sunk into the ground so no edge shows where the hillside blends in.
     p("disc", 0, -.03, 0, 3.25, .16, 3.25, h.winter ? "#bfcfcf" : "#c9bda1");
+    // Landing cross and four amber alignment marks share the pad's draw call.
+    for(const side of [-1,1]){
+      p("box",side*.62,.065,0,.21,.018,2.05,"#f6f4dd");
+      p("box",side*2.81,.065,0,.55,.018,.17,"#e99843");
+      p("box",0,.065,side*2.81,.17,.018,.55,"#e99843");
+    }
+    p("box",0,.065,0,1.05,.018,.21,"#f6f4dd");
     for (let i = 0; i < 32; i++) {
       const a = (i * Math.PI) / 16;
       p("box", 2.35 * Math.cos(a), .065, 2.35 * Math.sin(a), .12, .03, .46, "#eee4c9", 0, -a);
@@ -219,7 +226,10 @@ export function cottage(h) {
           box(side * 4.54, 0, z, 0.28, 6.52, 0.3, wood);
         for (const b of [1.05, 4.25]) {
           box(side * 4.52, b, 0, 0.34, 0.12, 3.14, trim);
-          box(side * 4.52, b, 0, 0.11, 1.4, 0.09, wood);
+          box(side * 4.52, b, 0, 0.26, 1.4, 0.09, wood);
+          box(side * 4.58, b+.71, 0, .17, .065, 3.1, trim);
+          box(side * 4.58, b+1.36, 0, .25, .11, 3.22, wood);
+          for(const z of [-1.53,1.53])box(side*4.57,b,z,.21,1.4,.1,trim);
         }
         p(
           "box",
@@ -482,7 +492,15 @@ export function cottage(h) {
       float ring=p.y*145.+3.*sin(along*1.8+4.*p.y)+1.3*sin(4.5*along+p.y);
       float grain=sin(ring)+.45*sin(2.*ring+3.*sin(along));
       float filterWidth=1.-smoothstep(.4,3.,fwidth(ring));
-      diffuseColor.rgb*=1.+.085*grain*filterWidth;
+      diffuseColor.rgb*=1.+.14*grain*filterWidth;
+      // Shade the reveal and weathered lip between overlapping clapboards.
+      float siding=step(min(abs(abs(p.x)-4.615),abs(abs(p.z)-4.555)),.004);
+      float plank=fract(p.y/.246);
+      float fade=1.-smoothstep(.025,.13,fwidth(p.y));
+      float reveal=1.-smoothstep(.015,.16,plank);
+      float lip=smoothstep(.84,1.,plank);
+      diffuseColor.rgb*=1.+siding*fade*(.12*lip-.38*reveal);
+      diffuseColor.rgb*=mix(.62,1.,smoothstep(.0,.57,p.y));
       `);
   };
   root.children[0].material=timber;

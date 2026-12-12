@@ -162,7 +162,7 @@ test("the trailhead outcrop stops an approaching walker",async()=>{
     // The slanted rock face preserves the small tangential component.
     assert.ok(Math.abs(body.vx)<.1);
     assert.ok(Math.hypot(body.vx,body.vz)<.4);
-    for (const [x,z] of [[-7,14],[8,-4]]) {
+    for (const [x,z] of [[-7,14],[9,-13]]) {
       const walker={x:x-.95,z,y:ground(x,z),vx:0,vz:0};
       for(let i=0;i<30;i++){
         walker.vx=8;walker.vz=0;
@@ -172,7 +172,7 @@ test("the trailhead outcrop stops an approaching walker",async()=>{
       }
     }
     // Cross the low foliage southeast of the oak at walking speed.
-    const walker={x:8.71,z:-5.9,y:ground(8.71,-5.9),vx:0,vz:8};
+    const walker={x:9.71,z:-14.9,y:ground(9.71,-14.9),vx:0,vz:8};
     for(let i=0;i<9;i++){
       advanceWalker(walker,1/60);
       const next=[walker.x,walker.z];

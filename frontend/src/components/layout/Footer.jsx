@@ -54,12 +54,10 @@ export function Footer() {
           <VisitorNumber />
         </div>
         <nav aria-label="Explore the portfolio" className="flex items-center gap-4">
-          {[["/jumanji/", "jumanji"], ["/maverick/", "maverick"]].map(([href, label]) => (
-            <a key={href} href={href} data-sound="navigation.forward" className="group relative text-foreground">
-              {label}
-              <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
-            </a>
-          ))}
+          <a href="/jumanji/" data-sound="navigation.forward" className="group relative text-foreground">
+            jumanji
+            <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
+          </a>
         </nav>
         <p>
           crafted by{" "}

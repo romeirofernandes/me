@@ -68,6 +68,7 @@ async function selectRenderer(){
       canvas = replacement;
     }
   }
+  s.lite=true;
   const { render } = await import("./canvas-fallback.js");
   function resize() {
     canvas.width = Math.ceil(canvas.clientWidth / 2);
@@ -80,7 +81,7 @@ async function selectRenderer(){
 selectRenderer().then(start);
 function start(draw){
 if(!options.has("walk"))launch(s,true);
-s.dial=null;
+s.dial??=null;
 const updateCanopy=mountCanopy(canvas);
 const view = $("#view"),
   act = $("#action"),
@@ -134,7 +135,22 @@ function clear() {
 }
 let drag = null;
 const help=$("#help-dialog");
+$("#renderer").textContent=s.lite?"Reload in 3D":"Reload in lite mode";
+$("#renderer").onclick=()=>{
+  const url=new URL(location.href);
+  if(s.lite)url.searchParams.delete("lite");
+  else url.searchParams.set("lite","1");
+  if(s.flight)url.searchParams.delete("walk");
+  else url.searchParams.set("walk","1");
+  location.assign(url);
+};
+$("#resume").onclick=()=>{
+  $("#return-home").click();
+  restoreSpot(s);
+  hud.update(s.dial ?? new Date().getHours());
+};
 $("#instructions").onclick=()=>{
+  $("#resume").hidden=!s.flight;
   clear();document.exitPointerLock?.();help.showModal();
 };
 $("#return-home").onclick=()=>{
