@@ -249,17 +249,24 @@ export function createWorld(canvas, sites, collections) {
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,camera.far),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0, nextMirror=0;
   let prev = -1;
-  let reach=1;
+  let reach=1,globeDistance=0;
   return function draw(s, t, hour) {
     const quality = budget(prev < 0 ? 0 : t - prev);
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight,
+    const w = Math.max(1,canvas.clientWidth),
+      h = Math.max(1,canvas.clientHeight),
       px = Math.max(1/Math.min(devicePixelRatio, 1.6), Math.sqrt(w*h/quality.pixels)),
       rw = Math.ceil(w / px),
       rh = Math.ceil(h / px);
     if (canvas.width !== rw || canvas.height !== rh) {
       renderer.setSize(rw, rh, false);
+    }
+    if(!globeDistance || camera.aspect!==w/h){
       camera.aspect = w / h;
+      // Size the far plane to include the entire globe on narrow screens,
+      // even when the orbital camera is beyond the normal 450 m range.
+      const half=Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*Math.min(1,camera.aspect));
+      globeDistance=(radius+19)*1.09/Math.sin(half);
+      camera.far=Math.max(450,globeDistance+radius+32);
       camera.updateProjectionMatrix();
     }
     const dt = prev < 0 ? 0 : Math.max(0, Math.min(0.1, t - prev));
@@ -474,20 +481,16 @@ export function createWorld(canvas, sites, collections) {
     if(lift>0&&back>0)target.copy(eye);
     const orbit = first ? 0 : T.MathUtils.smoothstep(s.zoom, 25, 80);
     if (orbit) {
-      const half = Math.atan(
-          Math.tan(Math.PI / 6) * Math.min(1, camera.aspect),
-        ),
-        // Include hills and rooftops above sea level in the full-globe framing.
-        distance = ((radius + 19) / Math.sin(half)) * 1.09;
+      const distance=globeDistance;
       camera.position.lerp(
         new T.Vector3(
           -cx * distance * 0.36,
-          distance * 0.933 - 58,
+          distance * 0.933 - radius,
           cz * distance * 0.36,
         ),
         orbit,
       );
-      target.lerp(new T.Vector3(0, -58, 0), orbit);
+      target.lerp(new T.Vector3(0, -radius, 0), orbit);
     }
     camera.up.set(0,1,0);
     camera.lookAt(target);

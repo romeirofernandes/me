@@ -1,4 +1,5 @@
 import * as T from "three";
+import {skyLight} from "./sky-light.js";
 import {assembly} from "./assembly.js";
 
 // The bubble pivots on the rear seal. Leave the bottom open so a real
@@ -54,6 +55,7 @@ export function canopy(uniforms){
       uniform float light,turn,weather;
       uniform vec3 sun;
       uniform sampler2D clouds;
+      ${skyLight}
       void main(){
         vec3 normal=normalize(n),eye=normalize(cameraPosition-p);
         if(!gl_FrontFacing){
@@ -63,20 +65,17 @@ export function canopy(uniforms){
           gl_FragColor=vec4(lining*mix(.45,1.,light),1.);
           return;
         }
-        vec3 r=reflect(-eye,normal);
-        float height=clamp(r.y,0.,1.);
-        vec2 uv=vec2(.5+(atan(r.x,r.z)+turn)/6.283185+weather/1256.637,asin(height)*.63662);
-        vec2 cloud=textureLod(clouds,uv,3.3).rg;
-        vec3 ground=vec3(.073,.16,.151);
-        vec3 sky=mix(vec3(.669,.808,.853),vec3(.128,.362,.55),sqrt(height));
-        sky=mix(sky,vec3(.694,.754,.803)+.183*cloud.g,cloud.r*.95);
-        vec3 reflection=mix(ground,sky,smoothstep(-.075,.1,r.y));
+        vec3 vertical=p+vec3(0.,58.,0.);
+        vec3 r=horizonRay(levelRay(reflect(-eye,normal),normalize(vertical)),58./length(vertical));
+        vec3 ground=vec3(.073,.16,.151)*mix(.32,1.,light);
+        vec3 sky=reflectedSky(clouds,r,sun,turn,weather,3.3);
+        vec3 reflection=mix(ground,sky,smoothstep(-.047,.064,r.y));
         float fresnel=pow(1.-max(0.,dot(normal,eye)),3.);
-        vec3 color=vec3(.021,.086,.126)+reflection*(.428+.521*fresnel);
+        vec3 color=vec3(.02,.077,.104)*mix(.41,1.,light)+reflection*(.481+.493*fresnel);
         vec3 source=sun.y<-.103?-sun:sun;
         float glint=pow(max(0.,dot(r,source)),80.);
-        color+=vec3(1.,.92,.75)*(glint*.397+glint*glint*glint*.59);
-        gl_FragColor=vec4(color*mix(.38,1.,light),1.);
+        color+=mix(vec3(.22,.31,.45),vec3(1.,.92,.75),light)*(glint*.397+glint*glint*glint*.59);
+        gl_FragColor=vec4(color,1.);
       }`
   }));
   glass.name="visor";glass.castShadow=glass.receiveShadow=true;

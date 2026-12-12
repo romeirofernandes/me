@@ -1,26 +1,6 @@
 import * as T from "three";
+import {skyLight} from "./sky-light.js";
 import cloudMap from "./assets/clouds.webp?url";
-
-// Display-space radiance shared by the dome and the ocean reflection.
-// Elevation is measured from the visible horizon of the little planet.
-export const skyLight=`
-vec3 skylight(float elevation,float sunY,float towards){
-  float h=max(0.,elevation);
-  float daylight=smoothstep(-.222,.157,sunY);
-  float warmth=smoothstep(-.23,-.035,sunY)*(1.-smoothstep(.031,.38,sunY));
-  float haze=exp(-3.93*h);
-  float forward=pow(max(0.,towards),3.);
-  vec3 horizon=mix(vec3(.12,.185,.278),vec3(.802,.882,.913),daylight);
-  horizon=mix(horizon,mix(vec3(.862,.635,.597),vec3(1.,.733,.446),forward),warmth*.89);
-  vec3 zenith=mix(vec3(.011,.036,.097),vec3(.119,.338,.604),daylight);
-  vec3 sky=mix(zenith,horizon,haze);
-  sky+=vec3(.044,.119,.136)*daylight*4.*h*(1.-h);
-  sky+=vec3(.097,.069,.052)*warmth*(1.-haze);
-  sky+=vec3(.132,.102,.073)*daylight*forward;
-  sky+=vec3(.051,.057,.068)*smoothstep(-.41,-.16,sunY)*(1.-smoothstep(-.16,.02,sunY));
-  return sky;
-}
-`;
 
 const noise=`
 float hash(vec2 p){
@@ -74,6 +54,8 @@ export function skydome(uniforms){
       void main(){
         dir=position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        // Keep the stars behind even the most distant side of the globe.
+        gl_Position.z=gl_Position.w;
       }`,
     fragmentShader:`
       varying vec3 dir;
@@ -91,14 +73,9 @@ export function skydome(uniforms){
         // Measure the actual limb of the globe, including the chase camera
         // offset. Keep cloud bases near it while climbing from the beach.
         vec3 vertical=(-center/distanceToCenter)*mat3(modelMatrix);
-        vec3 axis=cross(vertical,vec3(.0,1.,.0));
-        vec3 local=d+cross(axis,d)+cross(axis,cross(axis,d))/max(.01,1.+vertical.y);
-        // A conformal shift moves the cloud base to the geometric horizon
-        // without elongating the towers at the sides of a wide lens.
-        float dip=sqrt(max(0.,1.-3364./(distanceToCenter*distanceToCenter)));
-        float el=clamp((local.y+dip)/max(.001,1.+local.y*dip),-1.,1.);
-        float h=max(0.,el);
-        vec3 sphere=normalize(vec3(local.x,local.y+dip,local.z)*vec3(58./distanceToCenter,1.,58./distanceToCenter));
+        vec3 local=levelRay(d,vertical);
+        vec3 sphere=horizonRay(local,58./distanceToCenter);
+        float h=clamp(sphere.y,0.,1.);
         float altitude=asin(h)*.63661977;
         float towards=dot(sphere,sun);
         vec3 c=skylight(h,sun.y,towards);
@@ -106,10 +83,9 @@ export function skydome(uniforms){
         float warm=1.-smoothstep(.014,.34,abs(sun.y));
         float dusk=smoothstep(-.24,-.062,sun.y)*warm;
         float sunDistance=length(sphere-sun)*mix(1.,58./distanceToCenter,.55);
-        float forward=max(.0,towards);
         vec3 glow=mix(vec3(1.,.909,.697),vec3(1.,.547,.202),dusk);
         c+=glow*daytime*(.196*exp(-4.7*sunDistance)+.347*exp(-15.*sunDistance)+.62*exp(-51.*sunDistance));
-        c=mix(c,mix(vec3(1.,1.,.965),vec3(1.,1.,.968),dusk),(1.-smoothstep(.012,.0145,sunDistance))*daytime);
+        c=mix(c,vec3(1.,1.,.966),(1.-smoothstep(.012,.0145,sunDistance))*daytime);
         if(sun.y<-.086){
           float dark=1.-smoothstep(-.289,-.086,sun.y);
           vec2 st=sphere.xz/(1.+h);
@@ -127,30 +103,16 @@ export function skydome(uniforms){
             c=mix(c,mix(vec3(.134,.18,.264),rock,phase),(1.-smoothstep(.022,.024,r))*dark);
           }
         }
-        // Optical depth, overhead light and the signed side-light term
-        // integrated through a volume by tools/cloud-bake.cpp.
-        float az=atan(local.x,local.z);
+        float az=atan(local.x,local.z+.000001);
         float drift=weather/1256.637061;
         float eddy=sin(az*4.+weather*.02)*sin(weather*.015+altitude*13.);
         vec2 cloudUv=vec2(.5+az/6.283185+drift+.00083*eddy,altitude+.0026*eddy*(1.-altitude));
         vec2 dx=dFdx(cloudUv),dy=dFdy(cloudUv);
         dx.x-=round(dx.x);dy.x-=round(dy.x);
         vec3 sampleCloud=textureGrad(clouds,cloudUv,dx,dy).rgb;
-        float cover=sampleCloud.r;
-        float visibility=smoothstep(.002,.12,h);
         float lightSide=dot(sun,vec3(cos(az),0.,-sin(az)));
-        float lit=(sampleCloud.g+1.1*(sampleCloud.b-.502)*lightSide)/max(.059,cover);
-        lit=clamp(lit,0.,1.);
-        vec3 shade=mix(vec3(.052,.085,.172),vec3(.594,.673,.775),daytime);
-        vec3 white=mix(vec3(.168,.229,.346),vec3(1.,.994,.963),daytime);
-        shade=mix(shade,vec3(.47,.376,.506),dusk*.86);
-        white=mix(white,mix(vec3(.985,.646,.489),vec3(1.,.845,.593),forward),dusk);
-        vec3 cloud=mix(shade,white,smoothstep(.019,.758,lit));
-        float silver=pow(forward,9.)*daytime;
-        cloud+=glow*(.061+.58*silver)*lit;
-        cloud+=glow*silver*(1.-smoothstep(.04,1.,cover))*.36;
-        // Distant banks dissolve into haze rather than clipping to a line.
-        c=mix(c,cloud,cover*visibility*(.59+.41*smoothstep(.0,.37,h)));
+        vec3 cloud=cloudLight(sampleCloud,lightSide,towards,sun.y);
+        c=mix(c,cloud,cloudWeight(sampleCloud.r,h));
         if(orbit>0.){
           float gap=length(cross(center,ray))-61.;
           float halo=exp(-abs(gap)*.135)*step(0.,dot(center,ray));

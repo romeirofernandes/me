@@ -1,5 +1,6 @@
 import {oceanGrid} from "./surface-grid.js";
-import {skydome,skyLight} from "./sky.js";
+import {skydome} from "./sky.js";
+import {skyLight} from "./sky-light.js";
 import {capillaries} from "./capillary.js";
 import {swellShader,windAxis} from "./waves.js";
 import { radius } from "./planet.js";
@@ -159,17 +160,9 @@ export function atmosphere() {
    // A rough sky reflection has a broad response at grazing angles. Use
    // the local vertical to account for the globe falling away from the eye.
    vec3 r=reflect(-viewDir,normal);
-   float skyHeight=max(.0,dot(r,up));
-   vec3 horizon=skylight(0.,sun.y,dot(r,sun));
-   vec3 skyColor=skylight(skyHeight,sun.y,dot(r,sun));
-   // Reflect the same cloud bank as the dome, blurred by the capillaries.
-   vec3 pivot=cross(up,vec3(0.,1.,0.));
-   vec3 reflected=r+cross(pivot,r)+cross(pivot,cross(pivot,r))/max(.01,1.+up.y);
-   vec2 cloudUv=vec2(.5+(atan(reflected.x,reflected.z)+skyTurn)/6.283185+weather/1256.637061,
-                     asin(clamp(skyHeight,0.,1.))*.63661977);
-   vec2 cover=textureLod(clouds,cloudUv,4.7+rough).rg;
-   vec3 cloudLight=mix(vec3(.647,.735,.811),vec3(.98,.726,.556),dusk)+.23*cover.y;
-   skyColor=mix(skyColor,cloudLight*mix(.23,1.,light),cover.r*smoothstep(.0,.25,skyHeight)*.77);
+   vec3 reflected=levelRay(r,up);
+   vec3 horizon=skylight(0.,sun.y,dot(reflected,sun));
+   vec3 skyColor=reflectedSky(clouds,reflected,sun,skyTurn,weather,3.84+rough);
    c=mix(c,skyColor*(1.-.45*night),.87*fresnel);
    c=mix(c,horizon,.088*pow(grazing,2.1));
    opacity=mix(opacity,1.,max(fresnel,pow(grazing,3.)));
