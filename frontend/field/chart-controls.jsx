@@ -7,7 +7,7 @@ import SlingSlider from "./vendor/SlingSlider";
 import { Button } from "../src/components/ui/Button.jsx";
 import { buttonVariants } from "../src/components/ui/button-variants.js";
 import { destinations } from "./places";
-import { cast } from "./explorer.js";
+import { cast } from "./cast.js";
 
 export function mountControls(s, guide, close) {
   for (const el of document.querySelectorAll(

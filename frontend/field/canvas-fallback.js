@@ -1,3 +1,5 @@
+import { decodeJet, JET_PALETTE, JET_W, JET_L } from "../maverick/fighter/jet-model.js";
+import { course, moorings } from "./places.js";
 import {impactFrame,flashDuration} from "./impact-flash.js";
 import {hearth,houses,plotPoint} from "./places.js";
 import {foodPosition,seatBlend} from "./actions.js";
@@ -6,6 +8,21 @@ import { radius } from "./planet.js";
 import { ground, pond } from "./island.js";
 
 const art = {
+  lodge:[
+    "       mmm       ",
+    "     mmrrrmm     ",
+    "   mmrrrrrrrmm   ",
+    " mmrrrmmmmmrrrmm ",
+    "mmmmmmmmmmmmmmmmm",
+    " maaaaaaaaaaaaam ",
+    " maAAmmaammaAAam ",
+    " maAAmmaammaAAam ",
+    " mmmmmmmmmmmmmmm ",
+    " maaaaammmaaaaam ",
+    " maAAamBBBmaAAam ",
+    " maAAamBBBmaAAam ",
+    " mmmmmmmwmmmmmmm ",
+  ],
   balloon: [
     "    aaabbbaaa",
     "  aaccbbbbbccaa",
@@ -165,63 +182,86 @@ const clouds = Array.from({ length: 14 }, (_, i) => {
     }
   return c;
 });
-const atlas = document.createElement("canvas");
-atlas.width = atlas.height = 200;
-let atlasKey = "";
-function globe(canvas, s) {
-  const key = [s.x, s.z, s.yaw].map((v) => Math.round(v * 8)).join("/");
-  if (key !== atlasKey) {
-    atlasKey = key;
-    const c = atlas.getContext("2d"),
-      img = c.createImageData(200, 200),
-      lat = s.z / radius,
-      lon = s.x / radius;
-    for (let j = 0; j < 200; j++)
-      for (let i = 0; i < 200; i++) {
-        const a = (i - 100) / 95,
-          b = (100 - j) / 95,
-          d = 1 - a * a - b * b;
-        if (d < 0) continue;
-        const n = Math.sqrt(d),
-          east = a * Math.cos(s.yaw) + b * Math.sin(s.yaw),
-          north = b * Math.cos(s.yaw) - a * Math.sin(s.yaw);
-        const latitude = Math.asin(
-          Math.max(-1, Math.min(1, n * Math.sin(lat) + north * Math.cos(lat))),
-        );
-        const longitude =
-          lon + Math.atan2(east, n * Math.cos(lat) - north * Math.sin(lat));
-        const elevation = ground(
-          radius * Math.atan2(Math.sin(longitude), Math.cos(longitude)),
-          radius * latitude,
-        );
-        const tint =
-            elevation < 0
-              ? [61, 132, 143]
-              : elevation < 1
-                ? [213, 198, 150]
-                : [125, 156, 102],
-          light = 0.72 + 0.28 * n;
-        img.data.set(
-          [...tint.map((channel) => channel * light), 255],
-          4 * (j * 200 + i),
-        );
-      }
-    c.putImageData(img, 0, 0);
+// Precompute the terrain once. Rotating the globe then needs one table
+// lookup per visible texel instead of evaluating ground thousands of times.
+const heights=new Float32Array(512*256);
+for(let y=0;y<256;y++)for(let x=0;x<512;x++)
+  heights[y*512+x]=ground((x-256)*Math.PI*radius/256,(y-128)*Math.PI*radius/256);
+
+const plane=document.createElement("canvas");
+plane.width=JET_W;plane.height=JET_L;
+const paint=plane.getContext("2d"), palette=[];
+for(const [i,r,g,b] of JET_PALETTE)palette[i]="rgb("+r+","+g+","+b+")";
+for(const layer of decodeJet())layer.forEach((index,i)=>{
+  if(!index)return;
+  paint.fillStyle=palette[index];
+  paint.fillRect(i%JET_W,Math.floor(i/JET_W),1,1);
+});
+
+const atlas=document.createElement("canvas");
+atlas.width=atlas.height=200;
+const surface=atlas.getContext("2d"), pixels=surface.createImageData(200,200);
+let atlasKey="";
+function globe(canvas,s) {
+  const wide=s.zoom>24 && !s.first;
+  const scale=wide?1:Math.max(.32,s.y/70);
+  const key=[s.x,s.z,s.yaw*radius,scale*100].map(v=>Math.round(v*5)).join("/");
+  if(key!==atlasKey){
+    atlasKey=key;
+    const lat=s.z/radius, sl=Math.sin(lat),cl=Math.cos(lat);
+    const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw);
+    pixels.data.fill(0);
+    for(let j=0;j<200;j++)for(let i=0;i<200;i++){
+      const a=(i-100)*scale/95,b=(100-j)*scale/95,d=1-a*a-b*b;
+      if(d<0)continue;
+      const n=Math.sqrt(d),east=a*cs+b*sn,north=b*cs-a*sn;
+      const v=Math.asin(Math.max(-1,Math.min(1,n*sl+north*cl)));
+      const u=s.x/radius+Math.atan2(east,n*cl-north*sl);
+      const x=Math.round(u*256/Math.PI+256)&511;
+      const y=Math.max(0,Math.min(255,Math.round(v*256/Math.PI+128)));
+      const offset=x+y*512, height=heights[offset];
+      const slope=heights[(offset+1)%heights.length]-height;
+      const grain=Math.sin(offset*741.75)*.035+Math.sin(x*.29+y*.4)*.036;
+      const light=(.64+.36*n)*Math.max(.6,Math.min(1.3,1+slope*.42+grain));
+      const tint=height< -5 ? [25,75,110] : height<0 ? [39,151,160] :
+        Math.abs(v)>1.23 ? [216,230,236] : height<1.5 ? [221,202,153] :
+        height<6 ? [81,135,87] : [147,173,94];
+      const o=4*(j*200+i);
+      pixels.data[o]=tint[0]*light;pixels.data[o+1]=tint[1]*light;
+      pixels.data[o+2]=tint[2]*light;pixels.data[o+3]=255;
+    }
+    surface.putImageData(pixels,0,0);
   }
-  const g = canvas.getContext("2d"),
-    size = Math.min(canvas.width, canvas.height) * 0.87;
-  g.fillStyle = "#263449";
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.drawImage(
-    atlas,
-    (canvas.width - size) / 2,
-    (canvas.height - size) / 2,
-    size,
-    size,
-  );
+  const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  const size=wide?Math.min(w,h)*.87:Math.max(w,h);
+  g.fillStyle="#101c32";g.fillRect(0,0,w,h);
+  g.drawImage(atlas,(w-size)/2,(h-size)/2,size,size);
+  for(const pad of moorings){
+    const {distance,bearing}=course(s,pad);
+    if(distance>Math.PI*radius/2)continue;
+    const r=.475*size*Math.sin(distance/radius)/scale;
+    const x=w/2+r*Math.sin(bearing-s.yaw),y=h/2-r*Math.cos(bearing-s.yaw);
+    g.strokeStyle="#193038";g.fillStyle=pad===s.flight?.target?"#ff9d30":"#fff2bb";
+    g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();g.stroke();
+    if(!wide){
+      g.font="bold 8px sans-serif";g.textAlign="center";
+      g.strokeText(pad.house.name,x,y-8);g.fillText(pad.house.name,x,y-8);
+    }
+  }
+  if(s.flight && !s.first){
+    const zoom=wide?.36:Math.min(w,h)/220;
+    g.save();g.translate(w/2,h/2);g.rotate(-s.flight.bank*.3);
+    g.scale(zoom,zoom);g.imageSmoothingEnabled=false;
+    g.strokeStyle="#ffffff80";
+    for(const x of [-15,15]){
+      g.beginPath();g.moveTo(x,9);g.lineTo(x,9+s.flight.speed*1.7);g.stroke();
+    }
+    g.shadowColor="#10223888";g.shadowOffsetX=3;g.shadowOffsetY=5;
+    g.drawImage(plane,-JET_W/2,-JET_L/2);g.restore();
+  }
 }
 export function render(canvas, s, sites, t, hour) {
-  if (!s.first && s.zoom > 24) {
+  if (s.flight || !s.first && s.zoom > 24) {
     globe(canvas, s);
     return;
   }
@@ -386,7 +426,9 @@ export function render(canvas, s, sites, t, hour) {
       p.kind === "dial" ? "" : p.name,
     ),
   );
-  for(const lodge of houses)if(lodge.winter){
+  for(const lodge of houses){
+    add(lodge.x,ground(lodge.x,lodge.z),lodge.z,sprites.lodge,7.8,lodge.name);
+    if(!lodge.winter)continue;
     const p=plotPoint(lodge,-6.3,-2);
     add(p.x,ground(p.x,p.z),p.z,sprites.snowman,2.13);
   }
@@ -451,6 +493,7 @@ export function render(canvas, s, sites, t, hour) {
       add(animal.x,h-.6,animal.z,sprites.jelly,1.22*(1+.1*pulse),"",darkness*(.8+.2*pulse));
     }
   }
+  if(s.parked)add(s.parked.x,ground(s.parked.x,s.parked.z),s.parked.z,plane,2.4);
   if(!s.first)explorer(s);
   queue.sort((a, b) => b[0] - a[0]).forEach((entry) => entry[1]());
   g.fillStyle = `rgba(18,23,61,${(1 - day) * 0.62})`;

@@ -8,7 +8,7 @@ import { renderBudget } from "./quality.js";
 const stick={x:0,y:0,lift:0}, keys=new Set();
 for(const pad of moorings) {
   test("Fly, land and relaunch at "+pad.house.name,()=>{
-    const s={jetEnabled:true};
+    const s={};
     launch(s,true);
     approach(s,pad);
     for(let i=0;i<1800 && s.flight;i++)stepFlight(s,keys,stick,1/60);

@@ -11,7 +11,7 @@ import {mountControls} from './chart-controls.jsx';
 import {walkingTrail} from './trails.js';
 import {chart} from "./navigation.js";
 import { ground } from "./island.js";
-import { createWorld } from "./render.js";
+
 import { sites,collections } from "./content.js";
 import { hideKeyHintsOnTouch } from "./touch-hints.js";
 import { restoreSpot,keepSpot,keepSpotOnLeave } from "./spot.js";
@@ -55,27 +55,31 @@ const boarding=createBoarding(s,()=>session);
 const exitVehicle=boarding.exit;
 const session=islandSession(s,boarding.enter,()=>exitVehicle(true));
 const updateMap=chart(s,mountControls,walkingTrail);
-let draw;
-try {
-  draw = createWorld(canvas, sites,collections);
-  s.jetEnabled=true;
-  if(!new URLSearchParams(location.search).has("walk")) launch(s,true);
-} catch (error) {
-  console.warn("Jumanji switched to its Canvas renderer", error);
-  const replacement = canvas.cloneNode();
-  canvas.replaceWith(replacement);
-  canvas = replacement;
-  draw = () => {};
-  import("./canvas-fallback.js").then(({ render }) => {
-    draw = (s, t, hour) => render(canvas, s, sites, t, hour);
-  });
+const options=new URLSearchParams(location.search);
+async function selectRenderer(){
+  if(!options.has("lite")){
+    try {
+      const { createWorld } = await import("./render.js");
+      return createWorld(canvas, sites,collections);
+    } catch (error) {
+      console.warn("Jumanji switched to its Canvas renderer", error);
+      const replacement = canvas.cloneNode();
+      canvas.replaceWith(replacement);
+      canvas = replacement;
+    }
+  }
+  const { render } = await import("./canvas-fallback.js");
   function resize() {
     canvas.width = Math.ceil(canvas.clientWidth / 2);
     canvas.height = Math.ceil(canvas.clientHeight / 2);
   }
   resize();
   window.addEventListener("resize", resize);
+  return (s,t,hour)=>render(canvas,s,sites,t,hour);
 }
+selectRenderer().then(start);
+function start(draw){
+if(!options.has("walk"))launch(s,true);
 s.dial=null;
 const updateCanopy=mountCanopy(canvas);
 const view = $("#view"),
@@ -273,3 +277,4 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+}

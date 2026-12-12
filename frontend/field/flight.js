@@ -11,7 +11,7 @@ export function nearestPad(s) {
 }
 
 export function canLaunch(s) {
-  return s.jetEnabled && !s.flight && s.grounded && !s.vehicle && !s.camp && !s.swimming &&
+  return !s.flight && s.grounded && !s.vehicle && !s.camp && !s.swimming &&
     !s.sleeping && !s.toss && !s.stumble && !s.basketStep && !s.vehicleStep &&
     course(s,nearestPad(s)).distance < 4.8;
 }

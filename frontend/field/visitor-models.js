@@ -4,7 +4,7 @@ import * as T from "three";
 import {traveler} from "./explorer.js";
 import {mobileAnchor} from "./globe.js";
 import {course,plotPoint} from "./places.js";
-import {gripOars} from "./rowing.js";
+import {gripOars} from "./skiff.js";
 
 function nameTag(name){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=88;

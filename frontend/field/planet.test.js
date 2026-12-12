@@ -2,7 +2,7 @@ import {bearingChange} from "./planet.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { circuit, travel } from "./planet.js";
-import { mooring, row } from "./rowing.js";
+import { mooring, row, poseOar } from "./rowing.js";
 import { ground } from "./island.js";
 
 test("great-circle routes close across the poles and longitude seam", () => {
@@ -137,7 +137,7 @@ test("venting a fully heated balloon arrests its climb and meters the descent", 
 });
 
 test("both blades submerge on the drive and clear the water on recovery",async()=>{
-  const {skiff,poseOar}=await import("./rowing.js");
+  const {skiff}=await import("./skiff.js");
   const {Vector3}=await import("three");
   const boat=skiff();
   for(const [index,oar] of boat.oars.entries()){
