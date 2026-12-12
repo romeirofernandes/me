@@ -319,12 +319,12 @@ export function createWorld(canvas, sites, collections) {
     const theta = ((hour - 6) * Math.PI) / 12,
       day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
       night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
-    camp.update(s,t);
+    camp.update(s,t,quality);
     for(const obj of interior){
       const groundDistance=course(s,obj.position).distance;
       const distance=Math.hypot(groundDistance,s.y-obj.position.y,s.zoom);
       obj.visible=(s.zoom>12 || groundDistance<horizon)&&distance<(obj.userData.maxDistance??Infinity);
-      if(obj.visible)obj.userData.update?.(s,dt,distance,day,nature,quality);
+      if(obj.visible)obj.userData.update?.(s,dt,distance,day,nature,quality,hour);
     }
     while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
     tracks.forEach((mark,i)=>{
@@ -359,17 +359,21 @@ export function createWorld(canvas, sites, collections) {
  const indoors=!s.flight&&insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=!s.flight && insideHouse(s.x,s.z);
  if(cabin){
+   light.intensity+=.24+.29*(1-day);
    readingLight.color.setHex(0xffdaa3);
    const floor=ground(cabin.x,cabin.z), upstairs=s.y-ground(s.x,s.z)>2.8;
    const lamp=upstairs?plotPoint(cabin,2.5,3.1):plotPoint(cabin,.35,1.42);
    readingLight.position.set(lamp.x,floor+(upstairs?4.30:2.56),lamp.z);
    readingLight.intensity=upstairs?3.8-day:5-day*2;
-   const entry=plotPoint(cabin,1.04,-3.80);
-   landingLight.position.set(entry.x,floor+5.12,entry.z);
-   landingLight.intensity=upstairs?5.5-3*day:0;
+   const lamp2=upstairs?plotPoint(cabin,1.04,-3.80):plotPoint(cabin,-1.92,3.31);
+   landingLight.position.set(lamp2.x,floor+(upstairs?5.12:1.04),lamp2.z);
+   landingLight.color.setHex(upstairs?0xffd7a4:0xff974e);
+   const flicker=1+.092*Math.sin(nature*6.3)+.063*Math.cos(nature*11.4);
+   landingLight.intensity=upstairs?5.5-3*day:4.4*flicker;
  }
  else {
    readingLight.intensity=0; landingLight.intensity=0;
+   landingLight.color.setHex(0xffd4a0);
    if(day<1 && s.zoom<25){
      const nearby=houses.find(h=>{const [east,north]=roomPoint(h,s.x,s.z);
        return Math.abs(east)<18 && north<2 && north>-23});

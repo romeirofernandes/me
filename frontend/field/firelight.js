@@ -2,13 +2,13 @@ import * as T from "three";
 
 // Integrate a small volume so a flame has depth from every seat around the ring.
 export function firelight(){
-  const clock={value:0};
+  const clock={value:0},samples={value:32};
   const flame=new T.Mesh(new T.BoxGeometry(1.42,1.42,1.42),new T.ShaderMaterial({
-    uniforms:{clock},transparent:true,depthWrite:false,
+    uniforms:{clock,samples},transparent:true,depthWrite:false,
     vertexShader:`varying vec3 entry; varying vec3 eye;
     void main(){entry=position;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 entry;varying vec3 eye;uniform float clock;
+    fragmentShader:`varying vec3 entry;varying vec3 eye;uniform float clock;uniform int samples;
     float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
     float noise3(vec3 p){
       vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -19,10 +19,11 @@ export function firelight(){
     void main(){
       vec3 dir=normalize(entry-eye);
       vec3 exitDist=(sign(dir)*.71-entry)/(dir+vec3(.00001));
-      float stepLen=min(2.4,min(exitDist.x,min(exitDist.y,exitDist.z)))/36.;
+      float stepLen=min(2.4,min(exitDist.x,min(exitDist.y,exitDist.z)))/float(samples);
       vec3 sum=vec3(0);float alpha=0.;
       float offset=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       for(int i=0;i<36;i++){
+        if(i>=samples)break;
         vec3 p=entry+dir*(float(i)+offset)*stepLen;
         float h=clamp((p.y+.71)/1.42,0.,1.);
         vec2 drift=vec2(.095*sin(6.*h-2.4*clock)+.10*h,.08*sin(8.*h+2.*clock))*h;
@@ -65,5 +66,5 @@ export function firelight(){
       gl_FragColor=vec4(.52,.49,.46,opacity);}`
   }));
   plume.frustumCulled=false;plume.renderOrder=4;
-  return {flame,plume,clock};
+  return {flame,plume,clock,samples};
 }

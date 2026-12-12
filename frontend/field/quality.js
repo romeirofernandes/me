@@ -2,9 +2,9 @@
 export function renderBudget(constrained) {
   let level = constrained ? 1 : 2, seconds = 0, frames = 0, fast = 0;
   const tiers = [
-    { pixels: 520000, houseRange: 29, flora: 23, shadowInterval: 1/9 },
-    { pixels: 980000, houseRange: 37, flora: 32, shadowInterval: 1/16 },
-    { pixels: 2100000, houseRange: 49, flora: 43, shadowInterval: 1/25 },
+    { pixels: 520000, fireSamples: 14, houseRange: 29, flora: 23, shadowInterval: 1/9 },
+    { pixels: 980000, fireSamples: 22, houseRange: 37, flora: 32, shadowInterval: 1/16 },
+    { pixels: 2100000, fireSamples: 36, houseRange: 49, flora: 43, shadowInterval: 1/25 },
   ];
   return elapsed => {
     if (elapsed > 0 && elapsed < .5) {

@@ -1,3 +1,6 @@
+import {interiorDetails} from "./interiors.js";
+import {furnishings} from "./furnishings.js";
+import {fireplace} from "./fireplace.js";
 import {holidayGarden} from "./winter.js";
 import {veranda,cottageGlass,cottageOutline} from "./veranda.js";
 import {enamelPlate} from "./landmarks.js";
@@ -88,9 +91,9 @@ export function cottage(h) {
     scale = 1 + y / radius;
   root.position.set(h.x, y, h.z);
   root.scale.set(scale, 1, scale);
-  function solid(x, z, w, d, height, base = 0) {
+  function solid(x, z, w, d, height, base = 0, support = false) {
     const center = plotPoint(h, x, z);
-    obstacle(center.x, center.z, y + base, w, d, height, { house: h, x, z });
+    obstacle(center.x, center.z, y + base, w, d, height, { house: h, x, z, level:y, support });
   }
   const doorWidth = 1.12, doorHeight = 2.14, upstairs = 3.26;
   const wood = "#725442",
@@ -106,7 +109,11 @@ export function cottage(h) {
       const boards = ["#aa8361", "#a57d5e", "#af8665", "#a78061", "#ac8160"];
       for (let i = 0; i < 23; i++) {
         const x = (i - 11) * 0.4;
-        box(x, -0.12, 0, 0.397, 0.19, 9, floor);
+        const ends=[-4.5,-3.13+(i*7%6)*.354,.51+(i*5%7)*.339,4.5];
+        for(let j=1;j<ends.length;j++){
+          const start=ends[j-1],end=ends[j];
+          box(x,-.12,(start+end)*.5,.397,.19,end-start-.008,boards[(i+j*3)%5]);
+        }
         if (x > -2.9) {
           const joints = [-4.5, -2.8 + (i % 4) * .53, .68 + (i % 3) * .58, 4.5];
           for (let j = 1; j < joints.length; j++) {
@@ -122,6 +129,10 @@ export function cottage(h) {
         const top = ((n + 1) * 3.26) / 16;
         box(-3.7, 0, -2.8 + n * 0.36, 1.45, top, 0.365, boards[n % boards.length]);
       }
+      // The stairwell is solid from the side and the back. Its high end
+      // stays below the final tread so the landing remains accessible.
+      solid(-3.021,-.106,.082,5.726,2.58);
+      solid(-3.7,2.672,1.46,.154,2.855);
       // Rail follows the pitch of the sixteen treads.
       for(let step=0;step<16;step+=2){
         const rise=(step+1)*3.26/16;
@@ -129,11 +140,7 @@ export function cottage(h) {
         solid(-2.99,-2.8+step*.36,.07,.68,.83,rise);
       }
       p("box",-2.99,2.56,-.10,.12,.11,6.35,wood,-Math.atan2(3.26,5.76));
-      for(let course=0;course<23;course++){
-        for(let seam=-3;seam<4;seam+=2){
-          box((course-11)*.4,.072,seam+(course%3)*.52,.38,.004,.013,wood);
-        }
-      }
+      box(0,-.018,0,9.13,.067,8.97,"#534132");
       // Horizontal siding cut around the doorway and the two levels of windows.
       const walls = [
         h.tone,
@@ -291,10 +298,12 @@ export function cottage(h) {
       }
       solid(2.42, 3.82, 2.6, 0.8, 2.5);
       // Writing desk downstairs, quilted bed and reading lamp upstairs.
-      box(0, 0.88, 2.65, 3.25, 0.13, 1.15, wood, true);
+      box(0, 0.88, 2.65, 3.25, 0.13, 1.15, wood);
+      solid(0,2.65,3.25,1.15,1.08);
+      solid(0,2.61,2.43,.76,1.486,.948);
       for (const x of [-1.44, 1.44])
         for (const z of [2.18, 3.11]) box(x, 0, z, 0.12, 0.9, 0.12, wood);
-      solid(0.8, 2.2, 2.12, 2.97, 0.74, 3.26);
+      solid(0.8, 2.2, 2.12, 2.97, 0.82, 3.26, true);
       for(const x of [-.18,1.78]){
         for(const z of [.82,3.64])box(x,3.26,z,.115,.43,.115,wood);
         box(x,3.49,2.2,.12,.24,2.94,wood);
@@ -306,9 +315,6 @@ export function cottage(h) {
       box(2.5, 3.27, 3.1, 0.78, 0.59, 0.71, wood);
       p("rod", 2.5, 4.06, 3.1, 0.055, 0.45, 0.055, trim);
 
-      box(0, 0.07, -1.1, 3.15, 0.035, 2.22, "#587772");
-      for (const z of [-2.08, -1.96, -0.23, -0.13])
-        box(0, 0.11, z, 3.1, 0.014, 0.035, trim);
       // A book within reach of the pillow.
       box(2.58,3.87,2.94,.26,.046,.33,"#ad8256");
       box(2.58,3.917,2.94,.24,.018,.31,"#deceb3");
@@ -316,11 +322,6 @@ export function cottage(h) {
       for(const side of [-1,1]){
         const z=side*.91;
         box(4.27,1.13,z,.48,.09,.69,trim);
-        p("rod",4.22,1.31,z,.13,.27,.13,"#af7559");
-        for(let sprig=0;sprig<6;sprig++){
-          const a=sprig*Math.PI/3;
-          p("oval",4.22+.10*Math.cos(a),1.51+.035*Math.sin(2*a),z+.10*Math.sin(a),.065,.12,.045,"#819065",.55,a);
-        }
       }
       if (h.collection === "achievements") {
         for (const side of [-1, 1]) {
@@ -380,7 +381,9 @@ export function cottage(h) {
       float grain=sin(ring)+.45*sin(2.*ring+3.*sin(along));
       float filterWidth=1.-smoothstep(.4,3.,fwidth(ring));
       float floorboards=1.-smoothstep(.005,.08,min(abs(p.y-.07),abs(p.y-3.26)));
-      float ring2=sin(151.*p.x+1.35*sin(4.*p.z+3.1*p.x)+.41*sin(12.*p.z));
+      float growth=3.*sin(4.*p.z+3.1*p.x)+1.56*sin(5.*p.z+6.*p.x);
+      float ring2=.51*sin(137.*p.x+growth+1.8*sin(growth*1.61))+.26*cos(66.*p.x-1.61*growth);
+      ring2+=.25*cos(361.*p.x+4.1*growth);
       grain=mix(grain,ring2,floorboards);
       filterWidth=mix(filterWidth,1.-smoothstep(.4,3.,151.*fwidth(p.x)),floorboards);
       diffuseColor.rgb*=1.+.101*grain*filterWidth*timber;
@@ -404,9 +407,10 @@ export function cottage(h) {
   };
   root.children[0].material=timber;
   const furniture=new T.Group();
-  furniture.add(shelfBooks(),bedding(),landingFurniture());
+  furniture.add(shelfBooks(),bedding(h.collection),landingFurniture(),furnishings(h,solid),interiorDetails(h));
   const porch=veranda(h,solid);
-  root.add(furniture,porch);
+  const hearth=fireplace(solid,h.winter);
+  root.add(furniture,porch,hearth.root);
   // A fixed nameplate on the balcony fascia can be read from the approach.
   root.add(model(p => {
     p("box",0,2.98,-5.99,2.28,.39,.115,wood);
@@ -474,10 +478,11 @@ export function cottage(h) {
   const near=new T.Group(),distant=cottageOutline(h);
   near.add(...root.children.slice());
   root.add(near,distant);
-  root.userData.update = (s, dt, distance, day, time, quality) => {
+  root.userData.update = (s, dt, distance, day, time, quality, hour) => {
     const close=distance<quality.houseRange;
     near.visible=close;distant.visible=!close;
     if(!close)return;
+    hearth.update(time,hour,distance,quality);
     furniture.visible=distance<19;
     porch.visible=distance<quality.houseRange-5;
     const indoors=distance<6.35&&s.y-y<7;
@@ -527,7 +532,7 @@ export function pageDisplay(h, items) {
   texture.colorSpace = T.SRGBColorSpace;
   const panel = new T.Mesh(
     new T.PlaneGeometry(2.85, 1.52),
-    new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide, emissive: 0x242019 }),
+    new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide, emissive: 0x392f23 }),
   );
   panel.scale.x = -1;
   panel.rotation.y = Math.PI;

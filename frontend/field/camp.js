@@ -130,7 +130,8 @@ export function campfire(){
   const light=new T.PointLight(0xffb16c,8,9);light.position.y=.85;root.add(light);
   const createSkewer=()=>campSkewer(root,rise(0,-1.45));
   const local=createSkewer();
-  function update(s,t){
+  function update(s,t,quality){
+    fire.samples.value=quality.fireSamples;
     for(let i=0;i<dots.count;i++){
       const f=(t*.54+i*.731)%1,a=i*2.4+t*.6;
       dots.setXYZ(i,Math.cos(a)*(.1+f*.22),.36+f*(.64+i*.039),Math.sin(a)*.22);

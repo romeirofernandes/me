@@ -1,4 +1,4 @@
-import { radius, wrap } from "./planet.js";
+import { bearingChange, radius, wrap } from "./planet.js";
 export const houses = [
   { name: "Studio", x: 1, z: 1, tone: "#b97052", collection: "projects" },
   {
@@ -177,19 +177,29 @@ export function resolveBody(s, r = 0.28, height = 1.78) {
       s.vx-=inward*nx; s.vz-=inward*nz;
       continue;
     }
-    if(o.frame?.support){
-      if(s.y>=o.y+o.h-.02){limits.floor=Math.max(limits.floor,o.y+o.h);continue}
-      if(s.y+height<=o.y){limits.ceiling=Math.min(limits.ceiling,o.y-height);continue}
-    }
-    if(s.y+height<o.y || s.y>o.y+o.h)continue;
     if (o.frame) {
-      const { house, x: a, z: b } = o.frame;
-      const dx = px < pz ? (Math.sign(x) || 1) * px : 0,
-        dz = px < pz ? 0 : (Math.sign(z) || 1) * pz;
-      Object.assign(s, plotPoint(house, a + x + dx, b + z + dz));
-      if (px < pz) s.vx = 0;
-      else s.vz = 0;
-    } else if (px < pz) {
+      const { house, x: a, z: b, support, level } = o.frame;
+      // The house has a flat floor but the walker's vertical is radial.
+      // Intersect the same horizontal planes used by the visible timbers.
+      const up=level===undefined?1:roomPoint(house,s.x,s.z)[2];
+      const bottom=(radius+o.y)/up-radius,top=(radius+o.y+o.h)/up-radius;
+      if(support){
+        if(s.y>=top-.038){limits.floor=Math.max(limits.floor,top);continue}
+        if(s.y+height<=bottom){limits.ceiling=Math.min(limits.ceiling,bottom-height);continue}
+      }
+      if(s.y+height<bottom || s.y>=top-.023)continue;
+      const dx=px<pz?(Math.sign(x)||1)*px:0;
+      const dz=px<pz?0:(Math.sign(z)||1)*pz;
+      // Remove only the inward normal speed. At the polar lodges the wall
+      // axes can be almost perpendicular to the player's chart axes.
+      const turn=bearingChange(house.x,house.z,s.x,s.z);
+      const nx=(dx*Math.cos(turn)+dz*Math.sin(turn))/Math.max(px<pz?px:pz,1e-9);
+      const nz=(dz*Math.cos(turn)-dx*Math.sin(turn))/Math.max(px<pz?px:pz,1e-9);
+      const inward=Math.min(0,s.vx*nx+s.vz*nz);
+      s.vx-=inward*nx;s.vz-=inward*nz;
+      Object.assign(s,plotPoint(house,a+x+dx,b+z+dz));
+    } else if(s.y+height<o.y || s.y>o.y+o.h)continue;
+    else if (px < pz) {
       s.x = wrap(
         s.x +
           ((Math.sign(x) || 1) * px) / Math.max(0.05, Math.cos(o.z / radius)),

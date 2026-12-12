@@ -1,8 +1,18 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 
+const beddingStyles={
+  projects:["#668682","#ab583a"],experience:["#6c8da6","#29506a"],achievements:["#a97973","#994738"],
+  post:["#507b6b","#90392e"],journal:["#527e72","#964337"],
+};
 let prototype;
-export function bedding(){
+export function bedding(style="projects"){
+  const group=bedFrame();
+  const quilt=group.children.at(-1);
+  quilt.material=new T.MeshStandardMaterial({map:quiltWeave(...beddingStyles[style]),roughness:1,side:T.DoubleSide});
+  return group;
+}
+function bedFrame(){
   if(prototype)return prototype.clone();
   const group=new T.Group();
   const linen=new T.MeshStandardMaterial({color:0xe8e0cc,roughness:1});
@@ -51,11 +61,28 @@ export function bedding(){
   quilt.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
   quilt.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   quilt.setIndex(indices);quilt.computeVertexNormals();
+  group.add(new T.Mesh(quilt,linen));
+  prototype=group;
+  return group.clone();
+}
+function quiltWeave(body,throwColor){
   const c=document.createElement("canvas");c.width=c.height=512;
   const g=c.getContext("2d");
-  g.fillStyle="#77958c";g.fillRect(0,0,512,512);
+  g.fillStyle=body;g.fillRect(0,0,512,512);
   for(const y of [74,84,101,110]){
     g.fillStyle=y===84?"#b6ab86":"#d6cdb0";g.fillRect(0,y,512,y===84?12:3);
+  }
+  // The blanket wraps over the footboard. A stitched sawtooth and rows
+  // of woven wool remain legible from the top of the stairs.
+  g.fillStyle=throwColor;g.fillRect(0,340,512,172);
+  for(const y of [347,355,427,435,475]){
+    g.fillStyle="#edd8b0";g.fillRect(0,y,512,y===355||y===427?5:2);
+  }
+  for(let i=-1;i<14;i++){
+    g.save();g.translate(i*41,394);g.rotate(Math.PI/4);
+    g.fillStyle="#e4bb82";g.fillRect(-14,-14,28,28);
+    g.fillStyle=throwColor;g.fillRect(-9,-9,18,18);
+    g.fillStyle="#eddfbb";g.fillRect(-4,-4,8,8);g.restore();
   }
   for(let i=0;i<512;i+=3){
     g.fillStyle="rgba(242,231,201,.075)";g.fillRect(i,0,1,512);
@@ -63,10 +90,13 @@ export function bedding(){
   }
   g.strokeStyle="rgba(236,230,204,.56)";g.lineWidth=1;g.setLineDash([3,4]);
   for(let k=0;k<=6;k++){
-    g.beginPath();g.moveTo(0,k*512/6);g.lineTo(512,k*512/6);g.stroke();
+    for(const y of [k*512/6-2,k*512/6+2]){
+      g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke();
+    }
+    if(k>0&&k<6){
+      g.beginPath();g.moveTo(k*512/6,0);g.lineTo(k*512/6,338);g.stroke();
+    }
   }
   const weave=new T.CanvasTexture(c);weave.colorSpace=T.SRGBColorSpace;weave.anisotropy=4;
-  group.add(new T.Mesh(quilt,new T.MeshStandardMaterial({map:weave,roughness:1,side:T.DoubleSide})));
-  prototype=group;
-  return group.clone();
+  return weave;
 }

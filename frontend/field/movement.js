@@ -14,6 +14,32 @@ import { ground, balloonStep } from "./island.js";
 
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+// Keep footsteps on the run of the stairs without jolting a first-person
+// camera by a whole riser. The ceiling applies only below the upper deck.
+export function roomLimits(room,s,limits){
+  const [x,z,up]=roomPoint(room,s.x,s.z);
+  const level=radius+ground(room.x,room.z);
+  const high=(s.y+radius)*up-level;
+  const rise=y=>(level+y)/up-radius;
+  const stairs=x< -2.88&&z>=-3.04&&z<2.82;
+  const upper=high>2.81;
+  if(stairs){
+    const f=limit((z+3.04)/5.72,0,1);
+    limits.floor=Math.max(limits.floor,rise(.07+3.19*f));
+  }else if(upper){
+    limits.floor=Math.max(limits.floor,rise(3.26));
+  }else{
+    if(z> -4.57)limits.floor=Math.max(limits.floor,rise(.07));
+    let soffit=Math.abs(z+4.46)<.32?2.133:2.908;
+    if(Math.hypot(x-.35,z-1.42)<.43)soffit=2.365;
+    if(x>=-2.88||z>=2.82||z< -4.44)limits.ceiling=Math.min(limits.ceiling,rise(soffit)-1.78);
+  }
+  if(upper||stairs){
+    const roof=Math.abs(z+4.46)<.32?5.39:7.88-.389*Math.abs(x);
+    limits.ceiling=Math.min(limits.ceiling,rise(roof)-1.78);
+  }
+}
+
 export function createStep({s,keys,stick,touch,session,exitVehicle,dazed}){
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function advanceBoat(forward,side,dt,time){
@@ -141,8 +167,9 @@ function step(dt, t) {
     return;
   }
   const swim = s.swimming;
-  const speed = (swim ? 4.2 : 8) / Math.max(1, Math.hypot(forward, side));
-  const blend = 1 - Math.exp(-dt * (s.stumble || dazed() ? (s.grounded ? 3 : .9) : swim ? 1.3 : 10));
+  const inside=!swim&&insideHouse(s.x,s.z);
+  const speed = (swim ? 4.2 : inside ? 4.24 : 8) / Math.max(1, Math.hypot(forward, side));
+  const blend = 1 - Math.exp(-dt * (s.stumble || dazed() ? (s.grounded ? 3 : .9) : swim ? 1.3 : inside ? 14 : 10));
   s.vx +=
     ((forward * Math.sin(bearing) + side * Math.cos(bearing)) * speed - s.vx) *
     blend;
@@ -164,17 +191,9 @@ function step(dt, t) {
     const angle=bearingChange(preX,preZ,s.x,s.z);
     transportView(s,angle);rotateVelocity(s,angle);
   }
-  let floor = Math.max(contact.floor, jettyFloor(s.x,s.z), ground(s.x,s.z));
   const room=insideHouse(s.x,s.z);
-  if(room){
-    const [x,z]=roomPoint(room,s.x,s.z);
-    if(x< -2.88&&z>=-3.04&&z<2.82){
-      floor+=Math.min(16,Math.max(0,Math.floor((z+2.98)/.36)+1))*3.26/16;
-    }else if(s.y>floor+2.86){
-      floor+=3.26;
-      if(Math.abs(x-.8)<1.06 && Math.abs(z-2.2)<1.49 && s.y>=floor+.72)floor+=.82;
-    }
-  }
+  if(room)roomLimits(room,s,contact);
+  const floor=Math.max(contact.floor,jettyFloor(s.x,s.z),ground(s.x,s.z));
   const surface=waveHeight(s.x,s.z,oceanTime(s,t),-floor);
   // Follow the moving surface while treading. Deep dives stay independent of
   // the chop above. Clamp the velocity for respawns and network clock changes.
