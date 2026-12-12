@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { oceanTime, waveHeight } from "./waves.js";
 import { circuit } from "./planet.js";
+import { ground } from "./island.js";
 import { floatBoat, row } from "./rowing.js";
 import { createFleet, onboardPoint } from "./fleet.js";
 import { drive, waterline } from "./driving.js";
@@ -19,10 +20,37 @@ test("waves meet across longitude, latitude poles, room time and the shader time
     assert.equal(oceanTime({seaEpoch:1024},t),oceanTime({seaEpoch:1020},4+t));
   }
 });
+test("actual depth, wave height and moving hulls agree at the map seam",()=>{
+  const edge=circuit/2-1e-6;
+  // The amplitude depends on the seabed, including the shallows. Supplying
+  // a constant depth here would hide a discontinuity in the terrain.
+  for(let z=-90;z<=90;z++){
+    assert.ok(Math.abs(ground(-edge,z)-ground(edge,z))<.00001);
+    for(let t=0;t<4;t+=.25){
+      assert.ok(Math.abs(waveHeight(-edge,z,t)-waveHeight(edge,z,t))<.00001);
+    }
+  }
+  for(const z of [-35,0,8,21])for(const direction of [-1,1]){
+    const b=Object.assign(createFleet().reed,{x:direction*(edge-3),z,speed:4,heading:direction*Math.PI/2});
+    floatBoat(b,0);
+    for(let i=1;i<=120;i++){
+      const {heave,pitch,roll}=b;
+      row(b,1,0,1/120,i/120);
+      assert.ok(Math.abs(b.heave-heave)<.025);
+      assert.ok(Math.max(Math.abs(b.roll-roll),Math.abs(b.pitch-pitch))<.01);
+    }
+    assert.ok(direction*b.x<0);
+  }
+});
+
 test("an ocean swell breaks up over shelves and leaves the garden pond still",()=>{
   const levels=Array.from({length:1200},(_,i)=>waveHeight(92,-2,i/30));
   assert.ok(Math.max(...levels)-Math.min(...levels)>1.5);
+  const wash=levels.map((_,i)=>waveHeight(92,-2,i/30,0));
+  assert.ok(Math.max(...wash)>.03&&Math.min(...wash)<-.03);
   for(const [i,h] of levels.entries()){
+    assert.ok(Math.abs(wash[i])<.055);
+    assert.equal(waveHeight(92,-2,i/30,-.28),0);
     assert.ok(Math.abs(h)<1.2);
     const time=i/30;
     assert.equal(waveHeight(18,13,time),0);

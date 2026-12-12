@@ -1,6 +1,18 @@
 import * as T from "three";
 import { assembly } from "./assembly.js";
 import { boatDesigns } from "./rowing.js";
+import { plotPoint } from "./places.js";
+
+const lampOffset=new T.Vector3();
+export function lightForedeck(model,boat,light,brightness){
+  // The light travels with the pitched hull, including on the longer skiff.
+  lampOffset.copy(model.lamp.position).multiply(model.hull.scale).applyEuler(model.root.rotation);
+  const p=plotPoint(boat,lampOffset.x,lampOffset.z);
+  light.position.set(p.x,boat.heave+lampOffset.y+.13,p.z);
+  light.color.setHex(0xffbc67);
+  light.intensity=brightness*2.36;
+}
+
 export function skiff(id = "reed") {
   const look = boatDesigns[id] || boatDesigns.reed;
   const root = new T.Group(), hull = new T.Group(),
@@ -99,7 +111,14 @@ export function skiff(id = "reed") {
   kit.rod([-.11,.463,1.64],[.11,.463,1.64],.026,iron);
   kit.rod([0,.31,1.64],[0,.64,1.64],.034,walnut);
   kit.rod([0,.57,1.64],[0,.62,1.64],.09,brass);
-  kit.rod([0,.62,1.64],[0,.76,1.64],.067,"#ffe19a");
+  const lamp=new T.Mesh(new T.CylinderGeometry(.067,.067,.14,10),
+    new T.MeshBasicMaterial({color:0xffe999}));
+  lamp.position.set(0,.69,1.64);
+  lamp.userData.noShadow=true;
+  hull.add(lamp);
+  for(const side of [-1,1]){
+    kit.rod([side*.068,.613,1.64],[side*.068,.767,1.64],.009,brass,.009,5);
+  }
   kit.rod([0,.76,1.64],[0,.816,1.64],.095,iron,.03);
   kit.loop(0,.846,1.64,.037,.009,brass,0,0,9);
   // A leather-strapped locker aft and a lifebuoy on the wider transom.
@@ -147,7 +166,7 @@ export function skiff(id = "reed") {
     for(const x of [1.14,1.23])shaft.box(side*x,0,0,.044,.058,.225,id==="heron"?"#e5cfa4":look.bands[3]);
     arm.add(shaft.mesh());root.add(arm);oars.push(arm);
   }
-  return { root, hull, oars };
+  return { root, hull, oars, lamp };
 }
 
 export function gripOars(actor,oars,hand,weight=1){

@@ -67,11 +67,15 @@ export function atmosphere() {
  ${skyLight}
  uniform vec3 sun, hullMotion[3]; uniform mat4 hullInverse[3];
  void main(){
- float wash=0.;
+ float wash=0.,contact=0.,lantern=0.;
  for(int boat=0;boat<3;boat++){
    vec3 hull=(hullInverse[boat]*vec4(p,1.)).xyz;
    if(abs(hull.z)>5. || abs(hull.x)>2.6)continue;
    vec3 motion=hullMotion[boat];
+   if(light<.99){
+     vec2 delta=hull.xz-vec2(0.,1.64);
+     lantern+=max(.0,1./(1.+dot(delta,delta)*3.2)-.056);
+   }
    float push=min(1.,abs(motion.x)*.24);
    float along=1.53-sign(motion.x)*hull.z;
    // The two arms of a small bow wave open out behind the moving hull.
@@ -86,7 +90,9 @@ export function atmosphere() {
    float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));
    if(level>=0.&&level<1.){
      if(abs(hull.x)<halfWidth)discard;
-     wash+=(.24+.76*push)*(1.-smoothstep(0.,.13,abs(hull.x)-halfWidth));
+     float edge=abs(hull.x)-halfWidth;
+     contact=max(contact,1.-smoothstep(.0,.34,edge));
+     wash+=(.12+.67*push)*(1.-smoothstep(0.,.091,edge));
    }
  }
  vec3 radial=normalize(local);
@@ -107,14 +113,24 @@ export function atmosphere() {
  // Keep texture gradients continuous across atan's branch cut.
  vec2 dx=dFdx(waterUv),dy=dFdy(waterUv);
  dx.y-=48.*round(dx.y/48.);dy.y-=48.*round(dy.y/48.);
- vec4 ripplesA=textureGrad(chop,waterUv-vec2(.17578125,.01171875)*tide,dx,dy);
- vec4 ripplesB=textureGrad(chop,waterUv*2.+vec2(-.2421875,.078125)*tide,dx*2.,dy*2.);
- vec4 breeze=textureGrad(chop,waterUv*.25-vec2(.05859375,.00390625)*tide,dx*.25,dy*.25);
- vec4 grain=textureGrad(chop,waterUv*5.+vec2(-.37109375,-.0625)*tide,dx*5.,dy*5.);
+ // Travel with the wind at different scales. Rotate both the sampling
+ // coordinates and the resulting slopes. Every transverse coefficient
+ // times 48 and every velocity times 256 must be an integer.
+ const mat2 gust=mat2(1.875,-.5,.5,1.875);
+ const mat2 fine=mat2(4.75,1.5,-1.5,4.75);
+ // Long undulations carry the short ripples. Reuse the filtered low
+ // octave as a flow field so neighboring tiles cannot move in lockstep.
+ vec4 breeze=textureGrad(chop,waterUv*.25-vec2(.078125,.00390625)*tide,dx*.54,dy*.54);
+ vec2 flow=waterUv+(breeze.ba-.5)*vec2(.064,.039)+swell*.049*vec2(1.,.23);
+ vec4 ripplesA=textureGrad(chop,flow-vec2(.17578125,.01171875)*tide,dx,dy);
+ vec4 ripplesB=textureGrad(chop,gust*flow-vec2(.2421875,-.0390625)*tide,gust*dx,gust*dy);
+ vec4 grain=textureGrad(chop,fine*flow-vec2(.37109375,.08984375)*tide,fine*dx,fine*dy);
  float n=ripplesA.b, m=breeze.a;
  float shallow=1.-smoothstep(.0,3.1,depth);
- float rough=(.73+.54*breeze.b)*mix(1.,.35,pond)*mix(1.,.74,shallow);
- vec2 ripples=((ripplesA.rg-.5)*vec2(.336,.387)+(ripplesB.gr-.5)*.176+(breeze.rg-.5)*.118+(grain.rg-.5)*.106)*rough;
+ float rough=(.65+.69*breeze.b)*mix(1.,.31,pond)*mix(1.,.76,shallow);
+ vec2 longWaves=(ripplesA.rg-.5)*.331+(breeze.rg-.5)*.184;
+ vec2 smallWaves=(ripplesB.rg-.5)*gust*.122+(grain.rg-.5)*fine*.031;
+ vec2 ripples=(longWaves+smallWaves)*rough;
  vec3 slope=swellSlope+tangent*ripples.x+crossWind*ripples.y;
  float churn=wash;
  for(int i=0;i<8;i++){
@@ -131,8 +147,9 @@ export function atmosphere() {
  vec3 up=normalize(mat3(modelMatrix)*radial);
  vec3 viewDir=normalize(cameraPosition-p);
  float facing=clamp(dot(normal,viewDir),0.,1.);
- float fresnel=.029+.971*pow(1.-facing,4.18);
  float grazing=1.-clamp(dot(up,viewDir),0.,1.);
+ // At a grazing angle the next ripple masks part of the reflecting face.
+ float fresnel=.026+.974*pow(1.-facing,4.55)*(.89-.12*rough);
  vec3 sunDir=normalize(sun.y<-.08?-sun:sun);
  float lit=max(0.,dot(normal,sunDir));
  float dusk=1.-smoothstep(.02,.45,abs(sun.y));
@@ -141,20 +158,22 @@ export function atmosphere() {
  // Light reflected from the bottom diminishes continuously with path
  // length. A wave face retains a little of the turquoise transmitted light.
  float optical=max(.0,depth)/(.79+.21*facing);
- vec3 bottom=vec3(.58,.832,.758),lagoon=vec3(.067,.603,.639),blue=vec3(.017,.181,.297);
+ vec3 bottom=vec3(.58,.832,.758),lagoon=vec3(.048,.605,.649),blue=vec3(.008,.127,.231);
  vec3 c=mix(blue,lagoon,exp(-max(0.,optical-1.35)*.164));
  c=mix(c,bottom,exp(-optical*1.51));
  c=mix(c,vec3(.269,.573,.475),pond*.69);
  float backlight=max(0.,dot(-viewDir,sunDir));
- float rise=smoothstep(-.28,.79,swell);
- float facets=clamp(.52+3.47*ripples.x+1.4*ripples.y+.098*(grain.b-.5),0.,1.);
- c+=vec3(.038,.094,.091)*facets*(.44+.56*m);
- c*=.862+.164*lit;
- c+=vec3(.002,.102,.089)*rise*(.42+.58*backlight);
- c+=vec3(.006,.058,.066)*smoothstep(-.24,.25,dot(swellSlope,tangent))*(1.-shallow);
- float dim=mix(.167,1.,light);
+ float rise=smoothstep(-.52,.78,swell+.154*(breeze.b-.5)+.061*(n-.5));
+ float waveFace=dot(swellSlope,tangent)+.67*ripples.x;
+ float facets=smoothstep(-.12,.13,.85*ripples.x+.52*ripples.y+.069*(grain.b-.5));
+ c*=.78+.286*lit;
+ // A little transmitted light through the upper part of each crest.
+ c+=vec3(.004,.135,.132)*rise*(.54+.46*backlight);
+ c+=vec3(.009,.079,.093)*smoothstep(-.26,.24,waveFace)*(1.-shallow);
+ c+=vec3(.044,.082,.106)*facets*(.41+.59*m)*mix(1.,.48,pond);
+ float dim=mix(.254,1.,light);
  c*=mix(.72,1.,shadow)*dim;
- float opacity=mix(.44,.997,1.-exp(-optical*.666));
+ float opacity=mix(.29,.997,1.-exp(-optical*.84));
  opacity=mix(opacity,.38,pond);
  if(!submerged){
    // A rough sky reflection has a broad response at grazing angles. Use
@@ -163,15 +182,17 @@ export function atmosphere() {
    vec3 reflected=levelRay(r,up);
    vec3 horizon=skylight(0.,sun.y,dot(reflected,sun));
    vec3 skyColor=reflectedSky(clouds,reflected,sun,skyTurn,weather,3.84+rough);
-   c=mix(c,skyColor*(1.-.45*night),.87*fresnel);
-   c=mix(c,horizon,.088*pow(grazing,2.1));
+   c=mix(c,skyColor*(1.-.45*night),.925*fresnel);
+   c=mix(c,horizon,.074*pow(grazing,2.1));
+   c*=1.-.29*contact;
+   c+=vec3(.73,.326,.087)*lantern*(.45+.55*facets)*(1.-light);
    opacity=mix(opacity,1.,max(fresnel,pow(grazing,3.)));
    // Broad sheen and small, filtered flecks of sunlight. Filter the glints
    // independently of the swells so distant water does not flash white.
    vec3 h=normalize(viewDir+sunDir);
    float NoH=clamp(dot(normal,h),.0,1.);
    float spread=smoothstep(.011,.24,footprint);
-   float spec=pow(NoH,mix(1270.,287.,spread))*mix(1.9,.39,spread)+pow(NoH,73.)*.205;
+   float spec=pow(NoH,mix(1512.,272.,spread))*mix(1.96,.347,spread)+pow(NoH,73.)*.186;
    vec3 glint=mix(vec3(.38,.493,.65),mix(vec3(1.,.923,.75),vec3(1.,.571,.267),dusk),light);
    c+=glint*spec*shadow*(.62+.38*light);
    opacity=max(opacity,min(1.,spec));
@@ -179,18 +200,25 @@ export function atmosphere() {
    // Deep swell is a rolling sheet, with no foam painted on its high points.
    float chopValue=.33*ripplesB.a+.291*n+.22*m+.159*grain.a;
    // A narrow moving glint outlines a curl as it reaches shallow water.
-   float band=sin(depth*10.1+2.7*breeze.a+ripplesB.g-tide*1.718058);
+   float band=sin(depth*8.6+2.2*breeze.a+ripplesB.g+tide*1.718058);
    float curl=smoothstep(.62,.99,band)*(1.-smoothstep(.45,1.74,depth))*(1.-pond);
    c+=vec3(.08,.108,.106)*curl*light;
-   float foamMask=smoothstep(.27,.662,chopValue);
-   float swash=.094*sin(tide*1.37445+4.*m)+.06*(n-.5);
-   float beach=1.-smoothstep(.007,.194,depth+swash);
-   float lace=1.-smoothstep(.023,.117,abs(depth+swash-.34-.155*breeze.b));
-   float surf=(beach*(.48+.52*foamMask)+lace*foamMask*.686+curl*foamMask*.13)*(1.-pond);
+   float foamMask=smoothstep(.256,.642,chopValue);
+   float swash=.113*sin(tide*1.37445+3.1*m)+.123*(n-.5)+.08*(grain.b-.5);
+   float beach=1.-smoothstep(.03,.278,depth+swash);
+   float lace=1.-smoothstep(.014,.154,abs(depth+.67*swash-.198-.217*breeze.b));
+   float bubbles=1.-smoothstep(.053,.111,abs(chopValue-.44));
+   float surf=(beach*(.24+.62*foamMask+.28*bubbles)+lace*foamMask*.79+curl*foamMask*.18)*(1.-pond);
+   // Through a sloping bank a shallow sight line can miss the bottom
+   // entirely. Extinguish that ray before the sky shows through the sea.
+   float through=smoothstep(.07,1.04,depth+.23*grazing)*(.92+.08*grazing);
+   opacity=mix(opacity,1.,through*(1.-pond));
    float spray=clamp(churn*(.311+.91*foamMask),0.,1.);
    float foam=max(surf,spray)*(1.-smoothstep(.17,.69,footprint));
    c=mix(c,vec3(.913,.966,.941)*mix(.23,1.,light),foam*.94);
-   opacity=max(opacity,foam*.95);
+   float edgeNoise=.13*n-.105*breeze.g+.064*grain.a;
+   float edge=smoothstep(.003,.156,depth-.064+edgeNoise+.31*swash);
+   opacity=max(opacity,foam*.93)*mix(edge,1.,pond);
  }else{
    // Snell’s window and moving bands of reflected light seen from below.
    float farFade=smoothstep(15.,120.,dist);

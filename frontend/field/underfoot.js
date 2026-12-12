@@ -62,6 +62,10 @@ export const terrainDetail=`
   float ice=smoothstep(.16,.55,patchiness+.31*drift);
   diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.84,.945,1.015),vec3(1.13,1.09,1.045),ice),icy);
   diffuseColor.rgb+=icy*smoothstep(.34,.47,grit)*.31;
+  // The last run-up leaves a broken, darker strip of damp sand.
+  float edge=length(q)-58.+.162*lo+.079*mid;
+  float damp=smoothstep(-.9,-.19,edge)*(1.-smoothstep(.045,.294,edge))*(1.-icy);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.617,.69,.724),damp);
   // Refracted bands of sunlight intersect on the seabed.
   float wet=1.-smoothstep(57.25,58.,length(q));
   if(wet>.01){

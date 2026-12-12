@@ -33,7 +33,7 @@ function smooth(a,b,x){
 }
 
 export function waveHeight(x,z,time,depth=-ground(x,z)){
-  if(depth<=0 || Math.hypot(x-pond.x,z-pond.z)<14)return 0;
+  if(depth<=-.28 || Math.hypot(x-pond.x,z-pond.z)<14)return 0;
   const lon=x/radius,lat=z/radius,r=Math.cos(lat);
   const east=r*Math.sin(lon),up=r*Math.cos(lon),north=Math.sin(lat);
   let h=0;
@@ -43,7 +43,9 @@ export function waveHeight(x,z,time,depth=-ground(x,z)){
     const y=Math.sin(k*arc-speed*time+phase);
     h+=height*(y+.061*(2*y*y-1));
   }
-  return h*(.16*smooth(0,1.4,depth)+.84*smooth(.72,7.9,depth));
+  // Let the last few centimetres wash across the sand. Fade beneath
+  // dry ground so a crest never opens a gap at a sloping beach.
+  return h*(.058*smooth(-.28,0,depth)+.102*smooth(0,1.54,depth)+.84*smooth(.72,7.9,depth));
 }
 
 const gl=n=>n.toFixed(9);
@@ -65,7 +67,7 @@ export const swellShader=`
   void displace(){
     vec2 chart=vec2(atan(normal.x,normal.y)/6.2831853+.5,asin(clamp(normal.z,-1.,1.))/3.1415927+.5);
     float depth=texture2D(seabed,chart).r;
-    float gain=(.16*smoothstep(0.,1.4,depth)+.84*smoothstep(.72,7.9,depth))
+    float gain=(.058*smoothstep(-.28,0.,depth)+.102*smoothstep(0.,1.54,depth)+.84*smoothstep(.72,7.9,depth))
       *step(14.,length((chart-.5)*vec2(6.2831853,3.1415927)*${gl(radius)}-vec2(${gl(pond.x)},${gl(pond.z)})));
     swell=0.;
     swellSlope=vec3(0.);

@@ -17,13 +17,17 @@ function relief(x, z) {
     const shelf=.54+.11*Math.sin(x*.48+z*.12);
     basin+=(edge*shelf-basin)*blend*Math.min(1,radial/3);
   }
+  // Use the same local longitude for each island's radial falloff and
+  // its relief. A raw chart longitude jumps by a full circuit at the seam,
+  // changing depth (and the wave height) under a boat in a single step.
+  const east=wrap(x-151),west=wrap(x+92);
   const far =
     8 +
-    2 * Math.sin(x * 0.2) * Math.cos(z * 0.13) -
-    0.33 * Math.hypot(wrap(x - 151), z + 15);
+    2 * Math.sin((east+151)*.2) * Math.cos(z*.13) -
+    .33 * Math.hypot(east,z+15);
   return Math.max(
     -22,
-    far, 14-.30*Math.hypot(wrap(x+92)*.88,z+22)+2*Math.sin(x*.14)*Math.cos(z*.13),
+    far, 14-.30*Math.hypot(west*.88,z+22)+2*Math.sin((west-92)*.14)*Math.cos(z*.13),
     Math.min(3.8, (Math.abs(z)-74-6*Math.cos(x/58))*.85),
 
     Math.min(meadow, (64 - r) * 0.65, basin),

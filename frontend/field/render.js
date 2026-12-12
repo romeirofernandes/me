@@ -33,7 +33,7 @@ import {gulls} from "./gulls.js";
 import {pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
-import { gripOars, skiff } from "./skiff.js";
+import { gripOars, lightForedeck, skiff } from "./skiff.js";
 import { anchorage,poseOar,floatBoat,boatDesigns } from "./rowing.js";
 import * as T from "three";
 import { meadow } from "./meadow.js";
@@ -293,6 +293,7 @@ export function createWorld(canvas, sites, collections) {
       }
     }
     for(let i=visibleSparks;i<sparks.length;i++)sparks[i].sprite.visible=false;
+    let nearestBoat=null, boatDistance=10;
     for(const v of Object.values(s.fleet)){
       if(v.kind==="bike"){
         const model=bikes[v.id];
@@ -310,6 +311,10 @@ export function createWorld(canvas, sites, collections) {
         b.root.position.set(v.x,v.heave,v.z);
         b.root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");
         b.oars.forEach((o,i)=>poseOar(o,i,v));
+        if(darkness>0 && s.zoom<15){
+          const gap=Math.hypot(course(s,v).distance,s.y-v.heave);
+          if(gap<boatDistance){nearestBoat=v;boatDistance=gap}
+        }
       }
     }
     if(firelight.parent!==craft)craft.add(firelight);
@@ -362,15 +367,15 @@ export function createWorld(canvas, sites, collections) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
-    light.intensity = 0.9 + day * .63 - .61 * night;
+    const cabin=!s.flight && insideHouse(s.x,s.z);
+    light.intensity = .9 + day * .63 - (cabin?.61:.458) * night;
     sun.intensity=moon?.18+.185*night:2.45*T.MathUtils.smoothstep(uniforms.sun.value.y,-.133,.23)+.185;
     light.color.set(0x9db7e7).lerp(skyBlue,day);
     light.groundColor.set(0x6d7991).lerp(groundBounce,day);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>{if(page.root.visible)page.update(s.pages[key])});
  jet.update(s,t);
- const indoors=!s.flight&&insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
- const cabin=!s.flight && insideHouse(s.x,s.z);
+ const indoors=cabin&&!s.riding&&s.zoom<1;
  if(cabin){
    light.intensity+=.24+.29*(1-day);
    readingLight.color.setHex(0xffdaa3);
@@ -387,6 +392,12 @@ export function createWorld(canvas, sites, collections) {
  else {
    readingLight.intensity=0; landingLight.intensity=0;
    landingLight.color.setHex(0xffd4a0);
+   // Borrow the cabin's reading light outside. No additional light loop
+   // on every surface, even with a full fleet on the water at night.
+   if(nearestBoat){
+     const brightness=darkness*(1-T.MathUtils.smoothstep(boatDistance,4,10));
+     lightForedeck(boats[nearestBoat.id],nearestBoat,readingLight,brightness);
+   }
    if(day<1 && s.zoom<25){
      const nearby=houses.find(h=>{const [east,north]=roomPoint(h,s.x,s.z);
        return Math.abs(east)<18 && north<2 && north>-23});
