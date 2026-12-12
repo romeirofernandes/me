@@ -235,26 +235,33 @@ export const envelopeProfile = [
   [11.3, 1.45],
   [11.55, 0.12],
 ];
+function pushFromBalloon(s,b,east,north,nx,nz){
+  // Project the side normal into the walker's frame before removing
+  // inward speed. The tangential part lets feet slide along the wicker.
+  const turn=bearingChange(b.x,b.z,s.x,s.z),cs=Math.cos(turn),sn=Math.sin(turn);
+  const x=nx*cs+nz*sn,z=nz*cs-nx*sn;
+  const inward=Math.min(0,s.vx*x+s.vz*z);
+  s.vx-=inward*x;s.vz-=inward*z;
+  Object.assign(s,plotPoint(b,east,north));
+}
+
 export function resolveBalloon(s, balloon) {
   const foot = s.y - balloon.y,
     head = foot + 1.78;
   if (head < 0 || foot > 12.6) return;
   const [x, z] = roomPoint(balloon, s.x, s.z);
+  if(!Number.isFinite(x))return;
   const scale = 1 + balloon.y / radius;
   if (foot < 1.1) {
-    const halfX = 1.04 / scale,
-      halfZ = 1 / scale;
-    const px = halfX - Math.abs(x),
-      pz = halfZ - Math.abs(z);
-    if (px > 0 && pz > 0) {
-      if (px < pz) {
-        Object.assign(s, plotPoint(balloon, (Math.sign(x) || 1) * halfX, z));
-        s.vx = 0;
-      } else {
-        Object.assign(s, plotPoint(balloon, x, (Math.sign(z) || 1) * halfZ));
-        s.vz = 0;
-      }
-    }
+    const h=balloon.heading??0,cs=Math.cos(h),sn=Math.sin(h);
+    const side=x*cs-z*sn,along=x*sn+z*cs;
+    const px=1.04/scale-Math.abs(side),pz=1/scale-Math.abs(along);
+    if(px<=0||pz<=0)return;
+    const right=px<pz?(Math.sign(side)||1):0;
+    const forward=px<pz?0:(Math.sign(along)||1);
+    const nx=right*cs+forward*sn,nz=forward*cs-right*sn;
+    const depth=Math.min(px,pz);
+    pushFromBalloon(s,balloon,x+depth*nx,z+depth*nz,nx,nz);
     return;
   }
   let reach = 0;
@@ -271,15 +278,6 @@ export function resolveBalloon(s, balloon) {
   if (!reach || distance > (reach + 0.28) / scale) return;
   const nx = distance ? x / distance : 1,
     nz = distance ? z / distance : 0;
-  Object.assign(
-    s,
-    plotPoint(
-      balloon,
-      (nx * (reach + 0.28)) / scale,
-      (nz * (reach + 0.28)) / scale,
-    ),
-  );
-  const inward = Math.min(0, s.vx * nx + s.vz * nz);
-  s.vx -= inward * nx;
-  s.vz -= inward * nz;
+  const extent=(reach+.28)/scale;
+  pushFromBalloon(s,balloon,nx*extent,nz*extent,nx,nz);
 }

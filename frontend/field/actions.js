@@ -9,11 +9,12 @@ import {radius} from "./planet.js";
 export function startBasketStep(s,boarding){
   const b=s.balloon;
   const [x,z]=roomPoint(b,s.x,s.z);
+  const exit=s.entrySide===undefined?s.yaw:s.entrySide+(b.heading??0);
   const outside=boarding ? {x:s.x,z:s.z,y:s.y} :
-    plotPoint(b,1.85*Math.sin(s.exitBearing??s.yaw),1.85*Math.cos(s.exitBearing??s.yaw));
+    plotPoint(b,1.85*Math.sin(exit),1.85*Math.cos(exit));
   if(!boarding)outside.y=Math.max(-.8,ground(outside.x,outside.z));
   const [east,north]=roomPoint(b,outside.x,outside.z);
-  if(boarding)s.exitBearing=Math.hypot(x,z)>.01?Math.atan2(x,z):s.yaw+Math.PI;
+  if(boarding)s.entrySide=(Math.hypot(x,z)>.01?Math.atan2(x,z):s.yaw+Math.PI)-(b.heading??0);
   s.basketStep={boarding,outside,east,north,elapsed:0,flightView:boarding?0:1};
   s.facing=boarding?course(s,b).bearing:course(b,outside).bearing;
   s.vx=s.vy=s.vz=0;

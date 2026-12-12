@@ -11,7 +11,7 @@ import {flyRoute} from "./navigation.js";
 import {moorings,campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { row, resolveHull } from "./rowing.js";
-import { ground, balloonStep } from "./island.js";
+import { ground, balloonStep, deflectBalloon } from "./island.js";
 
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -142,9 +142,15 @@ function step(dt, t) {
   }
   if (s.riding) {
     const b = s.balloon;
-    const before={x:b.x,y:b.y,z:b.z};
+    const before={x:b.x,y:b.y,z:b.z,heading:b.heading};
     if (rise || sink) s.route = null;
-    if(s.route){flyRoute(s,dt);avoidBalloons(b,before);Object.assign(s,onboardPoint(b,s.seat));return}
+    if(s.route){
+      flyRoute(s,dt);
+      const turn=b.heading-before.heading;
+      if(avoidBalloons(b,before))transportView(s,-turn);
+      Object.assign(s,onboardPoint(b,s.seat));
+      return;
+    }
     const blend = 1 - Math.exp(-dt * 1.5),
       mag = 6 / Math.max(1, Math.hypot(side, forward));
     b.vx =
@@ -255,14 +261,7 @@ function step(dt, t) {
 function avoidBalloons(b,before){
   for(const other of Object.values(s.fleet)){
     if(other===b||other.kind!=="balloon")continue;
-    const gap=p=>Math.hypot(course(p,other).distance*(1+Math.max(0,p.y)/radius),(p.y-other.y)*.85);
-    if(gap(b)<7.2 && gap(b)<gap(before)){
-      // Envelopes bump: reflect the approaching velocity with a soft, fabric-like restitution.
-      const q=course(other,b),ny=(b.y-other.y)/7.2,nx=Math.sin(q.bearing),nz=Math.cos(q.bearing),n=Math.hypot(nx,ny,nz)||1;
-      const closing=((b.vx||0)*nx+b.vy*ny+(b.vz||0)*nz)/n;
-      if(closing<0){const j=-1.3*closing/n;b.vx=(b.vx||0)+j*nx;b.vy+=j*ny;b.vz=(b.vz||0)+j*nz;if(-closing>.5)b.bump=-closing}
-      Object.assign(b,{x:before.x,y:before.y,z:before.z});s.route=null;return true;
-    }
+    if(deflectBalloon(b,before,other)){s.route=null;return true}
   }
   return false;
 }

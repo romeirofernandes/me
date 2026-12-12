@@ -1,7 +1,7 @@
 import { radius, travel, wrap, rotateVelocity } from "./planet.js";
 import {pond,shoreDistance} from "./pond.js";
 export {pond} from "./pond.js";
-import {hearth,houses,moorings,roomPoint,solids,offsets} from "./places.js";
+import {course,hearth,houses,moorings,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -114,8 +114,29 @@ export function moveBalloon(b,east,north) {
   b.blocked = flightFloor(next.x,next.z) > Math.max(b.y,flightFloor(b.x,b.z))+.025;
   if (b.blocked) return 0;
   Object.assign(b,next);
+  b.heading=(b.heading??0)+angle;
   rotateVelocity(b,angle);
   return angle;
+}
+// Approximate the two inflated envelopes by ellipsoids. Their centres
+// are above the baskets, so the horizontal gap grows with altitude.
+export function deflectBalloon(b,before,other){
+  const level=8.55+other.y/2;
+  const horizontal=(p,d)=>2*(radius+level+p.y/2)*Math.sin(.5*d/radius);
+  const q=course(b,other),r=horizontal(b,q.distance),dy=b.y-other.y;
+  const gap=Math.hypot(r,dy*.85);
+  if(gap>=7.55||gap>=Math.hypot(horizontal(before,course(before,other).distance),.85*(before.y-other.y)))return false;
+  const nx=-Math.sin(q.bearing)*r,nz=-Math.cos(q.bearing)*r,ny=.85*.85*dy;
+  const n=Math.hypot(nx,ny,nz)||1;
+  const closing=(b.vx*nx+b.vy*ny+b.vz*nz)/n;
+  if(closing<0){
+    const j=-1.3*closing/n;
+    b.vx+=j*nx;b.vy+=j*ny;b.vz+=j*nz;
+    if(-closing>.5)b.bump=-closing;
+  }
+  rotateVelocity(b,before.heading-b.heading);
+  Object.assign(b,before);
+  return true;
 }
 export function balloonStep(b, heat, vent, dt, t) {
   const ambient = 290,

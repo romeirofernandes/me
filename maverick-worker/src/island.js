@@ -47,7 +47,7 @@ const hold=20000,dials=[null,6,12,18,24];
 // Parked vehicles outlive the visit. Only resting poses are kept.
 function parked(v){
   const {seats,recoiling,pushedBy,pushedAt,...rest}=v;
-  return {...rest,speed:0,spin:0,vx:0,vy:0,vz:0,throttle:0,burner:false};
+  return {...rest,speed:0,spin:0,vx:0,vy:0,vz:0,throttle:0,burner:false,braking:false};
 }
 export class IslandRoom {
   moorings=createFleet();
@@ -106,6 +106,7 @@ export class IslandRoom {
       if(p.seat===0){
         v.speed=v.spin=v.vx=v.vy=v.vz=0;
         if(v.kind==="balloon")v.burner=false;
+        if(v.kind==="jeep")v.braking=false;
         if(v.kind==="bike")parkCycle(v,(Date.now()/1000)%256);
         v.sampleTime=Date.now()/1000;
       }
@@ -232,6 +233,7 @@ export class IslandRoom {
           if(Number.isFinite(next[key])&&Math.abs(next[key])<=limit)v[key]=next[key];
         if(v.kind==="balloon")v.burner=next.burner===true;
         if(v.kind==="jeep"){
+          v.braking=next.braking===true;
           v.hold=next.hold===true && Math.hypot(v.vx,v.vz)<.1;
           const hit=sweepCars(before,v,Object.values(this.fleet).filter(car=>car.pushedBy!==p.id||now-car.pushedAt>1500));
           if(hit){

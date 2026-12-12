@@ -25,14 +25,16 @@ test("visitors share presence, exclusive seats and driver handoff in the public 
     }
     assert.equal(a.p.seat,0);assert.equal(b.p.seat,v.kind==="boat"||v.kind==="bike"?-1:1);assert.equal(c.p.vehicle,null);
     c.send({type:"move",x:v.x+8,z:v.z,y:v.y});
-    const motion={type:"move",x:v.x,z:v.z,y:v.y,drive:{id:v.id,x:v.x+.1,y:v.y,z:v.z}};
+    const motion={type:"move",x:v.x,z:v.z,y:v.y,drive:{id:v.id,x:v.x+.1,y:v.y,z:v.z,braking:true}};
     b.send(motion);assert.equal(v.x,original);a.send(motion);assert.equal(v.x,motion.drive.x);
+    if(v.kind==="jeep")assert.equal(v.braking,true);
     if(v.seats.length===2){
       b.send({type:"swap"});assert.equal(b.p.seat,1);
       a.send({type:"leave"});b.send({type:"swap"});assert.equal(b.p.seat,0);
     }
     for(const u of [a,b,c])u.send({type:"leave"});
     assert.ok(v.seats.every(id=>id===null));
+    if(v.kind==="jeep")assert.equal(v.braking,false);
   }
   const p={type:"move",x:0,y:8,z:-15};
   a.send(p);b.send(p);room.tick();

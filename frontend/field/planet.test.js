@@ -76,7 +76,10 @@ test("held forward input carries an oblique walker past either pole",()=>{
 });
 test("basket stops feet at its side and permits walking beneath it in flight",()=>{
  const b={x:41,z:-84,y:3},p={...plotPoint(b,.7,0),y:3,vx:-2,vz:0};
- resolveBalloon(p,b);assert.equal(p.vx,0);assert.ok(roomPoint(b,p.x,p.z)[0]>.95);
+ const turn=bearingChange(b.x,b.z,p.x,p.z);
+ resolveBalloon(p,b);
+ assert.ok(Math.abs(p.vx*Math.cos(turn)-p.vz*Math.sin(turn))<1e-9);
+ assert.ok(roomPoint(b,p.x,p.z)[0]>.95);
  const before={...p};resolveBalloon(p,{...b,y:9});assert.deepEqual(p,before);
 });
 

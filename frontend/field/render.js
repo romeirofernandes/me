@@ -88,13 +88,13 @@ export function createWorld(canvas, sites, collections) {
   land.receiveShadow = true;
   const forest=grove(24,uniforms.time), reefs=reefBed(30,uniforms.time);
   world.add(land, ...grass.cells, ...forest);
-  let craft = balloon();
+  let craft = balloon("amber",uniforms.time);
   const jet=createJet(uniforms);
   world.add(jet.root);
   const player = traveler(),
     sail = sailboat();
   let boat = skiff("reed");
-  const boats={reed:boat,heron:skiff("heron"),tern:skiff("tern")}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
+  const boats={reed:boat,heron:skiff("heron"),tern:skiff("tern")}, balloons={amber:craft,saffron:balloon("saffron",uniforms.time),copper:balloon("copper",uniforms.time)};
   const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
   const bikes=Object.fromEntries(bicycles.map(spec=>[spec.id,bicycle(spec)]));
   const extraFleet=[...Object.values(bikes).map(b=>b.root),...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
@@ -121,17 +121,8 @@ export function createWorld(canvas, sites, collections) {
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
  const rr=radius+Math.max(0,ground(fx,fz))+1+(i%5)*.21;flies.positions.set([rr*Math.sin(fx/radius)*Math.cos(fz/radius),rr*Math.cos(fx/radius)*Math.cos(fz/radius),rr*Math.sin(fz/radius)],i*3)}
  const crumbs=Array.from({length:12},()=>new T.Mesh(new T.IcosahedronGeometry(.085,0),new T.MeshLambertMaterial({color:0xe8b463})));world.add(...crumbs);
- const flame = new T.Group();
-  for(let i=0;i<13;i++){const a=i*2.4,outer=i<8;
- const tongue=new T.Mesh(new T.SphereGeometry(1,14,12),new T.MeshBasicMaterial({color:outer?0xff8c32:i===12?0x9bdcff:0xffdf79,transparent:true,opacity:outer?.72:.94,depthWrite:false}));
- const radius=outer?.085:.054;tongue.scale.set(radius,.38,radius);tongue.position.set(Math.cos(a)*(outer?.075:.03),.36,Math.sin(a)*(outer?.075:.03));flame.add(tongue)}
- const firelight=new T.PointLight(0xffb365,1.5,5);firelight.position.y=2.85;craft.add(firelight);
-  flame.position.set(0, 2.67, 0);
-  const flames={};
-  for(const [id,balloon] of Object.entries(balloons)){
-    flames[id]=flame.clone();
-    balloon.add(flames[id]);
-  }
+ const firelight=new T.PointLight(0xffb365,.55,5);
+ firelight.position.y=2.85;craft.add(firelight);
   world.add(boat.root, craft, player.root, sail);
   const school=pondKoi(uniforms.time), shoals=reefSchools(uniforms.time),
     reef = jellyColony(jellyfish),
@@ -249,8 +240,8 @@ export function createWorld(canvas, sites, collections) {
     eye = new T.Vector3();
   const walkEye=new T.Vector3(),walkLook=new T.Quaternion();
   const upAxis=new T.Vector3(0,1,0);
-  const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,160),look=new T.Vector3(),target2=new T.Vector3();
-  let mirrorTurn=0;
+  const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,camera.far),look=new T.Vector3(),target2=new T.Vector3();
+  let mirrorTurn=0, nextMirror=0;
   let prev = -1;
   let reach=1;
   return function draw(s, t, hour) {
@@ -271,7 +262,10 @@ export function createWorld(canvas, sites, collections) {
     prev = t;
     craft=balloons[s.balloon.id];boat=boats[s.boat.id];
     const truck=trucks[s.jeep.id],darkness=T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1);
-    for(const [id,model] of Object.entries(trucks))model.update(s.fleet[id],darkness,dt,tide);
+    for(const [id,model] of Object.entries(trucks)){
+      const v=s.fleet[id],distance=Math.hypot(course(s,v).distance,s.y-v.y,s.zoom*.57);
+      model.update(v,darkness,dt,tide,distance,quality.houseRange*.454,v===s.vehicle);
+    }
     let visibleSparks=0;
     for(const event of s.impacts){
       visibleSparks=drawImpact(event,t,visibleSparks,s);
@@ -292,7 +286,10 @@ export function createWorld(canvas, sites, collections) {
         model.root.visible=course(s,v).distance<43 && s.zoom<26;
         if(model.root.visible)model.update(v,tide,dt);
       }
-      if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
+      if(v.kind==="balloon"){
+        const heat=balloons[v.id].userData.update(v,s,dt,nature,quality);
+        if(v===s.balloon)firelight.intensity=.5+5.25*heat;
+      }
       if(v.kind==="boat"){
         const b=boats[v.id];
         floatBoat(v,tide);
@@ -420,7 +417,7 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(pilot?.yaw??s.yaw),
       cz = Math.cos(pilot?.yaw??s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+11.9*flightView) + s.zoom);
+      back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+(13.35+1.48*Math.max(0,1-camera.aspect))*flightView) + s.zoom);
     const pitch = pilot?.pitch ??
       (first
         ? s.pitch
@@ -435,7 +432,7 @@ export function createWorld(canvas, sites, collections) {
             ? 1.18
             : first
               ? 1.68
-              : 1.55+2.75*flightView),
+              : 1.55+3.51*flightView),
       s.camp ? (first?.461:-.381+.29*close) : pilot?.z??0,
     );
     if(s.swimming&&first){
@@ -524,8 +521,6 @@ export function createWorld(canvas, sites, collections) {
       scene.fog.color.multiplyScalar(dim);
     }
     scene.fog.density = under ? 0.067 : .006*(1-orbit);
-    craft.position.set(s.balloon.x, s.balloon.y, s.balloon.z);
-    craft.rotation.z = 0.016 * Math.sin(t * 0.7);
     const jeepClimb=s.driving?s.vehicleStep:null;
     const shadowFloor=ground(s.x,s.z);
     shadow.visible = (s.grounded || !!jeepClimb) && !cabin && !s.riding && shadowFloor>0;
@@ -539,15 +534,6 @@ export function createWorld(canvas, sites, collections) {
         ground(s.x, s.z - 0.1) - ground(s.x, s.z + 0.1),
       ).normalize(),
     );
-    for(const [id,jet] of Object.entries(flames)){
-      const lit=id===s.vehicle?.id && s.seat===0?s.burner:s.fleet[id].burner;
-      jet.scale.setScalar(lit?.92+.16*Math.sin(t*24):.40+.05*Math.sin(t*9));
-      jet.children.forEach((tongue,i)=>{
-        const pulse=.5+.5*Math.sin(t*17+i*2.3+Math.sin(t*9+i));
-        tongue.scale.y=.22+pulse*.42;tongue.position.y=tongue.scale.y;tongue.rotation.z=.13*Math.sin(t*11+i);
-      });
-      if(id===s.balloon.id)firelight.intensity=lit?5+.8*Math.sin(t*21):.65;
-    }
     player.root.visible = !s.flight && (!first || !!s.camp || s.cycling || s.driving || s.rowing || s.swimming || !!s.toss);
     if (!s.flight && !s.driving && !s.cycling && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
@@ -639,8 +625,10 @@ export function createWorld(canvas, sites, collections) {
       uniforms.hullMotion.value[i].set(s.fleet[id].speed,design.sheer,design.transom?.62:0);
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });
-    // Refresh one mirror of the occupied Jeep per frame, from whichever seat.
-    if(s.vehicle?.kind==="jeep" && (first||s.zoom<6)){
+    // Each mirror needs a second scene pass. Only pay for the one
+    // being refreshed, and only when looking out of the cab.
+    if(s.driving && first && t>=nextMirror){
+      nextMirror=Math.max(nextMirror+quality.mirrorInterval,t+quality.mirrorInterval*.55);
       const m=truck.mirrors[mirrorTurn++%truck.mirrors.length];
       const target=truck.mirrorTarget(m);
       mirrorCamera.aspect=m.size[0]/m.size[1];mirrorCamera.fov=m.size[0]/m.size[1]>2?13:27;mirrorCamera.updateProjectionMatrix();
@@ -648,10 +636,10 @@ export function createWorld(canvas, sites, collections) {
       m.aim.getWorldPosition(handle);
       mirrorCamera.up.copy(truck.root.localToWorld(look.set(0,1,0))).sub(truck.root.getWorldPosition(target2)).normalize();
       mirrorCamera.lookAt(handle);
-      const skyAt=sky.position.clone();sky.position.copy(mirrorCamera.position);
+      sky.position.copy(mirrorCamera.position);
       m.glass.visible=false;
       renderer.setRenderTarget(target);renderer.render(scene,mirrorCamera);renderer.setRenderTarget(null);
-      m.glass.visible=true;sky.position.copy(skyAt);
+      m.glass.visible=true;sky.position.copy(camera.position);
     }
     renderer.render(scene,camera);
   };

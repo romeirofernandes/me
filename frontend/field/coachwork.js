@@ -1,3 +1,4 @@
+import {assembly} from "./assembly.js";
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
@@ -34,10 +35,10 @@ export function coachwork(paint,trim,build){
   function p(type,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
     if(type==="box"){
       const bevel=Math.min(.043,w*.19,h*.19,d*.19);
-      place(new RoundedBoxGeometry(w,h,d,1,bevel),x,y,z,c,rx,ry,rz);
+      place(bevel<.006?new T.BoxGeometry(w,h,d):new RoundedBoxGeometry(w,h,d,1,bevel),x,y,z,c,rx,ry,rz);
     }else if(type==="rod"){
-      place(new T.CylinderGeometry(1,1,1,24),x,y,z,c,rx,ry,rz,w,h,d);
-    }else place(new T.SphereGeometry(1,16,10),x,y,z,c,rx,ry,rz,w,h,d);
+      place(new T.CylinderGeometry(1,1,1,w<.032?7:w<.087?12:20),x,y,z,c,rx,ry,rz,w,h,d);
+    }else place(new T.SphereGeometry(1,Math.max(h,w,d)<.056?7:12,Math.max(h,w,d)<.056?4:7),x,y,z,c,rx,ry,rz,w,h,d);
   }
   p.shape=place;
   build(p);
@@ -52,33 +53,39 @@ export function coachwork(paint,trim,build){
   return root;
 }
 
+const treadMaterial=new T.MeshPhongMaterial({vertexColors:true,shininess:17,specular:0x373734});
+
 export function roadWheel(paint,trim){
-  return coachwork(paint,trim,p=>{
-    // A closed revolved shoulder and sidewall curve, independent of the tread blocks.
-    const section=[[.226,-.153],[.291,-.17],[.351,-.163],[.389,-.134],[.407,-.091],[.409,.091],
-      [.389,.134],[.351,.163],[.291,.17],[.226,.153],[.226,-.153]];
-    p.shape(new T.LatheGeometry(section.map(([r,x])=>new T.Vector2(r,x)),56),0,0,0,"#333532",0,0,Math.PI/2);
-    for(let i=0;i<36;i++){
-      const a=i*2*Math.PI/36;
-      for(const side of [-1,1]){
-        const t=a+side*.024;
-        p("box",side*.079,.40*Math.cos(t),.40*Math.sin(t),.156,.028,.051,"#41413a",t,side*.25);
-      }
-    }
+  // A single indexed wheel is shared by all four axles and the spare.
+  // The tyre's profile includes the rolled bead and contrasting sidewall.
+  const a=assembly();
+  const section=[[.225,-.148],[.271,-.172],[.319,-.173],[.368,-.151],[.397,-.116],
+    [.401,.116],[.368,.151],[.319,.173],[.271,.172],[.225,.148],[.225,-.148]];
+  a.shell(section,36,([r,x],angle)=>[x,r*Math.cos(angle),r*Math.sin(angle),r>.36?0x242824:0x363634]);
+  for(let i=0;i<36;i++){
+    const phi=i*Math.PI/18;
     for(const sign of [-1,1]){
-      const x=sign*.145;
-      p("rod",x,0,0,.239,.046,.239,trim,0,0,Math.PI/2);
-      for(const [r,t,at,c] of [[.236,.011,.175,"#a5a89c"],[.193,.012,.165,paint],[.319,.003,.171,"#454640"]])
-        p.shape(new T.TorusGeometry(r,t,7,44),sign*at,0,0,c,0,Math.PI/2);
-      p("oval",sign*.162,0,0,.055,.17,.17,paint);
-      for(let i=0;i<6;i++){
-        const a=i*Math.PI/3,b=a+.22;
-        p("oval",sign*.183,.167*Math.cos(a),.167*Math.sin(a),.008,.043,.028,"#303530",a);
-        p("rod",sign*.213,.090*Math.cos(b),.090*Math.sin(b),.019,.027,.019,"#b3ae94",0,0,Math.PI/2);
-      }
-      p("rod",sign*.210,0,0,.068,.064,.068,"#81887f",0,0,Math.PI/2);
+      const t=phi+sign*.027;
+      a.box(sign*.077,.402*Math.cos(t),.402*Math.sin(t),.152,.028,.048,
+        i%3===0?0x40403b:0x393933,t,.305*sign);
     }
-  });
+  }
+  for(const sign of [-1,1]){
+    const axis=x=>[sign*x,0,0];
+    a.rod(axis(.125),axis(.164),.238,trim,.236,24);
+    a.loop(sign*.17,0,0,.233,.011,0xb5b29e,0,Math.PI/2,28);
+    a.loop(sign*.175,0,0,.319,.0038,0x4a4a42,0,Math.PI/2,28);
+    a.rod(axis(.159),axis(.193),.189,paint,.146,22);
+    for(let i=0;i<6;i++){
+      const u=i*Math.PI/3,v=u+.52;
+      a.oval(sign*.184,.166*Math.cos(u),.166*Math.sin(u),.009,.036,.036,0x282a27,7);
+      const y=.083*Math.cos(v),z=.083*Math.sin(v);
+      a.rod([sign*.188,y,z],[sign*.223,y,z],.016,0xd2b78b,.014,6);
+    }
+    a.rod(axis(.19),axis(.233),.061,0x7e8178,.057,12);
+    a.rod(axis(.23),axis(.24),.048,0xc0bea6,.047,12);
+  }
+  return a.mesh(treadMaterial);
 }
 
 // Sheet folded over the tyre. The inner lip stays visible in the wheel well.

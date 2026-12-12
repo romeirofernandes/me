@@ -7,7 +7,7 @@ import {
   plotPoint,
   winterGround,
 } from "./places.js";
-import { circuit, travel,transportView } from "./planet.js";
+import { bearingChange, circuit, travel,transportView } from "./planet.js";
 function landingFor(route) {
   const clear=p=>ground(p.x,p.z)>.2 && flightFloor(p.x,p.z)<=ground(p.x,p.z)+.02;
   if(clear(route))return route;
@@ -47,7 +47,10 @@ export function flyRoute(s, dt) {
   transportView(s,moveBalloon(b, b.vx * dt, b.vz * dt));
   s.burner = b.vy > 0.1;
   if (distance < 0.45 && Math.abs(b.y - landing) < 0.6) {
+    const turn=bearingChange(b.x,b.z,route.x,route.z);
+    transportView(s,turn);
     Object.assign(b, {
+      heading:(b.heading??0)+turn,
       x: route.x,
       z: route.z,
       y: landing,

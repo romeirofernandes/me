@@ -98,6 +98,7 @@ export function sweepsLandingPost(from,to){
 
 export function drive(v,gas,turn,brake,dt,obstructed,time){
   v.clock=time??((v.clock||0)+dt);
+  v.braking=!!brake||gas*v.speed<-.15;
   if(Math.abs(gas)>.025 || Math.hypot(v.vx,v.vz)>.35)v.hold=false;
   else if(brake && Math.hypot(v.vx,v.vz)<.1)v.hold=true;
   if(v.hold){

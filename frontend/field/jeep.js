@@ -1,3 +1,5 @@
+import {assembly} from "./assembly.js";
+import {distantJeep} from "./roadside.js";
 import * as T from "three";
 import {phase} from "./actions.js";
 import {coachwork,roadWheel,wheelArch,headlamp,underbodyShade} from "./coachwork.js";
@@ -5,7 +7,8 @@ import {axles,axleContact} from "./driving.js";
 
 export function jeep(spec,number){
   const root=new T.Group(), chassis=new T.Group();
-  root.add(chassis,underbodyShade());
+  const distant=distantJeep(spec),shade=underbodyShade();
+  root.add(chassis,shade,distant);
   const green=spec.paint,rim=spec.trim,rubber="#333631",iron="#42453c",seat=spec.seat,cream="#e9d9a9";
   const covered=spec.id==="survey" || spec.id==="alpine";
   // The seated explorer reaches 2.25 m in the bush hat.
@@ -268,6 +271,15 @@ export function jeep(spec,number){
   const lamps=[-.60,.60].map(x=>{
     const lamp=headlamp();lamp.position.set(x,1.18,1.859);chassis.add(lamp);return lamp;
   });
+  const lenses=assembly();
+  for(const side of [-1,1]){
+    for(let strip=0;strip<5;strip++){
+      lenses.box(side*(.604+.028*strip),1.031,-1.655,.026,.064,.014,strip%2?0x961e0f:0xe43b26);
+    }
+  }
+  const tail=lenses.mesh(new T.MeshLambertMaterial({vertexColors:true,emissive:0xff2a0b,emissiveIntensity:0}));
+  tail.userData.noShadow=true;
+  chassis.add(tail);
   // Working mirrors: each glass shows what a camera at the glass sees behind the car.
   // Render targets are created the first time someone sits in this Jeep.
   const mirrors=[[-1.029,1.51,.2535,.185,.135,-1],[1.029,1.51,.2535,.185,.135,1],[0,1.80,.2555,.29,.074,0]].map(([x,y,z,w,h,side])=>{
@@ -291,15 +303,26 @@ export function jeep(spec,number){
     const a=(index?Math.PI/6:Math.PI*5/6)+T.MathUtils.clamp(turn,-1.1,1.1);
     return column.localToWorld(out.set(.183*Math.cos(a),.183*Math.sin(a),-.02));
   }
-  return {root,grip,mirrors,mirrorTarget,update(v,darkness,dt,tide){
-    const support=axleContact(v,tide);
-    if(support.float>0 && !v.seats[0] && !v.recoiling){
+  return {root,grip,mirrors,mirrorTarget,update(v,darkness,dt,tide,distance=0,range=19,local=false){
+    const active=local||distance<30&&v.seats.some(Boolean);
+    const close=distance<(chassis.visible?range+1:range-1)||active;
+    root.visible=close||distance<90;
+    chassis.visible=shade.visible=close;
+    distant.visible=!close;
+    if(!root.visible)return;
+    const support=close||v.float>0||v.y<.4?axleContact(v,tide):null;
+    if(support?.float>0 && !v.seats[0] && !v.recoiling){
       v.y=support.height;v.pitch=support.pitch;v.roll=support.roll;
       v.rise=support.rise;v.float=support.float;
     }
-    const lit=darkness>.05 && v.seats.some(Boolean);
-    headlights.intensity=lit?34*darkness:0;lamps.forEach(lamp=>lamp.material.emissive.setHex(lit?0xffe1ab:0));headlights.visible=lit;
     root.position.set(v.x,v.y,v.z);root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");
+    if(!close){
+      distant.castShadow=distance<32;
+      return;
+    }
+    const lit=darkness>.05 && active;
+    tail.material.emissiveIntensity=active&&v.braking?1.15:lit?.35*darkness:0;
+    headlights.intensity=lit?34*darkness:0;lamps.forEach(lamp=>lamp.material.emissive.setHex(lit?0xffe1ab:0));headlights.visible=lit;
     steering.rotation.z=-v.steer*3.15;
     dial.rotation.z=2.33-Math.min(1,Math.abs(v.speed)*3.6/60)*4.66;
     const {floors,float:target}=support;
