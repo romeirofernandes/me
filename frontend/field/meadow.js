@@ -2,7 +2,8 @@ import {grassTufts} from "./tuft.js";
 import * as T from "three";
 import { ground } from "./island.js";
 import { path, seededRandom } from "./landscape.js";
-import { course, insideHouse, moorings, winterGround } from "./places.js";
+import { bicycles } from "./cycling.js";
+import { course, insideHouse, jetty, moorings, roomPoint, winterGround } from "./places.js";
 
 const palettes = [
   // edge, throat, pollen, petal count
@@ -116,6 +117,11 @@ export function meadow(clock) {
     if(y<.86||winterGround(x,z)||insideHouse(x,z))continue;
     if(Math.abs(z)<45&&path(x,z)<1.14+roll()*.54)continue;
     if(moorings.some(m=>Math.abs(m.z-z)<6 && course(m,{x,z}).distance<4.75))continue;
+    if(Math.abs(z-jetty.z)<4){
+      const [east,north]=roomPoint(jetty,x,z);
+      if(Math.abs(east)<jetty.halfWidth+.13 && north> -jetty.halfLength-.76)continue;
+    }
+    if(bicycles.some(b=>Math.abs(b.z-z)<1&&course(b,{x,z}).distance<.93))continue;
     const key=Math.round(x/16)+","+Math.round(z/16);
     if(!patches.has(key))patches.set(key,patch());
     const tile=patches.get(key);

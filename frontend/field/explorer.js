@@ -444,7 +444,7 @@ export function traveler() {
     }
   }
   const reachOar=(index,target,weight=1,passes=4)=>reachJoint(arms[index],target,weight,passes);
-  const footFrame=new T.Matrix4(),footTurn=new T.Quaternion();
+  const jointFrame=new T.Matrix4(),jointTurn=new T.Quaternion();
   const jointPosition=new T.Vector3(),jointScale=new T.Vector3();
   const axis=new T.Vector3(),bend=new T.Vector3(),pole=new T.Vector3();
   function aimBone(joint,child,dir){
@@ -473,15 +473,47 @@ export function traveler() {
     thigh.worldToLocal(bend.copy(target)).sub(shin.position);
     aimBone(shin,leg.tip,bend);
   }
+  // In the hands-only view the eye follows a damped hill angle. Aim each
+  // forearm towards the saddle in that same frame, pivoting around the
+  // palm so neither grip slips when the front wheel drops over a ridge.
+  function viewGrip(index,grip,offset,gripAxis,up,weight){
+    const arm=arms[index];
+    if(!arm||weight<=0)return;
+    const elbow=arm.joints[0],parent=elbow.parent;
+    arm.rest.copy(elbow.position);
+    arm.posed=true;
+    parent.worldToLocal(arm.tip.getWorldPosition(gripPosition));
+    parent.worldToLocal(targetPosition.copy(grip));
+    parent.worldToLocal(bend.copy(grip).add(offset)).sub(targetPosition).normalize();
+    axis.set(0,-1,0).applyQuaternion(elbow.quaternion);
+    turn.setFromUnitVectors(axis,bend);
+    if(weight<1)turn.slerp(jointTurn.identity(),1-weight);
+    elbow.quaternion.premultiply(turn);
+    // Align the row of knuckles with the actual leather grip. Extract
+    // the axes in the wrist's frame to include the mirrored globe.
+    const hand=arm.tip.parent;
+    arm.handRest.copy(hand.quaternion);
+    hand.parent.updateWorldMatrix(true,false);
+    jointFrame.copy(hand.parent.matrixWorld).invert();
+    axis.copy(gripAxis).transformDirection(jointFrame);
+    pole.copy(up).transformDirection(jointFrame);
+    bend.crossVectors(pole,axis).normalize();
+    pole.crossVectors(axis,bend);
+    jointTurn.setFromRotationMatrix(jointFrame.makeBasis(axis,bend,pole));
+    hand.quaternion.slerp(jointTurn,weight);
+    gripPosition.lerp(targetPosition,weight);
+    parent.worldToLocal(arm.tip.getWorldPosition(targetPosition));
+    elbow.position.add(gripPosition.sub(targetPosition));
+  }
   function reachFoot(index,target,weight,cycling=false){
     const leg=legs[index];
     if(!leg || weight<=0)return;
     if(cycling)pedalLeg(leg,index,target,weight);
     else reachJoint(leg,target,weight);
     leg.tip.parent.updateWorldMatrix(true,false);
-    footFrame.copy(leg.tip.parent.matrixWorld).invert().multiply(root.matrixWorld);
-    footFrame.decompose(jointPosition,footTurn,jointScale);
-    leg.tip.quaternion.slerp(footTurn.multiply(leg.rest),weight);
+    jointFrame.copy(leg.tip.parent.matrixWorld).invert().multiply(root.matrixWorld);
+    jointFrame.decompose(jointPosition,jointTurn,jointScale);
+    leg.tip.quaternion.slerp(jointTurn.multiply(leg.rest),weight);
   }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
@@ -502,6 +534,7 @@ export function traveler() {
     currentRig=scene;seatedOnWheels=false;accents.length=arms.length=legs.length=0;
     for(const side of ["r","l"])arms.push({
       tip:scene.getObjectByName("handslot"+side),
+      rest:new T.Vector3(),handRest:new T.Quaternion(),posed:false,
       joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
     });
     for(const side of ["r","l"]){
@@ -617,6 +650,11 @@ export function traveler() {
       for(const [name,offset] of [["Walking_A",0],["Running_A",1/6]]){
         const action=actions[name];
         action.timeScale=0;action.time=((gait+offset)%1)*action.getClip().duration;
+      }
+      for(const arm of arms)if(arm.posed){
+        arm.joints[0].position.copy(arm.rest);
+        arm.tip.parent.quaternion.copy(arm.handRest);
+        arm.posed=false;
       }
       for (const { bone, base } of accents) bone.quaternion.copy(base);
       mixer.update(dt);
@@ -749,18 +787,20 @@ export function traveler() {
     if(accents.length)accents[7].bone.rotateY((punch.hand===0?1:-1)*.38*strike);
   }
   const forearm=new T.Vector3();
-  function reachHand(index,target){
+  function reachHand(index,target,cycling=false,weight=1){
     const arm=arms[index];
-    if(!arm)return;
+    if(!arm||weight<=0)return;
+    const grip=cycling?arm.tip:arm.palm;
+    if(weight<1)target=grip.getWorldPosition(blendedGrip).lerp(target,weight);
     const [elbow,shoulder]=arm.joints,space=shoulder.parent;
-    arm.palm.getWorldPosition(forearm);
+    grip.getWorldPosition(forearm);
     elbow.worldToLocal(forearm);
     space.worldToLocal(axis.copy(target)).sub(shoulder.position);
     const a=elbow.position.length(),b=forearm.length();
     const d=T.MathUtils.clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
     axis.normalize();
     // Both elbows hang out and down. An explicit pole keeps them from
-    // inverting as the marshmallow is transferred across the body.
+    // inverting as the bars turn or food is passed across the body.
     space.worldToLocal(root.localToWorld(pole.set(index?.74:-.74,-1,-.51)));
     space.worldToLocal(root.getWorldPosition(jointPosition));
     pole.sub(jointPosition).addScaledVector(axis,-pole.dot(axis)).normalize();
@@ -793,5 +833,5 @@ export function traveler() {
     if(!smile)return root.localToWorld(out.set(0,1.42,.24));
     return smile.localToWorld(out.set(0,0,.012));
   }
-  return { root, update, perspective, stroke, reachOar, reachFoot, tossPose,fightPose,mouth,taste,reachHand,dispose(){removed=true;releaseRig();starGeometry.dispose();starMaterial.dispose();heldFood.geometry.dispose();heldFood.material.dispose()} };
+  return { root, update, perspective, stroke, reachOar, viewGrip, reachFoot, tossPose,fightPose,mouth,taste,reachHand,dispose(){removed=true;releaseRig();starGeometry.dispose();starMaterial.dispose();heldFood.geometry.dispose();heldFood.material.dispose()} };
 }

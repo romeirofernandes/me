@@ -79,12 +79,14 @@ export const landingPosts=moorings.flatMap(mooring=>[-2.75,2.75].flatMap(east=>[
   ({house:mooring.house,mooring,east,north,...plotPoint(mooring,east,north)}))));
 export const jetty = { x: 6, z: 70.4, halfWidth: 1.04, halfLength: 2.6, slope: .57, centerHeight: 1.40, level: .68 };
 export const deckHeight = north => Math.max(jetty.level, jetty.centerHeight - jetty.slope * north);
+// Intersect a radial line from the centre of the globe with the sloping
+// deck plane. Continue the same plane up the bank to meet the path.
+export const rampHeight=north=>(jetty.centerHeight-jetty.slope*north)/(1+jetty.slope*north/radius);
 export function jettyFloor(x,z) {
   if(Math.abs(z-jetty.z)>3) return -Infinity;
   const [east,north,up]=roomPoint(jetty,x,z);
   if(!Number.isFinite(north))return -Infinity;
-  // Intersect the radial line through the walker with the sloping timber plane.
-  const height = Math.max(jetty.level, (jetty.centerHeight - jetty.slope*north)/(1 + jetty.slope*north/radius));
+  const height = Math.max(jetty.level,rampHeight(north));
   const scale = 1 + height/radius;
   if(Math.abs(east)*scale>jetty.halfWidth || Math.abs(north)*scale>jetty.halfLength) return -Infinity;
   return (radius + height) / up - radius;

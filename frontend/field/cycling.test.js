@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bicycles, bikeContact, cycleExit, cycleSupport, parkCycle, pedal, validCycleMove } from "./cycling.js";
+import { bicycles, bikeContact, cycleExit, cycleSupport, parkCycle, pedal, validCycleMove, wheelRadius, wheelbase } from "./cycling.js";
 import { createFleet, onboardPoint } from "./fleet.js";
 import { startVehicleStep, advanceVehicleStep } from "./actions.js";
-import { course, houses, landingPosts, obstacle, plotPoint, solids } from "./places.js";
+import { course, houses, jetty, jettyFloor, landingPosts, obstacle, plotPoint, solids } from "./places.js";
 import { ground } from "./island.js";
-import { circuit } from "./planet.js";
+import { circuit, radius } from "./planet.js";
 import { wheelPoint } from "./driving.js";
 import { grove } from "./landscape.js";
 import { waveHeight } from "./waves.js";
@@ -235,4 +235,45 @@ test("tapping dismount at cruising speed brakes before putting either foot down"
   }
   assert.equal(released,1);
   assert.ok(!bikeContact(s,v));
+});
+
+test("both wheels follow the ground as a bike drops over the two steepest crests",()=>{
+  // Measure the outside of the rendered wheel independently of the contact
+  // solver. The lowest point on a hill need not be straight below the hub.
+  for(const [name,ticks] of [["juniper",116],["bluebell",109]]){
+    const bike=createFleet()[name];
+    ride(bike,(ticks-12)/60,1);
+    for(let i=0;i<12;i++){
+      ride(bike,1/60,1);
+      assert.equal(bike.float,0);
+      const pitch=bike.pitch;
+      for(const along of [-wheelbase/2,wheelbase/2]){
+        let gap=Infinity;
+        for(let j=-12;j<=12;j++){
+          const angle=pitch+j*.094;
+          const y=bike.y-along*Math.sin(pitch)+wheelRadius*(Math.cos(pitch)-Math.cos(angle));
+          const z=along*Math.cos(pitch)+wheelRadius*(Math.sin(pitch)-Math.sin(angle));
+          const p=wheelPoint({...bike,y},0,z);
+          gap=Math.min(gap,Math.hypot(radius+y,z)-radius-ground(p.x,p.z));
+        }
+        assert.ok(Math.abs(gap)<.055,`${name} wheel clearance ${gap}`);
+      }
+    }
+    assert.ok(bike.pitch>1);
+  }
+});
+
+test("the path meets the timber ramp across its width and riders can cross in both directions",()=>{
+  for(const east of [-.95,0,.95]){
+    const p=plotPoint(jetty,east,-2.46);
+    const step=jettyFloor(p.x,p.z)-ground(p.x,p.z);
+    assert.ok(step>0 && step<.075);
+  }
+  for(const heading of [0,Math.PI]){
+    const start=heading?71.38:64.7;
+    const v=cycle(jetty.x,start,heading);
+    ride(v,heading?1.45:1.05,1);
+    assert.ok(heading?v.z<67:v.z>68.5);
+    assert.ok(!v.bump && v.speed>4);
+  }
 });

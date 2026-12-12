@@ -12,6 +12,24 @@ export function cameraProbe(s,x,y,z){
   return point;
 }
 
+// On a descent the camera can clear the ground while a ridge halfway
+// to the rider still hides both wheels. Swing the camera up around its
+// focus, keeping the same distance instead of zooming into the saddle.
+export function chaseElevation(s,yaw,back,focusY){
+  const x=-Math.sin(yaw),z=Math.cos(yaw);
+  const axle=s.bike.y+.26,offset=focusY-axle;
+  let slope=-Infinity;
+  for(let i=1;i<=12;i++){
+    const d=i*back/12;
+    const p=cameraProbe(s,d*x,axle,d*z);
+    const hill=ground(p.x,p.z)+.12+.106*d-p.y;
+    slope=Math.max(slope,hill/d);
+  }
+  // Where a ray through the axle touches the hill, the additional angle
+  // available above the axle is asin(offset*cos(angle)/back).
+  return Math.atan(slope)-Math.asin(Math.min(1,offset/(back*Math.hypot(1,slope))));
+}
+
 function blocked(s,p){
   if(jetContact(p,s.parked,.11))return true;
   for(const h of houses){

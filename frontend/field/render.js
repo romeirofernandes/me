@@ -1,6 +1,6 @@
 import {seatTurn} from "./fleet.js";
 import {visibleSurface} from "./horizon.js";
-import {cameraProbe,cameraReach} from "./follow-camera.js";
+import {cameraProbe,cameraReach,chaseElevation} from "./follow-camera.js";
 import {pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
@@ -8,7 +8,7 @@ import {winterWoods} from "./evergreen.js";
 import {underwater} from "./underwater.js";
 import {pondKoi,reefSchools} from "./fish.js";
 import {jellyColony} from "./moon-jelly.js";
-import { bicycle,poseCyclist } from "./bicycle.js";
+import { bicycle,poseCyclist,riderLookDown } from "./bicycle.js";
 import { bicycles } from "./cycling.js";
 import { habitatTime,oceanTime,waveHeight } from "./waves.js";
 import { condensation } from "./condensation.js";
@@ -249,7 +249,7 @@ export function createWorld(canvas, sites, collections) {
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,camera.far),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0, nextMirror=0;
   let prev = -1;
-  let reach=1,globeDistance=0;
+  let reach=1,globeDistance=0,ridge=0;
   return function draw(s, t, hour) {
     const quality = budget(prev < 0 ? 0 : t - prev);
     const w = Math.max(1,canvas.clientWidth),
@@ -296,9 +296,9 @@ export function createWorld(canvas, sites, collections) {
     let nearestBoat=null, boatDistance=10;
     for(const v of Object.values(s.fleet)){
       if(v.kind==="bike"){
-        const model=bikes[v.id];
-        model.root.visible=course(s,v).distance<43 && s.zoom<26;
-        if(model.root.visible)model.update(v,tide,dt);
+        const model=bikes[v.id],distance=course(s,v).distance;
+        model.root.visible=distance<43 && s.zoom<26;
+        if(model.root.visible)model.update(v,tide,dt,distance);
       }
       if(v.kind==="balloon"){
         const heat=balloons[v.id].userData.update(v,s,dt,nature,quality);
@@ -432,11 +432,11 @@ export function createWorld(canvas, sites, collections) {
       cx = Math.sin(yaw),cz = Math.cos(yaw),
       speed = Math.hypot(s.vx, s.vz),
       back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+(13.35+1.48*Math.max(0,1-camera.aspect))*flightView) + s.zoom);
-    const pitch = pilot?.pitch ??
+    let pitch = pilot?.pitch ??
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.camp?(first?-.517:-.135+.06*close):s.cycling?(first?-.202:-.278-.038*(s.bikePace||0)-.36*(s.bikeGrade||0)):s.flight ? (first ? -.49 : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.camp?(first?-.517:-.135+.06*close):s.cycling?(first?-riderLookDown:-.278-.038*(s.bikePace||0)-.36*(s.bikeGrade||0)):s.flight ? (first ? -.49 : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       pilot?.x??0,
       s.y +
@@ -454,6 +454,11 @@ export function createWorld(canvas, sites, collections) {
       eye.x+=reach*Math.sin(s.facing);
       eye.z-=reach*Math.cos(s.facing);
     }
+    if(s.cycling&&!first&&s.zoom<1){
+      const elevation=chaseElevation(s,yaw,back,eye.y);
+      ridge=Math.max(elevation,T.MathUtils.damp(ridge,elevation,5.8,dt));
+      pitch=Math.min(pitch,-ridge);
+    }else ridge=0;
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
       eye.y - back * Math.sin(pitch),
@@ -615,14 +620,17 @@ export function createWorld(canvas, sites, collections) {
 
     if(s.cycling){
       const bike=bikes[s.vehicle.id];
-      poseCyclist(player,bike,seated);
+      const bikePitch=(s.bikeGrade??s.vehicle.pitch)*.68;
+      poseCyclist(player,bike,seated,first?bikePitch:undefined);
       if(first){
         // Steady the rider's eye around the headset. Rapid changes
         // between the two contact heights should not fling the grips
         // from the centre of the screen to below the viewport.
-        const bikePitch=(s.bikeGrade??s.vehicle.pitch)*.68;
         const yaw=s.vehicle.heading,portrait=1-Math.min(1,camera.aspect);
-        const back=.72+.315*portrait,rise=.441+.18*portrait;
+        // Lean over the stem to look down. Rotating in place would expose
+        // the clipped ends of the sleeves and the empty saddle.
+        const glance=Math.max(0,-s.pitch);
+        const back=.72+.315*portrait-glance*(.59+.22*portrait),rise=.441+.18*portrait;
         const horizontal=back*Math.cos(bikePitch)-rise*Math.sin(bikePitch);
         const vertical=rise*Math.cos(bikePitch)+back*Math.sin(bikePitch);
         bike.root.localToWorld(eye.set(0,1.154,.238));
@@ -631,7 +639,7 @@ export function createWorld(canvas, sites, collections) {
         eye.z+=Math.cos(yaw)*horizontal;
         camera.position.lerp(eye,seated);
         camera.rotateX(-Math.cos(s.yaw-yaw)*bikePitch*seated);
-        if(!reducedMotion.matches)camera.rotateZ(-s.vehicle.roll*.28*seated);
+        if(!reducedMotion.matches)camera.rotateZ(s.vehicle.roll*.243*seated);
       }
     }
     if(s.rowing)gripOars(player,boat.oars,handle,seated);

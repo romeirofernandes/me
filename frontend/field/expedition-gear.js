@@ -106,8 +106,8 @@ export function fieldHands(hand,wrist,side,who){
   a.oval(-.042*side,.09,-.06,.021,.026,.023,skin,8);
   hand.add(a.mesh());
   const band=assembly();
-  band.rod([0,-.026,0],[0,.03,0],.064,leather,.061,12);
-  band.rod([0,.022,0],[0,.028,0],.0625,0xb5824e,.063,12);
+  band.rod([0,-.026,0],[0,.03,0],.074,leather,.061,16);
+  band.rod([0,.022,0],[0,.028,0],.064,0xb5824e,.063,16);
   if(side===1){
     band.rod([0,.002,.047],[0,.002,.071],.043,brass,.042,12);
     band.rod([0,.002,.07],[0,.002,.074],.033,0x254d50,.033,12);

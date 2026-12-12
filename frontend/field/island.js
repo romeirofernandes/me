@@ -1,7 +1,7 @@
 import { radius, travel, wrap, rotateVelocity } from "./planet.js";
 import {pond,shoreDistance} from "./pond.js";
 export {pond} from "./pond.js";
-import {course,hearth,houses,moorings,roomPoint,solids,offsets} from "./places.js";
+import {course,hearth,houses,jetty,rampHeight,moorings,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -77,6 +77,17 @@ export function ground(x, z) {
     const f=Math.min(1,Math.max(0,1-gap/slope),edge/1.48);
     const level=(radius+foundations[i])/up-radius;
     height+=(level-height)*f*f*(3-2*f);
+  }
+  // Grade the upper end of the boardwalk into the bank. Without this
+  // apron the uphill edge of the first plank was a 25–57 cm step.
+  if(z>jetty.z-7 && z<jetty.z && Math.abs(x-jetty.x)<15){
+    const [east,north,up]=roomPoint(jetty,x,z);
+    const edge=Math.max(Math.abs(east)-1.16,Math.abs(north+2.48)-.62,0);
+    if(edge<1.8){
+      const deck=(radius+rampHeight(north))/up-radius;
+      const f=1-edge/1.8;
+      height+=Math.max(0,deck-.052-height)*f*f*(3-2*f);
+    }
   }
   if(Math.abs(x-hearth.x)<5 && Math.abs(z-hearth.z)<5){
     const [e,n,up]=roomPoint(hearth,x,z);

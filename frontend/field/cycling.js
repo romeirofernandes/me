@@ -6,7 +6,9 @@ import { waveHeight } from "./waves.js";
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const tau=2*Math.PI;
-export const wheelRadius=.36, wheelbase=1.18, crankLength=.113;
+export const wheelRadius=.36, tyreTube=.042, wheelbase=1.18, forkOffset=.204, crankLength=.113;
+const treadRise=offset=>wheelRadius-Math.sqrt(wheelRadius**2-offset**2);
+const nearRise=treadRise(.15),edgeRise=treadRise(.26);
 // Park along the clear path outside each porch, looking past the posts.
 const paints=[
   ["marigold","Marigold",0xe6a83e,-1.606],["juniper","Juniper",0x448472,-1.674],
@@ -25,23 +27,72 @@ export const bicycles=[
 // A touring frame on dry land, a pedal boat on open water. The outriggers
 // take the load gradually as the tyres lose contact with the bottom.
 export function cycleSupport(v,time){
-  function probe(side,z){
-    const p=wheelPoint(v,side,z);
+  let height=v.y;
+  function probe(side,z,dy=0){
+    const rad=radius+height+dy;
+    const scale=(radius+v.y)/rad;
+    const p=wheelPoint(v,side*scale,z*scale);
     const floor=Math.max(ground(p.x,p.z),jettyFloor(p.x,p.z));
     const sea=waveHeight(p.x,p.z,time,-floor);
-    return {height:Math.max(floor,sea-.245),wet:clamp((-floor-.045)/.39,0,1)};
+    const h=Math.max(floor,sea-.245);
+    // Both contacts live in the frame's tangent plane, not at the same
+    // planet radius. This matters even on the flat apron of a lodge.
+    const level=(radius+h)/Math.hypot(1,side/rad,z/rad)-radius;
+    return {height:level,wet:clamp((-floor-.045)/.39,0,1)};
   }
-  const front=probe(0,wheelbase/2),rear=probe(0,-wheelbase/2);
+  const sn=Math.sin(v.steer||0),cs=Math.cos(v.steer||0);
+  const lean=Math.sin(v.roll||0),bank=Math.cos(v.roll||0);
+  let pitch=v.pitch||0,sp,cp;
+  // Project the lower arc of each tyre in the pitched, banked frame. The
+  // front contact also swings around the headset when steering. A ridge can
+  // support the tyre ahead of or behind the lowest point of its tread.
+  function tread(front,dz,dy){
+    const offset=forkOffset+dz;
+    const along=front?wheelbase/2-forkOffset+offset*cs:-wheelbase/2+dz;
+    const across=front?offset*sn:0;
+    const up=dy*bank+across*lean;
+    const z=along*cp+up*sp;
+    const rise=up*cp-along*sp;
+    const sample=probe(across*bank-dy*lean,z,rise);
+    sample.height-=rise;
+    sample.z=z;
+    return sample;
+  }
+  function tyre(front){
+    const base=tread(front,0,0);
+    if(base.wet===1)return base;
+    let best=base;
+    for(let direction=-1;direction<=1;direction+=2){
+      const near=tread(front,.15*direction,nearRise);
+      if(near.height<=best.height)continue;
+      best=near;
+      const edge=tread(front,.26*direction,edgeRise);
+      if(edge.height>best.height)best=edge;
+    }
+    best.wet=base.wet;
+    return best;
+  }
+  // Match the frame height required by both tyres. On steady grades the
+  // previous angle is already a close fit, including on the polar slopes.
+  let front,rear;
+  for(let i=0;i<4;i++){
+    sp=Math.sin(pitch);cp=Math.cos(pitch);
+    front=tyre(true);rear=tyre(false);
+    height=(front.height+rear.height)*.5;
+    const difference=front.height-rear.height;
+    if(Math.abs(difference)<.002)break;
+    const correction=Math.atan2(difference*cp*cp,Math.max(.26,front.z-rear.z));
+    pitch=clamp(pitch-correction,-1.24,1.24);
+  }
   const water=(front.wet+rear.wet)*.5;
-  const pitch=-Math.atan2(front.height-rear.height,wheelbase);
   const roll=water?Math.atan2(probe(.52,0).height-probe(-.52,0).height,1.04)*water:0;
-  const height=(front.height+rear.height)*.5+wheelRadius*(1-Math.cos(pitch));
   return {height,pitch,roll,water};
 }
 
 export function parkCycle(v,time=0){
+  v.steer=0;v.roll=0;
   const c=cycleSupport(v,time);
-  Object.assign(v,{y:c.height,pitch:c.pitch,roll:c.roll,float:c.water,speed:0,steer:0,
+  Object.assign(v,{y:c.height,pitch:c.pitch,roll:c.roll,float:c.water,speed:0,
     vx:0,vy:0,vz:0,spin:0,throttle:0,reverseWait:0,crank:v.crank??0});
 }
 
@@ -173,7 +224,9 @@ export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map()){
   velocity=clamp(velocity,-2.18,12.85);
   const yawRate=steerCycle(v,turn,velocity,wet,snow,dt);
   const half=v.heading+yawRate*dt*.5;
-  const next={...v,heading:v.heading+yawRate*dt};
+  const lean=-clamp(Math.atan2(yawRate*velocity,9.81)*.707,-.507,.507);
+  const gain=1-Math.exp(-dt*11);
+  const next={...v,heading:v.heading+yawRate*dt,roll:v.roll+(lean-v.roll)*gain};
   const run=velocity*dt*Math.cos(v.pitch);
   const correction=travel(next,run*Math.sin(half),run*Math.cos(half));
   next.heading+=correction;
@@ -191,18 +244,19 @@ export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map()){
       const pivot={...v,heading:v.heading+spin*dt};
       if(!cycleBlocked(pivot,v,fleet,visitors)){
         v.heading=pivot.heading;v.spin=spin;
-        const rest=cycleSupport(v,time);
-        v.pitch=rest.pitch;v.y=rest.height;v.float=rest.water;
       }else v.spin=0;
     }else v.spin=0;
     v.vx=v.vz=v.speed=v.throttle=0;
     v.roll*=1-Math.min(1,dt*8);
+    const rest=cycleSupport(v,time);
+    v.pitch=rest.pitch;v.y=rest.height;v.float=rest.water;
     return;
   }
-  const lean=-clamp(Math.atan2(yawRate*velocity,9.81)*.707,-.507,.507)*(1-.83*c.water);
-  const gain=1-Math.exp(-dt*11);
-  v.roll+=(c.roll+lean-v.roll)*gain;
-  v.pitch+=(c.pitch-v.pitch)*(1-Math.exp(-dt*21));
+  v.roll=next.roll+(c.roll-.83*c.water*lean)*gain;
+  // The camera smooths the grade separately. Limit visual suspension
+  // travel on land to a little over one centimetre at either wheel.
+  const travelLimit=.022+.18*c.water;
+  v.pitch=c.pitch+clamp((v.pitch-c.pitch)*Math.exp(-dt*34),-travelLimit,travelLimit);
   v.x=next.x;v.z=next.z;v.y=c.height;
   v.heading=next.heading;v.float=c.water;v.speed=velocity;v.spin=yawRate;
   v.vx=velocity*Math.sin(v.heading)*Math.cos(v.pitch);v.vz=velocity*Math.cos(v.heading)*Math.cos(v.pitch);
