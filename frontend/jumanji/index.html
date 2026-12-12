@@ -10,6 +10,10 @@
     <canvas
       aria-label="Fly over the island, land at a lodge and explore on foot. Press I for controls."
     ></canvas>
+    <div id="loading" role="status">
+      <p>Loading the island…</p>
+      <a href="" hidden>Try again</a>
+    </div>
     <header>
       <a href="/" aria-label="Return to portfolio" aria-keyshortcuts="B">← Portfolio · B</a>
       <div class="instrument">
@@ -59,10 +63,7 @@
       <div class="help-heading"><h2 id="help-title">Instructions</h2>
         <form method="dialog"><button autofocus>Close · Esc</button></form></div>
       <div class="help-settings">
-        <div class="sound-row">
-          <button id="renderer" type="button">Reload in lite mode</button>
-          <button id="resume" type="button">Resume on foot</button>
-        </div>
+        <button id="resume" type="button">Resume on foot</button>
         <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
       </div>
       <dl class="touch-help">

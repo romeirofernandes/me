@@ -393,7 +393,21 @@ header {column-gap:8px}
 .help-settings{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid #ffffff14;display:grid;gap:12px}
 .sound-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .sound-row button{justify-content:center}
-#renderer:has(+ [hidden]){grid-column:1/-1}
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: .8rem;
+  padding: 2rem;
+  background: #1a2a2a;
+  color: #faf3dc;
+  z-index: 3;
+}
+#loading a { text-decoration: underline; }
+#loading:not([hidden]) ~ header { z-index: 4; }
+#loading:not([hidden]) ~ header > :is(button,div) { visibility: hidden; }
 @media(max-width:560px){.keyboard-help{grid-template-columns:1fr;gap:14px}}
 .identity-hint{margin:-6px 0 0;font-size:12px;color:var(--muted-foreground)}
 #explorer-look .glide-select__tag{font:500 10px var(--font-mono,monospace);opacity:.6;margin-left:auto;margin-right:6px}

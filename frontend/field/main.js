@@ -25,7 +25,7 @@ import { createHud } from "./hud.js";
 const $ = (s) => document.querySelector(s);
 hideKeyHintsOnTouch();
 const sounds=islandSounds($("#effects"));
-let canvas = $("canvas");
+const canvas = $("canvas");
 const keys = new Set();
 const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food:[],cruise:6,route:null,
   x: 0,
@@ -56,30 +56,32 @@ const exitVehicle=boarding.exit;
 const session=islandSession(s,boarding.enter,()=>exitVehicle(true));
 const updateMap=chart(s,mountControls,walkingTrail);
 const options=new URLSearchParams(location.search);
-async function selectRenderer(){
-  if(!options.has("lite")){
-    try {
-      const { createWorld } = await import("./render.js");
-      return createWorld(canvas, sites,collections);
-    } catch (error) {
-      console.warn("Jumanji switched to its Canvas renderer", error);
-      const replacement = canvas.cloneNode();
-      canvas.replaceWith(replacement);
-      canvas = replacement;
-    }
+const loading = $("#loading");
+let draw;
+let suspended = false;
+canvas.addEventListener("webglcontextlost", event => {
+  event.preventDefault();
+  suspended = true;
+  loading.hidden = false;
+  loading.querySelector("p").textContent = "Graphics paused. Waiting for the display to reconnect…";
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  suspended = false;
+  loading.hidden = true;
+});
+
+async function begin() {
+  try {
+    const { createWorld } = await import("./render.js");
+    draw = createWorld(canvas, sites, collections);
+    loading.hidden = true;
+    requestAnimationFrame(frame);
+  } catch (error) {
+    console.error("Jumanji could not start", error);
+    loading.querySelector("p").textContent = "The island couldn’t load. Check that WebGL 2 is available and try again.";
+    loading.querySelector("a").hidden = false;
   }
-  s.lite=true;
-  const { render } = await import("./canvas-fallback.js");
-  function resize() {
-    canvas.width = Math.ceil(canvas.clientWidth / 2);
-    canvas.height = Math.ceil(canvas.clientHeight / 2);
-  }
-  resize();
-  window.addEventListener("resize", resize);
-  return (s,t,hour)=>render(canvas,s,sites,t,hour);
 }
-selectRenderer().then(start);
-function start(draw){
 if(!options.has("walk"))launch(s,true);
 s.dial??=null;
 const updateCanopy=mountCanopy(canvas);
@@ -135,15 +137,6 @@ function clear() {
 }
 let drag = null;
 const help=$("#help-dialog");
-$("#renderer").textContent=s.lite?"Reload in 3D":"Reload in lite mode";
-$("#renderer").onclick=()=>{
-  const url=new URL(location.href);
-  if(s.lite)url.searchParams.delete("lite");
-  else url.searchParams.set("lite","1");
-  if(s.flight)url.searchParams.delete("walk");
-  else url.searchParams.set("walk","1");
-  location.assign(url);
-};
 $("#resume").onclick=()=>{
   $("#return-home").click();
   restoreSpot(s);
@@ -263,6 +256,11 @@ let last = 0,
   lastHud = -1,
   lastSpot = 0;
 function frame(ms) {
+  if (suspended) {
+    last = ms / 1000;
+    requestAnimationFrame(frame);
+    return;
+  }
   const t = ms / 1000;
   const frameDt=t-last;
   acc += Math.min(0.1, frameDt);
@@ -292,5 +290,4 @@ function frame(ms) {
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-}
+begin();

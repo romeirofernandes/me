@@ -11,7 +11,7 @@ import { cast } from "./cast.js";
 
 export function mountControls(s, guide, close) {
   for (const el of document.querySelectorAll(
-    "header a,header button,#identity-dialog .identity-done,footer button,footer a,nav button,#expand,#instructions,#help-dialog .help-heading button,#help-dialog .sound-row button",
+    "header a,header button,#identity-dialog .identity-done,footer button,footer a,nav button,#expand,#instructions,#help-dialog .help-heading button,#help-dialog #resume,#help-dialog .sound-row button",
   )) {
     // Keep the element's own classes, such as voice-toggle, alongside the button style.
     el.className = [buttonVariants({
