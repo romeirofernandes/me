@@ -1,3 +1,4 @@
+import { waveHeight } from "./waves.js";
 import { ground } from "./island.js";
 import { travel } from "./planet.js";
 import {plotPoint,roomPoint,jettyFloor} from "./places.js";
@@ -13,7 +14,8 @@ function hullClear(center,heading) {
   return true;
 }
 export function resolveHull(s,b){
-  if (s.y>0.72 || s.y+1.7<-.24) return;
+  const level=b.heave||0;
+  if (s.y>level+.72 || s.y+1.7<level-.24) return;
   const [a,n]=roomPoint(b,s.x,s.z);
   if(Math.abs(a)>3 || Math.abs(n)>3)return;
   const cs=Math.cos(b.heading),sn=Math.sin(b.heading);
@@ -24,7 +26,23 @@ export function resolveHull(s,b){
   Object.assign(s,plotPoint(b,east,north));
   s.vx=s.vz=0;
 }
-export function row(b, forward, turn, dt) {
+// Average the support under the keel. Port and starboard see different
+// heights in a cross sea, as do the bow and stern when rowing into a wave.
+export function floatBoat(b,time) {
+  const sn=Math.sin(b.heading),cs=Math.cos(b.heading);
+  const sample=(x,z)=>{
+    const p=plotPoint(b,x*cs+z*sn,z*cs-x*sn);
+    return waveHeight(p.x,p.z,time);
+  };
+  const bow=sample(0,1.28),stern=sample(0,-1.28);
+  const port=sample(-.55,0),starboard=sample(.55,0);
+  b.heave=(bow+stern+2*(port+starboard))/6;
+  b.pitch=-Math.atan2(bow-stern,2.56)-.008*Math.min(4,Math.abs(b.speed));
+  const heel=Math.max(-.13,Math.min(.13,b.spin*b.speed*.025));
+  b.roll=Math.atan2(starboard-port,1.1)*.86-heel;
+}
+
+export function row(b, forward, turn, dt, time) {
   b.left = Math.max(-1, Math.min(1, forward + turn));
   b.right = Math.max(-1, Math.min(1, forward - turn));
   b.phase += dt * (forward || turn ? 5.8 : 0);
@@ -38,28 +56,14 @@ export function row(b, forward, turn, dt) {
   const heading=b.heading+b.spin*dt;
   if(hullClear(b,heading)) b.heading=heading;
   else b.spin*=-.3;
-  // Linearized hydrostatic righting moment with damping from the hull.
-  b.clock = (b.clock || 0) + dt;
-  const wave =
-    0.056 * Math.sin(b.clock * 1.8 + b.z * 0.24) +
-    0.025 * Math.sin(b.clock * 2.7 + b.x * 0.4);
-  b.heaveRate =
-    (b.heaveRate || 0) +
-    (23 * (wave - (b.heave || 0)) - 5.6 * (b.heaveRate || 0)) * dt;
-  b.heave = (b.heave || 0) + b.heaveRate * dt;
-  b.rollRate =
-    (b.rollRate || 0) +
-    (13 * (wave * 0.6 - b.spin * b.speed * 0.045 - (b.roll || 0)) -
-      4.2 * (b.rollRate || 0)) *
-      dt;
-  b.roll = (b.roll || 0) + b.rollRate * dt;
   const next = { x: b.x, z: b.z, y: 0 };
   const correction = travel(
     next,
     Math.sin(b.heading) * b.speed * dt,
     Math.cos(b.heading) * b.speed * dt,
   );
-  if (hullClear(next,b.heading+correction)) {
+  const clear=hullClear(next,b.heading+correction);
+  if (clear) {
     b.x = next.x;
     b.z = next.z;
     b.heading += correction;
@@ -68,7 +72,9 @@ export function row(b, forward, turn, dt) {
     if (Math.abs(b.speed) > .7) b.bump = Math.abs(b.speed);
     b.speed *= -.25;
   }
-  return b.speed ? correction : 0;
+  b.clock=time??((b.clock||0)+dt);
+  floatBoat(b,b.clock);
+  return clear ? correction : 0;
 }
 export function poseOar(oar,index,boat) {
   const side=index ? 1 : -1;

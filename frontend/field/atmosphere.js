@@ -1,3 +1,4 @@
+import { swellShader } from "./waves.js";
 import { radius } from "./planet.js";
 import * as T from "three";
 import { ground } from "./island.js";
@@ -14,6 +15,21 @@ function seabed(){
   texture.needsUpdate=true;
   return texture;
 }
+// A tiny repeating 3D noise field gives foam and ripples an even scale
+// anywhere on the globe. Mips filter the fine detail when looking out to sea.
+function seaNoise(){
+  const side=32, data=new Uint8Array(side**3*4);
+  let seed=501;
+  for(let i=0;i<data.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    data[i]=seed>>>24;
+  }
+  const map=new T.Data3DTexture(data,side,side,side);
+  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+  map.wrapS=map.wrapT=map.wrapR=T.RepeatWrapping;
+  map.generateMipmaps=map.needsUpdate=true;
+  return map;
+}
 const noise = `
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -23,6 +39,8 @@ export function atmosphere() {
   const uniforms = {
     impacts:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,-20))},
     strength:{value:new Float32Array(8)},
+    hullMotion:{value:Array.from({length:3},()=>new T.Vector3())},
+    tide: {value:0}, submerged: {value:false},
     time: { value: 0 }, hullInverse:{value:Array.from({length:3},()=>new T.Matrix4())},
     sun: { value: new T.Vector3() },
     light: { value: 1 },
@@ -97,22 +115,24 @@ export function atmosphere() {
     }),
   );
   const sea = new T.Mesh(
-    new T.SphereGeometry(radius, 256, 144),
+    new T.SphereGeometry(radius, 320, 176),
     new T.ShaderMaterial({
       transparent: true,
       side: T.DoubleSide,
-      depthWrite: false,
+      depthWrite: true,
       lights:true,
-      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...uniforms,seabed:{value:seabed()}},
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...uniforms,seabed:{value:seabed()},chop:{value:seaNoise()}},
       vertexShader:`
         #include <common>
         #include <shadowmap_pars_vertex>
+        ${swellShader}
         varying vec3 local;
         varying vec3 p;
         void main(){
           local=position;
+          displace();
           vec3 transformedNormal=normalMatrix*normal;
-          vec4 worldPosition=modelMatrix*vec4(position,1.);
+          vec4 worldPosition=modelMatrix*vec4(position+normal*swell,1.);
           vec4 mvPosition=viewMatrix*worldPosition;
           p=worldPosition.xyz;
           gl_Position=projectionMatrix*mvPosition;
@@ -124,7 +144,9 @@ export function atmosphere() {
         #include <lights_pars_begin>
         #include <shadowmap_pars_fragment>
         #include <shadowmask_pars_fragment>
-        varying vec3 local;varying vec3 p;uniform float time,light;${noise}
+        varying vec3 local;varying vec3 p;uniform float time,light;
+ uniform highp sampler3D chop;
+ varying vec3 swellSlope;varying float swell;uniform bool submerged;
  uniform vec4 impacts[8];uniform float strength[8];uniform mat4 modelMatrix;uniform sampler2D seabed;
  // The derivative of each travelling wave tilts the reflection on the sphere.
  float footprint;
@@ -134,20 +156,41 @@ export function atmosphere() {
    // Fade ripples shorter than a couple of pixels so distant water never shimmers in bands.
    return axis*(frequency*amplitude*cos(angle))*(1.-smoothstep(.35,1.1,frequency*footprint));
  }
- uniform vec3 sun; uniform mat4 hullInverse[3];
+ uniform vec3 sun, hullMotion[3]; uniform mat4 hullInverse[3];
  void main(){
- for(int boat=0;boat<3;boat++){vec3 hull=(hullInverse[boat]*vec4(p,1.)).xyz;
- if(abs(hull.z)>1.9||abs(hull.x)>.9)continue;float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);float level=(hull.y+.22-(1.-curve)*.29)/.63;float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));if(abs(hull.z)<1.88 && abs(hull.x)<halfWidth && level>=0.&&level<1.)discard;}
+ float wash=0.;
+ for(int boat=0;boat<3;boat++){
+   vec3 hull=(hullInverse[boat]*vec4(p,1.)).xyz;
+   if(abs(hull.z)>5. || abs(hull.x)>2.6)continue;
+   vec3 motion=hullMotion[boat];
+   float push=min(1.,abs(motion.x)*.24);
+   float along=1.53-sign(motion.x)*hull.z;
+   // The two arms of a small bow wave open out behind the moving hull.
+   float arm=abs(hull.x)-(.36+along*.30);
+   wash+=push*exp(-arm*arm*16.)*smoothstep(0.,.7,along)*(1.-smoothstep(1.,6.,along));
+   if(abs(hull.z)>1.9 || abs(hull.x)>1.)continue;
+   float curve=pow(max(0.,cos(hull.z*1.5708/1.9)),.66);
+   if(hull.z<0.)curve=max(motion.z,curve);
+   float level=(hull.y+.22-(1.-curve)*.29)/(.63+motion.y*pow(abs(hull.z)/1.9,2.4));
+   float halfWidth=.034+curve*(.3+.43*clamp(level,0.,1.));
+   if(level>=0.&&level<1.){
+     if(abs(hull.x)<halfWidth)discard;
+     wash+=(.24+.76*push)*(1.-smoothstep(0.,.13,abs(hull.x)-halfWidth));
+   }
+ }
  vec3 radial=normalize(local);
  // Water depth over the seabed, sampled in map longitude and latitude.
  vec2 chart=vec2(atan(radial.x,radial.y)/6.2831853+.5,asin(clamp(radial.z,-1.,1.))/3.1415927+.5);
- float depth=texture2D(seabed,chart).r;
+ float depth=texture2D(seabed,chart).r+swell;
  float dist=distance(cameraPosition,p);
- float pond=1.-smoothstep(4.,8.,distance(local,vec3(17.3,54.,12.9)));
+ float pond=1.-smoothstep(11.,14.,distance(local,vec3(17.3,54.,12.9)));
  footprint=length(fwidth(local));
- vec2 q=local.xz+local.y*.32;
- float n=fbm(q*.55+vec2(time*.21,time*.34));
- float m=fbm(q*.13-vec2(time*.05,time*.03));
+ vec3 flow=vec3(.71,.19,.44)*time;
+ vec4 wind=texture(chop,(local-.41*flow)/84.);
+ vec4 detail=texture(chop,(local-.63*flow)/16.);
+ vec4 ripple=texture(chop,(local.yzx+.31*flow)/5.5);
+ float n=dot(detail.rga,vec3(.56,.27,.17));
+ float m=dot(wind.rgb,vec3(.66,.21,.13));
  // Swell from several headings, with gusty patches so no single wave train repeats.
  float gust=.55+.9*m;
  vec3 slope=waveSlope(local,vec3(.8,.23,.4),.95,.07*gust,1.2*n);
@@ -155,17 +198,19 @@ export function atmosphere() {
  slope+=waveSlope(local,vec3(-.3,.7,.62),4.7,.012,n+m*3.);
  slope+=waveSlope(local,vec3(.2,-.9,-.35),3.3,.018*gust,4.*m);
  slope+=waveSlope(local,vec3(.56,.37,-.6),9.1,.006,1.7*n);
- slope+=waveSlope(local,vec3(-.66,.2,.7),13.7,.0035*gust,5.*m);
- slope+=waveSlope(local,vec3(.1,.8,-.55),21.3,.0018,3.*n);
+ slope+=(detail.xyz-.5)*.14+(ripple.xyz-.5)*.26;
  // Waves shorten and calm over the shallows and on the sheltered pond.
  float shallow=1.-smoothstep(.0,2.5,depth);
- slope*=mix(1.,.28,pond)*mix(1.,.55,shallow);
+ slope*=mix(1.,.28,pond)*mix(.84,.55,shallow);
+ slope+=swellSlope;
+ float churn=wash;
  for(int i=0;i<8;i++){
    float age=time-impacts[i].w;
    if(age<0.||age>3.8)continue;
    vec3 delta=local-impacts[i].xyz;float r=length(delta);
    float front=r-1.28*age;
    float packet=exp(-front*front/(.032+.065*age)-.85*age);
+   churn+=packet*strength[i];
    slope+=delta/max(.025,r)*cos(16.*front+.4*n)*packet*strength[i]*.34;
  }
  vec3 tangentSlope=slope-radial*dot(radial,slope);
@@ -184,7 +229,8 @@ export function atmosphere() {
  // Light scattering in the crests, strongest where the swell tilts towards the sun.
  vec3 sunDir=normalize(vec3(sun.x,abs(sun.y),sun.z));
  float lit=max(0.,dot(normal,sunDir));
- c*=.88+.2*lit;
+ c*=.82+.21*lit+.16*swell;
+ c+=vec3(.05,.23,.16)*smoothstep(.08,.93,swell)*(.55+.45*lit);
  c+=vec3(.05,.17,.15)*smoothstep(.02,.07,length(tangentSlope))*(1.-shallow)*.6;
  // Reflect the sky gradient that the sky dome paints above.
  vec3 r=reflect(-viewDir,normal);
@@ -199,8 +245,7 @@ export function atmosphere() {
  c*=mix(.7,1.,shadow)*dim;
  float opacity=mix(.5,.985,smoothstep(.2,4.,depth));
  opacity=mix(opacity,.42,pond);
- // Three flips the winding for BackSide, so ask which side of the surface the eye is on.
- if(dot(up,cameraPosition-p)>0.){
+ if(!submerged){
    float night=smoothstep(.14,.62,-sun.y);
    c=mix(c,skyColor*(1.-.45*night),fresnel*.9);
    opacity=mix(opacity,1.,max(fresnel,grazing*.85));
@@ -214,15 +259,21 @@ export function atmosphere() {
    float surge=.07*sin(time*.9+m*7.);
    float edge=1.-smoothstep(.0,.22+.1*m,depth+surge);
    float lines=smoothstep(.55,.9,sin(depth*26.-time*1.7+m*9.)*.5+.5)*(1.-smoothstep(.2,.75,depth+surge));
-   float lace=smoothstep(.35,.7,fbm(q*3.1+vec2(time*.25,-time*.18)));
+   float lace=smoothstep(.33,.71,ripple.a*.67+detail.b*.33);
    float foam=clamp(max(edge*(.6+.4*lace),lines*lace*.8),0.,1.)*(1.-pond)*smoothstep(-.4,-.05,-footprint);
+   float crest=smoothstep(.43,.88,swell+.28*(m-.5)) * smoothstep(.27,.73,lace*.56+n*.44);
+   foam=max(foam,min(1.,crest*.89+churn*(.35+.65*lace))*(1.-smoothstep(.19,.78,footprint)));
    c=mix(c,vec3(.95,.98,.97)*mix(.3,1.,light),foam*.9);
    opacity=max(opacity,foam*.95);
  }else{
-   // From below, the surface keeps the even teal ceiling a swimmer expects.
+   // Snell’s window and moving bands of reflected light seen from below.
    float farFade=smoothstep(15.,120.,dist);
-   c=mix(vec3(.18,.57,.61),vec3(.46,.71,.75),farFade)*dim;
-   opacity=.68+.29*farFade;
+   float windowLight=smoothstep(.62,.76,dot(-normal,viewDir));
+   float sparkle=pow(max(0.,dot(-normal,normalize(viewDir-sunDir))),18.)*.38;
+   c=mix(vec3(.06,.27,.34),vec3(.25,.66,.7),.34+.44*lit+.2*m);
+   c=mix(c,vec3(.57,.86,.9),.65*windowLight)+sparkle;
+   c=mix(c,vec3(.13,.37,.42),farFade)*dim;
+   opacity=.91+.08*farFade;
  }
  gl_FragColor=vec4(c,opacity);}`,
     }),

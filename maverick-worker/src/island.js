@@ -15,7 +15,7 @@ function profile(p,data){
   p.name=String(data.name||"Explorer").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,"").trim().slice(0,22)||"Explorer";
   p.look=Number.isInteger(data.look)&&data.look>=0&&data.look<4?data.look:0;
 }
-const motion={float:1,throttle:1,heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
+const motion={float:1,throttle:1,heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1.25,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
 // Translate the sender's monotonic clock into room time. A queued packet
 // keeps its capture time even when several updates arrive together.
 function captureTime(peer,clock,received){

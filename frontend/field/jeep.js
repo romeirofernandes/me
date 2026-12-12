@@ -1,8 +1,7 @@
 import * as T from "three";
 import {phase} from "./actions.js";
 import {coachwork,roadWheel,wheelArch,headlamp,underbodyShade} from "./coachwork.js";
-import {ground} from "./island.js";
-import {axles,wheelPoint,wetness} from "./driving.js";
+import {axles,axleContact} from "./driving.js";
 
 export function jeep(spec,number){
   const root=new T.Group(), chassis=new T.Group();
@@ -262,7 +261,7 @@ export function jeep(spec,number){
   blade.position.y=.09;
   for(let i=0;i<3;i++){const arm=new T.Group();arm.rotation.z=i*Math.PI*2/3;const b=blade.clone();b.rotation.y=.5;arm.add(b);screw.add(arm)}
   screw.add(new T.Mesh(new T.SphereGeometry(.035,10,8),blade.material));
-  let afloat=0,turning=0;
+  let afloat,turning=0;
   const headlights=new T.SpotLight(0xffe4ab,0,22,.54,.54,1.2);
   headlights.position.set(0,1.12,1.82);headlights.target.position.set(0,-.90,14);
   chassis.add(headlights,headlights.target);
@@ -292,15 +291,20 @@ export function jeep(spec,number){
     const a=(index?Math.PI/6:Math.PI*5/6)+T.MathUtils.clamp(turn,-1.1,1.1);
     return column.localToWorld(out.set(.183*Math.cos(a),.183*Math.sin(a),-.02));
   }
-  return {root,grip,mirrors,mirrorTarget,update(v,darkness){
+  return {root,grip,mirrors,mirrorTarget,update(v,darkness,dt,tide){
+    const support=axleContact(v,tide);
+    if(support.float>0 && !v.seats[0] && !v.recoiling){
+      v.y=support.height;v.pitch=support.pitch;v.roll=support.roll;
+      v.rise=support.rise;v.float=support.float;
+    }
     const lit=darkness>.05 && v.seats.some(Boolean);
     headlights.intensity=lit?34*darkness:0;lamps.forEach(lamp=>lamp.material.emissive.setHex(lit?0xffe1ab:0));headlights.visible=lit;
     root.position.set(v.x,v.y,v.z);root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");
     steering.rotation.z=-v.steer*3.15;
     dial.rotation.z=2.33-Math.min(1,Math.abs(v.speed)*3.6/60)*4.66;
-    const floors=axles.map(([x,z])=>{const p=wheelPoint(v,x,z);return ground(p.x,p.z)});
-    const target=floors.reduce((a,h)=>a+wetness(h),0)/4;
-    afloat+=(target-afloat)*.08;
+    const {floors,float:target}=support;
+    afloat??=target;
+    afloat+=(target-afloat)*(1-Math.exp(-dt*5));
     const fold=T.MathUtils.smoothstep(afloat,.05,.6),inflate=T.MathUtils.smoothstep(afloat,.3,.9);
     wheels.forEach(({pivot,fold:hinge,wheel,collar,side},i)=>{
       const [x,z]=axles[i];
@@ -315,8 +319,8 @@ export function jeep(spec,number){
       collar.rotation.x=inflate*.6;
     });
     drive.visible=fold>.02;drive.rotation.x=(1-fold)*-1.4;
-    turning+=(Math.abs(v.throttle||0)*(v.throttle<0?-1:1)*fold*28-turning)*.1;
-    screw.rotation.z+=turning*.016;
+    turning+=(Math.abs(v.throttle||0)*(v.throttle<0?-1:1)*fold*28-turning)*(1-Math.exp(-dt*6));
+    screw.rotation.z+=turning*dt;
     rudder.rotation.y=-v.steer*1.2*fold;
   }};
 }

@@ -1,3 +1,4 @@
+import {waveHeight} from "./waves.js";
 import {onboardPoint} from "./fleet.js";
 import {course,plotPoint,roomPoint,jettyFloor} from "./places.js";
 import {ground} from "./island.js";
@@ -85,7 +86,7 @@ export function startVehicleStep(s,boarding){
   s.vx=s.vy=s.vz=0;
 }
 
-export function advanceVehicleStep(s,dt){
+export function advanceVehicleStep(s,dt,time){
   const step=s.vehicleStep,v=s.vehicle,car=v.kind==="jeep";
   step.elapsed=Math.min(step.duration,step.elapsed+dt);
   const elapsed=step.elapsed/step.duration;
@@ -115,8 +116,10 @@ export function advanceVehicleStep(s,dt){
   step.walkSpeed=u<approach?step.speed*(car?Math.min(walk/ramp,1,(1-walk)/ramp)/(1-ramp):1):0;
   const point=fromVehicle(v,side*(1-across)+(car?door*.43:0)*across,
     along*(1-across)+(car?.16:0)*across);
-  const floor=Math.max(-.72,jettyFloor(point.x,point.z),ground(point.x,point.z));
-  const footing=path[0].y+(floor-path[0].y)*ease(u/.25);
+  const groundY=ground(point.x,point.z);
+  s.surface=Number.isFinite(time)?waveHeight(point.x,point.z,time,-groundY):0;
+  const floor=Math.max(s.surface-.72,jettyFloor(point.x,point.z),groundY);
+  const footing=step.boarding?path[0].y+(floor-path[0].y)*ease(u/.25):floor;
   const lift=car?.38*phase(climb,.14,.50)*(1-phase(climb,.54,.91)):.35*Math.sin(Math.PI*across);
   Object.assign(s,point,{y:footing*(1-across)+seat.y*across+lift});
   if(car){

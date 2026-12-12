@@ -72,6 +72,7 @@ test("a bumper sweep follows the driven arc across a pole",()=>{
 });
 
 import {waterline} from "./driving.js";
+import {waveHeight} from "./waves.js";
 import {ground} from "./island.js";
 test("the Jeep floats at the waterline and keeps driving across open sea",()=>{
   const {jeep}=createFleet();
@@ -81,7 +82,7 @@ test("the Jeep floats at the waterline and keeps driving across open sea",()=>{
   for(let i=0;i<150;i++)drive(jeep,1,0,false,1/60);
   assert.ok(jeep.speed>2,"propeller drives the hull");
   assert.ok(jeep.float>.9);
-  assert.ok(Math.abs(jeep.y-waterline)<.15,"rides at the waterline");
+  assert.ok(Math.abs(jeep.y-waterline-waveHeight(jeep.x,jeep.z,jeep.clock))<.15,"rides at the moving waterline");
   const heading=jeep.heading;
   for(let i=0;i<60;i++)drive(jeep,1,1,false,1/60);
   assert.ok(Math.abs(jeep.heading-heading)>.2,"rudder steers afloat");

@@ -164,8 +164,9 @@ function updateHud(hour) {
     "  " +
     String(heading).padStart(3, "0") +
     "°";
-  $("#altitude").textContent =
-    (s.y < 0 ? "DEPTH " : "ALT ") + Math.round(Math.abs(s.y)) + " M";
+  const depth=s.swimming?Math.max(0,(s.surface||0)-s.y-1.53):0;
+  $("#altitude").textContent = depth>.5?"DEPTH "+Math.round(depth)+" M":
+    "ALT "+(s.rowing||s.swimming||s.driving&&s.jeep.float>.5?0:Math.max(0,Math.round(s.y)))+" M";
   act.hidden = !prompt;
   act.textContent = prompt;
   if ($("#caption").textContent !== message)

@@ -639,13 +639,13 @@ export function traveler() {
           );
     }
     const pitch=water*((s.swimPitch||0)+.045*Math.sin(clock*3.65))+
-      (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(s.rowing?.08*Math.sin(s.boat.phase):0);
+      (climbing?.18*Math.sin(Math.PI*s.basketStep.flightView):0)+(s.rowing?settled*(s.boat.pitch+.08*Math.sin(s.boat.phase)):0);
     const altitude=water*((s.swimLift||0)+.035*Math.sin(clock*3.65))+(s.rowing?-.30*settled:s.camp?.04:0);
     root.position.set(s.x, s.y + altitude + .24*down, s.z);
     root.rotation.set(
       pitch-.18*flail*(1-down)-.12*down+.22*getUp,
       s.rowing && !transfer ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
-      water*extension*.095*Math.sin(2*Math.PI*stroke())+twist*(1.42*down+.3*flail*(1-down)),
+      (s.rowing?s.boat.roll*settled:0)+water*extension*.095*Math.sin(2*Math.PI*stroke())+twist*(1.42*down+.3*flail*(1-down)),
       "YXZ",
     );
   }

@@ -288,7 +288,7 @@ function frame(ms) {
     const height = s.y;
     if(s.flight){
       if(!help.open && !$("#identity-dialog").open && $("#atlas").hidden)stepFlight(s,keys,stick,1/60);
-    }else step(1 / 60, t);
+    }else step(1 / 60, t - acc + 1 / 60);
     if(!s.flight && touch.matches && !s.driving && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;

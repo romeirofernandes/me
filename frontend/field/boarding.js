@@ -26,12 +26,16 @@ export function createBoarding(s,session){
     const v=s.vehicle;if(!v)return;
     const side=s.seat===0?-1:1;
     if(!lost)session().release();
-    if(v.kind==="jeep"&&s.seat===0)v.speed=v.vx=v.vz=0;
+    if(s.seat===0)v.speed=v.spin=v.vx=v.vz=0;
     Object.assign(s,{vehicle:null,seat:-1,driving:false,riding:false,rowing:false,basketStep:null,vehicleStep:null,burner:false,route:null});
-    if(atExit){s.grounded=s.y>=0;return}
+    if(atExit){
+      s.swimming=s.y<(s.surface||0)-.7;
+      s.grounded=!s.swimming;
+      return;
+    }
     Object.assign(s,wheelPoint(v,side*(v.kind==="balloon"?2:1.65),0));
     s.y=ground(s.x,s.z);s.vx=s.vy=s.vz=0;s.grounded=false;
-    if(v.kind==="boat")s.y=Math.max(-.72,s.y);
+    s.y=Math.max(-.72,s.y);
   }
   return {enter:enterVehicle,exit:exitVehicle};
 }

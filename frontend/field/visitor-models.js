@@ -52,6 +52,7 @@ export function visitorModels(world,trucks,camp,boats,jet){
       const pose={...p,vehicleStep:transfer,basketStep:v?.kind==="balloon" && Number.isFinite(p.climb)?{flightView:p.climb}:null,driving:v?.kind==="jeep",rowing:v?.kind==="boat",
         riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.camp??(p.mode==="sit"),grounded:p.mode!=="jump",
         yaw:p.facing,facing:Number.isFinite(p.climb)?p.facing:v?.heading??p.facing};
+      if(pose.rowing&&!transfer)pose.y=v.heave;
       m.actor.update(pose,p.speed||0,dt);
       if(p.mode==="sleep"){
         // The pillow is at the north end of the bed. The root is at the pillow.

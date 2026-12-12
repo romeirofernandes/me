@@ -96,6 +96,7 @@ export function remoteIsland(s){
   function receive(m,id,received){
     const time=m.time??received;
     clockOffset=Math.min(clockOffset,received-time);
+    if(Number.isFinite(m.time))s.seaEpoch=-clockOffset;
     applyFleet(m.fleet,time);
     const present=new Set();
     for(const p of m.players){

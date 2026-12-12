@@ -1,3 +1,4 @@
+import { oceanTime,waveHeight } from "./waves.js";
 import { condensation } from "./condensation.js";
 import { createJet } from "./jet.js";
 import { renderBudget } from "./quality.js";
@@ -20,7 +21,7 @@ import {gull,pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
 import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { gripOars, skiff } from "./skiff.js";
-import { poseOar } from "./rowing.js";
+import { poseOar,floatBoat,boatDesigns } from "./rowing.js";
 import * as T from "three";
 import { terrain, meadow, grove } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
@@ -212,7 +213,7 @@ export function createWorld(canvas, sites, collections) {
       nextImpact=(nextImpact+1)%uniforms.impacts.value.length;
   }
   function disturbWater(s,t,speed){
-    const activity=s.rowing?"oars":s.swimming&&s.y>-1.85?"hands":"";
+    const activity=s.rowing?"oars":s.swimming&&s.y>(s.surface||0)-1.85?"hands":"";
     const phase=activity==="oars"?(s.boat.phase/(Math.PI*2))%1:player.stroke()%1;
     const struck=previousActivity===activity && (s.rowing ? previousPhase<.84 && phase>=.84 : previousPhase<.32 && phase>=.32);
     previousPhase=phase;previousActivity=activity;
@@ -250,11 +251,12 @@ export function createWorld(canvas, sites, collections) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
-    const dt = prev < 0 ? 0 : Math.min(0.1, t - prev);
+    const dt = prev < 0 ? 0 : Math.max(0, Math.min(0.1, t - prev));
+    const tide = uniforms.tide.value = oceanTime(s,t);
     prev = t;
     craft=balloons[s.balloon.id];boat=boats[s.boat.id];
     const truck=trucks[s.jeep.id],darkness=T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1);
-    for(const [id,model] of Object.entries(trucks))model.update(s.fleet[id],darkness);
+    for(const [id,model] of Object.entries(trucks))model.update(s.fleet[id],darkness,dt,tide);
     let visibleSparks=0;
     for(const event of s.impacts){
       visibleSparks=drawImpact(event,t,visibleSparks,s);
@@ -273,9 +275,10 @@ export function createWorld(canvas, sites, collections) {
       if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
       if(v.kind==="boat"){
         const b=boats[v.id];
-        const occupied=v.seats[0]!==null;
-        b.root.position.set(v.x,occupied?v.heave:.04*Math.sin(t*2),v.z);
-        b.root.rotation.set(.035*Math.sin(t*1.7),v.heading,occupied?v.roll:.04*Math.cos(t*1.3),"YXZ");
+        floatBoat(v,tide);
+        if(s.vehicle===v&&!s.vehicleStep)s.y=v.heave;
+        b.root.position.set(v.x,v.heave,v.z);
+        b.root.rotation.set(v.pitch,v.heading,v.roll,"YXZ");
         b.oars.forEach((o,i)=>poseOar(o,i,v));
       }
     }
@@ -443,9 +446,14 @@ export function createWorld(canvas, sites, collections) {
       const spin=first && !reducedMotion.matches ? (s.flight.roll?.angle||0) : 0;
       camera.rotateZ((spin+s.flight.bank*(first?.78:.12))*(1-orbit));
     }
-    const under =
-      Math.hypot(camera.position.x, 58 + camera.position.y, camera.position.z) <
-      58;
+    const altitude = Math.hypot(camera.position.x, radius + camera.position.y, camera.position.z)-radius;
+    let surface=0;
+    if(Math.abs(altitude)<1.3){
+      const scale=radius/(radius+camera.position.y);
+      const p=plotPoint(s,camera.position.x*scale,-camera.position.z*scale);
+      surface=waveHeight(p.x,p.z,tide);
+    }
+    const under = uniforms.submerged.value = altitude < surface;
     sea.material.side = under ? T.BackSide : T.FrontSide;
     sky.visible = !under;
     sky.material.uniforms.orbit.value=orbit;
@@ -561,7 +569,9 @@ export function createWorld(canvas, sites, collections) {
     }
 
     if(s.rowing)gripOars(player,boat.oars,handle,seated);
-    Object.values(boats).forEach((b,i)=>{
+    Object.entries(boats).forEach(([id,b],i)=>{
+      const design=boatDesigns[id];
+      uniforms.hullMotion.value[i].set(s.fleet[id].speed,design.sheer,design.transom?.62:0);
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });
     // Refresh one mirror of the occupied Jeep per frame, from whichever seat.

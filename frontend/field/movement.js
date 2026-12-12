@@ -1,3 +1,4 @@
+import {oceanTime,waveHeight} from "./waves.js";
 // One fixed physics tick for the explorer: on foot, swimming, or at the
 // controls of a Jeep, rowboat or balloon.
 import {drive,jeepContact} from "./driving.js";
@@ -14,16 +15,20 @@ const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function createStep({s,keys,stick,touch,session,exitVehicle,dazed}){
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
-function advanceBoat(forward,side,dt){
+function advanceBoat(forward,side,dt,time){
   const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
-  const turn=row(b,forward,side,dt);
+  const turn=row(b,forward,side,dt,time);
   const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
   if(Object.values(s.fleet).some(v=>v!==b&&v.kind==="boat"&&touches(v)) ||
      [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
     // Hulls bump and bounce apart rather than stopping dead.
     const hit=Math.abs(b.speed);
     Object.assign(b,before,{speed:-.3*b.speed,spin:-.3*b.spin,bump:hit>.6?hit:0});
-  }else transportView(s,turn);
+  }else{
+    transportView(s,turn);
+    s.yaw+=b.heading-before.heading-turn;
+    s.facing=b.heading;
+  }
 }
 function step(dt, t) {
   session.stepParked(dt);
@@ -36,8 +41,8 @@ function step(dt, t) {
   // Knocked down, the explorer lies still for a moment and then gets back up.
   if(s.stumble && t-s.stumble.start>1.75)s.stumble=null;
   if(s.vehicleStep){
-    if(s.rowing)advanceBoat(0,0,dt);
-    if(advanceVehicleStep(s,dt)){
+    if(s.rowing)advanceBoat(0,0,dt,oceanTime(s,t));
+    if(advanceVehicleStep(s,dt,oceanTime(s,t))){
       if(!s.vehicleStep.boarding)exitVehicle(false,true);
       else s.vehicleStep=null;
     }
@@ -78,14 +83,14 @@ function step(dt, t) {
       return false;
     };
     const before={...s.jeep};
-    drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged&&!forward),dt,obstacle);
+    drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged&&!forward),dt,obstacle,oceanTime(s,t));
     session.carContact(before,s.jeep);
     s.yaw+=s.jeep.heading-before.heading;
     Object.assign(s,onboardPoint(s.jeep,s.seat),{facing:s.jeep.heading});
     return;
   }
   if (s.rowing) {
-    advanceBoat(forward,side,dt);
+    advanceBoat(forward,side,dt,oceanTime(s,t));
     Object.assign(s, {
       x: s.boat.x,
       z: s.boat.z,
@@ -160,10 +165,16 @@ function step(dt, t) {
       if(Math.abs(x-.8)<1.06 && Math.abs(z-2.2)<1.49 && s.y>=floor+.72)floor+=.82;
     }
   }
-  s.swimming = floor < -.72 && (s.swimming || s.y < -.34);
+  const surface=waveHeight(s.x,s.z,oceanTime(s,t),-floor);
+  // Follow the moving surface while treading. Deep dives stay independent of
+  // the chop above. Clamp the velocity for respawns and network clock changes.
+  const change=limit(surface-(s.surface??surface),-4*dt,4*dt);
+  s.surface=surface;
+  s.swimming = floor < surface-(s.swimming?.64:.78) && (s.swimming || s.y < surface-.34);
   if (s.swimming) {
     s.grounded = false;
-    const submerged = Math.min(1, Math.max(0, -s.y / 1.7));
+    s.y+=change*limit((s.y-surface+2.7)/1.05,0,1);
+    const submerged = limit((surface-s.y)/1.58,0,1);
     const thrust =
       Number(rise) - Number(sink);
     s.vy +=
@@ -174,8 +185,8 @@ function step(dt, t) {
         0.7 * s.vy * Math.abs(s.vy)) *
       dt;
     // At the surface the head clears the water; keep buoyancy active under it.
-    s.y = Math.max(floor, Math.min(-.72, s.y + s.vy * dt));
-    if(s.y>=-.72)s.vy=Math.min(0,s.vy);
+    s.y = Math.max(floor, Math.min(surface-.72, s.y + s.vy * dt));
+    if(s.y>=surface-.72)s.vy=Math.min(0,s.vy);
     if (s.y === floor) s.vy = Math.max(0, s.vy);
     const speed=Math.hypot(s.vx,s.vz);
     if(speed>.25){

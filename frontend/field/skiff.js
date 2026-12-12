@@ -1,5 +1,5 @@
 import * as T from "three";
-import { model } from "./landscape.js";
+import { assembly } from "./assembly.js";
 import { boatDesigns } from "./rowing.js";
 export function skiff(id = "reed") {
   const look = boatDesigns[id] || boatDesigns.reed;
@@ -53,71 +53,99 @@ export function skiff(id = "reed") {
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   hull.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .62 })));
-  hull.add(
-    model((p) => {
-      for (const z of [-0.85, 0, 0.9]) p("box", 0, 0.29, z, 1.01, 0.09, 0.24, look.seat);
-      for (let j = -2; j <= 2; j++) p("box", j * 0.12, -0.08, 0, 0.108, 0.06, 2.5, look.floor);
-      // Gunwale rails, a stem post and ribs.
-      for (const side of [-1, 1]) {
-        for (let i = 2; i < sections - 1; i++) {
-          const a = vertex(i, 1, side), b = vertex(i + 1, 1, side);
-          p("box", (a[0] + b[0]) / 2 + side * .015, (a[1] + b[1]) / 2 + .02, (a[2] + b[2]) / 2, .05, .05, .17, look.bands[0], 0, Math.atan2(b[0] - a[0], b[2] - a[2]));
-        }
-        for (const z of [-1.3, -.45, .45, 1.3]) {
-          const i = Math.round((z + 1.9) / 3.8 * sections), top = vertex(i, .95, side);
-          p("box", top[0] * .55, .07 + top[1] * .45, z, .045, top[1] + .2, .045, look.floor, 0, 0, side * -.5);
-        }
-        // Brass rowlocks where the oars pivot.
-        p("rod", side * .71, .45, 0, .03, .12, .03, "#c5a268");
+  const kit=assembly();
+  const brass="#d5ad66",cork="#e1c697",iron="#39494b",walnut="#633f29",rope="#dec599";
+  // The thwarts sit on short cleats. Slats leave the dark bilge visible between them.
+  for(const z of [-.85,0,.9]){
+    for(const side of [-1,1]){
+      kit.box(side*.45,.213,z,.135,.095,.28,walnut);
+      kit.rod([side*.47,.339,z],[side*.47,.346,z],.018,brass);
+    }
+    for(const offset of [-.066,.066])kit.box(0,.29,z+offset,1.05,.09,.127,look.seat);
+    kit.box(0,.26,z-.125,1.04,.04,.018,walnut);
+  }
+  for(let j=-2;j<=2;j++)kit.box(j*.12,-.08,0,.108,.06,2.5,look.floor);
+  for(const side of [-1,1]){
+    for(let i=0;i<sections;i++){
+      // A continuous rounded rubbing strake, fine pinstripe and bronze fastenings.
+      const [x,y,z]=vertex(i,1,side);
+      kit.rod([x,y,z],vertex(i+1,1,side),.038,look.bands[0],.038,6);
+      const accent=vertex(i,.54,side),end=vertex(i+1,.54,side);
+      kit.rod(accent,end,.014,id==="heron"?brass:"#eed6a2",.014,5);
+      if(i%3===1){
+        kit.rod([x,y+.029,z],[x,y+.042,z],.018,brass,.014,6);
+        const a=vertex(i,.04,side),b=vertex(i,.978,side);
+        kit.rod([a[0]-side*.024,a[1],a[2]],[b[0]-side*.024,b[1],b[2]],.033,walnut,.026,5);
       }
-      const stem = vertex(sections, 1, 1);
-      p("box", 0, stem[1] - .25, 1.92, .07, .62, .07, look.bands[0], -.25);
-      if (id === "heron") {
-        // A coil of rope on the foredeck and a little bow light.
-        for (let r = 0; r < 4; r++) p("rod", 0, .27 + r * .025, 1.32, .13 - r * .018, .025, .13 - r * .018, "#d8c9a4");
-        p("rod", 0, .62, 1.62, .018, .5, .018, "#5a4a3a");
-        p("oval", 0, .9, 1.62, .06, .08, .06, "#f2d590");
-      }
-      if (id === "tern") {
-        // Fender and a cooler box under the stern seat.
-        p("rod", 0, .2, 1.86, .1, .5, .1, "#3d5a52", Math.PI / 2);
-        p("box", 0, .06, -.86, .5, .28, .32, "#efe2c2");
-        p("box", 0, .22, -.86, .52, .05, .34, "#3d5a52");
-      }
-      if (id === "reed") {
-        p("box", .18, .0, .9, .3, .18, .22, "#8a6a4c");
-        p("rod", -.25, .1, -.9, .03, .9, .03, "#a07a56", 1.25);
-      }
-    }),
-  );
-  // Name painted on both bows.
-  if (typeof document !== "undefined") {
-    const plate = document.createElement("canvas"); plate.width = 256; plate.height = 64;
-    const ink = plate.getContext("2d"); ink.fillStyle = look.ink; ink.font = "bold 40px monospace"; ink.textAlign = "center"; ink.fillText(look.name, 128, 46);
-    const map = new T.CanvasTexture(plate); map.colorSpace = T.SRGBColorSpace;
-    const label = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide });
-    for (const side of [-1, 1]) {
-      const name = new T.Mesh(new T.PlaneGeometry(.62, .155), label);
-      const at = vertex(Math.round(sections * .8), .78, side);
-      name.position.set(at[0] + side * .012, at[1], at[2]);
-      name.rotation.y = side * Math.PI / 2 - side * .26;
-      name.scale.x = -side;
-      name.userData.noShadow = true;
-      hull.add(name);
+    }
+    kit.rod([side*.71,.36,0],[side*.71,.49,0],.03,brass);
+    kit.loop(side*.71,.48,0,.058,.013,brass,0,Math.PI/2,10);
+    // Knotted fenders hang just clear of the water.
+    const at=vertex(7,1,side),fx=at[0]+side*.063;
+    kit.rod(at,[fx,.29,at[2]],.012,rope);
+    kit.rod([fx,.1,at[2]],[fx,.33,at[2]],.064,id==="tern"?iron:"#f2eada",.052);
+    kit.rod([fx,.24,at[2]],[fx,.268,at[2]],.064,look.bands[3]);
+  }
+  const stem=vertex(sections,1,1);
+  kit.box(0,stem[1]-.25,1.92,.07,.62,.07,look.bands[0],-.25);
+  kit.rod([0,stem[1],1.85],[0,stem[1]+.075,1.84],.055,brass);
+  // Split foredeck, lamp and a real coil with a loose tail to the cleat.
+  for(let i=0;i<6;i++){
+    const z=1.135+i*.096;
+    kit.box(0,.348,z,vertex((z+1.9)*sections/3.8,.68,1)[0]*1.89,.054,.092,look.seat);
+  }
+  for(let i=0;i<4;i++)kit.loop(0,.4+(i%2)*.008,1.31,.069+i*.035,.018,i%2?rope:cork,Math.PI/2,0,15);
+  kit.rod([.16,.4,1.31],[.03,.476,1.64],.016,rope);
+  kit.rod([-.11,.463,1.64],[.11,.463,1.64],.026,iron);
+  kit.rod([0,.31,1.64],[0,.64,1.64],.034,walnut);
+  kit.rod([0,.57,1.64],[0,.62,1.64],.09,brass);
+  kit.rod([0,.62,1.64],[0,.76,1.64],.067,"#ffe19a");
+  kit.rod([0,.76,1.64],[0,.816,1.64],.095,iron,.03);
+  kit.loop(0,.846,1.64,.037,.009,brass,0,0,9);
+  // A leather-strapped locker aft and a lifebuoy on the wider transom.
+  const locker=id==="tern"?"#e6e1bc":id==="heron"?"#386578":"#537568";
+  kit.box(0,.165,-1.17,.48,.37,.33,locker);
+  kit.box(0,.357,-1.17,.51,.064,.36,look.seat);
+  for(const side of [-1,1]){
+    kit.box(side*.165,.39,-1.17,.042,.015,.36,walnut);
+    kit.box(side*.165,.222,-1.346,.042,.34,.019,walnut);
+    kit.box(side*.165,.31,-1.36,.06,.055,.015,brass);
+  }
+  if(look.transom){
+    kit.loop(0,.292,-1.955,.185,.049,"#cc5033");
+    for(const side of [-1,1]){
+      kit.box(side*.186,.292,-1.955,.101,.087,.097,"#fbe5c5");
+      kit.box(0,.292+side*.186,-1.955,.087,.101,.097,"#fbe5c5");
     }
   }
-  for (const side of [-1, 1]) {
-    const arm = new T.Group();
-    arm.position.set(side * 0.65 * look.beam, 0.43, 0);
-    arm.add(
-      model((p) => {
-        p("rod", side * 0.35, 0, 0, 0.034, 1.6, 0.034, look.oar, 0, 0, Math.PI / 2);
-        p("oval", side * 1.23, 0, 0, 0.37, 0.036, 0.12, look.blade);
-        p("rod", side * -.38, 0, 0, .045, .16, .045, "#4b3a2c", 0, 0, Math.PI / 2);
-      }),
-    );
-    root.add(arm);
-    oars.push(arm);
+  hull.add(kit.mesh());
+  // Follow the hull curvature so the painted names never float off or clip.
+  if(typeof document!=="undefined"){
+    const plate=document.createElement("canvas");plate.width=256;plate.height=64;
+    const ink=plate.getContext("2d");
+    ink.fillStyle=look.ink;ink.font="bold 44px monospace";ink.textAlign="center";ink.fillText(look.name,128,47);
+    const map=new T.CanvasTexture(plate);map.colorSpace=T.SRGBColorSpace;
+    const label=new T.MeshBasicMaterial({map,alphaTest:.38,side:T.DoubleSide});
+    for(const side of [-1,1]){
+      const shape=new T.PlaneGeometry(1,1,6,1),pos=shape.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const [x,y,z]=vertex(17.5-side*pos.getX(i)*5,.753+pos.getY(i)*.21,side);
+        pos.setXYZ(i,x+side*.009,y,z);
+      }
+      const name=new T.Mesh(shape,label);name.userData.noShadow=true;hull.add(name);
+    }
+  }
+  for(const side of [-1,1]){
+    const arm=new T.Group(),shaft=assembly();
+    arm.position.set(side*.68*look.beam,.475,0);
+    const point=x=>[side*x,0,0];
+    shaft.rod(point(-.46),point(1.23),.037,look.oar,.028);
+    shaft.rod(point(-.48),point(-.256),.045,walnut,.042);
+    shaft.rod(point(-.12),point(.19),.046,iron,.046);
+    for(const x of [-.12,.19,.91])shaft.rod(point(x),point(x+.034),.049,brass);
+    shaft.oval(side*1.27,0,0,.365,.029,.125,look.blade,12);
+    for(const x of [1.14,1.23])shaft.box(side*x,0,0,.044,.058,.225,id==="heron"?"#e5cfa4":look.bands[3]);
+    arm.add(shaft.mesh());root.add(arm);oars.push(arm);
   }
   return { root, hull, oars };
 }
