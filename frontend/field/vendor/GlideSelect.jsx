@@ -16,6 +16,14 @@ const GAP = 1;
 const MENU_GAP = 6;
 const DEFAULT_OPTIONS = ['One', 'Two', 'Three'];
 
+function reveal(menu, index, step) {
+  if (!menu || index < 0) return;
+  const top = index * step;
+  const bottom = top + step - GAP + 2 * PAD;
+  if (top < menu.scrollTop) menu.scrollTop = top;
+  else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight;
+}
+
 const norm = o => (typeof o === 'string' ? { value: o, label: o } : o);
 const textOf = it => (typeof it.label === 'string' ? it.label : it.value);
 const typeaheadIndex = (items, from, ch) => {
@@ -70,20 +78,39 @@ export default function GlideSelect({
   const step = S.row + GAP;
   const popOut = Math.round((popDuration * 2) / 3);
 
+  // A scrollable dialog clips the list before it reaches the viewport.
+  // Keep the selected destination visible on opening and on rotation.
   useLayoutEffect(() => {
-    if (phase !== 'open') return;
+    const el = menuRef.current, root = rootRef.current;
+    if (phase !== 'open' || !el || !root) return;
+    const dialog = root.closest('dialog');
+    const place = index => {
+      const bounds = dialog?.getBoundingClientRect();
+      const r = root.getBoundingClientRect();
+      const top = r.top - (bounds?.top ?? 0) - MENU_GAP - PAD;
+      const bottom = (bounds?.bottom ?? window.innerHeight) - r.bottom - MENU_GAP - PAD;
+      const above = placement === 'top'
+        ? top >= el.scrollHeight || top >= bottom
+        : bottom < el.scrollHeight && top > bottom;
+      setSide(above ? 'top' : 'bottom');
+      el.style.setProperty('--gs-room', Math.floor(Math.max(0, above ? top : bottom)) + 'px');
+      reveal(el, index, step);
+    };
+    if (selected >= 0) setActive(selected);
+    place(selected);
+    const observer = new ResizeObserver(() => {
+      const id = triggerRef.current?.getAttribute('aria-activedescendant');
+      const row = id && document.getElementById(id);
+      place(row ? Number(row.dataset.index) : selected);
+    });
+    observer.observe(root);
+    if (dialog) observer.observe(dialog);
+    return () => observer.disconnect();
+  }, [phase, placement, selected, step]);
+
+  useLayoutEffect(() => {
     const el = menuRef.current;
-    const root = rootRef.current;
-    if (!el || !root) return;
-    const r = root.getBoundingClientRect();
-    const need = el.offsetHeight + MENU_GAP;
-    setSide(
-      placement === 'bottom' && r.bottom + need > window.innerHeight
-        ? 'top'
-        : placement === 'top' && r.top - need < 0
-          ? 'bottom'
-          : placement
-    );
+    if (phase !== 'open' || !el) return;
     el.style.transitionDuration = instant.current ? '0ms' : '';
     el.dataset.state = 'closed';
     void el.offsetHeight;
@@ -121,6 +148,7 @@ export default function GlideSelect({
     setPhase('open');
   };
   const close = mode => {
+    scrub.current = null;
     setActive(null);
     clearTimeout(closeTimer.current);
     const el = menuRef.current;
@@ -163,12 +191,7 @@ export default function GlideSelect({
       e.preventDefault();
       instant.current = true;
       const next = Math.min(n - 1, Math.max(0, i));
-      const menu = menuRef.current;
-      if (menu) {
-        const top = PAD + next * step;
-        if (top < menu.scrollTop) menu.scrollTop = top - PAD;
-        else if (top + step > menu.scrollTop + menu.clientHeight) menu.scrollTop = top + step - menu.clientHeight + PAD;
-      }
+      reveal(menuRef.current, next, step);
       setActive(next);
     };
     if (k === 'ArrowDown' || k === 'ArrowUp') go(active === null ? cur : cur + (k === 'ArrowDown' ? 1 : -1));
@@ -179,7 +202,7 @@ export default function GlideSelect({
     } else if (k === 'Escape' || k === 'Tab') {
       if (k === 'Escape') e.preventDefault();
       close('instant');
-    } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) go(typeaheadIndex(items, cur, k));
+    } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && k !== '[' && k !== ']') go(typeaheadIndex(items, cur, k));
   };
 
   useEffect(() => {
@@ -187,45 +210,54 @@ export default function GlideSelect({
     const onDown = e => {
       if (rootRef.current && !rootRef.current.contains(e.target)) close('pop');
     };
+    const dialog = rootRef.current?.closest('dialog');
+    const dismiss = () => close('instant');
+    dialog?.addEventListener('close', dismiss);
     document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    return () => {
+      dialog?.removeEventListener('close', dismiss);
+      document.removeEventListener('pointerdown', onDown, true);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  const rowAt = y => {
-    const s = scrub.current;
-    if (!s) return null;
-    const i = Math.floor((y - s.top - PAD) / step);
-    return i >= 0 && i < items.length ? i : null;
+  const rowAt = e => {
+    // Pointer capture retargets the event to the list. Hit-test the actual
+    // rows, including scroll and the opening scale, without counting the
+    // menu's padding a second time or accepting a release outside the list.
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-index]');
+    return row && e.currentTarget.contains(row) ? Number(row.dataset.index) : null;
   };
   const onListDown = e => {
-    if (scrub.current) return;
+    if (scrub.current || e.button !== 0) return;
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
-    scrub.current = { id: e.pointerId, top: e.currentTarget.getBoundingClientRect().top };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A touch can end before the browser dispatches pointerdown.
+      if (error.name !== 'NotFoundError') throw error;
+    }
+    scrub.current = { id: e.pointerId };
     instant.current = true;
-    setActive(rowAt(e.clientY));
+    setActive(rowAt(e));
   };
   const onListMove = e => {
-    if (!scrub.current || scrub.current.id !== e.pointerId) return;
-    const i = rowAt(e.clientY);
-    if (i !== active) setActive(i);
+    if (scrub.current) {
+      if (scrub.current.id === e.pointerId) setActive(rowAt(e));
+      return;
+    }
+    // A keyboard scroll fires pointerover under a stationary mouse. Only
+    // switch away from keyboard selection when the pointer actually moves.
+    if (e.pointerType === 'touch') return;
+    const row = e.target.closest('[data-index]');
+    if (row) setActive(Number(row.dataset.index));
   };
   const onListUp = e => {
     if (!scrub.current || scrub.current.id !== e.pointerId) return;
-    const i = e.type === 'pointerup' ? rowAt(e.clientY) : null;
+    const i = e.type === 'pointerup' ? rowAt(e) : null;
     scrub.current = null;
     if (i !== null) pick(i, false);
     else if (!rememberPosition) setActive(null);
-  };
-  const onListOver = e => {
-    if (e.pointerType === 'touch' || scrub.current) return;
-    const row = e.target.closest('[data-index]');
-    if (!row) return;
-    const i = Number(row.dataset.index);
-    if (i !== active) setActive(i);
   };
 
   const origin = `${side === 'bottom' ? 'top' : 'bottom'} ${align}`;
@@ -289,8 +321,9 @@ export default function GlideSelect({
             aria-label={ariaLabel}
             className="glide-select__list"
             data-live={active !== null ? '' : undefined}
-            onPointerOver={onListOver}
-            onPointerLeave={() => {
+            onPointerLeave={e => {
+              if (scrub.current?.id === e.pointerId && !e.currentTarget.hasPointerCapture?.(e.pointerId))
+                scrub.current = null;
               if (!scrub.current && !rememberPosition) setActive(null);
             }}
             onPointerDown={onListDown}
