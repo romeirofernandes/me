@@ -1,7 +1,8 @@
+import {groundJets,jetContact} from "./jet-transfer.js";
 import {cycleExit} from "./cycling.js";
 import {waveHeight} from "./waves.js";
 import {onboardPoint} from "./fleet.js";
-import {course,plotPoint,roomPoint,jettyFloor} from "./places.js";
+import {course,plotPoint,roomPoint,jettyFloor,resolveBody} from "./places.js";
 import {ground} from "./island.js";
 import {pond,pondPoint} from "./pond.js";
 import {radius} from "./planet.js";
@@ -98,8 +99,22 @@ export function startVehicleStep(s,boarding){
   const edge=side*(car?1.42:1.16);
   const outside=boarding?{side:x,along:z,y:s.y}:{side:side*1.72,along:0};
   if(!boarding){
-    const p=fromVehicle(v,outside.side,outside.along);
-    outside.y=Math.max(-.72,jettyFloor(p.x,p.z),ground(p.x,p.z));
+    const pads=car?groundJets(s.parked,s.visitors):[];
+    // Walk along the sill until there is room to step away from the
+    // door. In particular, a swept wing can cover the usual exit.
+    for(const along of [0,.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2]){
+      const p=fromVehicle(v,outside.side,along);
+      p.y=Math.max(-.72,jettyFloor(p.x,p.z),ground(p.x,p.z));
+      if(!along)outside.y=p.y;
+      if(pads.some(pad=>jetContact(p,pad,.31,false)))continue;
+      if(along){
+        const body={...p,vx:0,vz:0};
+        resolveBody(body,.28,1.94);
+        if(Math.abs(p.x-body.x)+Math.abs(p.z-body.z)>1e-5)continue;
+      }
+      outside.along=along;outside.y=p.y;
+      break;
+    }
   }
   const path=[outside];
   // Reach the aisle beside the assigned seat before turning in at the sill.

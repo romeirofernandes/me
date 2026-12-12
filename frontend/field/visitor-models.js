@@ -1,5 +1,5 @@
 import {posePilot} from "./pilot.js";
-import {gearHeight,jetHeading} from "./jet-transfer.js";
+import {gearHeight,jetAtPad,jetHeading} from "./jet-transfer.js";
 import {ground} from "./island.js";
 import {poseCyclist} from "./bicycle.js";
 import {seatBlend} from "./actions.js";
@@ -32,8 +32,8 @@ export function visitorModels(world,trucks,camp,boats,jet,bikes){
       if(pad && pad!==s.parked && course(s,pad).distance<54)pads.add(pad);
     }
     for(const pad of pads){
-      if(s.flight && course(s,pad).distance<3.5)pads.delete(pad);
-      for(const p of s.visitors.values())if(p.mode==="jet" && course(p,pad).distance<3.5)pads.delete(pad);
+      if(s.flight && jetAtPad(s,pad))pads.delete(pad);
+      for(const p of s.visitors.values())if(p.mode==="jet" && jetAtPad(p,pad))pads.delete(pad);
     }
     for(const [pad,root] of parked)if(!pads.has(pad)){
       root.parent.removeFromParent();parked.delete(pad);

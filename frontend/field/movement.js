@@ -1,5 +1,5 @@
 import {offLog} from "./resting.js";
-import {jetContact} from "./jet-transfer.js";
+import {groundJets,jetContact} from "./jet-transfer.js";
 import {bikeContact,pedal,cycleInput,followCycle} from "./cycling.js";
 import {habitatTime,oceanTime,waveHeight} from "./waves.js";
 // One fixed physics tick for the explorer: on foot, swimming, or at the
@@ -9,7 +9,7 @@ import {onboardPoint,separate} from "./fleet.js";
 import {startVehicleStep,advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {flyRoute} from "./navigation.js";
-import {moorings,jettyFloor,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
+import {jettyFloor,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { row, resolveHull } from "./rowing.js";
 import { ground, balloonStep, deflectBalloon } from "./island.js";
@@ -117,7 +117,7 @@ function step(dt, t) {
     const bike=s.bike, before={x:bike.x,z:bike.z,heading:bike.heading};
     const control=stick.engaged?cycleInput(stick):{forward,turn:side};
     const brake=rise||s.dismounting||autoBrake;
-    pedal(bike,control.forward,s.dismounting?0:control.turn,brake,dt,oceanTime(s,t),Object.values(s.fleet),s.visitors);
+    pedal(bike,control.forward,s.dismounting?0:control.turn,brake,dt,oceanTime(s,t),Object.values(s.fleet),s.visitors,s.parked);
     followCycle(s,before,dt,arrowX||arrowY);
     Object.assign(s,onboardPoint(bike,0),{facing:bike.heading});
     if(s.dismounting&&!bike.speed){
@@ -132,7 +132,7 @@ function step(dt, t) {
       return false;
     };
     const before={...s.jeep};
-    drive(s.jeep,forward,side,rise||autoBrake,dt,obstacle,oceanTime(s,t));
+    drive(s.jeep,forward,side,rise||autoBrake,dt,obstacle,oceanTime(s,t),groundJets(s.parked,s.visitors));
     session.carContact(before,s.jeep);
     s.frameTurn=(s.frameTurn||0)+bearingChange(before.x,before.z,s.jeep.x,s.jeep.z);
     s.yaw+=s.jeep.heading-before.heading;
@@ -206,10 +206,9 @@ function step(dt, t) {
     else if(v.kind==="bike")bikeContact(s,v);
     else resolveBalloon(s,v);
   }
-  jetContact(s,s.parked);
+  for(const pad of groundJets(s.parked,s.visitors))jetContact(s,pad);
   for(const peer of s.visitors.values()){
     if(peer.mode!=="jet")separate(s,peer,.58);
-    if(peer.parked!==undefined)jetContact(s,moorings[peer.parked]);
   }
 
   if(preX!==s.x||preZ!==s.z){

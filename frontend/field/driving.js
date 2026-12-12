@@ -1,3 +1,4 @@
+import {jetContact} from "./jet-transfer.js";
 import {waveHeight} from "./waves.js";
 import {ground} from "./island.js";
 import {plotPoint,resolveBody,roomPoint,landingPosts,course} from "./places.js";
@@ -96,7 +97,7 @@ export function sweepsLandingPost(from,to){
   return false;
 }
 
-export function drive(v,gas,turn,brake,dt,obstructed,time){
+export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
   v.clock=time??((v.clock||0)+dt);
   v.braking=!!brake||gas*v.speed<-.15;
   if(Math.abs(gas)>.025 || Math.hypot(v.vx,v.vz)>.35)v.hold=false;
@@ -133,6 +134,13 @@ export function drive(v,gas,turn,brake,dt,obstructed,time){
     const p=wheelPoint(next,side,length*1.22),body={...p,y:c.height+.08,vx:0,vz:0};
     resolveBody(body,.34,1.38);
     blocked=Math.abs(body.x-p.x)+Math.abs(body.z-p.z)>.002 || obstructed?.(body);
+    // A pilot can land beside a stopped car. Let overlapping bumpers
+    // reverse away, while rejecting any new contact.
+    for(const pad of pads){
+      if(!jetContact(body,pad,.42,false))continue;
+      const previous={...wheelPoint(v,side,length*1.22),y:v.y+.08};
+      if(!jetContact(previous,pad,.42,false)){blocked=true;break}
+    }
   }
   if(blocked){
     // An inelastic bounce off whatever stopped the car. The hit speed drives the crash sound.

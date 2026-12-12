@@ -1,6 +1,6 @@
 import {radius} from "./planet.js";
 import {houses,roomPoint,plotPoint,solids,offsets} from "./places.js";
-import {jetContact} from "./jet-transfer.js";
+import {groundJets,jetContact} from "./jet-transfer.js";
 import {ground} from "./island.js";
 
 // The camera ray lives in the player's tangent frame. Project each probe
@@ -30,8 +30,8 @@ export function chaseElevation(s,yaw,back,focusY){
   return Math.atan(slope)-Math.asin(Math.min(1,offset/(back*Math.hypot(1,slope))));
 }
 
-function blocked(s,p){
-  if(jetContact(p,s.parked,.11))return true;
+function blocked(pads,p){
+  for(const pad of pads)if(jetContact(p,pad,.11,false))return true;
   for(const h of houses){
     if(Math.abs(h.z-p.z)>9)continue;
     const [e,n,up]=roomPoint(h,p.x,p.z);
@@ -58,7 +58,8 @@ function blocked(s,p){
 export function cameraReach(s,eye,end){
   const dx=end.x-eye.x,dy=end.y-eye.y,dz=end.z-eye.z;
   const count=Math.min(28,Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.31)));
-  const intersects=u=>blocked(s,cameraProbe(s,eye.x+u*dx,eye.y+u*dy,eye.z+u*dz));
+  const pads=groundJets(s.parked,s.visitors);
+  const intersects=u=>blocked(pads,cameraProbe(s,eye.x+u*dx,eye.y+u*dy,eye.z+u*dz));
   for(let i=1;i<=count;i++){
     if(!intersects(i/count))continue;
     let lo=(i-1)/count,hi=i/count;

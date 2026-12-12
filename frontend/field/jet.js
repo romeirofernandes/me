@@ -2,7 +2,7 @@ import * as T from "three";
 import {airframe,undercarriage,lowerGear,padContact} from "./airframe.js";
 import {slipstream} from "./slipstream.js";
 import {canopy,openCanopy} from "./jet-glass.js";
-import {course} from "./places.js";
+import {jetAtPad,jetHeading} from "./jet-transfer.js";
 import {ground} from "./island.js";
 import {gearHeight,rollAngle} from "./flight.js";
 
@@ -34,10 +34,10 @@ export function createJet(uniforms){
       root.visible=!!(pad||f&&!s.first);
       if(!root.visible)return;
       if(!f){
-        if(s.visitors)for(const p of s.visitors.values())if(p.mode==="jet"&&course(p,pad).distance<3.5){
+        if(s.visitors)for(const p of s.visitors.values())if(p.mode==="jet"&&jetAtPad(p,pad)){
           root.visible=false;return;
         }
-        pose(root,{...pad,y:ground(pad.x,pad.z)+gearHeight},course(pad,pad.house).bearing,0,0,1,0,0);
+        pose(root,{...pad,y:ground(pad.x,pad.z)+gearHeight},jetHeading(pad),0,0,1,0,0);
         return;
       }
       pose(root,s,s.yaw,f.bank+rollAngle(f),f.nose,f.gear??Number(f.gearDown),

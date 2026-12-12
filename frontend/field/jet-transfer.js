@@ -1,4 +1,4 @@
-import {course, landingPosts, plotPoint, roomPoint} from "./places.js";
+import {course, landingPosts, moorings, plotPoint, roomPoint} from "./places.js";
 import {bearingChange, radius} from "./planet.js";
 import {ground} from "./island.js";
 
@@ -122,6 +122,24 @@ export function advanceStep(s,dt){
     flight:null,parked:pad,grounded:true,vx:0,vy:0,vz:0});
 }
 
+// A flyover leaves the parked aircraft in place. Only hand off its
+// silhouette to a pilot on short final or just lifting off the pad.
+export function jetAtPad(p,pad,clearance=3.2){
+  return Math.abs(p.z-pad.z)<3.5 && Math.abs(p.y-ground(pad.x,pad.z)-gearHeight)<clearance &&
+    course(p,pad).distance<3.5;
+}
+
+// Several players can leave the same aircraft at one landing pad. Keep
+// a single footprint through the handoff to and from the animated jet.
+export function groundJets(parked,visitors){
+  const pads=parked?[parked]:[];
+  if(visitors)for(const p of visitors.values()){
+    const pad=p.mode==="jet" ? p.gearDown&&moorings.find(m=>jetAtPad(p,m,.68)) : moorings[p.parked];
+    if(pad&&!pads.includes(pad))pads.push(pad);
+  }
+  return pads;
+}
+
 // A rounded fuselage, swept wings and tail leave space to walk right up
 // to the footplate. The camera also uses this footprint at head height.
 const hull=[
@@ -132,7 +150,7 @@ for(const side of [-1,1]){
     [side*.74,-1.14,side*2.55,-1.39,.252,1.05],
     [side*.6,-2.53,side*1.24,-2.68,.242,1.9]);
 }
-export function jetContact(p,pad,margin=.268){
+export function jetContact(p,pad,margin=.268,resolve=true){
   if(!pad||Math.abs(p.z-pad.z)>5)return false;
   const height=p.y-ground(pad.x,pad.z);
   if(height>2.04||height< -1.62)return false;
@@ -145,6 +163,7 @@ export function jetContact(p,pad,margin=.268){
     const u=Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
     const vx=x-ax-dx*u,vz=z-az-dz*u,r=Math.hypot(vx,vz);
     if(r>=rad+margin-.00001)continue;
+    if(!resolve)return true;
     const gap=rad+margin-r;
     x+=gap*(r>1e-5?vx/r:1);z+=gap*(r>1e-5?vz/r:0);
   }

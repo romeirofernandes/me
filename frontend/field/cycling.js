@@ -1,3 +1,4 @@
+import { groundJets, jetContact } from "./jet-transfer.js";
 import { ground } from "./island.js";
 import { wheelPoint, jeepContact } from "./driving.js";
 import { course, houses, insideHouse, jettyFloor, landingPosts, plotPoint, resolveBody, roomPoint, winterGround } from "./places.js";
@@ -111,7 +112,8 @@ export function bikeContact(body,v,margin=.28){
   return true;
 }
 
-function occupied(p,v,fleet,visitors){
+function occupied(p,v,fleet,visitors,pads){
+  for(const pad of pads)if(jetContact(p,pad,.29,false))return true;
   for(const other of fleet){
     if(v===other || Math.abs(p.z-other.z)>3 || Math.abs(p.y-other.y)>2.05)continue;
     if(other.kind==="jeep"){if(jeepContact({...p},other,.29))return true}
@@ -136,27 +138,27 @@ export function cycleExit(s){
   const v=s.vehicle, fleet=Object.values(s.fleet);
   // Try the side we mounted from, then the opposite side and diagonals.
   // Never deposit a rider inside the nearest wall, tree, car or other cyclist.
-  const preferred=s.bikeSide||-1;
+  const preferred=s.bikeSide||-1,pads=groundJets(s.parked,s.visitors);
   for(const z of [0,-.57,.57,-1.14,1.14]){
     for(const side of [preferred,-preferred]){
       const p=wheelPoint(v,side*(.89+.38*v.float),z);
       p.y=Math.max(-.72,ground(p.x,p.z),jettyFloor(p.x,p.z));
-      if(Math.abs(p.y-v.y)>1.8||!clear(p)||occupied(p,v,fleet,s.visitors))continue;
+      if(Math.abs(p.y-v.y)>1.8||!clear(p)||occupied(p,v,fleet,s.visitors,pads))continue;
       return {...p,side};
     }
   }
   return null;
 }
 
-function cycleBlocked(next,from,fleet,visitors){
+function cycleBlocked(next,from,fleet,visitors,pads){
   for(const along of [0,wheelbase/2,-wheelbase/2]){
     const p={...wheelPoint(next,0,along),y:next.y-along*Math.sin(next.pitch)};
     if(!clear(p,.26))return true;
-    if(occupied(p,from,fleet,visitors)){
+    if(occupied(p,from,fleet,visitors,pads)){
       // A newly arrived vehicle can overlap a stationary rider. Let them
       // back out instead of trapping both vehicles on the first frame.
       const before={...wheelPoint(from,0,along),y:from.y};
-      if(!occupied(before,from,fleet,visitors))return true;
+      if(!occupied(before,from,fleet,visitors,pads))return true;
     }
   }
   return false;
@@ -186,7 +188,7 @@ function steerCycle(v,turn,velocity,wet,snow,dt){
   return Math.abs(spin)<.001?0:spin;
 }
 
-export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map()){
+export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map(),parked){
   const wet=v.float||0;
   const speed=v.speed,abs=Math.abs(speed);
   const snow=!wet&&winterGround(v.x,v.z);
@@ -234,15 +236,16 @@ export function pedal(v,input,turn,brake,dt,time,fleet=[],visitors=new Map()){
   next.y=c.height;next.pitch=c.pitch;
   // A crest can steepen the contact plane while the bike is stationary at
   // a bank. Reject a climb into the cliff, but always allow rolling back down.
+  const pads=groundJets(parked,visitors);
   const uphill=c.pitch*Math.sign(velocity)<-.98;
-  if((velocity||yawRate) && (uphill || c.height-v.y>.38 && !wet || cycleBlocked(next,v,fleet,visitors))){
+  if((velocity||yawRate) && (uphill || c.height-v.y>.38 && !wet || cycleBlocked(next,v,fleet,visitors,pads))){
     if(abs>1.7)v.bump=abs;
     // A blocked wheel must not lock the steering. While stopped the
     // rider can still ease the handlebars away from a post or a fence.
     if(turn){
       const spin=steerCycle(v,turn,0,wet,snow,dt);
       const pivot={...v,heading:v.heading+spin*dt};
-      if(!cycleBlocked(pivot,v,fleet,visitors)){
+      if(!cycleBlocked(pivot,v,fleet,visitors,pads)){
         v.heading=pivot.heading;v.spin=spin;
       }else v.spin=0;
     }else v.spin=0;
