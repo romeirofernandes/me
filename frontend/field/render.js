@@ -1,6 +1,6 @@
 import {seatTurn} from "./fleet.js";
 import {visibleSurface} from "./horizon.js";
-import {cameraProbe,cameraReach,chaseElevation} from "./follow-camera.js";
+import {cameraProbe,followView,chaseElevation} from "./follow-camera.js";
 import {cockpitPitch,flightDistance,pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
@@ -250,7 +250,8 @@ export function createWorld(canvas, sites, collections) {
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,camera.far),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0, nextMirror=0;
   let prev = -1;
-  let reach=1,globeDistance=0,ridge=0,framing=1;
+  const follow={reach:1,raise:0};
+  let globeDistance=0,ridge=0,framing=1;
   return function draw(s, t, hour) {
     const quality = budget(prev < 0 ? 0 : t - prev);
     const w = Math.max(1,canvas.clientWidth),
@@ -464,6 +465,7 @@ export function createWorld(canvas, sites, collections) {
       ridge=Math.max(elevation,T.MathUtils.damp(ridge,elevation,5.8,dt));
       pitch=Math.min(pitch,-ridge);
     }else ridge=0;
+    if(!first&&!s.flight)pitch=Math.max(-1.51,pitch);
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
       eye.y - back * Math.sin(pitch),
@@ -474,10 +476,10 @@ export function createWorld(canvas, sites, collections) {
     const lift=Math.max(0,ground(probe.x,probe.z)+clearance-probe.y);
     desired.y+=lift;
     if(!first&&!s.flight&&!s.riding&&s.zoom<1){
-      const clear=cameraReach(s,eye,desired);
-      reach=Math.min(clear,reach+dt*3.9);
-      if(reach<1)desired.lerpVectors(eye,desired,reach);
-    }else reach=1;
+      followView(s,eye,desired,follow,dt);
+    }else{
+      follow.reach=1;follow.raise=0;follow.yaw=undefined;
+    }
     if(!first && s.swimming && s.zoom<1){
       // Shorten the orbit if a bell or its tentacles lie between the eye and camera.
       const ray=target.subVectors(desired,eye), length=ray.length();
@@ -499,7 +501,7 @@ export function createWorld(canvas, sites, collections) {
     target
       .set(cx * Math.cos(pitch), Math.sin(pitch), -cz * Math.cos(pitch))
       .add(camera.position);
-    if(lift>0&&back>0)target.copy(eye);
+    if((lift>0||follow.raise>0)&&back>0)target.copy(eye);
     const orbit = first ? 0 : T.MathUtils.smoothstep(s.zoom, 25, 80);
     if (orbit) {
       const distance=globeDistance;
@@ -513,7 +515,8 @@ export function createWorld(canvas, sites, collections) {
       );
       target.lerp(new T.Vector3(0, -radius, 0), orbit);
     }
-    camera.up.set(0,1,0);
+    if(follow.raise>0&&camera.position.y>eye.y)camera.up.set(cx,0,-cz);
+    else camera.up.set(0,1,0);
     camera.lookAt(target);
     if(s.flight){
       const spin=first && !reducedMotion.matches ? (s.flight.roll?.angle||0) : 0;
