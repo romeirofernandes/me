@@ -1,3 +1,4 @@
+import { mountCanopy } from "./canopy.js";
 import { launch, stepFlight } from "./flight.js";
 // The island: wires the world, the explorer, the island session and the
 // on-screen controls together, then runs the frame loop.
@@ -76,6 +77,7 @@ try {
   window.addEventListener("resize", resize);
 }
 s.dial=null;
+const updateCanopy=mountCanopy(canvas);
 const view = $("#view"),
   act = $("#action"),
   visit = $("#visit");
@@ -260,6 +262,7 @@ function frame(ms) {
     hour = (s.dial ?? now.getHours() + now.getMinutes() / 60) % 24;
   if (t - lastHud > 0.12) {
     hud.update(hour);
+    updateCanopy(s);
     lastHud = t;
   }
   if(t-lastSpot>2){keepSpot(s);lastSpot=t}

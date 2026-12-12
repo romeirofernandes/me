@@ -1,3 +1,4 @@
+import { condensation } from "./condensation.js";
 import { createJet } from "./jet.js";
 import { renderBudget } from "./quality.js";
 import {impactFrame,flashDuration} from "./impact-flash.js";
@@ -180,6 +181,7 @@ export function createWorld(canvas, sites, collections) {
     else bend(obj);
   }
   world.add(sea,flies.group);
+  const trails=condensation(world,jet.root);
   const sparks=[],frames=new Map();
   function drawImpact(event,t,index,viewer){
     const age=(t-event.start)/flashDuration;
@@ -363,7 +365,7 @@ export function createWorld(canvas, sites, collections) {
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.flight ? (first ? -.59 : -.81) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.flight ? (first ? -.89 : -.81) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       0,
       s.y +
@@ -523,6 +525,7 @@ export function createWorld(canvas, sites, collections) {
         waterImpact(plotPoint(v,side*cs+along*sn,along*cs-side*sn),t,effort*Math.min(1,Math.abs(v.speed)/4));
     }
     anchors.forEach((update) => update());
+    trails(s,t);
     centerGlobe(world, s);
     visitors.update(s,t,dt);
     if(s.camp){

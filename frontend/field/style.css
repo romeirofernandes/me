@@ -454,3 +454,28 @@ header {column-gap:8px}
 #letter-dialog.sent .letter-paper{animation:letter-away .7s cubic-bezier(.5,0,.75,0) forwards}
 @keyframes letter-away{to{transform:translateY(-24px) rotate(-2deg) scale(.96);opacity:0}}
 @media(max-width:560px){.letter-actions{flex-wrap:wrap}#letter-status{flex-basis:100%;margin:0 0 4px 4px}.letter-actions button{flex:1;white-space:nowrap}.letter-paper{padding:18px 18px 16px}}
+
+#canopy {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #a1ffce;
+  font-family: var(--font-mono, monospace);
+}
+.flight-glass {
+  position: absolute;
+  top: 49%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(43vh, 68vw);
+  filter: drop-shadow(0 1px 2px #032d26);
+}
+@media (max-aspect-ratio: 5/4) {
+  #canopy > svg:first-child {
+    position: absolute;
+    width: 170%;
+    left: -35%;
+  }
+  #air-data { visibility: hidden; }
+  #canopy > svg:first-child g:last-child { visibility: hidden; }
+}

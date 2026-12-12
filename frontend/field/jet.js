@@ -45,7 +45,31 @@ export function createJet() {
     color:0x143b55,specular:0xe8ffff,shininess:40,emissive:0x052637}));
   glass.scale.set(.235,.246,.65);glass.position.set(0,.285,1.02);
   glass.rotation.x=.08;root.add(glass);
+  // Glazing, hoops, and the two narrow service hatches behind the canopy.
+  for(const z of [.64,1.27]){
+    const scale=Math.sqrt(1-((z-1.02)/.65)**2);
+    skin(new T.TorusGeometry(.245*scale,.016,5,24).translate(0,.285-(z-1.02)*.08,z),dark);
+  }
   for(const side of [-1,1]){
+    panel(side,[[.03,.337,.37],[.15,.326,.25],[.13,.293,-.57],[.03,.301,-.65]],0x44546a);
+    for(let i=0;i<6;i++){
+      const z=.2-i*.073,y=.345-i*.002;
+      panel(side,[[.05,y,z],[.14,y,z],[.14,y,z-.029],[.05,y,z-.029]],dark);
+    }
+    // Recessed slats along the wing roots and contrasting inspection panels.
+    panel(side,[[.65,.07,.72],[.76,.068,.61],[.82,.064,-.53],[.68,.07,-.51]],0x68798e);
+    panel(side,[[.86,.062,.48],[.889,.062,.45],[.93,.06,-.545],[.91,.06,-.54]],0x394960);
+    panel(side,[[.87,.061,.17],[1.47,.04,-.22],[1.5,.04,-.61],[.9,.061,-.53]],0x728399);
+    panel(side,[[1.53,.043,-.12],[1.56,.042,-.15],[1.54,.043,-.66],[1.51,.043,-.66]],dark);
+    panel(side,[[.72,.09,-.57],[1.63,.065,-.71],[1.63,.065,-.742],[.72,.09,-.605]],dark);
+    panel(side,[[1.61,.058,-.19],[1.66,.058,-.24],[1.60,.058,-1.01],[1.55,.058,-1.01]],edge);
+    for(const [r,c] of [[.213,edge],[.178,dark],[.125,edge],[.083,orange]]){
+      skin(new T.CircleGeometry(r,24).rotateX(-Math.PI/2).translate(side*1.19,.089-r*.08,-.29),c);
+    }
+    for(let i=0;i<12;i++){
+      const z=-1.87+i*.025;
+      loft(side*.335,[[z,0,.222,.222],[z+.014,0,.222,.222]],i%3?dark:silver);
+    }
     const x=side*.335;
     loft(x,[[-1.88,0,.211,.215],[-1.4,.01,.249,.248],[.32,.015,.26,.235],
       [.78,.014,.185,.16],[.81,.014,.01,.01]],0x586e85);
@@ -55,7 +79,7 @@ export function createJet() {
       loft(x,[[z,0,r,r],[z+.023,0,r,r]],silver);
     }
     panel(side,[[.27,.06,1.28],[1.97,0,-.57],[1.88,0,-1.05],[.28,.06,-.88]],silver);
-    panel(side,[[.56,.112,.957],[1.97,.026,-.57],[1.95,.026,-.65],[.52,.115,.88]],edge);
+    panel(side,[[.56,.073,.957],[1.97,.015,-.57],[1.95,.015,-.65],[.52,.075,.88]],edge);
     panel(side,[[.63,.08,-.55],[1.78,.039,-.72],[1.73,.037,-1.025],[.63,.08,-.89]],0x455870);
     panel(side,[[1.73,.045,-.31],[1.97,.04,-.57],[1.88,.04,-1.05],[1.67,.045,-1.02]],orange);
     panel(side,[[.42,.02,-1.02],[1.22,.04,-1.68],[1.13,.04,-2.04],[.4,.02,-1.75]],0x52667c);
@@ -64,8 +88,17 @@ export function createJet() {
     panel(side,[[.535,.46,-.795],[.559,.52,-.855],[.577,.52,-1.65],[.553,.46,-1.65]],edge);
     const core=new T.Mesh(new T.CircleGeometry(.169,24),new T.MeshBasicMaterial({color:0xffce83,side:T.DoubleSide}));
     core.position.set(x,0,-2.071);root.add(core);
-    const plume=new T.Mesh(new T.ConeGeometry(.17,1,18,1,true).rotateX(-Math.PI/2).translate(0,0,-.5),
-      new T.MeshBasicMaterial({color:0xff6a24,transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false}));
+    const plume=new T.Mesh(new T.CylinderGeometry(.18,.085,1,18,1,true).rotateX(Math.PI/2).translate(0,0,-.5),
+      new T.ShaderMaterial({
+        transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
+        vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader:`varying vec2 v;void main(){
+          float hot=pow(v.y,1.65);
+          float rings=.78+.22*cos(34.*v.y);
+          gl_FragColor=vec4(mix(vec3(.29,.48,1.),vec3(1.,.43,.11),hot),hot*rings);
+        }`
+      }));
+    plume.material.forceSinglePass=true;
     plume.position.copy(core.position);root.add(plume);flames.push({core,plume});
     const lamp=new T.Mesh(new T.SphereGeometry(.036,8,6),new T.MeshBasicMaterial({color:side<0?0xff3020:0x62ffbb}));
     lamp.position.set(side*1.95,.035,-.62);root.add(lamp);
@@ -90,7 +123,7 @@ export function createJet() {
     gear.visible=!f || s.y-floor<6;
     for(const {core,plume} of flames){
       core.visible=plume.visible=!!f;
-      if(f)plume.scale.z=.18+f.speed*.043+.055*Math.sin(57*t);
+      if(f)plume.scale.z=.28+f.speed*.089+.055*Math.sin(57*t);
     }
   }};
 }
