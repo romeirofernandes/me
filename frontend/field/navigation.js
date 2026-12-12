@@ -199,6 +199,9 @@ export function chart(s, mountControls, walkingTrail) {
     );
   };
   function updateMap(){
+    // A shared approach can touch down while the chart is open. Return
+    // to the pilot before the controls switch from landing to walking.
+    if(!atlas.hidden && s.flight?.transfer)return expanded(false);
     if (
       s.marker &&
       ((s.trail?.length && course(s, s.trail[0]).distance > 7) ||

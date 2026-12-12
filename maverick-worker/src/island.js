@@ -54,6 +54,7 @@ export class IslandRoom {
   moorings=createFleet();
   fleet=createFleet();
   peers=new Map();
+  nextTicket=0;
   // Seats of explorers whose connection dropped without saying goodbye.
   held=new Map();
   changed=new Set();
@@ -189,7 +190,7 @@ export class IslandRoom {
         if(used.has(p.look))p.look=[0,1,2,3].find(i=>!used.has(i))??p.look;
       }
       peer.ready=true;
-      ws.send(JSON.stringify({type:"welcome",rideStream:true,id:p.id,look:p.look,fleet:this.fleet,dial:this.dial,
+      ws.send(JSON.stringify({type:"welcome",sharedPads:true,rideStream:true,id:p.id,look:p.look,fleet:this.fleet,dial:this.dial,
         seat:p.vehicle?{vehicle:p.vehicle,seat:p.seat}:null}));return;
     }
     if(m.type==="profile"){profile(p,m);return}
@@ -329,6 +330,16 @@ export class IslandRoom {
       p.swimLift=Number.isFinite(m.swimLift)?Math.min(1.1,Math.max(0,m.swimLift)):0;
     }else {delete p.swimPitch;delete p.swimLift}
     activity(peer,m,p.sampleTime);
+    // Queue only the last few metres of an approach, or a pilot standing
+    // beside the pad. A change of destination relinquishes the old ticket.
+    const pad=Number.isInteger(m.pad)&&moorings[m.pad];
+    const nearby=pad && !v && (p.mode==="jet" ? course(p,pad).distance<=21 :
+      p.mode==="walk" && course(p,pad).distance<5 && Math.abs(p.y-ground(p.x,p.z))<1.6);
+    if(!nearby)delete peer.pad;
+    else{
+      if(peer.pad?.index!==m.pad)peer.pad={index:m.pad,order:this.nextTicket++};
+      peer.pad.updated=arrived;
+    }
   }
   punch(peer,m){
     const now=Date.now(),p=peer.p;
@@ -368,7 +379,7 @@ export class IslandRoom {
     }
   }
   tick(){
-    const players=[],time=Date.now()/1000,cars=Object.values(this.fleet);
+    const players=[],time=Date.now()/1000,cars=Object.values(this.fleet),pads=new Map();
     for(const car of cars)if(car.recoiling){
       for(let i=0;i<6 && car.recoiling;i++)settleParkedCar(car,cars,1/60);
       car.sampleTime=time;this.changed.add(car.id);
@@ -386,9 +397,18 @@ export class IslandRoom {
       if(peer.ready){
         const v=this.fleet[peer.p.vehicle];if(v && peer.p.climb===undefined)Object.assign(peer.p,onboardPoint(v,peer.p.seat));
         if(peer.p.toss && time-peer.p.toss.started>1.1)delete peer.p.toss;
+        delete peer.p.clearance;
+        // A backgrounded browser may stop sending poses long before its
+        // socket closes. Keep that from stranding the next pilot.
+        if(peer.pad && (peer.p.vehicle || time*1000-peer.pad.updated>3500))delete peer.pad;
+        if(peer.pad){
+          const previous=pads.get(peer.pad.index);
+          if(!previous||previous.pad.order>peer.pad.order)pads.set(peer.pad.index,peer);
+        }
         players.push(peer.p);
       }
     }
+    for(const [index,peer] of pads)peer.p.clearance=index;
     const fleet=Object.fromEntries(Array.from(this.changed,id=>[id,this.fleet[id]]));
     this.changed.clear();
     const msg=JSON.stringify({type:"state",time,players,fleet});

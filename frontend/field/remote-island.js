@@ -50,7 +50,7 @@ function samplePose(history,time,out,lead=0){
   const to=changingFrame?from:b?.pose??from;
   if(from.mode){
     out.vehicle=from.vehicle;out.seat=from.seat;out.climb=from.climb;out.mode=from.mode;
-    out.gearDown=from.gearDown;out.parked=from.parked;
+    out.gearDown=from.gearDown;out.parked=from.parked;out.clearance=from.clearance;
     out.cabin=from.cabin;
     if(from.cabin&&to.cabin&&from.cabin.boarding===to.cabin.boarding){
       out.cabin={...from.cabin,progress:from.cabin.progress+u*(to.cabin.progress-from.cabin.progress)};

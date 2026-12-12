@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approach, launch, stepFlight, canLaunch, barrelRoll, rollAngle, rollDuration } from "./flight.js";
+import { approach, launch, stepFlight, canLaunch, requestLaunch, requestedPad, padClearance, goAround, barrelRoll, rollAngle, rollDuration } from "./flight.js";
 import { moorings, course } from "./places.js";
 import { ground } from "./island.js";
 import { renderBudget } from "./quality.js";
@@ -312,4 +312,62 @@ test("the portrait camera stays clear of Studio trees while climbing in and out"
     solids.length=count;
     for(const mesh of forest)mesh.geometry.dispose();
   }
+});
+
+test("a queued pilot can wait, change destination, go around or land when the other jet leaves",()=>{
+  for(const [i,pad] of moorings.entries()){
+    const s={padControl:{}};
+    launch(s,true);
+    approach(s,pad);
+    for(let j=0;j<1800;j++)stepFlight(s,keys,stick,1/60);
+    assert.ok(s.flight.waiting && !s.flight.final && s.y>26);
+    assert.ok(s.flight.speed<.01 && course(s,pad).distance<11);
+    assert.equal(requestedPad(s),i);
+    s.padControl.paused=true;
+    assert.equal(requestedPad(s),undefined);
+    s.padControl.paused=false;
+    const other=moorings[(i+1)%moorings.length];
+    approach(s,other);
+    assert.equal(requestedPad(s),undefined);
+    assert.equal(s.flight.waiting,false);
+    goAround(s);
+    assert.equal(s.flight.target,null);
+    approach(s,pad);
+    padClearance(s,i);
+    stepFlight(s,keys,stick,1/60);
+    assert.ok(s.flight.final);
+    s.padControl.paused=true;
+    for(let j=0;j<720 && s.flight;j++){
+      assert.equal(requestedPad(s),i);
+      stepFlight(s,keys,stick,1/60);
+    }
+    assert.equal(s.parked,pad);
+    assert.equal(requestedPad(s),undefined);
+  }
+});
+
+test("takeoff waits on foot and cannot start from a cancelled or stale clearance",()=>{
+  const pad=moorings[0],s={x:pad.x,z:pad.z,y:ground(pad.x,pad.z),yaw:0,facing:0,pitch:0,grounded:true,padControl:{}};
+  requestLaunch(s);
+  assert.equal(requestedPad(s),0);
+  requestLaunch(s);
+  padClearance(s,0);
+  assert.ok(!s.flight);
+  requestLaunch(s);
+  s.x+=12;
+  padClearance(s,0);
+  assert.ok(!s.flight && !s.padControl.pending);
+  s.x=pad.x;
+  requestLaunch(s);
+  padClearance(s,1);
+  assert.equal(requestedPad(s),0);
+  assert.ok(!s.flight);
+  padClearance(s,0);
+  assert.ok(s.flight.transfer.boarding);
+  for(let j=0;j<310;j++){
+    if(s.y-ground(s.x,s.z)<5)assert.equal(requestedPad(s),0);
+    stepFlight(s,keys,stick,1/60);
+  }
+  assert.ok(s.y>23);
+  assert.equal(requestedPad(s),undefined);
 });

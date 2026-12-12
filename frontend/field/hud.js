@@ -1,7 +1,7 @@
 import {available,beds,logPlaces} from "./resting.js";
 import {eatingDuration} from "./eating.js";
 import {cycleExit} from "./cycling.js";
-import { approach, goAround, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
+import { approach, goAround, canLaunch, canRoll, requestLaunch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
 import {startVehicleStep,startBasketStep,startToss} from "./actions.js";
@@ -48,7 +48,7 @@ function updateHud(hour) {
       place=f.transfer.pad.house.name+" · Landing pad";
       message=f.transfer.boarding?"Climbing aboard":"Stepping out";
     }else if(f.target){
-      message="Approaching "+pad.house.name+" · "+Math.ceil(course(s,pad).distance)+" m";
+      message=f.waiting?"Waiting for "+pad.house.name+" pad":"Approaching "+pad.house.name+" · "+Math.ceil(course(s,pad).distance)+" m";
       prompt="Go around";
       action=()=>goAround(s);
     }else{
@@ -170,9 +170,9 @@ function updateHud(hour) {
  if(s.riding&&s.route)message="Flying to "+s.route.name+" at "+s.cruise+" m/s.";
  if(!action && canLaunch(s)){
    place=nearestPad(s).house.name+" · Landing pad";
-   message="";
-   prompt="Take off";
-   action=()=>launch(s);
+   message=s.padControl?.pending?"Waiting for the pad":"";
+   prompt=s.padControl?.pending?"Cancel takeoff":"Take off";
+   action=()=>{requestLaunch(s);session.sendPose()};
  }
  }
  updateView();

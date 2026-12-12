@@ -159,6 +159,7 @@ $("#instructions").onclick=()=>{
 };
 $("#return-home").onclick=()=>{
   s.flight=null;
+  if(s.padControl)s.padControl.pending=null;
   if(!s.vehicle)session.cancelClaim();
   exitVehicle();
   clear();
@@ -289,10 +290,15 @@ function frame(ms) {
   last = t;
   while(s.impacts.length && t-s.impacts[0].start>.7)s.impacts.shift();
   session.sample(t);
+  const paused=help.open || $("#identity-dialog").open || !$("#atlas").hidden;
+  if(s.padControl)s.padControl.paused=paused;
   while (acc >= 1 / 60) {
     const height = s.y;
     if(s.flight){
-      if(!help.open && !$("#identity-dialog").open && $("#atlas").hidden)stepFlight(s,keys,stick,1/60);
+      // A map left open cannot reserve a shared pad indefinitely. Let
+      // an already committed landing or takeoff finish under the overlay.
+      const completing=s.flight.final||s.flight.transfer||s.flight.departing;
+      if(!paused || s.padControl&&completing)stepFlight(s,keys,stick,1/60);
     }else step(1 / 60, t - acc + 1 / 60);
     if(!s.flight && touch.matches && !s.driving && !s.cycling && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);

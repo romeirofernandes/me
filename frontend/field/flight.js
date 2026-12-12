@@ -21,6 +21,38 @@ export function canLaunch(s) {
     course(s,nearestPad(s)).distance < 4.8;
 }
 
+// Old rooms and solo play need no round trip. In a shared room the
+// explorer stays on foot until the pad is actually theirs to use.
+export function requestLaunch(s){
+  if(!canLaunch(s))return;
+  if(!s.padControl)return launch(s);
+  s.padControl.pending=s.padControl.pending?null:nearestPad(s);
+}
+
+export function requestedPad(s){
+  if(!s.padControl)return;
+  const f=s.flight;
+  let pad;
+  if(s.padControl.paused && !(f?.final||f?.transfer||f?.departing))return;
+  if(!f)pad=s.padControl.pending;
+  else if(f.transfer)pad=f.transfer.pad;
+  else if(f.departing && s.y-ground(s.x,s.z)<5)pad=nearestPad(s);
+  else if(!f.departing && !f.roll && f.target && course(s,f.target).distance<=20)pad=f.target;
+  if(pad)return moorings.indexOf(pad);
+}
+
+export function padClearance(s,index){
+  if(!s.padControl)return;
+  const pad=s.padControl.pending;
+  s.padControl.granted=moorings[index];
+  if(!pad)return;
+  if(s.padControl.paused||!canLaunch(s)||nearestPad(s)!==pad)s.padControl.pending=null;
+  else if(s.padControl.granted===pad){
+    s.padControl.pending=null;
+    launch(s);
+  }
+}
+
 export function launch(s, airborne = false) {
   const pad = nearestPad(s);
   const start = airborne ? {x:-23,z:-31,y:27} : {x:pad.x,z:pad.z,y:ground(pad.x,pad.z)+gearHeight};
@@ -37,14 +69,14 @@ export function launch(s, airborne = false) {
 export function approach(s, pad) {
   const f=s.flight;
   if (!f || f.transfer || !moorings.includes(pad) || pad===f.target) return;
-  Object.assign(f,{target:pad,final:null,departing:s.y<22 && course(s,pad).distance>4,look:0});
+  Object.assign(f,{target:pad,final:null,waiting:false,departing:s.y<22 && course(s,pad).distance>4,look:0});
   s.zoom=0;
   s.pitch=0;
 }
 
 export function goAround(s) {
   const f=s.flight;
-  if(f && !f.transfer)Object.assign(f,{target:null,final:null,departing:s.y<22,look:0});
+  if(f && !f.transfer)Object.assign(f,{target:null,final:null,waiting:false,departing:s.y<22,look:0});
 }
 
 export function canRoll(f) {
@@ -151,13 +183,18 @@ export function stepFlight(s, keys, stick, dt) {
     if(s.y>23) f.departing=false;
   } else if (f.target) {
     const pad=f.target, {distance,bearing}=course(s,pad);
-    if(distance<=11){
+    const clear=!s.padControl||s.padControl.granted===pad;
+    if(distance<=11&&clear){
+      f.waiting=false;
       startFinal(s,distance,bearing);
       return settle(s,dt);
     }
+    // Bleed off speed before reaching a busy pad. A new clearance can
+    // carry that remaining forward velocity into the normal flare.
     const delta=angle(bearing-s.yaw);
-    yawRate=clamp(delta*4,-1.65,1.65);
-    speed=Math.min(21,distance*1.02)*Math.max(0,Math.cos(delta))**3;
+    f.waiting=!clear && distance<14;
+    yawRate=f.waiting && distance<1?0:clamp(delta*4,-1.65,1.65);
+    speed=Math.min(21,distance*1.02,clear?Infinity:Math.max(0,distance-10)*2.7)*Math.max(0,Math.cos(delta))**3;
     altitude=29;
   }
   f.turn=ease(f.turn,yawRate,f.target?14:6,dt);

@@ -1,3 +1,4 @@
+import {requestedPad,padClearance} from "./flight.js";
 import {moorings} from "./places.js";
 import {sweepCars,impact,settleParkedCar} from "./car-contact.js";
 import {remoteIsland} from "./remote-island.js";
@@ -70,6 +71,7 @@ export function islandSession(s,onSeat,onLost){
         const kept=s.vehicle && m.seat?.vehicle===s.vehicle.id && m.seat.seat===s.seat;
         if(s.vehicle && !kept)onLost();
         s.dial=m.dial??null;
+        s.padControl=m.sharedPads?{heard:performance.now()/1000}:null;
         if(!custom){s.profile.look=m.look;outfit.selectedIndex=m.look}
         if(m.seat && !kept)send({type:"leave"});
         rideStream=m.rideStream===true;id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
@@ -107,10 +109,15 @@ export function islandSession(s,onSeat,onLost){
       }else if(m.type==="state"){
         status.textContent=m.players.length===1?"You have the island to yourself":m.players.length+" explorers on the island";
         remote.receive(m,id,performance.now()/1000);
+        if(s.padControl){
+          s.padControl.heard=performance.now()/1000;
+          padClearance(s,m.players.find(p=>p.id===id)?.clearance);
+        }
       }
     };
     ws.onclose=()=>{
       if(ws!==socket)return;
+      s.padControl=null;
       remote.reset();pushed=null;remote.own(null);ready=false;pending=false;
       // Keep driving through a dropped connection. The room holds the seat
       // for a few seconds and the welcome on reconnect confirms it.
@@ -145,7 +152,7 @@ export function islandSession(s,onSeat,onLost){
   function transmit(proposal=s.vehicle,captured){
     const now=performance.now()/1000;
     const f=s.flight,step=f?.transfer;
-    send({type:"move",sampleClock:captured??now,climb:s.vehicleStep?.progress??s.basketStep?.flightView,
+    send({type:"move",pad:requestedPad(s),sampleClock:captured??now,climb:s.vehicleStep?.progress??s.basketStep?.flightView,
       swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz),
@@ -186,6 +193,12 @@ export function islandSession(s,onSeat,onLost){
     if(pending)cancelClaim();
     else if(ready){transmit();send({type:"leave"})}
   },sample:remote.sample,update(t,physicsTime){
+    // A socket can remain open for minutes after connectivity drops.
+    // Resume solo flight instead of hovering forever for a lost grant.
+    if(s.padControl && (s.flight?.waiting||s.padControl.pending) && t-s.padControl.heard>5){
+      s.padControl=null;
+      ws.close();
+    }
     const sharedJeep=rideStream && s.seat===0 && s.vehicle?.kind==="jeep" && s.vehicle.seats[1];
     const interval=sharedJeep?1/30:.085;
     if(ready && (lastInterval!==interval || t+.0001>=nextSend)){

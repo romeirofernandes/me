@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {ground} from "../../frontend/field/island.js";
 import {IslandRoom} from "../src/island.js";
 import {remoteIsland} from "../../frontend/field/remote-island.js";
 import {onboardPoint,createFleet} from "../../frontend/field/fleet.js";
 import {pond,pondPoint} from "../../frontend/field/pond.js";
-import {course,campSeat,plotPoint} from "../../frontend/field/places.js";
+import {course,campSeat,plotPoint,moorings} from "../../frontend/field/places.js";
 
 test("visitors share presence, exclusive seats and driver handoff in the public fleet",()=>{
   const room=new IslandRoom();
@@ -480,4 +481,36 @@ test("simultaneous requests share the log and bed, and a full row keeps the newc
     assert.equal(extra.p.mode,mode);
     assert.equal(course(spots[0],extra.p).distance,0);
   }
+});
+
+test("landing and takeoff share one queue per pad, with the earliest request served first",()=>{
+  const room=new IslandRoom();
+  const a=joiner(room,"a"),b=joiner(room,"b"),c=joiner(room,"c"),d=joiner(room,"d");
+  const at=(i,mode="jet")=>{
+    const {x,z}=moorings[i];
+    return {type:"move",x,z,y:mode==="jet"?29:ground(x,z),mode,pad:i};
+  };
+  assert.ok(a.events[0].sharedPads);
+  const active=()=>{
+    room.tick();
+    return a.events.at(-1).players.filter(p=>p.clearance!==undefined).map(p=>[p.id,p.clearance]);
+  };
+  // Request order is deliberately different from join order.
+  b.send(at(0));c.send(at(0,"walk"));a.send(at(0));d.send(at(4));
+  assert.deepEqual(active(),[["b",0],["d",4]]);
+  b.send(at(0));a.send(at(0));c.send(at(0,"walk"));
+  assert.deepEqual(active(),[["b",0],["d",4]]);
+  b.send({...at(0),pad:undefined}); // go around
+  assert.deepEqual(active(),[["c",0],["d",4]]);
+  c.send(at(0)); // climb into the cockpit on the same ticket
+  assert.deepEqual(active(),[["c",0],["d",4]]);
+  room.drop(c.ws,true);
+  assert.deepEqual(active(),[["a",0],["d",4]]);
+  b.send(at(0));
+  a.peer.pad.updated-=4000; // a paused tab with a live socket
+  assert.deepEqual(active(),[["b",0],["d",4]]);
+  b.send({...at(4),pad:0}); // too far from Studio
+  d.send({...at(4),pad:"4"});
+  a.send({...at(0,"walk"),y:50});
+  assert.deepEqual(active(),[]);
 });
