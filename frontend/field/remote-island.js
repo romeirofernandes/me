@@ -1,10 +1,12 @@
 import {onboardPoint} from "./fleet.js";
 import {advanceToss} from "./actions.js";
-import {wrap} from "./planet.js";
+import {bearingChange,travel,wrap} from "./planet.js";
+import {course} from "./places.js";
+import {wheelRadius} from "./cycling.js";
 
 const playbackDelay=.18;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-const linear=["open","gear","power","nose","bank","y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
+const linear=["open","gear","power","nose","bank","y","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
 const angular=["crank","spinAngle","heading","facing","phase"];
 
 function queuePose(history,time,pose){
@@ -13,6 +15,23 @@ function queuePose(history,time,pose){
   if(last && time-last.time>1)history.length=0;
   history.push({time,pose});
   if(history.length>10)history.shift();
+}
+
+// Interpolate and briefly predict along the measured great circle. The
+// coordinates here are map metres, so travel uses the sea-level radius.
+function alongSurface(from,to,t,out){
+  if(t===0||from.x===to.x&&from.z===to.z){
+    out.x=from.x;out.z=from.z;
+  }else if(t===1){
+    out.x=to.x;out.z=to.z;
+  }else if(from.z===0&&to.z===0){
+    out.x=wrap(from.x+wrap(to.x-from.x)*t);out.z=0;
+  }else{
+    const {distance,bearing}=course(from,to);
+    const p={x:from.x,z:from.z};
+    travel(p,distance*t*Math.sin(bearing),distance*t*Math.cos(bearing));
+    out.x=p.x;out.z=p.z;
+  }
 }
 
 function samplePose(history,time,out,lead=0){
@@ -37,17 +56,29 @@ function samplePose(history,time,out,lead=0){
       out.cabin={...from.cabin,progress:from.cabin.progress+u*(to.cabin.progress-from.cabin.progress)};
     }
   }
-  out.x=wrap(from.x+wrap(to.x-from.x)*motion);
-  for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"||k==="z"?motion:u);
-  for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*motion;
+  alongSurface(from,to,motion,out);
+  for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"?motion:u);
+  const frame=bearingChange(from.x,from.z,to.x,to.z);
+  const turn=bearingChange(from.x,from.z,out.x,out.z);
+  for(const k of angular){
+    if(!Number.isFinite(from[k]))continue;
+    const facing=k==="heading"||k==="facing";
+    // The chart itself turns at the poles. Blend the steering left after
+    // transporting both headings into a single tangent frame.
+    let change=angleDelta(from[k],(to[k]??from[k])-(facing?frame:0));
+    if(k==="phase"&&(from.kind==="jeep"||from.kind==="bike")){
+      // Fast wheels cover more than half a revolution between broadcasts.
+      // Use the odometer to choose the right winding of the reported phase.
+      const speed=.5*(from.speed+to.speed);
+      const expected=speed*span/(from.kind==="bike"?wheelRadius:.42);
+      if(Number.isFinite(expected))change=expected+angleDelta(expected,change);
+    }
+    out[k]=from[k]+change*motion+(facing?turn:0);
+  }
 }
 
 const rideDelay=.10, rideLead=.12;
-const chassis=["x","y","z","heading","phase","pitch","roll"];
-function difference(key,from,to){
-  if(key==="x")return wrap(to-from);
-  return key==="heading"||key==="phase"?angleDelta(from,to):to-from;
-}
+const chassis=["y","phase","pitch","roll"];
 
 function samplePassenger(ride,history,desired,now,v){
   const dt=now-(ride.frame??now);
@@ -58,18 +89,33 @@ function samplePassenger(ride,history,desired,now,v){
     const next=ride.time+dt;
     time=next+Math.min(dt*.1,Math.max(-dt*.1,desired-next));
   }
+  const {display,error}=ride;
   if(ride.reconcile && dt<.4){
     samplePose(history,ride.time,v,rideLead);
-    for(const k of chassis)ride.error[k]=difference(k,v[k],ride.display[k]);
+    // Correct in physical metres. A small error across a pole can span
+    // half the map in longitude and must not send the camera in a circle.
+    const {distance,bearing}=course(v,display);
+    error.x=v.x;error.z=v.z;error.distance=distance;error.bearing=bearing;
+    error.heading=angleDelta(v.heading+bearingChange(v.x,v.z,display.x,display.z),display.heading);
+    for(const k of chassis)error[k]=k==="phase"?angleDelta(v[k],display[k]):display[k]-v[k];
   }
   ride.reconcile=false;
   samplePose(history,time,v,rideLead);
-  const decay=Math.exp(-dt/.06);
+  const decay=dt<.4?Math.exp(-dt/.06):0;
   for(const k of chassis){
-    ride.error[k]=(ride.error[k]||0)*decay;
-    v[k]+=ride.error[k];ride.display[k]=v[k];
+    error[k]=(error[k]||0)*decay;
+    v[k]+=error[k];display[k]=v[k];
   }
-  v.x=wrap(v.x);
+  error.distance=(error.distance||0)*decay;
+  error.heading=(error.heading||0)*decay;
+  if(error.distance>1e-6){
+    const a=error.bearing+bearingChange(error.x,error.z,v.x,v.z);
+    const p={x:v.x,z:v.z};
+    v.heading+=travel(p,error.distance*Math.sin(a),error.distance*Math.cos(a));
+    v.x=p.x;v.z=p.z;
+  }
+  v.heading+=error.heading;
+  display.x=v.x;display.z=v.z;display.heading=v.heading;
   ride.time=time;ride.frame=now;
 }
 
@@ -77,6 +123,7 @@ function samplePassenger(ride,history,desired,now,v){
 export function remoteIsland(s){
   const tracks=new Map();
   let clockOffset=Infinity,passenger,owned=null;
+  const previousRide={};
   function applyVehicle(update,time,direct=false){
     const v=s.fleet[update.id];
     if(!v)return;
@@ -143,9 +190,13 @@ export function remoteIsland(s){
     }
     if(ride?.kind==="balloon")s.burner=!!ride.burner;
     if(ride && !s.basketStep && !s.vehicleStep){
+      if(previousRide.id===ride.id){
+        s.frameTurn=(s.frameTurn||0)+bearingChange(previousRide.x,previousRide.z,ride.x,ride.z);
+      }
+      Object.assign(previousRide,{id:ride.id,x:ride.x,z:ride.z});
       Object.assign(s,onboardPoint(ride,1));
       s.facing=ride.heading;s.yaw+=angleDelta(heading,ride.heading);
-    }
+    }else previousRide.id=null;
     for(const p of s.visitors.values()){
       samplePose(p.track,time,p);
       const v=s.fleet[p.vehicle];
@@ -157,7 +208,7 @@ export function remoteIsland(s){
     }
   }
   function reset(){
-    tracks.clear();s.visitors.clear();clockOffset=Infinity;passenger=null;
+    tracks.clear();s.visitors.clear();clockOffset=Infinity;passenger=null;previousRide.id=null;
   }
   function forgetVehicle(id){
     tracks.delete(id);

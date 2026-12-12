@@ -160,10 +160,11 @@ $("#instructions").onclick=()=>{
 };
 $("#return-home").onclick=()=>{
   s.flight=null;
+  if(!s.vehicle)session.cancelClaim();
   exitVehicle();
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
-    camp:null,basketStep:null,stumble:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,cycling:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
+    camp:null,basketStep:null,vehicleStep:null,dismounting:false,stumble:null,knock:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,cycling:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
 
 
   view.textContent="First person · V";help.close();hud.update(new Date().getHours());

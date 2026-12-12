@@ -1,3 +1,4 @@
+import {offLog} from "./resting.js";
 import {jetContact} from "./jet-transfer.js";
 import {bikeContact,pedal,cycleInput,followCycle} from "./cycling.js";
 import {habitatTime,oceanTime,waveHeight} from "./waves.js";
@@ -8,7 +9,7 @@ import {onboardPoint,separate} from "./fleet.js";
 import {startVehicleStep,advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {flyRoute} from "./navigation.js";
-import {moorings,campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
+import {moorings,jettyFloor,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { row, resolveHull } from "./rowing.js";
 import { ground, balloonStep, deflectBalloon } from "./island.js";
@@ -126,6 +127,7 @@ function step(dt, t) {
     const before={...s.jeep};
     drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged&&!forward),dt,obstacle,oceanTime(s,t));
     session.carContact(before,s.jeep);
+    s.frameTurn=(s.frameTurn||0)+bearingChange(before.x,before.z,s.jeep.x,s.jeep.z);
     s.yaw+=s.jeep.heading-before.heading;
     Object.assign(s,onboardPoint(s.jeep,s.seat),{facing:s.jeep.heading});
     return;
@@ -266,8 +268,8 @@ function avoidBalloons(b,before){
   return false;
 }
 function leaveCamp(){
-  Object.assign(s,plotPoint(campSeat,0,-.72),{camp:null});
-  s.y=ground(s.x,s.z);
+  Object.assign(s,offLog,{camp:null});
+  session.sendPose();
 }
 return step;
 }

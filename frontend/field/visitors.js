@@ -73,9 +73,19 @@ export function islandSession(s,onSeat,onLost){
         if(!custom){s.profile.look=m.look;outfit.selectedIndex=m.look}
         if(m.seat && !kept)send({type:"leave"});
         rideStream=m.rideStream===true;id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
+      }else if(m.type==="rest"){
+        if(m.mode==="sit"?!s.camp:!s.sleeping)return;
+        Object.assign(s,{x:m.x,y:m.y,z:m.z});
+        if(m.full){
+          if(s.sleeping)s.first=s.beforeSleep;
+          s.sleeping=false;s.camp=null;
+        }
       }else if(m.type==="seat"){
+        const cancelled=pending==="cancelled";
         pending=false;
+        if(cancelled)return;
         if(m.vehicle){
+          if(s.flight||s.sleeping||s.camp||s.vehicleStep||s.basketStep){send({type:"leave"});return}
           const v=s.fleet[m.vehicle];remote.forgetVehicle(v.id);
           Object.assign(v,m.state);onSeat(v,m.seat);
           if(s.vehicleStep)transmit();
@@ -115,6 +125,13 @@ export function islandSession(s,onSeat,onLost){
   status.textContent="Joining the island…";connect();
   window.addEventListener("pagehide",()=>{suspended=true;clearTimeout(timer);send({type:"bye"});ws.close()});
   window.addEventListener("pageshow",e=>{if(e.persisted){suspended=false;connect()}});
+  function cancelClaim(){
+    if(!pending||!ready)return;
+    // WebSocket messages are ordered. Release the server seat immediately
+    // after the outstanding board/swap and ignore its late answer.
+    pending="cancelled";
+    send({type:"leave"});
+  }
   function claim(v,swap=false){
     if(pending)return;
     if(ready){
@@ -141,7 +158,7 @@ export function islandSession(s,onSeat,onLost){
   }
   let lastImpact=-Infinity,pushed=null;
   function letGo(){pushed=null;remote.own(null)}
-  return {claim,setLook,honk(){send({type:"horn"})},punch(hand){if(ready){transmit();send({type:"punch",hand})}},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
+  return {claim,cancelClaim,setLook,honk(){send({type:"horn"})},punch(hand){if(ready){transmit();send({type:"punch",hand})}},turnDial(hour){s.dial=hour;send({type:"dial",hour})},sendPose:()=>{if(ready)transmit()},carContact(from,v){
     const hit=sweepCars(from,v,Object.values(s.fleet));
     if(!hit)return;
     if(ready && hit.other.seats.every(seat=>seat==null)){
@@ -166,7 +183,8 @@ export function islandSession(s,onSeat,onLost){
     for(const car of fleet)if(car.recoiling)settleParkedCar(car,fleet,dt);
   },release(){
     if(s.vehicle)s.vehicle.seats[s.seat]=null;
-    if(ready){transmit();send({type:"leave"})}
+    if(pending)cancelClaim();
+    else if(ready){transmit();send({type:"leave"})}
   },sample:remote.sample,update(t,physicsTime){
     const sharedJeep=rideStream && s.seat===0 && s.vehicle?.kind==="jeep" && s.vehicle.seats[1];
     const interval=sharedJeep?1/30:.085;

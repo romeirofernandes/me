@@ -1,3 +1,4 @@
+import {available,restingArea} from "../../frontend/field/resting.js";
 import {validCycleMove,parkCycle} from "../../frontend/field/cycling.js";
 import {parkJeep,sweepsLandingPost} from "../../frontend/field/driving.js";
 import {sweepCars,impact,pedestrianShove,settleParkedCar} from "../../frontend/field/car-contact.js";
@@ -136,6 +137,24 @@ export class IslandRoom {
     if(this.peers.size||this.held.size)return;
     clearInterval(this.timer);this.timer=null;this.changed.clear();this.dial=null;this.save(true);
   }
+  // Resolve simultaneous requests in room order. While the correction is
+  // in flight an older client pose may still request the first seat.
+  settleRest(ws,peer,m){
+    const area=restingArea(m);
+    if(!area)return false;
+    const neighbours=[];
+    for(const other of this.peers.values())if(other!==peer&&other.ready)neighbours.push(other.p);
+    const free=available(area.sides,neighbours,m.mode);
+    const current=peer.p.mode===m.mode&&free.find(side=>course(side,peer.p).distance<.1);
+    const seat=current||free.sort((a,b)=>course(a,m).distance-course(b,m).distance)[0];
+    const {x,y,z}=seat||area.exit;
+    if(!seat||course(m,{x,z}).distance>.01){
+      ws.send(JSON.stringify({type:"rest",mode:m.mode,full:!seat,x,y,z}));
+    }
+    Object.assign(m,{x,y,z});
+    if(!seat)m.mode="walk";
+    return !!seat;
+  }
   message(ws,peer,raw){
     if(!this.peers.has(ws))return;
     if(typeof raw!=="string"||raw.length>2000||++peer.messages>200){this.drop(ws);return}
@@ -269,8 +288,11 @@ export class IslandRoom {
       Object.assign(p,{x:m.x,y:m.y,z:m.z,climb:m.climb});
     }else if(v)Object.assign(p,onboardPoint(v,p.seat));
     else {
+      const resting=this.settleRest(ws,peer,m);
       Object.assign(p,{x:m.x,y:m.y,z:m.z});
-      for(const other of this.peers.values())if(other!==peer&&other.ready&&m.mode!=="jet"&&other.p.mode!=="jet")separate(p,other.p,.58);
+      if(!resting&&m.mode!=="jet"){
+        for(const other of this.peers.values())if(other!==peer&&other.ready&&other.p.mode!=="jet")separate(p,other.p,.58);
+      }
       // A short trail lets a punch land where the attacker saw the target.
       (peer.trail??=[]).push({x:p.x,y:p.y,z:p.z,at:Date.now()});
       if(peer.trail.length>12)peer.trail.shift();

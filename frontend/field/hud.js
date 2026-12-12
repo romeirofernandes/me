@@ -1,10 +1,11 @@
+import {available,beds,logPlaces} from "./resting.js";
 import {eatingDuration} from "./eating.js";
 import {cycleExit} from "./cycling.js";
 import { approach, goAround, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
 import {startVehicleStep,startBasketStep,startToss} from "./actions.js";
-import {campSeat,plotPoint,insideHouse,roomPoint,course,winterGround} from "./places.js";
+import {campSeat,insideHouse,roomPoint,course,winterGround} from "./places.js";
 import {shoreDistance} from "./pond.js";
 import { ground } from "./island.js";
 import { sites,collections,boatName } from "./content.js";
@@ -106,14 +107,13 @@ function updateHud(hour) {
  if(!s.vehicle&&!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
  const [east,north]=roomPoint(house,s.x,s.z),upstairs=s.y-ground(s.x,s.z)>2.8;
  if(s.sleeping){
-   prompt="Wake up · E";action=()=>{s.sleeping=false;s.first=s.beforeSleep;Object.assign(s,plotPoint(house,-.65,2.1));s.y=ground(s.x,s.z)+3.26;clear()};
+   prompt="Wake up · E";action=()=>{s.sleeping=false;s.first=s.beforeSleep;Object.assign(s,beds.get(house).exit);clear();session.sendPose()};
  } else if(upstairs && Math.hypot(east-.8,north-2.2)<2.3){
    // Two explorers share the bed: stand on the side you want, the other side is taken if yours is.
-   const sides=[{name:"left",east:.32},{name:"right",east:1.28}].map(side=>({...side,...plotPoint(house,side.east,2.85)}));
-   const free=sides.filter(side=>[...s.visitors.values()].every(p=>p.mode!=="sleep"||course(side,p).distance>.4));
+   const free=available(beds.get(house).sides,[...s.visitors.values()],"sleep");
    const side=free.sort((a,b)=>Math.abs(a.east-east)-Math.abs(b.east-east))[0];
    if(side){
-     prompt="Sleep on the "+side.name+" · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,{x:side.x,z:side.z});s.y=ground(s.x,s.z)+4.08;s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear()};
+     prompt="Sleep on the "+side.name+" · E";action=()=>{s.beforeSleep=s.first;s.sleeping=true;s.first=true;Object.assign(s,{x:side.x,y:side.y,z:side.z});s.vx=s.vy=s.vz=0;s.pitch=.16;s.yaw=Math.PI;clear();session.sendPose()};
    }else message="Both sides of the bed are taken.";
  } else if(key && !upstairs && Math.hypot(east,north-2.6)<3.6){const items=collections[key],item=items[s.pages[key]%items.length];message=item.name;prompt=({projects:"Try next project · E",experience:"Turn archive page · E",achievements:"View next award · E",journal:"Turn journal page · E",post:"Next postcard · E"})[key];action=()=>s.pages[key]=(s.pages[key]+1)%items.length;if(item.url){visit.hidden=false;visit.href=item.url;visit.textContent="Visit "+item.name+" ↗ · O"}}}
  if(!s.vehicle&&!s.rowing&&!s.riding&&shoreDistance(s.x,s.z)<2.8){place="Koi pond";prompt="Toss food · E";message="";action=()=>{if(startToss(s,performance.now()/1000))session.sendPose()}}
@@ -121,16 +121,14 @@ function updateHud(hour) {
    const now=performance.now()/1000;
    place="Meadow campfire";
    if(!s.camp){
-     message="Sit on the log to toast a marshmallow.";prompt="Sit by the fire · E";
-     action=()=>{
-       // The chair clip settles the hips behind its root. Place the hips over the log.
-       const occupied=[...s.visitors.values()].filter(p=>p.camp);
-       const spaces=[0,-.72,.72].map(east=>plotPoint(campSeat,east,.50));
-       const seated=spaces.find(point=>occupied.every(p=>course(point,p).distance>.62))??spaces[0];
-       Object.assign(s,seated,{y:ground(seated.x,seated.z)+.045,camp:{start:performance.now()/1000,bite:null},
+     const [seated]=available(logPlaces,[...s.visitors.values()],"sit");
+     message=seated?"Sit on the log to toast a marshmallow.":"The log is full.";
+     prompt=seated?"Sit by the fire · E":"";
+     action=seated?()=>{
+       Object.assign(s,seated,{camp:{start:performance.now()/1000,bite:null},
          vx:0,vy:0,vz:0,facing:0,yaw:-2.14,pitch:-.08,zoom:0,first:false,grounded:true});
-       view.textContent="First person · V";clear();
-     };
+       view.textContent="First person · V";clear();session.sendPose();
+     }:null;
    }else if(s.camp.bite!==null){
      const done=now-s.camp.bite>=eatingDuration;
      message=done?"Gooey. Move to leave the log.":"Mmm.";

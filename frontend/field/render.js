@@ -1,3 +1,4 @@
+import {seatTurn} from "./fleet.js";
 import {visibleSurface} from "./horizon.js";
 import {cameraProbe,cameraReach} from "./follow-camera.js";
 import {pilotView,posePilot} from "./pilot.js";
@@ -334,11 +335,13 @@ export function createWorld(canvas, sites, collections) {
     uniforms.light.value = day;
     uniforms.time.value = t;
     uniforms.weather.value=nature;
-    uniforms.skyTurn.value=(s.frameTurn||0)%(Math.PI*2);
+    const seatedTurn=s.basketStep||s.vehicleStep?0:seatTurn(s.vehicle,s);
+    const frameTurn=(s.frameTurn||0)+seatedTurn;
+    uniforms.skyTurn.value=frameTurn%(Math.PI*2);
     uniforms.sun.value.set(Math.cos(theta), Math.sin(theta), -0.48).normalize();
     sky.material.uniforms.sun.value.copy(uniforms.sun.value);
     // Keep illumination and the visible sky in the same transported frame.
-    uniforms.sun.value.applyAxisAngle(sun.up,-(s.frameTurn||0));
+    uniforms.sun.value.applyAxisAngle(sun.up,-frameTurn);
     sun.position.copy(uniforms.sun.value);
     const moon=uniforms.sun.value.y<-.105;
     if(moon)sun.position.negate();
@@ -407,8 +410,8 @@ export function createWorld(canvas, sites, collections) {
     const close=s.camp&&!reducedMotion.matches?eating(s.camp,t).cam:0;
     const campDistance=(3.05-1.23*close)/Math.min(1,camera.aspect*1.12);
     const pilot=pilotView(s,camera.aspect,first);
-    const cx = Math.sin(pilot?.yaw??s.yaw),
-      cz = Math.cos(pilot?.yaw??s.yaw),
+    const yaw=pilot?.yaw??(s.yaw+seatedTurn),
+      cx = Math.sin(yaw),cz = Math.cos(yaw),
       speed = Math.hypot(s.vx, s.vz),
       back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+(13.35+1.48*Math.max(0,1-camera.aspect))*flightView) + s.zoom);
     const pitch = pilot?.pitch ??
@@ -505,7 +508,7 @@ export function createWorld(canvas, sites, collections) {
     sky.visible = !under;
     sky.material.uniforms.orbit.value=orbit;
     sky.position.copy(camera.position);
-    sky.rotation.y=-(s.frameTurn||0);
+    sky.rotation.y=-frameTurn;
     scene.background ??= new T.Color();
     scene.background.set(under ? 0x12506a : 0x263449);
     if(under)scene.fog.color.set(0x206b81);

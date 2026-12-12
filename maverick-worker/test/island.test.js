@@ -446,3 +446,38 @@ test("untouched bikes use new trail headings while ridden bikes keep their parki
   assert.equal(loaded.fleet.juniper.heading,-2.7);
   assert.equal(loaded.fleet.juniper.x,140);
 });
+
+test("simultaneous requests share the log and bed, and a full row keeps the newcomer standing",async()=>{
+  const {beds,logPlaces,offLog}=await import("../../frontend/field/resting.js");
+  for(const [mode,spots,exit] of [
+    ["sit",logPlaces,offLog],
+    ...Array.from(beds.values(),bed=>["sleep",bed.sides,bed.exit])
+  ]){
+    const room=new IslandRoom();
+    function arrive(id){
+      const replies=[],ws={send:raw=>replies.push(JSON.parse(raw)),close(){}};
+      const peer={p:{id,seat:-1,vehicle:null,x:0,y:0,z:-15},ready:true,messages:0};
+      room.peers.set(ws,peer);
+      const send=()=>room.message(ws,peer,JSON.stringify({type:"move",...spots[0],mode,camp:{roast:2,bite:null}}));
+      send();
+      return {p:peer.p,replies,send,ws};
+    }
+    const occupants=spots.map((_,i)=>arrive("guest"+i));
+    for(const {p,send} of occupants){
+      assert.equal(p.mode,mode);
+      const saved={x:p.x,z:p.z};
+      send();
+      assert.equal(course(saved,p).distance,0);
+      assert.ok(occupants.every(o=>o.p===p||course(p,o.p).distance>.6));
+    }
+    const extra=arrive("extra");
+    assert.equal(extra.p.mode,"walk");
+    assert.equal(extra.p.camp,undefined);
+    assert.ok(extra.replies.some(r=>r.type==="rest"&&r.full));
+    assert.ok(course(exit,extra.p).distance<.1);
+    room.drop(occupants[0].ws,true);
+    extra.send();
+    assert.equal(extra.p.mode,mode);
+    assert.equal(course(spots[0],extra.p).distance,0);
+  }
+});

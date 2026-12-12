@@ -3,7 +3,7 @@ import {motorpool} from "./motorpool.js";
 import {parkJeep} from "./driving.js";
 import {ground} from "./island.js";
 import {course,plotPoint} from "./places.js";
-import {radius} from "./planet.js";
+import {bearingChange,radius} from "./planet.js";
 
 export function createFleet(){
   const places=[
@@ -27,6 +27,12 @@ export function onboardPoint(v,seat){
   const forward=v.kind==="boat"?0:.16, h=v.heading, scale=1+v.y/radius;
   return {...plotPoint(v,(side*Math.cos(h)+forward*Math.sin(h))/scale,
     (forward*Math.cos(h)-side*Math.sin(h))/scale),y:v.y+(jeep?.47:v.kind==="boat"?v.heave:.30)};
+}
+
+// Controls and steering are relative to the vehicle centre. At a pole a
+// seat just 40 cm away can already be on a very different meridian.
+export function seatTurn(v,p){
+  return v&&(v.kind==="jeep"||v.kind==="balloon")?bearingChange(v.x,v.z,p.x,p.z):0;
 }
 
 export function separate(a,b,distance,tie=1){

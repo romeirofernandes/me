@@ -1,3 +1,4 @@
+import {seatTurn} from "./fleet.js";
 import {cabinPose} from "./jet-transfer.js";
 import {expression,facialPose} from "./expression.js";
 import { cast } from "./cast.js";
@@ -693,7 +694,7 @@ export function traveler() {
     root.position.set(s.x, s.y + altitude + .24*down, s.z);
     root.rotation.set(
       pitch-.18*flail*(1-down)-.12*down+.22*getUp,
-      s.rowing && !transfer ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing) : s.facing,
+      s.rowing && !transfer ? s.boat.heading : s.riding && !climbing ? (s.balloon?.heading??s.facing)+seatTurn(s.balloon,s) : s.facing,
       (s.rowing?s.boat.roll*settled:0)+water*extension*.095*Math.sin(2*Math.PI*stroke())+twist*(1.42*down+.3*flail*(1-down)),
       "YXZ",
     );
