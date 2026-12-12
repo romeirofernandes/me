@@ -2,7 +2,7 @@ import * as T from "three";
 import {model} from "./landscape.js";
 import {colonies} from "./reef.js";
 
-export function reefBed(){
+export function reefBed(cellSize){
   return model(p=>{
     for(const {x,y,z,angle,kind} of colonies){
       const c=Math.cos(angle),s=Math.sin(angle);
@@ -28,12 +28,12 @@ export function reefBed(){
       }else{
         for(let k=0;k<10;k++){
           const a=angle+k*2.4,height=.43+.32*(1+Math.cos(a));
-          p("oval",x+Math.cos(a)*.48,y+.18+height*.52,z+Math.sin(a)*.36,
+          p("bud",x+Math.cos(a)*.48,y+.18+height*.52,z+Math.sin(a)*.36,
             .058,height*.64,.023,k%2?"#5b947a":"#8bad72",.26*Math.cos(a),a,.32*Math.sin(a));
         }
       }
     }
-  });
+  },cellSize);
 }
 
 export function jellyHalo(){

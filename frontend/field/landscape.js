@@ -1,4 +1,5 @@
-import { growOak, oakShoot, oakWood, oakMaterial } from "./oaks.js";
+import { groundDetail, terrainDetail, rockMaterial } from "./underfoot.js";
+import { growOak, oakShoot, oakWood, oakMaterial, barkMaterial } from "./oaks.js";
 
 import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
@@ -8,10 +9,11 @@ import {hearth,insideHouse,solids,winterGround,moorings,course} from "./places.j
 import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
 
-let seed = 39182;
-export function random() {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return seed / 4294967296;
+export function seededRandom(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
 }
 function weatheredStone(kind=0) {
   const geometry = new T.IcosahedronGeometry(1, 2);
@@ -44,6 +46,10 @@ const shapes = {
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
   oakLeaves: oakShoot(),
   oakWood: oakWood(),
+  oakLimb: oakWood(9,2),
+  oakTwig: oakWood(6,1),
+  berry: new T.IcosahedronGeometry(1),
+  bud: new T.SphereGeometry(1,6,4),
   trunk: new T.CylinderGeometry(.52, 1, 1, 9),
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
@@ -57,8 +63,8 @@ const paint = new T.MeshLambertMaterial({
 });
 const transform = new T.Object3D();
 // Bake each rigid model into a single vertex-colored draw.
-export function model(build) {
-  const parts = [], leaves=[];
+export function model(build, cellSize, clock) {
+  const cells=new Map();
   function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
     const base = shapes[type],
       g = base.index ? base.toNonIndexed() : base.clone();
@@ -67,44 +73,69 @@ export function model(build) {
     transform.rotation.set(rx, ry, rz);
     transform.updateMatrix();
     g.applyMatrix4(transform.matrix);
-    if(type!=="oakLeaves")g.deleteAttribute("uv");
+    const wood=type==="oakWood"||type==="oakLimb"||type==="oakTwig";
+    const stone=type==="rock"||type==="shale"||type==="granite";
+    const layer=wood?1:type==="oakLeaves"?2:cellSize&&stone?3:0;
+    if(!layer||layer===3)g.deleteAttribute("uv");
+    if(wood){
+      const uv=g.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.max(.4,w*3.8),uv.getY(i)*h*.6+x*.37);
+    }
     const rgb = new T.Color(color),
       a = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < a.length; i += 3) {
       rgb.toArray(a,i);
-      if(type==="oakWood"){
+      if(wood){
         const at=i/3, idx=base.index.getX(at), pos=base.attributes.position;
         const angle=Math.atan2(pos.getX(idx),pos.getZ(idx));
         const grain=.85+.15*Math.sin(angle*7+.3*pos.getY(idx))+.073*Math.cos(angle*13);
         for(let c=0;c<3;c++)a[i+c]*=grain;
       }
-      if (type === "rock" || type==="shale" || type==="granite") {
+      if (stone) {
         const pos = g.attributes.position;
         const band = Math.sin(21*pos.getY(i/3) + 3*pos.getZ(i/3) + Math.sin(pos.getX(i/3)*5));
         const basePos=base.attributes.position, v=i/3;
         const n=Math.sin(53*basePos.getX(v)+31*basePos.getZ(v));
         const grain=type==="granite" ? .90+.13*n+(n>.92?.23:0) : .93+.08*band+(band>.93?.14:0);
-        if(basePos.getY(v)>.38 && n>.15){a[i]*=.97;a[i+1]*=1.06;a[i+2]*=.88}
+        const moss=.6*Math.sin(4*pos.getX(v))+Math.cos(pos.getZ(v)*5)+n*.42;
+        if(basePos.getY(v)>.22 && moss>.34){
+          a[i]*=.67;a[i+1]*=.94;a[i+2]*=.425;
+        }
+        if(type==="shale" && band<-.87){a[i]*=.66;a[i+1]*=.69;a[i+2]*=.76}
+        if(basePos.getY(v)<-.03){a[i]*=.65;a[i+1]*=.61;a[i+2]*=.55}
         for (let channel=0; channel<3; channel++) a[i+channel] *= grain;
       }
     }
     g.setAttribute("color", new T.BufferAttribute(a, 3));
-    (type==="oakLeaves"?leaves:parts).push(g);
+    // Keep nearby objects together so the renderer can cull entire patches
+    // before issuing the colour and shadow passes, including over the horizon.
+    const id=cellSize?Math.round(x/cellSize)+","+Math.round(z/cellSize):"all";
+    if(!cells.has(id))cells.set(id,[[],[],[],[]]);
+    cells.get(id)[layer].push(g);
     return g;
   }
   build(part);
-  const scenery=mergeGeometries(parts);
-  parts.forEach(g=>g.dispose());
-  if(!leaves.length)return new T.Mesh(scenery,paint);
-  const crown=mergeGeometries(leaves);
-  leaves.forEach(g=>g.dispose());
-  scenery.setAttribute("uv",new T.BufferAttribute(new Float32Array(scenery.attributes.position.count*2),2));
-  const mesh=new T.Mesh(mergeGeometries([scenery,crown],true),[paint,oakMaterial()]);
-  scenery.dispose();
-  crown.dispose();
-  return mesh;
+  const materials=[paint], patches=[];
+  for(const layers of cells.values()){
+    const groups=[],palette=[];
+    layers.forEach((parts,index)=>{
+      if(!parts.length)return;
+      materials[index]??=index===1?barkMaterial():index===2?oakMaterial(clock):rockMaterial();
+      const geo=mergeGeometries(parts);
+      parts.forEach(part=>part.dispose());
+      if(!geo.attributes.uv&&(layers[1].length||layers[2].length)){
+        geo.setAttribute("uv",new T.BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+      }
+      groups.push(geo);palette.push(materials[index]);
+    });
+    const mesh=groups.length===1?new T.Mesh(groups[0],palette[0]):
+      new T.Mesh(mergeGeometries(groups,true),palette);
+    if(groups.length>1)groups.forEach(g=>g.dispose());
+    patches.push(mesh);
+  }
+  return cellSize?patches:patches[0];
 }
-function path(x, z) {
+export function path(x, z) {
   const trail=Math.abs(x-(2+3.5*Math.sin(z*.105)));
   if(Math.abs(z-hearth.z)>7 || Math.abs(x-hearth.x)>7)return trail;
   // A short, worn spur leaves the main trail and opens into the fire clearing.
@@ -114,7 +145,8 @@ function path(x, z) {
   return Math.min(trail,spur+.56,clearing);
 
 }
-export function terrain() {
+export function terrain(clock) {
+  const random=seededRandom(2981);
   // Sample parallels at roughly metre spacing, with one vertex at each pole.
   const geo=new T.BufferGeometry(),points=[],indices=[];
   let lastStart=0,lastCount=0;
@@ -149,17 +181,17 @@ export function terrain() {
     const stripe =
       Math.sin(z * 0.43 + x * 0.12) * 0.5 + Math.sin(x * 0.24 - z * 0.1) * 0.5;
     color.set(
-      winterGround(x,z)&&h>-.5 ? (h<.7?"#b9d8d8":"#e7eee3") : h < -0.6
+      winterGround(x,z)&&h>-.5 ? (h<.7?"#b9d8d8":"#e5eaf1") : h < -0.6
         ? "#569087"
         : h < 1.15
           ? "#e6cf96"
           : path(x, z) < 1.25 && Math.abs(z) < 43
-            ? "#c9ae79"
+            ? "#bd9a6d"
             : stripe > 0.3
-              ? "#91b769"
+              ? "#8aac59"
               : stripe < -0.25
-                ? "#608e59"
-                : "#729c57",
+                ? "#527a48"
+                : "#66944d",
     );
     color.multiplyScalar(Math.abs(z)>74 ? .96+.035*Math.sin(8*Math.sin(x/58)*Math.cos(z/58)+2*Math.cos(z*.37)) : .96+random()*.08);
     colors.push(color.r, color.g, color.b);
@@ -168,10 +200,13 @@ export function terrain() {
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   const groundMaterial = paint.clone();
   groundMaterial.flatShading = false;
+  const detail=groundDetail(clock);
   groundMaterial.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms,detail);
     shader.vertexShader = "varying vec3 groundSample;\n"+shader.vertexShader.replace(
       "#include <begin_vertex>", "#include <begin_vertex>\ngroundSample=position;");
     shader.fragmentShader = `varying vec3 groundSample;
+      uniform sampler2D turf,soil; uniform float weather;
       float earthHash(vec3 p){
         p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
         return fract((p.x+p.y)*p.z);
@@ -192,8 +227,7 @@ export function terrain() {
       float grit=(earthNoise(q*47.)-.5)*(1.-smoothstep(.008,.05,footprint));
       float patchiness=earthNoise(q*.28+lo*.38)-.5;
       float meadow=smoothstep(.01,.09,diffuseColor.g-diffuseColor.r);
-      diffuseColor.rgb *= 1.+.32*lo+.34*mid+.24*grit;
-      diffuseColor.rgb *= 1.+meadow*patchiness*vec3(.68,.45,.22);`).replace("#include <opaque_fragment>", `
+      ${terrainDetail}`).replace("#include <opaque_fragment>", `
       vec3 radial=normalize(vViewPosition-viewMatrix[1].xyz*58.+(viewMatrix*vec4(0.,0.,0.,1.)).xyz);
       float limb=1.-clamp(dot(-radial,normalize(vViewPosition)),0.,1.);
       float haze=smoothstep(24.,100.,length(vViewPosition))*limb*limb;
@@ -202,62 +236,6 @@ export function terrain() {
   };
   return new T.Mesh(geo, groundMaterial);
 }
-export function meadow() {
-  const canvas=document.createElement("canvas");
-  canvas.width=512;canvas.height=128;
-  const ctx=canvas.getContext("2d");
-  const inks=["#41573e","#fff2ca","#85a9dc","#e7ad50","#d1a14c"];
-
-  for(let type=0;type<4;type++){
-    const ox=type*128+64;
-    if(type<3){
-      ctx.strokeStyle="#668251";ctx.lineWidth=4;
-      ctx.beginPath();ctx.moveTo(ox,126);ctx.quadraticCurveTo(ox-6,95,ox,46);ctx.stroke();
-      ctx.fillStyle="#77935e";
-      for(const side of [-1,1]){
-        ctx.beginPath();ctx.ellipse(ox+side*7,92-side*8,12,4,side*-.6,0,Math.PI*2);ctx.fill();
-      }
-      ctx.save();
-      ctx.translate(ox,43);
-      ctx.fillStyle=inks[type+1];
-      for(let petal=0;petal<8;petal++){
-        ctx.rotate(Math.PI/4);
-        ctx.beginPath();ctx.ellipse(0,-14,6,12,0,0,Math.PI*2);ctx.fill();
-      }
-      ctx.fillStyle="#e49428";ctx.beginPath();ctx.arc(0,0,8,0,2*Math.PI);ctx.fill();
-      ctx.restore();
-    } else {
-      for(let k=0;k<23;k++){
-        const x=ox+Math.sin(k*2.4)*36,y=35+((k*17)%53),lean=Math.sin(k*3.1+1)*19;
-        ctx.fillStyle=["#6a963e","#4f7835","#a6bb5c"][k%3];
-        ctx.beginPath();ctx.moveTo(x-3,128);ctx.quadraticCurveTo(x-3,89,x+lean,y);
-        ctx.quadraticCurveTo(x+4,92,x+4,128);ctx.fill();
-      }
-    }
-  }
-  const positions=[],uv=[],texture=new T.CanvasTexture(canvas);
-  texture.colorSpace=T.SRGBColorSpace;
-  for(let i=0;i<31000;i++){
-    const x=random()*132-66,z=random()*144-72,y=ground(x,z);
-    if(y<1.2||winterGround(x,z)||insideHouse(x,z)||path(x,z)<1.4)continue;
-    const drift=Math.sin(x*.38+Math.sin(z*.18)*1.6)+Math.cos(z*.4);
-    const kind=drift>.85&&i%3===0 ? Math.min(2,Math.floor((drift-.85)*3)) : 3;
-    const h=kind===3?.15+random()*.28:.36+random()*.24;
-    if(moorings.some(m=>Math.abs(m.z-z)<4 && course(m,{x,z}).distance<3.6))continue;
-    for(let j=0;j<2;j++){
-      const a=i*2.4+j*Math.PI/2,dx=Math.cos(a)*h*.46,dz=Math.sin(a)*h*.46;
-      for(const [side,up] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){
-        positions.push(x+side*dx,y-.035+up*h,z+side*dz);
-        uv.push((kind+(side<0?.003:.997))/4,up);
-      }
-    }
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
-  geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-  return new T.Mesh(geo,new T.MeshBasicMaterial({map:texture,alphaTest:.45,side:T.DoubleSide}));
-}
-
 // A spray of folded leaves with open space between the tips.
 function leafSpray(){
   const vertices=[];
@@ -274,7 +252,8 @@ function leafSpray(){
   return geo;
 }
 shapes.foliage=leafSpray();
-export function grove() {
+export function grove(cellSize,clock) {
+  const random=seededRandom(29913);
   return model((part) => {
     const solid=geometry=>solids.push(scenerySolid(geometry));
 
@@ -297,7 +276,7 @@ export function grove() {
             part("trunk",bx+.08*Math.sin(angle),soil+.16,bz+.08*Math.cos(angle),.024,.39,.024,"#68533e",.47,angle);
             if((i+j)%3===1)for(let n=0;n<4;n++){
               const f=angle+n*1.75;
-              part("oval",bx+.29*Math.sin(angle)+.04*Math.cos(f),soil+.31+.052*Math.sin(f),
+              part("berry",bx+.29*Math.sin(angle)+.04*Math.cos(f),soil+.31+.052*Math.sin(f),
                 bz+.27*Math.cos(angle)+.04*Math.sin(f),.033,.036,.034,"#994a3f");
             }
           }
@@ -306,9 +285,44 @@ export function grove() {
         }
       }
     }
+    const weather=seededRandom(8819);
+    // Loose chips collect in gravel bars and at the foot of the outcrops.
+    function chips(cx,cz,reach,count){
+      for(let i=0;i<count;i++){
+        const a=i*2.4+weather(),r=reach*(.42+weather()*.84);
+        const x=cx+r*Math.sin(a), z=cz+r*Math.cos(a);
+        const size=.03+.118*weather()**2;
+        part("berry",x,ground(x,z)+.012,z,size,size*.59,size*.76,
+          ["#92887a","#655c4d","#aaa592","#d3c5a9"][i%4],weather()*.4,a,.23);
+      }
+    }
+    for(let i=0;i<72;i++){
+      const a=i*2.4;
+      const x=(63+weather()*1.65)*Math.sin(a),z=(63+weather()*1.65)*Math.cos(a)/.88;
+      const y=ground(x,z);
+      if(y>1||y<-.7||winterGround(x,z)||Math.abs(z-71)<3)continue;
+      chips(x,z,.55+weather()*1.8,14);
+      if(i%3===0){
+        const tilt=a+.35;
+        part("oakTwig",x,y+.045,z,.088,1.22,.076,"#c4b497",Math.PI*.49,tilt);
+        part("oakTwig",x,y+.15,z,.04,.41,.034,"#af9f7b",.86,tilt+.48);
+      }else{
+        for(let j=0;j<3;j++){
+          const px=x+Math.cos(j)*.48,pz=z+Math.sin(j)*.44;
+          part("bud",px,ground(px,pz)+.038,pz,.095,.046,.075,
+            j===0?"#e9b19a":"#ede0bd",.14,a+j,.19);
+        }
+      }
+    }
+    for(let i=0;i<95;i++){
+      const z=i*.53-30;
+      const x=2+3.5*Math.sin(z*.105)+(weather()>.5?1:-1)*(.67+.72*weather());
+      if(ground(x,z)>1.2&&!insideHouse(x,z))chips(x,z,.24,3);
+    }
     // Granite ribs break through the turf in groups, with smaller fragments
     // descending the slope from the parent outcrop.
     for(const [cx,cz] of [[-7,-19],[17,-10],[-22,7],[29,19],[-34,-21],[21,43]]){
+      chips(cx,cz,1.56,32);
       for(let j=0;j<6;j++){
         const x=cx+j*.74,z=cz+.52*Math.sin(j*1.9),y=ground(x,z);
         if (y<1 || insideHouse(x,z))continue;
@@ -329,9 +343,9 @@ export function grove() {
         const {x,z} = pondPoint(a,r), y = ground(x,z);
         const h = .72 + .52*(.5+.5*Math.sin(i*4.2+a)), lean = .09*Math.sin(i);
         part("rod",x,y+h/2,z,.018,h,.018,"#817b44",0,0,lean);
-        part("oval",x-Math.sin(lean)*h/2,y+h,z,.041,.123,.041,"#805834",0,0,lean);
+        part("bud",x-Math.sin(lean)*h/2,y+h,z,.041,.123,.041,"#805834",0,0,lean);
         for (const side of [-1,1])
-          part("oval",x+side*.075,y+h*.29,z+.025,.028,h*.34,.041,
+          part("bud",x+side*.075,y+h*.29,z+.025,.028,h*.34,.041,
             side<0 ? "#778b46" : "#97a761",.11,0,-side*.35);
       }
     }
@@ -346,7 +360,7 @@ export function grove() {
         if(i!==1 && i!==6)continue;
         for(let k=0;k<8;k++){
           const petal=k*Math.PI/4;
-          part("oval",x+Math.sin(petal)*.084,.10,z+Math.cos(petal)*.084,
+          part("bud",x+Math.sin(petal)*.084,.10,z+Math.cos(petal)*.084,
             .043,.041,.088,k%2?"#f3d8ca":"#e2adac",-.36,petal);
         }
         part("oval",x,.134,z,.051,.034,.051,"#e8bf68");
@@ -389,5 +403,5 @@ export function grove() {
     }
     const pole = ground(-7, 14);
     solid(part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e"));
-  });
+ },cellSize,clock);
 }

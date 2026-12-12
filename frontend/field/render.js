@@ -23,7 +23,8 @@ import { bend, mobileAnchor, centerGlobe } from "./globe.js";
 import { gripOars, skiff } from "./skiff.js";
 import { poseOar,floatBoat,boatDesigns } from "./rowing.js";
 import * as T from "three";
-import { terrain, meadow, grove } from "./landscape.js";
+import { meadow } from "./meadow.js";
+import { terrain, grove } from "./landscape.js";
 import { atmosphere } from "./atmosphere.js";
 import { balloon, wildlife } from "./residents.js";
 import { ground, pond } from "./island.js";
@@ -67,10 +68,11 @@ export function createWorld(canvas, sites, collections) {
   let lastShadow = -Infinity;
   const { sky, sea, uniforms } = atmosphere();
   scene.add(sky);
-  const grass = meadow(),
-    land = terrain();
+  const grass = meadow(uniforms.time),
+    land = terrain(uniforms.time);
   land.receiveShadow = true;
-  world.add(land, grass, grove());
+  const forest=grove(24,uniforms.time), reefs=reefBed(30);
+  world.add(land, ...grass.cells, ...forest, ...reefs);
   let craft = balloon();
   const jet=createJet();
   world.add(jet.root);
@@ -119,7 +121,7 @@ export function createWorld(canvas, sites, collections) {
     reef = [],
     birds = [];
   world.add(...school);
-  world.add(reefBed());
+
   const halo=jellyHalo();
   for(const animal of jellyfish){
     const obj=jelly.clone();
@@ -145,7 +147,7 @@ export function createWorld(canvas, sites, collections) {
     return marker;
   });
   world.traverse((o) => {
-    if(o.isMesh){o.receiveShadow=true;if(o!==grass&&o!==land&&!o.userData.noShadow)o.castShadow=true}
+    if(o.isMesh){o.receiveShadow=true;if(o!==land&&!o.userData.noShadow)o.castShadow=true}
   });
   beacon.beam.castShadow=false;beacon.beam.receiveShadow=false;
   const shadowCanvas = document.createElement("canvas");
@@ -183,6 +185,13 @@ export function createWorld(canvas, sites, collections) {
     if (moving.has(obj)) anchors.push(mobileAnchor(world, obj));
     else bend(obj);
   }
+  world.add(...grass.tufts);
+  const patches=[...forest,...reefs,...grass.cells,...grass.tufts].map(mesh=>{
+    const {center,radius:size}=mesh.boundingSphere??mesh.geometry.boundingSphere;
+    const z=radius*Math.asin(center.z/center.length());
+    const x=radius*Math.atan2(center.x,center.y);
+    return {mesh,x,z,size,reef:reefs.includes(mesh),meadow:mesh.isInstancedMesh||grass.cells.includes(mesh)};
+  });
   world.add(sea,flies.group);
   const trails=condensation(world,jet.root);
   const sparks=[],frames=new Map();
@@ -287,6 +296,20 @@ export function createWorld(canvas, sites, collections) {
     // Skip whole buildings beyond the horizon, including their shadow pass.
     // Leave enough margin for the chase camera and the tallest rooftops.
     const horizon=radius*Math.acos(radius/(radius+Math.max(0,s.y)+12))+66;
+    grass.reach.value=quality.flora;
+    for(const patch of patches){
+      const distance=course(s,patch).distance-patch.size*1.25;
+      if(patch.meadow){
+        patch.mesh.visible=s.zoom<25&&s.y<26&&distance<quality.flora+9;
+        if(patch.mesh.isInstancedMesh){
+          const fade=T.MathUtils.smoothstep(distance,6,quality.flora);
+          patch.mesh.count=Math.ceil(patch.mesh.instanceMatrix.count*(1-.72*fade));
+        }
+        continue;
+      }
+      patch.mesh.visible=patch.reef?s.zoom<25&&s.y<7&&distance<41:s.zoom>12||distance<horizon-18;
+      patch.mesh.castShadow=!patch.reef&&distance<39&&s.zoom<28;
+    }
     for(const obj of interior){
       obj.visible=s.zoom>12 || course(s,obj.position).distance<horizon;
       if(obj.visible)obj.userData.update?.(s,dt);
@@ -321,8 +344,6 @@ export function createWorld(canvas, sites, collections) {
     }
     light.intensity = 0.9 + day * .63 - .61 * night;
     sun.intensity = 0.65 + day * 1.85 - .40 * night;
-    grass.visible = s.zoom < 40 && s.y < 26;
-    grass.material.color.setScalar(0.17 + 0.68 * day - .09 * night);
     light.color.set(day > 0.5 ? 0xd8ebff : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>page.update(s.pages[key]));

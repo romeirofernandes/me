@@ -1,6 +1,7 @@
 import {foodPosition} from "./actions.js";
 import * as T from 'three';
 import {model} from './landscape.js';
+import {assembly} from './assembly.js';
 import {ground} from './island.js';
 import {pond,pondPoint} from './pond.js';
 export function gull(){
@@ -39,30 +40,70 @@ export function fireflies(){
  group.add(new T.Points(geo,mat));return {group,mat,positions}
 }
 
-// Four-frame sprites from Romeiro's ASCII Garden T3 theme.
+// Carry the four garden colours into the meadow on jointed, veined wings.
+function butterfly(paint,clock){
+  const a=assembly(), ink=0x322826, light=0xffefbb;
+  a.oval(0,0,0,.006,.007,.046,ink,7);
+  for(const side of [-1,1]){
+    a.rod([0,.003,.032],[side*.021,.022,.061],.0016,ink,.0008,4);
+    const outlines=[
+      [[.003,.015],[.048,.064],[.093,.077],[.108,.065],[.097,.03],[.065,.001],[.005,-.012]],
+      [[.003,.006],[.069,.005],[.087,-.028],[.072,-.056],[.047,-.068],[.02,-.048],[.004,-.018]],
+    ];
+    for(const [wing,outline] of outlines.entries()){
+      const center=[.038,wing?-.026:.023];
+      function patch(scale,y,c){
+        const coords=[];
+        for(let i=0;i<outline.length;i++){
+          coords.push(side*center[0],y,center[1]);
+          for(const v of [outline[i],outline[(i+1)%outline.length]]){
+            coords.push(side*(center[0]+(v[0]-center[0])*scale),y,center[1]+(v[1]-center[1])*scale);
+          }
+        }
+        const g=new T.BufferGeometry();
+        g.setAttribute("position",new T.Float32BufferAttribute(coords,3));g.computeVertexNormals();a.add(g,c);
+      }
+      patch(1,0,ink);
+      for(const above of [-1,1])patch(.83,above*.0005,paint);
+      for(let i=1;i<=4;i++){
+        const [x,z]=outline[i];
+        a.rod([side*.006,.001,0],[side*x,.001,z],.0011,ink,.00062,3);
+        a.oval(side*x*.87,.0013,z*.87,.0037,.0015,.003,light,5);
+      }
+    }
+  }
+  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.wingTime=clock;
+    shader.vertexShader="uniform float wingTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
+      #include <begin_vertex>
+      float beat=.35+.9*sin(wingTime*30.+dot(modelMatrix[3].xyz,vec3(.92,.33,.73)));
+      transformed.x*=cos(beat);
+      transformed.y+=abs(position.x)*sin(beat);`);
+  };
+  const mesh=a.mesh(m);
+  mesh.castShadow=false;mesh.userData.noShadow=true;
+  return mesh;
+}
 export function gardenButterflies() {
-  const kinds = ["copper","silver","azure","lilac"];
-  const materials = kinds.map(kind => {
-    const map = new T.TextureLoader().load(new URL(`./assets/butterfly-${kind}.png`,import.meta.url).href,undefined,undefined,()=>console.warn("butterfly texture failed to load"));
-    map.colorSpace = T.SRGBColorSpace;
-    map.repeat.x = .25;
-    return new T.SpriteMaterial({map, transparent:true, depthWrite:false});
-  });
+  const clock={value:0};
+  const kinds=[0xe98a39,0xfff3d7,0x56a7e6,0xc18acc].map(c=>butterfly(c,clock));
   const flowers = [[-2,-13],[-8,10],[11,6],[-16,-3],[6,-15],[1,12]];
   const sprites = Array.from({length:18},(_,i)=>{
-    const sprite = new T.Sprite(materials[i%4]);
-    sprite.scale.set(.64,.35,1);
+    const sprite=kinds[i%4].clone();
+    sprite.scale.setScalar(.87+.13*(i%4));
     return sprite;
   });
   function update(t,day) {
-    for (const [i,m] of materials.entries())
-      m.map.offset.x = Math.floor(t*(9+i)+i)%4/4;
+    clock.value=t;
     sprites.forEach((sprite,i)=>{
       sprite.visible=day>.24;
       const [cx,cz]=flowers[i%flowers.length], phase=t*.55+i*2.4;
       const x=cx+Math.sin(phase)*2.1+Math.sin(phase*2.3)*.43;
       const z=cz+Math.cos(phase*.83)*1.37;
-      sprite.position.set(x,ground(x,z)+.96+.38*Math.sin(phase*2.1),z);
+      sprite.position.set(x,ground(x,z)+.86+.38*Math.sin(phase*2.1),z);
+      const heading=Math.atan2(2.1*Math.cos(phase)+.99*Math.cos(phase*2.3),-1.14*Math.sin(phase*.83));
+      sprite.rotation.set(-.26*Math.cos(phase*2.1),heading,.36*Math.sin(phase*1.9),"YXZ");
     });
   }
   return {sprites,update};
