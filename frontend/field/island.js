@@ -1,7 +1,7 @@
 import { radius, travel, wrap, rotateVelocity } from "./planet.js";
 import {pond,shoreDistance} from "./pond.js";
 export {pond} from "./pond.js";
-import {course,hearth,houses,jetty,rampHeight,moorings,roomPoint,solids,offsets} from "./places.js";
+import {course,hearth,houses,jetty,rampHeight,moorings,padRadius,padRise,roomPoint,solids,offsets} from "./places.js";
 function relief(x, z) {
   const r = Math.hypot(x, z * 0.88);
   const meadow =
@@ -34,7 +34,9 @@ function relief(x, z) {
   );
 }
 const foundations = houses.map(h => relief(h.x, h.z));
-export function ground(x, z) {
+// Actors and wheels stand on the paving. Only the underlying terrain
+// mesh and the foundation of the pad need the lower, unpaved elevation.
+export function ground(x, z, paved=true) {
   let height = relief(x, z);
   for (const [i, house] of houses.entries()) {
     if (Math.abs(z - house.z) > 32) continue;
@@ -65,7 +67,11 @@ export function ground(x, z) {
   for (const [i, m] of moorings.entries()) {
     if (Math.abs(z - m.z) > 16) continue;
     const [east, north, up] = roomPoint(m, x, z);
-    const gap=Math.hypot(east,north)-4.05;
+    const distance=Math.hypot(east,north),gap=distance-4.05;
+    if(paved && distance<=padRadius){
+      height=(radius+foundations[i]+padRise)/up-radius;
+      continue;
+    }
     const slope=m.house.winter?6:4.2;
     if(gap>=slope)continue;
     // Two different tangent planes share this yard. Lifting the landing pad

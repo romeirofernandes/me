@@ -9,7 +9,7 @@ import {bedding} from "./bed.js";
 import * as T from "three";
 import { model } from "./landscape.js";
 import { ground } from "./island.js";
-import { plotPoint, roomPoint, obstacle, landingPosts, moorings } from "./places.js";
+import { plotPoint, roomPoint, obstacle, course, moorings, padRadius } from "./places.js";
 import { radius } from "./planet.js";
 // One batch for the cloth, leather and paper so the timber grain stops at the shelf.
 function shelfBooks() {
@@ -55,36 +55,6 @@ function shelfBooks() {
   });
 }
 
-// The gravel landing circle beside a cottage: painted ring and four low marker
-// lamps, set level on its own ground rather than on the house floor.
-export function mooringPad(h) {
-  const m = moorings.find(m => m.house === h), y = ground(m.x, m.z), scale = 1 + y / radius;
-  const root = new T.Group(), wood = "#725442";
-  root.add(model(p => {
-    // A thick disc sunk into the ground so no edge shows where the hillside blends in.
-    p("disc", 0, -.03, 0, 3.25, .16, 3.25, h.winter ? "#bfcfcf" : "#c9bda1");
-    // Landing cross and four amber alignment marks share the pad's draw call.
-    for(const side of [-1,1]){
-      p("box",side*.62,.065,0,.21,.018,2.05,"#f6f4dd");
-      p("box",side*2.81,.065,0,.55,.018,.17,"#e99843");
-      p("box",0,.065,side*2.81,.17,.018,.55,"#e99843");
-    }
-    p("box",0,.065,0,1.05,.018,.21,"#f6f4dd");
-    for (let i = 0; i < 32; i++) {
-      const a = (i * Math.PI) / 16;
-      p("box", 2.35 * Math.cos(a), .065, 2.35 * Math.sin(a), .12, .03, .46, "#eee4c9", 0, -a);
-    }
-    for (const post of landingPosts.filter(post => post.mooring === m)) {
-      p("rod", post.east, .17, post.north, .09, .84, .09, wood);
-      p("oval", post.east, .63, post.north, .13, .11, .13, "#ffd49a");
-      // Explorers walk around the lamp posts rather than through them.
-      obstacle(post.x, post.z, y - .25, .2, .2, 1.05, { house: m, x: post.east, z: post.north });
-    }
-  }));
-  root.position.set(m.x, y, m.z);
-  root.scale.set(scale, 1, scale);
-  return root;
-}
 export function cottage(h) {
   const root = new T.Group(),
     y = ground(h.x, h.z),
@@ -343,12 +313,14 @@ export function cottage(h) {
           );
       }
       if (h.winter) {
+        const pad=moorings.find(m=>m.house===h);
         for (let k = 0; k < 13; k++) {
           const f = k / 12,
             x = 8 - 8 * f,
             z = -6 - 1.3 * Math.sin(f * Math.PI);
           // Each stone follows the ground, which bends down to the level landing circle.
           const at = plotPoint(h, x, z), up = roomPoint(h, at.x, at.z)[2];
+          if(course(at,pad).distance<padRadius+.39)continue;
           p(
             "oval",
             x,

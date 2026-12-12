@@ -157,7 +157,7 @@ export function terrain(clock) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       z = pos.getZ(i),
-      h = ground(x, z);
+      h = ground(x, z, false);
     pos.setY(i, h);
     const stripe =
       Math.sin(z * 0.43 + x * 0.12) * 0.5 + Math.sin(x * 0.24 - z * 0.1) * 0.5;

@@ -78,7 +78,7 @@ export function pilotView(s,framing,first){
   const offset=step?step.x*walking:0;
   const along=mix(.73*tight*orbit,step?.z??0,walking);
   return {yaw,x:offset*cs+along*sn,z:offset*sn-along*cs,
-    height:mix(.524,1.41,lift)+walking*(.236+(step?.height||0)),
+    height:mix(mix(.524,1.41,lift),1.55-gearHeight+(step?.height||0),walking),
     back:mix(mix(6.28+.62*tight,flightDistance(f.speed,framing),pullback),5.1,walking),
     pitch:mix(mix(-.247,-.58,lift),-.18+(step?.pitch||0),walking)};
 }

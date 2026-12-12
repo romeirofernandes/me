@@ -2,7 +2,7 @@ import {course, landingPosts, moorings, plotPoint, roomPoint} from "./places.js"
 import {bearingChange, radius} from "./planet.js";
 import {ground} from "./island.js";
 
-export const gearHeight=.79;
+export const gearHeight=.74;
 export const jetHeading=pad=>course(pad,pad.house).bearing;
 const smooth=(v,a,b)=>{
   const t=Math.max(0,Math.min(1,(v-a)/(b-a)));
@@ -44,7 +44,7 @@ export function cabinStep(s,pad,boarding) {
   const offset=bearingChange(outside.x,outside.z,pad.x,pad.z)-jetHeading(pad);
   const yaw=boarding?s.yaw:-offset-side*.023;
   const step={boarding,pad,outside,yaw,view:yaw+offset,pitch:boarding?s.pitch:-.079,start:(boarding?s.facing:yaw)+offset,
-    height:ground(outside.x,outside.z)-ground(pad.x,pad.z)-(Math.hypot(x,z)**2)/(2*radius),
+    height:(radius+ground(outside.x,outside.z))*roomPoint(pad,outside.x,outside.z)[2]-radius-ground(pad.x,pad.z),
     x,z,side,elapsed:0,progress:boarding?0:1};
   const distance=footpath(step).length;
   step.walkTime=Math.max(.58,distance/3.54);
@@ -86,7 +86,7 @@ export function cabinPose(step){
   const tread=mix(mix(mix(a.x,b.x,p),side*.831,plant),side*.69,stand);
   const face=turn(turn(step.start,stride,smooth(u,0,.084)),-side*Math.PI/2,smooth(u,.119,.241));
   const pace=Math.min(1,Math.max(0,u/.245));
-  const apron=-gearHeight+.051+(step.height||0)*(1-walk);
+  const apron=-gearHeight+.001+(step.height||0)*(1-walk);
   const crouch=smooth(u,.552,.642)*(1-smooth(u,.674,.773));
   return {
     x:mix(tread,0,over),

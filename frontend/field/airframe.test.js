@@ -23,7 +23,7 @@ test("the courier rests on its three tyres without running exhaust at every pad"
     assert.ok(Math.abs(root.position.y-floor-gearHeight)<1e-6);
     root.updateMatrixWorld();
     const bottom=new T.Box3().setFromObject(wheels).min.y;
-    assert.ok(Math.abs(bottom-floor-.05)<.004);
+    assert.ok(Math.abs(bottom-floor)<.004);
   }
 });
 
@@ -65,7 +65,7 @@ test("all three wheels fold as rigid parts and stay on the pad throughout suspen
     assert.equal(contact.visible,height<.63);
     for(const leg of wheels.children){
       const tyre=new T.Box3().setFromObject(leg,true).min.y;
-      assert.ok(Math.abs(tyre-floor-.05-Math.max(0,height-.09))<.001);
+      assert.ok(Math.abs(tyre-floor-Math.max(0,height-.09))<.001);
     }
   }
   for(let i=1;i<=10;i++){

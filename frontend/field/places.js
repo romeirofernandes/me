@@ -72,6 +72,7 @@ export function roomPoint(h, x, z) {
 // Each cottage's gravel landing circle lies level on its own patch of ground.
 // The planet curves enough over twelve metres that the house floor, carried
 // out to the circle, would tilt it about eleven degrees.
+export const padRadius=3.56,padRise=.05;
 export const moorings=houses.map(house=>({house,...plotPoint(house,10,-6)}));
 // The four marker lamps leave a driveable opening into each gravel circle.
 // Their east and north are measured from the centre of the circle.

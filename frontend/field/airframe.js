@@ -235,7 +235,7 @@ export function undercarriage(){
   const wheels=new T.Group(),material=finish();
   wheels.name="wheels";
   for(const [x,z] of mounts){
-    const a=assembly(),y=-gearHeight+.221;
+    const a=assembly(),y=-gearHeight+.171;
     a.rod([x*.829,pivot,z+.155],[x,y,z],.032,metal);
     a.rod([x*.829,pivot,z+.155],[x*.924,y+.151,z+.068],.051,midnight);
     a.rod([x,y+.058,z+.017],[x*.896,-.284,z-.236],.019,brass);
@@ -266,7 +266,7 @@ export function lowerGear(model,gear,clearance,pitch){
     leg.rotation.x=1.58*(1-extension);
   }
   if(shade.visible){
-    shade.position.y=.056-gearHeight-clearance;
+    shade.position.y=.006-gearHeight-clearance;
     shade.rotation.x=pitch;
     shade.scale.y=1-T.MathUtils.smoothstep(clearance,0,.63);
   }

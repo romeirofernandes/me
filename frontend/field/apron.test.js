@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {startVehicleStep,advanceVehicleStep} from "./actions.js";
-import {moorings,roomPoint} from "./places.js";
+import {mooringPad} from "./apron.js";
+import {moorings,padRadius,padRise,plotPoint,roomPoint,solids} from "./places.js";
 import {jetHeading,jetContact,groundJets,gearHeight,jetAtPad,onApron,fromApron} from "./jet-transfer.js";
 import {parkCycle,pedal,cycleExit} from "./cycling.js";
 import {drive,parkJeep,wheelPoint} from "./driving.js";
 import {cameraReach} from "./follow-camera.js";
 import {createFleet} from "./fleet.js";
 import {ground} from "./island.js";
-import {bearingChange} from "./planet.js";
+import {bearingChange,radius} from "./planet.js";
 
 function nearJet(pad,x,z,turn=0){
   const p=onApron(pad,x,z);
@@ -86,4 +87,41 @@ test("both tyres and bumpers stop at an occupied pad and can back out again",()=
       assert.ok(roomPoint(pad,car.x,car.z)[1]>bumper+2);
     }
   }
+});
+
+test("the rendered landing surface, boots and cycle wheels use the same level at all five pads",()=>{
+  const count=solids.length;
+  try{
+    for(const pad of moorings){
+      const root=mooringPad(pad.house),mesh=root.children[0];
+      assert.equal(root.children.length,1);
+      const {position,normal}=mesh.geometry.attributes;
+      const floor=ground(pad.x,pad.z);
+      let surface=0;
+      for(let i=0;i<position.count;i++){
+        if(normal.getY(i)<.99||Math.hypot(position.getX(i),position.getZ(i))<3.5)continue;
+        const y=position.getY(i)+root.position.y;
+        assert.ok(Math.abs(y-floor)<1e-5);
+        surface++;
+      }
+      assert.ok(surface>=64);
+      assert.ok(Math.abs(floor-ground(pad.x,pad.z,false)-padRise)<1e-5);
+      for(let i=0;i<64;i++){
+        const a=2*Math.PI*i/64;
+        const p=plotPoint(pad,(padRadius-.001)*Math.cos(a),(padRadius-.001)*Math.sin(a));
+        const level=(radius+ground(p.x,p.z))*roomPoint(pad,p.x,p.z)[2]-radius;
+        assert.ok(Math.abs(floor-level)<1e-6);
+      }
+      const bike=Object.assign(createFleet().kingfisher,nearJet(pad,0,0));
+      parkCycle(bike);
+      assert.ok(Math.abs(bike.y-floor)<.001);
+      root.userData.update({},.016,4,0,211);
+      assert.equal(mesh.material.emissiveIntensity,1);
+      root.userData.update({},.016,4,1,997);
+      assert.equal(mesh.material.emissiveIntensity,0);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    assert.equal(solids.length-count,20);
+  }finally{solids.length=count}
 });
