@@ -1,5 +1,5 @@
 import { mountCanopy } from "./canopy.js";
-import { launch, stepFlight } from "./flight.js";
+import { launch, stepFlight, barrelRoll } from "./flight.js";
 // The island: wires the world, the explorer, the island session and the
 // on-screen controls together, then runs the frame loop.
 import {createFleet} from "./fleet.js";
@@ -122,9 +122,17 @@ act.onclick = () => {
 visit.target = "_blank";
 visit.rel = "noopener";
 const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
-  if(hud.action) interact();
+  if(s.flight)roll();
+  else if(hud.action) interact();
   else jump();
 });
+function roll(){
+  if(barrelRoll(s,Number(keys.has("KeyD"))-Number(keys.has("KeyA"))+stick.x)) {
+    sounds.roll();
+    $("#roll").disabled=true;
+  }
+}
+$("#roll").onclick=()=>{roll();$("#roll").blur()};
 const honk=mountHorn(s,session,sounds,$("#horn"));
 const {punch,dazed}=mountFists(s,session,sounds,$("#punch"));
 $("#swap").onclick=()=>{if(s.vehicle&&!s.vehicleStep&&!s.basketStep)session.claim(s.vehicle,true);$("#swap").blur()};
@@ -208,6 +216,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
   if (e.code === "Space" && !e.repeat) jump();
   keys.add(e.code);
+  if (!e.repeat && e.code === "KeyR") roll();
   if (!e.repeat && e.code === "KeyG") globeView();
   if (!e.repeat && e.code === "KeyV") view.click();
   if (!e.repeat && e.code === "KeyE") interact();
@@ -225,7 +234,14 @@ function jump() {
   }
 }
 canvas.onpointerdown = (e) => {
-  if (e.button === 0 && document.pointerLockElement === canvas) { punch(); return; }
+  if (e.button === 0 && document.pointerLockElement === canvas) {
+    if(s.flight)roll();else punch();
+    return;
+  }
+  if(s.flight && e.button===0 && e.pointerType==="mouse"){
+    roll();
+    return;
+  }
   if (drag || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
   if (e.pointerType === "mouse" && canvas.requestPointerLock) {
@@ -242,7 +258,8 @@ canvas.onpointermove = (e) => {
   const dy = locked ? e.movementY : e.clientY - drag.y;
   if (drag) { drag.x = e.clientX; drag.y = e.clientY; }
   if(s.flight?.target)return;
-  s.yaw += dx * .0035;
+  if(s.flight)s.flight.look=limit(s.flight.look+dx*.005,-1.5,1.5);
+  else s.yaw += dx * .0035;
   s.pitch = limit(s.pitch - dy * .0035, -1.35, 1.35);
 };
 canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () => { drag = null; };
@@ -280,13 +297,14 @@ function frame(ms) {
     hour = (s.dial ?? now.getHours() + now.getMinutes() / 60) % 24;
   if (t - lastHud > 0.12) {
     hud.update(hour);
-    updateCanopy(s);
+
     lastHud = t;
   }
   if(t-lastSpot>2){keepSpot(s);lastSpot=t}
   session.update(t,t-acc);
   s.gait=advanceGait(s.gait??.92,walkingSpeed(s),Math.min(.1,frameDt));
   sounds.update(s,t,Math.min(.1,frameDt));
+  updateCanopy(s,t);
   draw(s, t, hour);
   requestAnimationFrame(frame);
 }

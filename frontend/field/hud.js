@@ -1,4 +1,4 @@
-import { approach, canLaunch, launch, nearestPad } from "./flight.js";
+import { approach, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
 import {startVehicleStep,startBasketStep,startToss} from "./actions.js";
@@ -26,6 +26,8 @@ function updateHud(hour) {
   let prompt="", message="", place="";
   action=null;
   visit.hidden=true;
+  $("#roll").hidden=!s.flight;
+  $("#roll").disabled=!canRoll(s.flight);
   if(s.flight){
     const f=s.flight, pad=f.target||nearestPad(s);
     $("#swap").hidden=$("#horn").hidden=$("#punch").hidden=true;
@@ -36,7 +38,7 @@ function updateHud(hour) {
       prompt="Go around · E";
       action=()=>{f.target=null;f.departing=s.y<22};
     }else{
-      message=touch.matches?"Steer with the stick. Choose a landing on the map.":"A / D steer · W / S speed · Space / Shift altitude";
+      message=touch.matches?"Drag to steer. Tap the stick to roll.":"A / D steer · W / S speed · Space / Shift altitude";
       prompt="Land at "+pad.house.name+" · E";
       action=()=>approach(s,pad);
     }

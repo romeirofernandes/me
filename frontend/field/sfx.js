@@ -293,5 +293,10 @@ export function islandSounds(button){
     burst({type:"lowpass",frequency:900,volume:.16*volume,decay:.07});
     burst({type:"bandpass",frequency:2400,Q:1.2,volume:.05*volume,decay:.03,delay:.005});
   }
-  return {update,horn,swing,punch,click(){if(ready())tone({frequency:1800,to:1600,volume:.04,decay:.03})}};
+  function roll(){
+    if(!ready())return;
+    burst({source:brown,type:"lowpass",frequency:180,sweep:3,volume:.12,attack:.34,decay:.67});
+    burst({type:"bandpass",frequency:1290,sweep:.31,volume:.083,attack:.26,decay:.56,delay:.43});
+  }
+  return {update,horn,swing,punch,roll,click(){if(ready())tone({frequency:1800,to:1600,volume:.04,decay:.03})}};
 }

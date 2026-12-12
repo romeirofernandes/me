@@ -29,6 +29,7 @@ import { ground, pond } from "./island.js";
 export function createWorld(canvas, sites, collections) {
   const constrained = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
   const budget = renderBudget(constrained);
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: !constrained,
@@ -94,7 +95,7 @@ export function createWorld(canvas, sites, collections) {
  const butterflies=gardenButterflies();
  world.add(...butterflies.sprites);
  const camp=campfire();world.add(camp.root);
- const visitors=visitorModels(world,trucks,camp,boats,jet.remoteModel);
+ const visitors=visitorModels(world,trucks,camp,boats,jet);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
@@ -367,16 +368,16 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.flight ? 8.7/Math.min(1,camera.aspect*1.4) : s.driving ? 5.1+jeepView : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.flight ? (first ? -.89 : -.81) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.flight ? (first ? -.77 : -.705) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       0,
       s.y +
-        (s.flight ? (first ? .46 : 1.68) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
+        (s.flight ? (first ? .62 : 1.41) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
@@ -438,7 +439,10 @@ export function createWorld(canvas, sites, collections) {
     }
     camera.up.set(0,1,0);
     camera.lookAt(target);
-    if(s.flight)camera.rotateZ(s.flight.bank*(first?.6:.16)*(1-orbit));
+    if(s.flight){
+      const spin=first && !reducedMotion.matches ? (s.flight.roll?.angle||0) : 0;
+      camera.rotateZ((spin+s.flight.bank*(first?.78:.12))*(1-orbit));
+    }
     const under =
       Math.hypot(camera.position.x, 58 + camera.position.y, camera.position.z) <
       58;

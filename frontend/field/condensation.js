@@ -1,3 +1,4 @@
+import { wingtip } from "./jet.js";
 import * as T from "three";
 
 // Keep a short history in the planet frame, so the vapour stays behind when
@@ -28,14 +29,14 @@ export function condensation(world, jet) {
     matrix.multiplyMatrices(jet.parent.matrix,jet.matrix);
     const sample=t-last>=1/40, reset=last<0 || t-last>.2;
     for(const side of [-1,1]){
-      tip.set(side*1.89,.02,-1.04).applyMatrix4(matrix);
+      tip.set(side*wingtip.x,wingtip.y,wingtip.z).applyMatrix4(matrix);
       const start=side<0?0:count;
       if(reset)for(let i=0;i<count;i++)tip.toArray(points,(start+i)*3);
       else if(sample)points.copyWithin((start+1)*3,start*3,(start+count-1)*3);
       tip.toArray(points,start*3);
     }
     if(sample)last=t;
-    lines.material.opacity=Math.min(.88,.36+Math.abs(s.flight.bank)*.6);
+    lines.material.opacity=Math.min(.90,.22+(s.flight.roll?.6:0)+Math.abs(s.flight.bank)*.6);
     position.needsUpdate=true;
   };
 }

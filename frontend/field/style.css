@@ -477,24 +477,21 @@ header {column-gap:8px}
   color: #a1ffce;
   font-family: var(--font-mono, monospace);
 }
-.flight-glass {
+.dash {
   position: absolute;
-  top: 49%;
+  width: min(84vh, 61vw);
   left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(43vh, 68vw);
-  filter: drop-shadow(0 1px 2px #032d26);
+  bottom: 0;
+  transform: translateX(-50%);
 }
 @media (max-aspect-ratio: 5/4) {
-  #canopy > svg:first-child {
-    position: absolute;
-    width: 170%;
-    left: -35%;
-  }
-  #air-data { visibility: hidden; }
-  #canopy > svg:first-child g:last-child { visibility: hidden; }
+  #canopy > svg:first-child { position:absolute; width:126%;left:-13%; }
+  .dash { width: min(74vh,94vw); }
 }
-
+@media (max-width: 840px) {
+  .dash { display: none; }
+  #canopy > svg:first-child { width:154%;left:-27%; }
+}
 #map-dialog .map-panel[data-flight="1"] #map-controls {
   grid-template-columns: minmax(0,1fr) auto;
   align-items: end;

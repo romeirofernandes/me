@@ -4,8 +4,8 @@ import {wrap} from "./planet.js";
 
 const playbackDelay=.18;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-const linear=["bank","y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
-const angular=["heading","facing","phase"];
+const linear=["nose","bank","y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
+const angular=["spinAngle","heading","facing","phase"];
 
 function queuePose(history,time,pose){
   const last=history.at(-1);
@@ -25,7 +25,7 @@ function samplePose(history,time,out,lead=0){
   // unreliable velocities, particularly after a collision or a suspended tab.
   const motion=u+(lead && span>=1/120 && span<.25?Math.max(0,Math.min(lead,time-b.time))/span:0);
   const from=a.pose,to=b?.pose??from;
-  if(from.mode){out.vehicle=from.vehicle;out.seat=from.seat;out.climb=from.climb;out.mode=from.mode}
+  if(from.mode){out.vehicle=from.vehicle;out.seat=from.seat;out.climb=from.climb;out.mode=from.mode;out.gearDown=from.gearDown}
   out.x=wrap(from.x+wrap(to.x-from.x)*motion);
   for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"||k==="z"?motion:u);
   for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*motion;

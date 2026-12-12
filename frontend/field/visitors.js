@@ -130,7 +130,8 @@ export function islandSession(s,onSeat,onLost){
       swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz),
-      bank:s.flight?.bank,mode:s.flight?"jet":s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
+      bank:s.flight?.bank,nose:s.flight?.nose,spinAngle:s.flight?.roll?.angle??(s.flight?0:undefined),gearDown:s.flight?.gearDown,
+      mode:s.flight?"jet":s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
       push:pushed&&s.vehicle&&s.seat===0?(({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold})=>({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold}))(pushed.car):undefined,
       drive:s.vehicle&&s.seat===0?(proposal.kind==="balloon"?{...proposal,burner:!!s.burner}:proposal):undefined});
   }

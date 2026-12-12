@@ -17,7 +17,7 @@ function nameTag(name){
   sprite.scale.set(2.48,.43,1);return sprite;
 }
 const hand=new T.Vector3();
-export function visitorModels(world,trucks,camp,boats,remoteModel){
+export function visitorModels(world,trucks,camp,boats,jet){
   const models=new Map();
   function remove(id,m){
     m.skewer?.dispose();
@@ -33,7 +33,7 @@ export function visitorModels(world,trucks,camp,boats,remoteModel){
       if(m && m.flying!==flying){remove(p.id,m);m=null}
       if(!m){
         const actor=flying?null:traveler();
-        const root=flying?remoteModel():actor.root;
+        const root=flying?jet.remoteModel():actor.root;
         m={actor,root,flying,anchor:mobileAnchor(world,root)};
         models.set(p.id,m);
       }
@@ -42,8 +42,7 @@ export function visitorModels(world,trucks,camp,boats,remoteModel){
         m.name=p.name;m.tag=nameTag(p.name);m.tag.position.y=2.25;m.root.add(m.tag);
       }
       if(flying){
-        m.root.position.set(p.x,p.y,p.z);
-        m.root.rotation.set(0,p.facing,p.bank||0,"YXZ");
+        jet.remotePose(m.root,p);
         m.anchor();
         continue;
       }

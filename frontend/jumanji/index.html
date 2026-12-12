@@ -46,7 +46,7 @@
       <div class="controls">
         <button id="globe">Globe · G</button
         ><button id="view">First person · V</button
-        ><button id="action" hidden></button><button id="swap" hidden>Switch seat · F</button><button id="horn" hidden>Horn · H</button><button id="punch" hidden>Punch · Q</button><a id="visit" hidden>Visit ↗</a>
+        ><button id="roll" aria-keyshortcuts="R" hidden>Roll · R</button><button id="action" hidden></button><button id="swap" hidden>Switch seat · F</button><button id="horn" hidden>Horn · H</button><button id="punch" hidden>Punch · Q</button><a id="visit" hidden>Visit ↗</a>
       </div>
     </footer>
     <dialog id="identity-dialog" aria-labelledby="identity-title">
@@ -67,7 +67,7 @@
         <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
       </div>
       <dl class="touch-help">
-        <div><dt>Fly the jet</dt><dd>Steer with the stick. Tap Land for the nearest pad or choose a destination on the map. Take off again from any pad.</dd></div>
+        <div><dt>Fly the jet</dt><dd>Steer with the stick. Tap its centre to roll. Tap Land for the nearest pad or choose a destination on the map. Take off again from any pad.</dd></div>
         <div><dt>Move and steer</dt><dd>Drag the joystick. Push farther to go faster. The camera follows.</dd></div>
         <div><dt>Interact or jump</dt><dd>Tap the centre for the nearby action, or to jump in open ground.</dd></div>
         <div><dt>Swim or fly vertically</dt><dd>Hold the centre until it shows ↕, then slide up or down.</dd></div>
@@ -77,6 +77,7 @@
         <section><h3>Maverick</h3><dl>
           <div><dt>Bank · speed</dt><dd><kbd>A</kbd><kbd>D</kbd> · <kbd>W</kbd><kbd>S</kbd></dd></div>
           <div><dt>Climb · descend</dt><dd><kbd>Space</kbd><kbd>Shift</kbd></dd></div>
+          <div><dt>Barrel roll</dt><dd><kbd>R</kbd><kbd>Click</kbd></dd></div>
           <div><dt>Land · cancel · take off</dt><dd><kbd>E</kbd></dd></div>
           <div><dt>Choose a landing pad</dt><dd><kbd>M</kbd></dd></div>
         </dl></section>

@@ -265,8 +265,15 @@ export class IslandRoom {
     p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
     p.sampleTime=sampleTime;
     p.mode=v?v.kind:["walk","swim","sit","sleep","jump","jet"].includes(m.mode)?m.mode:"walk";
-    if(p.mode==="jet" && Number.isFinite(m.bank))p.bank=Math.max(-.8,Math.min(.8,m.bank));
-    else delete p.bank;
+    if(p.mode==="jet"){
+      const bounded=(value,limit)=>Number.isFinite(value)?Math.max(-limit,Math.min(limit,value)):0;
+      p.bank=bounded(m.bank,.86);
+      p.spinAngle=bounded(m.spinAngle,Math.PI*2);
+      p.nose=bounded(m.nose,.6);
+      p.gearDown=m.gearDown===true;
+    }else{
+      delete p.bank;delete p.spinAngle;delete p.nose;delete p.gearDown;
+    }
     if(p.mode==="swim"){
       p.swimPitch=Number.isFinite(m.swimPitch)?Math.min(2.3,Math.max(0,m.swimPitch)):0;
       p.swimLift=Number.isFinite(m.swimLift)?Math.min(1.1,Math.max(0,m.swimLift)):0;
