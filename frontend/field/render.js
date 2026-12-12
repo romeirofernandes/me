@@ -1,3 +1,4 @@
+import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
 import {winterWoods} from "./evergreen.js";
 import {underwater} from "./underwater.js";
@@ -401,30 +402,33 @@ export function createWorld(canvas, sites, collections) {
  const first=s.first||indoors;
     const jeepView=s.driving?jeepSit(s.vehicleStep?.progress??1):0;
     const flightView=s.basketStep?.flightView??Number(s.riding);
+    const close=s.camp&&!reducedMotion.matches?eating(s.camp,t).cam:0;
+    const campDistance=(3.05-1.23*close)/Math.min(1,camera.aspect*1.12);
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.95 : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.95 : s.rowing ? 7 : s.camp ? campDistance : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.cycling&&first?-.126:s.flight ? (first ? -.77 : -.705) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.camp?(first?-.517:-.135+.06*close):s.cycling&&first?-.211:s.flight ? (first ? -.77 : -.705) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       0,
       s.y +
-        (s.flight ? (first ? .62 : 1.41) : s.cycling ? (first?1.39:1.19) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
+        (s.flight ? (first ? .62 : 1.41) : s.cycling ? (first?1.455:1.19) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? (first?1.624:1.268+.11*close) : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
             : first
               ? 1.68
               : 1.55+2.75*flightView),
-      s.camp && !first ? -.45 : 0,
+      s.camp ? (first?.461:-.381+.29*close) : 0,
     );
-    if(s.cycling&&first){
-      eye.x-=.385*Math.sin(s.vehicle.heading);
-      eye.z+=.385*Math.cos(s.vehicle.heading);
+    if(s.swimming&&first){
+      const reach=1.02*(s.swimExtension||0)*Math.sin(s.swimPitch||0);
+      eye.x+=reach*Math.sin(s.facing);
+      eye.z-=reach*Math.cos(s.facing);
     }
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
@@ -531,7 +535,7 @@ export function createWorld(canvas, sites, collections) {
       });
       if(id===s.balloon.id)firelight.intensity=lit?5+.8*Math.sin(t*21):.65;
     }
-    player.root.visible = !first && !s.flight;
+    player.root.visible = !s.flight && (!first || !!s.camp || s.cycling || s.driving || s.rowing || s.swimming || !!s.toss);
     if (!s.driving && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
       s.facing +=
@@ -539,6 +543,7 @@ export function createWorld(canvas, sites, collections) {
         (1 - Math.exp(-dt * 16));
     }
     player.update(s,speed,dt);
+    player.perspective(first);
     player.tossPose(s,t);
     player.fightPose(s,t);
     for(const food of s.food){
@@ -576,18 +581,14 @@ export function createWorld(canvas, sites, collections) {
     centerGlobe(world, s);
     snow(s,t,day,reducedMotion.matches,quality);
     visitors.update(s,t,dt);
-    if(s.camp){
-      player.root.updateWorldMatrix(true,true);
-      player.nod(camp.hold(s,t,player.mouth(handle)));
-      player.reachOar(0,camp.grip.getWorldPosition(handle));
-    }
+    if(s.camp)camp.local.hold(s,t,player);
     const seated=s.vehicleStep?seatBlend(s.vehicleStep.progress):1;
     if(s.driving){
       poseJeepOccupant(player,truck,s.seat,s.vehicleStep?.progress);
       if(first && jeepView>0){
         walkEye.copy(camera.position);walkLook.copy(camera.quaternion);
         const side=s.seat===0?-.43:.43,look=s.yaw-s.jeep.heading;
-        const base=eye.set(side,1.61,-.36);
+        const base=eye.set(side,1.692,-.414);
         camera.position.copy(truck.root.localToWorld(desired.copy(base)));
         target.set(Math.sin(look)*Math.cos(s.pitch),Math.sin(s.pitch),Math.cos(look)*Math.cos(s.pitch)).add(base);
         truck.root.localToWorld(target);
@@ -601,6 +602,8 @@ export function createWorld(canvas, sites, collections) {
       const bike=bikes[s.vehicle.id];
       poseCyclist(player,bike,seated);
       if(first){
+        bike.root.localToWorld(eye.set(0,1.636,-.326));
+        camera.position.lerp(eye,seated);
         const bikePitch=Math.cos(s.yaw-s.vehicle.heading)*s.vehicle.pitch;
         camera.rotateX(-bikePitch*.72*seated);
         if(!reducedMotion.matches)camera.rotateZ(-s.vehicle.roll*.28*seated);

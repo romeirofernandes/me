@@ -1,10 +1,12 @@
+import {expression,facialPose} from "./expression.js";
 import { cast } from "./cast.js";
 import {advanceGait} from "./gait.js";
 import {seatBlend,jeepSit,phase} from "./actions.js";
 import {clone as cloneRig} from "three/addons/utils/SkeletonUtils.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {fieldPack,fieldShirt,fieldHands,trailHat,faceDetails,hikingBoot} from "./expedition-gear.js";
+import {tailor,armView} from "./costume.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import explorerUrl from "./assets/explorer.glb?url";
 
@@ -133,7 +135,7 @@ function waterClip(model, tread) {
 // Four explorers on one rig: same height, stride and physics, different people.
 function outfit(scene,look) {
   for (const name of ["Head", "Cape", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"])
-    scene.getObjectByName("Rogue_" + name).visible = false;
+    scene.getObjectByName("Rogue_" + name).removeFromParent();
 
   const chest = scene.getObjectByName("chest"), skull = scene.getObjectByName("head");
   const who = cast[look] || cast[0];
@@ -147,7 +149,7 @@ function outfit(scene,look) {
     return mesh;
   }
   function oval(parent, color, x, y, z, w, h, d) {
-    const mesh = surface(parent, new T.SphereGeometry(1, 14, 10), color, x, y, z);
+    const mesh = surface(parent, new T.SphereGeometry(1, w<.063?9:13, w<.063?6:9), color, x, y, z);
     mesh.scale.set(w, h, d);
     return mesh;
   }
@@ -166,17 +168,19 @@ function outfit(scene,look) {
     [.275,-.045],[.31,.08],[.299,.13],[.245,.17],[.122,.207],[0,.207]], .70);
   profile(chest, leather, [[.245,-.34],[.255,-.335],[.25,-.28],[.24,-.275]], .72);
   patch(chest, brass, 0,-.307,.18,.073,.048,.018);
-  patch(chest, collar, 0,-.042,.188,.023,.40,.022);
+  fieldShirt(chest,hips,who);
   for (const side of [-1,1]) {
-    patch(chest, canvas, side*.133,.024,.176,.125,.105,.027).rotation.y=side*.24;
-    patch(chest, collar, side*.133,.066,.192,.13,.03,.018).rotation.y=side*.24;
-    patch(chest, collar, side*.064,.147,.134,.09,.103,.034).rotation.z=-side*.53;
+    patch(chest, canvas, side*.124,.024,.19,.13,.106,.029).rotation.y=side*.291;
+    patch(chest, collar, side*.124,.066,.208,.13,.031,.018).rotation.y=side*.291;
+    patch(chest, collar, side*.064,.151,.191,.081,.089,.032).rotation.set(-.42,.21*side,-side*.53);
   }
   for(const suffix of ["l","r"]){
     const upper=scene.getObjectByName("upperarm"+suffix), lower=scene.getObjectByName("lowerarm"+suffix);
     oval(upper,canvas,0,.098,0,.117,.181,.123);
-    oval(lower,skin,0,.142,0,.085,.170,.081);
-    oval(scene.getObjectByName("wrist"+suffix),skin,0,.038,0,.054,.076,.054);
+    profile(upper,canvas,[[.099,.14],[.111,.164],[.105,.226],[.089,.249]],1.06);
+    oval(lower,skin,0,.139,0,.082,.169,.079);
+    const wrist=scene.getObjectByName("wrist"+suffix);
+    oval(wrist,skin,0,.038,0,.054,.076,.054);
     const thigh=scene.getObjectByName("upperleg"+suffix);
     const shin=scene.getObjectByName("lowerleg"+suffix);
     profile(thigh,trousers,[[0,-.09],[.096,-.085],[.124,-.02],[.12,.082],
@@ -226,14 +230,12 @@ function outfit(scene,look) {
     upperLeather.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
     upperLeather.setIndex(indices);upperLeather.computeVertexNormals();
     surface(boot,upperLeather,leather,0,-ankleHeight,0);
-    for(const forward of [.059,.084,.109]){
-      const lace=patch(boot,0x997758,0,.046-(forward-.059)*.58,forward,.088,.012,.014);
-      lace.rotation.x=.48;
-    }
-    profile(lower,0x899171,[[0,-.018],[.107,-.015],[.104,.057],[.099,.079],[0,.079]],.99);
+    hikingBoot(boot,ankleHeight);
+    const rolled=new T.Color(canvas).lerp(new T.Color(0xeacd9a),.23);
+    profile(lower,rolled,[[0,-.024],[.104,-.021],[.11,-.009],[.105,.051],[.091,.068],[0,.069]],1.02);
+    profile(lower,collar,[[.107,.026],[.108,.034],[.109,.039],[.106,.045]],1.025);
     const hand=scene.getObjectByName("hand"+suffix);
-    oval(hand,skin,0,.052,0,.069,.094,.056);
-    oval(hand,skin,0,.04,-.047,.035,.054,.03);
+    fieldHands(hand,wrist,suffix==="l"?1:-1,who);
   }
 
   if (who.slim) torso.scale.x = .92;
@@ -243,7 +245,7 @@ function outfit(scene,look) {
   for(const side of [-1,1]){
     oval(skull,skin,side*.161,.149,-.002,.03,.051,.027);
     oval(skull,beard,side*.059,.196,.138,.034,who.slim?.007:.011,.008).rotation.z=side*(who.slim?-.14:.10);
-    oval(skull,0x2c2823,side*.060,.164,.143,.013,.012,.009);
+
     if(who.face==="beard")oval(skull,beard,side*.133,.101,.057,.034,.086,.061);
     if(who.earrings)oval(skull,brass,side*.166,.098,.004,.012,.018,.012);
   }
@@ -252,16 +254,16 @@ function outfit(scene,look) {
     oval(skull,beard,0,.048,.061,.148,.065,.092);
     for(const side of [-1,1])
       oval(skull,beard,side*.028,.084,.147,.039,.015,.014).rotation.z=side*.15;
-    patch(skull,0x77503d,0,.063,.154,.049,.009,.007);
+
   }else if(who.face==="moustache"){
     for(const side of [-1,1])
       oval(skull,beard,side*.03,.086,.142,.042,.017,.016).rotation.z=side*.28;
     oval(skull,beard,0,.032,.115,.045,.04,.035);
-    patch(skull,0x8a5040,0,.064,.139,.04,.008,.007);
+
   }else{
     // Lips and a soft chin where the beard would be.
-    oval(skull,who.lips,0,.069,.136,.034,.011,.012);
-    oval(skull,skin,0,.03,.1,.07,.045,.05);
+
+    oval(skull,skin,0,.033,.084,.088,.04,.052);
   }
   if(who.glasses){
     const rim=new T.MeshStandardMaterial({color:0x2a2622,roughness:.4,metalness:.5});
@@ -274,10 +276,12 @@ function outfit(scene,look) {
     const bridge=new T.Mesh(new T.BoxGeometry(.05,.006,.006),rim);bridge.position.set(0,.172,.16);skull.add(bridge);
   }
   // Hair under (or instead of) the hat.
-  if(who.style==="ponytail"){
-    oval(skull,beard,0,.252,-.03,.176,.128,.158);
+  if(who.style==="short"){
+    oval(skull,beard,0,.213,-.044,.179,.124,.139);
+  }else if(who.style==="ponytail"){
+    oval(skull,beard,0,.233,-.03,.173,.099,.154);
     oval(skull,beard,0,.17,-.075,.166,.135,.105);
-    oval(skull,beard,0,.3,.085,.15,.05,.075).rotation.x=-.35;
+    oval(skull,beard,0,.259,.085,.143,.032,.066).rotation.x=.11;
     for(const side of [-1,1])oval(skull,beard,side*.15,.17,.03,.035,.09,.06);
     [[.25,-.18,.058],[.2,-.215,.052],[.145,-.23,.046],[.09,-.225,.038],[.045,-.21,.03]].forEach(([y,z,r])=>oval(skull,beard,0,y,z,r,r*1.15,r));
     const tie=surface(skull,new T.TorusGeometry(.04,.012,6,16),who.felt,0,.235,-.19);tie.rotation.x=.9;
@@ -295,10 +299,11 @@ function outfit(scene,look) {
     const band=surface(skull,new T.TorusGeometry(.168,.017,8,32),who.headband,0,.29,-.005);
     band.rotation.x=Math.PI/2;band.scale.set(1,.92,1);
   }
+  faceDetails(skull,who);
   if(who.scarf){
-    const wrap=surface(chest,new T.TorusGeometry(.108,.042,10,24),who.scarf,0,.175,.012);
+    const wrap=surface(chest,new T.TorusGeometry(.113,.042,10,24),who.scarf,0,.199,.025);
     wrap.rotation.x=Math.PI/2;wrap.scale.set(1,.85,1);
-    patch(chest,who.scarf,.07,.03,.175,.07,.2,.03).rotation.z=-.12;
+    patch(chest,who.scarf,.07,.063,.219,.071,.215,.033).rotation.set(-.085,0,-.12);
   }
   if(who.bandana){
     const knot=oval(chest,who.bandana,0,.15,.125,.072,.05,.03);knot.rotation.x=.6;
@@ -306,7 +311,7 @@ function outfit(scene,look) {
   const pack = new T.Group();
   const panel = (w, h, d, r, color, x, y, z) => {
     const m = new T.Mesh(
-      new RoundedBoxGeometry(w, h, d, 2, r),
+      new RoundedBoxGeometry(w, h, d, 1, r),
       new T.MeshStandardMaterial({ color, roughness: 0.92 }),
     );
     m.position.set(x, y, z);
@@ -321,13 +326,13 @@ function outfit(scene,look) {
     panel(0.066, 0.045, 0.024, 0.009, 0xd9be89, sign * 0.145, 0.036, -0.386);
     panel(
       0.062,
-      0.3,
-      0.11,
+      0.327,
+      0.098,
       0.018,
       0x77614c,
       sign * 0.185,
-      0.09,
-      0.145,
+      0.079,
+      0.161,
     ).rotation.x = -0.18;
   }
   // Waxed canvas bedroll, leather keepers and a rolled survey map.
@@ -342,12 +347,12 @@ function outfit(scene,look) {
   for(const x of [-.16,.16]) roll(.087,.038,0x674933,x,.28,-.25,Math.PI/2);
   roll(.045,.36,0xe6c796,.246,-.02,-.29,-.13);
   roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
+  fieldPack(pack,who);
   if(who.hat==="bush"){
     const hat=new T.Group();
     hat.position.y=.292;
     const felt=new T.MeshStandardMaterial({color:who.felt,roughness:.98});
-    const brim=new T.Mesh(new T.CylinderGeometry(.34,.35,.025,32),felt);
-    brim.scale.set(.82,1,.80);
+    trailHat(hat,who);
     const crownShape=new T.CylinderGeometry(.195,.255,.15,32,4);
     const verts=crownShape.attributes.position;
     for(let i=0;i<verts.count;i++){
@@ -364,7 +369,7 @@ function outfit(scene,look) {
     band.position.y=.027;
     dome.scale.set(.77,1,.72);
     band.scale.copy(dome.scale);
-    hat.add(brim,dome,band);
+    hat.add(dome,band);
     hat.rotation.z=-.07;
     skull.add(hat);
   }else if(who.hat==="cap"){
@@ -376,45 +381,19 @@ function outfit(scene,look) {
     oval(skull,who.felt,0,.3,.17,.13,.014,.075).rotation.x=-.18;
     oval(skull,0x4b4238,0,.375,.03,.022,.012,.022);
   }
-  if(who.pack==="small")pack.scale.setScalar(.8);
+  if(who.pack==="small")pack.scale.set(.94,.81,.99);
   if(who.pack==="satchel"){
-    pack.visible=false;
+    pack.clear();
     patch(hips,leather,.21,.02,.04,.075,.22,.27).rotation.z=.12;
     patch(hips,0x4e3626,.255,.08,.04,.012,.1,.2);
-    patch(chest,leather,0,-.08,.168,.045,.56,.018).rotation.z=.72;
+    patch(chest,leather,-.131,-.208,.172,.049,.266,.018).rotation.set(.204,-.311,-.69);
+    patch(chest,leather,.02,-.035,.238,.049,.242,.018).rotation.set(.025,0,-.76);
+    patch(chest,leather,.158,.105,.204,.049,.184,.018).rotation.set(-.185,.39,-.694);
     patch(chest,leather,0,-.08,-.24,.045,.56,.018).rotation.z=-.72;
   }
   chest.add(pack);
-  // All clothing on a given joint moves together. Bake its colors and transforms
-  // into one draw per joint before starting the animation mixer.
-  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.91});
-  scene.updateMatrixWorld(true);
-  scene.traverse(bone=>{
-    if(!bone.isBone)return;
-    const pieces=[];
-    function collect(node){
-      if(node.isBone || !node.visible)return;
-      if(node.isMesh)pieces.push(node);
-      else node.children.forEach(collect);
-    }
-    bone.children.forEach(collect);
-    if(!pieces.length)return;
-    const inverse=bone.matrixWorld.clone().invert();
-    const parts=pieces.map(mesh=>{
-      const g=mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
-      g.applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
-      g.deleteAttribute("uv");
-      const rgb=new Float32Array(g.attributes.position.count*3);
-      for(let i=0;i<rgb.length;i+=3)mesh.material.color.toArray(rgb,i);
-      g.setAttribute("color",new T.BufferAttribute(rgb,3));
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-      return g;
-    });
-    bone.add(new T.Mesh(mergeGeometries(parts),cloth));
-    parts.forEach(g=>g.dispose());
-  });
+  tailor(scene);
+  expression(skull,who);
 }
 let source;
 const outfits=new Map();
@@ -424,7 +403,8 @@ function dressed(look){
     const scene=cloneRig(gltf.scene);
     const clips=[...gltf.animations,waterClip(scene,false),waterClip(scene,true)];
     outfit(scene,look);
-    return {scene,clips};
+    const body=scene.getObjectByName("outfit");
+    return {scene,clips,whole:body.geometry,hands:armView(body)};
   }));
   return outfits.get(look);
 }
@@ -436,7 +416,7 @@ export function traveler() {
     water = 0,
     clock = 0;
   const accents = [], arms=[], legs=[];
-  let gait=.92;
+  let gait=.92,eyes,smile,body,outfitViews;
   const heldFood=new T.Mesh(new T.IcosahedronGeometry(.068,0),
     new T.MeshLambertMaterial({color:0xe8b463}));
   heldFood.visible=false;
@@ -504,11 +484,18 @@ export function traveler() {
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
   let currentLook=-1,currentRig,removed=false,seatedOnWheels=false;
+  function releaseRig(){
+    if(!currentRig)return;
+    mixer.stopAllAction();
+    mixer.uncacheRoot(currentRig);
+    currentRig.getObjectByName("outfit").skeleton.dispose();
+    root.remove(currentRig);
+  }
   function changeLook(look){
     currentLook=look;
     dressed(look).then(template=>{
     if(currentLook!==look||removed)return;
-    if(currentRig){mixer.stopAllAction();mixer.uncacheRoot(currentRig);root.remove(currentRig)}
+    releaseRig();
     const scene=cloneRig(template.scene),clips=template.clips;
     currentRig=scene;seatedOnWheels=false;accents.length=arms.length=legs.length=0;
     for(const side of ["r","l"])arms.push({
@@ -520,6 +507,16 @@ export function traveler() {
       legs.push({tip,rest:tip.getWorldQuaternion(new T.Quaternion()),
         joints:["lowerleg","upperleg"].map(name=>scene.getObjectByName(name+side))});
     }
+    for(const [i,suffix] of ["r","l"].entries()){
+      const palm=new T.Object3D();
+      palm.position.set(0,.072,-.029);
+      scene.getObjectByName("hand"+suffix).add(palm);
+      arms[i].palm=palm;
+    }
+    body=scene.getObjectByName("outfit");
+    outfitViews=template;
+    eyes=scene.getObjectByName("eyes");
+    smile=scene.getObjectByName("smile");
     arms[0].tip.add(heldFood);
     for (const name of ["head", "upperarml", "upperarmr", "upperlegl", "lowerlegl", "upperlegr", "lowerlegr", "chest", "footl", "footr", "lowerarmr", "lowerarml"]) {
       const bone = scene.getObjectByName(name);
@@ -595,6 +592,7 @@ export function traveler() {
       weights.Idle+=still;
     }
     clock += dt;
+    facialPose(eyes,smile,clock,currentLook);
     if (actions) {
       // Mount the avatar in its seated pose on the same frame as the seat transform.
       const poseGain=transfer || ((s.driving||s.cycling) && !seatedOnWheels)?1:gain;
@@ -683,6 +681,11 @@ export function traveler() {
       "YXZ",
     );
   }
+  function perspective(first){
+    if(!body)return;
+    body.geometry=first?outfitViews.hands:outfitViews.whole;
+    eyes.visible=smile.visible=!first;
+  }
   function tossPose(s,t){
     heldFood.visible=Boolean(s.toss && !s.toss.released);
     if(!s.toss||!arms.length)return;
@@ -727,12 +730,50 @@ export function traveler() {
     }
     if(accents.length)accents[7].bone.rotateY((punch.hand===0?1:-1)*.38*strike);
   }
-  // A point just in front of the lips, in world coordinates, and a nod for chewing.
-  function mouth(out){
-    if(!accents.length)return root.localToWorld(out.set(0,1.42,.24));
-    accents[0].bone.updateWorldMatrix(true,false);
-    return accents[0].bone.localToWorld(out.set(0,.075,.235));
+  const forearm=new T.Vector3();
+  function reachHand(index,target){
+    const arm=arms[index];
+    if(!arm)return;
+    const [elbow,shoulder]=arm.joints,space=shoulder.parent;
+    arm.palm.getWorldPosition(forearm);
+    elbow.worldToLocal(forearm);
+    space.worldToLocal(axis.copy(target)).sub(shoulder.position);
+    const a=elbow.position.length(),b=forearm.length();
+    const d=T.MathUtils.clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
+    axis.normalize();
+    // Both elbows hang out and down. An explicit pole keeps them from
+    // inverting as the marshmallow is transferred across the body.
+    space.worldToLocal(root.localToWorld(pole.set(index?.74:-.74,-1,-.51)));
+    space.worldToLocal(root.getWorldPosition(jointPosition));
+    pole.sub(jointPosition).addScaledVector(axis,-pole.dot(axis)).normalize();
+    const along=(d*d+a*a-b*b)/(2*d);
+    bend.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+    aimBone(shoulder,elbow,bend);
+    shoulder.worldToLocal(bend.copy(target)).sub(elbow.position);
+    turn.setFromUnitVectors(forearm.normalize().applyQuaternion(elbow.quaternion),bend.normalize());
+    elbow.quaternion.premultiply(turn);
   }
-  function nod(angle){accents[0]?.bone.rotateX(angle)}
-  return { root, update, stroke, reachOar, reachFoot, tossPose,fightPose,mouth,nod,dispose(){removed=true;mixer?.stopAllAction();heldFood.geometry.dispose();heldFood.material.dispose()} };
+  function taste(pose){
+    if(!smile)return;
+    const {savor,push,chew,swallow,pinch,rest}=pose;
+    facialPose(eyes,smile,clock,currentLook,pose);
+    const active=pinch*(1-rest);
+    // Relax the ankles and let the short legs swing above the sloping bank.
+    const swing=.133*Math.sin(pose.cookedFor*3.67+Math.max(0,pose.u)*3.67+.5*currentLook);
+    accents[4].bone.rotateX(.032+swing);
+    accents[6].bone.rotateX(.03-swing);
+    accents[8].bone.rotateX(.364-swing*.32);
+    accents[9].bone.rotateX(.364+swing*.32);
+    accents[7].bone.rotateX(.123-.073*savor+.038*push);
+    accents[7].bone.rotateZ(-.036*active);
+    accents[0].bone.rotateY(.134*active);
+    accents[0].bone.rotateX(.216-.139*savor+.074*push+.043*chew-.077*swallow);
+    accents[0].bone.rotateZ(-.034*savor);
+    root.updateWorldMatrix(true,true);
+  }
+  function mouth(out){
+    if(!smile)return root.localToWorld(out.set(0,1.42,.24));
+    return smile.localToWorld(out.set(0,0,.012));
+  }
+  return { root, update, perspective, stroke, reachOar, reachFoot, tossPose,fightPose,mouth,taste,reachHand,dispose(){removed=true;releaseRig();starGeometry.dispose();starMaterial.dispose();heldFood.geometry.dispose();heldFood.material.dispose()} };
 }

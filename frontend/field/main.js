@@ -92,6 +92,7 @@ const view = $("#view"),
 view.onclick = () => {
   view.blur();
   s.first = !s.first;
+  if(s.camp){s.yaw=s.first?0:-2.14;s.pitch=-.08;s.zoom=0}
   view.textContent = (s.first ? "Third" : "First") + " person · V";
 };
 function globeView() {

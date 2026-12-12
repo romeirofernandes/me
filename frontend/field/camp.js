@@ -1,11 +1,12 @@
 import * as T from "three";
+import {kettle,campAir} from "./kettle.js";
 import {firewood} from "./firewood.js";
 import {firelight} from "./firelight.js";
 import {model} from "./landscape.js";
 import {ground} from "./island.js";
-import {hearth,campSeat,roomPoint,plotPoint,obstacle} from "./places.js";
+import {campSkewer} from "./roasting.js";
+import {hearth,plotPoint,obstacle} from "./places.js";
 
-const stickStart=new T.Vector3(-.23,.83,-1.22);
 export function campfire(){
   const root=new T.Group(), floor=ground(hearth.x,hearth.z);
   const rise=(x,z)=>{const p=plotPoint(hearth,x,z);return ground(p.x,p.z)-floor};
@@ -88,17 +89,6 @@ export function campfire(){
       beam([.66,.86,z],[.54,1.08,z],.024,"#8a7150");
     }
     beam([.58,1.01,-.52],[.58,1.04,.86],.027,"#685039");
-    beam([.58,1.02,.20],[.58,.85,.20],.012,"#45433b");
-    const cx=.58,cz=.20,cy=.56;
-    p("oval",cx,cy,cz,.185,.20,.175,"#374c50");
-    p("rod",cx,cy+.13,cz,.16,.065,.16,"#577073");
-    p("oval",cx,cy+.17,cz,.172,.041,.172,"#829292");
-    p("oval",cx,cy+.225,cz,.043,.03,.043,"#483e32");
-    for(let j=0;j<10;j++){
-      const a=Math.PI*j/10,b=a+Math.PI/10;
-      beam([cx+.175*Math.cos(a),cy+.08+.22*Math.sin(a),cz],
-        [cx+.175*Math.cos(b),cy+.08+.22*Math.sin(b),cz],.011,"#999183");
-    }
     for(const [x,z] of [[.85,-.4],[.85,.74]]){
       const pos=plotPoint(hearth,x,z);obstacle(pos.x,pos.z,floor,.15,.15,1.08,{house:hearth,x,z});
     }
@@ -123,81 +113,18 @@ export function campfire(){
   root.add(new T.Mesh(blanketGeometry,new T.MeshStandardMaterial({map:clothMap,roughness:1,side:T.DoubleSide})));
   obstacle(hearth.x,hearth.z,floor-.18,1.55,1.45,.72);
   const fire=firelight();root.add(fire.flame,fire.plume);
-  const sparks=new T.BufferGeometry(), dots=new T.Float32BufferAttribute(new Float32Array(30),3);
-  sparks.setAttribute("position",dots);
-  const embers=new T.Points(sparks,new T.PointsMaterial({color:0xffac61,size:.024,transparent:true,opacity:.85}));
-  root.add(embers);
+  fire.flame.scale.set(1,.878,.74);
+  fire.flame.position.set(0,.816,.069);
+  const air=campAir(fire.clock);
+  root.add(kettle(),air);
   const light=new T.PointLight(0xffb16c,8,9);light.position.y=.85;root.add(light);
-  const createSkewer=()=>campSkewer(root,rise(0,-1.45));
+  const createSkewer=()=>campSkewer(root);
   const local=createSkewer();
   function update(s,t,quality){
     fire.samples.value=quality.fireSamples;
-    for(let i=0;i<dots.count;i++){
-      const f=(t*.54+i*.731)%1,a=i*2.4+t*.6;
-      dots.setXYZ(i,Math.cos(a)*(.1+f*.22),.36+f*(.64+i*.039),Math.sin(a)*.22);
-    }
-    dots.needsUpdate=true;
     fire.clock.value=t;
     light.intensity=7.4+.72*Math.sin(t*6)+.48*Math.cos(t*9);
     local.root.visible=!!s.camp;
   }
-  return {root,update,hold:local.hold,grip:local.grip,createSkewer};
-}
-
-function campSkewer(root,seatRise){
-  const skewer=new T.Group(),wood=new T.Mesh(new T.CylinderGeometry(.012,.019,1.18,8),new T.MeshLambertMaterial({color:0x966b43}));
-  wood.position.y=.59;skewer.add(wood);
-  const sweet=new T.Mesh(new T.CapsuleGeometry(.067,.075,5,14),new T.MeshLambertMaterial({color:0xffead2}));
-  sweet.position.y=1.06;skewer.add(sweet);root.add(skewer);
-  const up=new T.Vector3(0,1,0),direction=new T.Vector3();
-  const grip=new T.Object3D();skewer.add(grip);
-  const roastDir=new T.Vector3(.21,-.23,.97).normalize(),eatDir=new T.Vector3(.12,.38,-.92).normalize();
-  const mouth=new T.Vector3(), tip=new T.Vector3(), roastTip=new T.Vector3();
-  const raw=new T.Color(0xfff1df),golden=new T.Color(0xdfa365),charred=new T.Color(0x7d5232);
-  const bites=[.95,1.55,2.15];
-  // Seconds since the first bite, mapped to how far the stick has come up, the bites taken and the chewing.
-  function eating(s,t){
-    if(!s.camp||s.camp.bite===null)return {lift:0,taken:0,chew:0,push:0};
-    const u=t-s.camp.bite;
-    const lift=T.MathUtils.smoothstep(u,0,.75)*(1-T.MathUtils.smoothstep(u,2.75,3.4));
-    let taken=0,push=0;
-    for(const at of bites){
-      const k=u-at;
-      if(k>0)taken++;
-      push=Math.max(push,Math.exp(-(((k+.06)/.11)**2)));
-    }
-    const chew=u>bites[0]&&u<3.2?.5+.5*Math.sin((u-bites[0])*15):0;
-    return {lift,taken,chew:chew*(1-T.MathUtils.smoothstep(u,2.8,3.2)),push};
-  }
-  // The skewer is posed after the explorer, so the bite lands on the actual mouth.
-  function hold(s,t,head){
-    if(!s.camp)return 0;
-    const {lift,taken,chew,push}=eating(s,t);
-    const cooked=T.MathUtils.clamp((t-s.camp.start)/3.2,0,1),burnt=T.MathUtils.smoothstep(t-s.camp.start,7,12);
-    sweet.material.color.copy(raw).lerp(golden,cooked).lerp(charred,burnt*.75);
-    const left=1-taken/bites.length;
-    sweet.visible=left>.01;
-    sweet.scale.set(1,Math.max(.05,left),1);
-    sweet.position.y=1.06-.075*(1-left);
-    root.updateWorldMatrix(true,false);
-    root.worldToLocal(mouth.copy(head));
-    const [east,north]=roomPoint(campSeat,s.x,s.z);
-    roastTip.copy(stickStart).addScaledVector(roastDir,1.06);
-    roastTip.x+=east;roastTip.z+=north-.5;
-    roastTip.y+=seatRise+.03*Math.sin(t*1.7);
-    tip.copy(roastTip).lerp(mouth,lift);
-    tip.addScaledVector(eatDir,-.07*(1-push)*lift+.02*push*lift);
-    tip.y+=.22*Math.sin(Math.PI*Math.min(1,lift))*(1-lift);
-    direction.copy(roastDir).lerp(eatDir,lift).normalize();
-    skewer.position.copy(tip).addScaledVector(direction,-(sweet.position.y));
-    // Choke up on the stick so the hand stays within reach while eating.
-    grip.position.y=.52*lift;
-    skewer.quaternion.setFromUnitVectors(up,direction);
-    return .16*chew+.1*push*lift;
-  }
-  function dispose(){
-    skewer.removeFromParent();
-    for(const part of [sweet,wood]){part.geometry.dispose();part.material.dispose()}
-  }
-  return {root:skewer,grip,hold,dispose};
+  return {root,update,local,createSkewer};
 }

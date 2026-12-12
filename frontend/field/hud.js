@@ -1,3 +1,4 @@
+import {eatingDuration} from "./eating.js";
 import {cycleExit} from "./cycling.js";
 import { approach, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
@@ -123,12 +124,12 @@ function updateHud(hour) {
        view.textContent="First person · V";clear();
      };
    }else if(s.camp.bite!==null){
-     const done=now-s.camp.bite>3.4;
+     const done=now-s.camp.bite>=eatingDuration;
      message=done?"Gooey. Move to leave the log.":"Mmm.";
      prompt=done?"Toast another · E":"";
      action=done?()=>{s.camp.start=performance.now()/1000;s.camp.bite=null}:null;
    }else{
-     message=now-s.camp.start<3?"Hold it over the embers. Move to stand up.":"Golden brown. Move to stand up.";
+     message=now-s.camp.start<3?"Hold it over the embers. Move to stand up.":now-s.camp.start>9?"A little charred. Move to stand up.":"Golden brown. Move to stand up.";
      prompt=now-s.camp.start<3?"":"Eat marshmallow · E";
      action=prompt?()=>{s.camp.bite=performance.now()/1000}:null;
    }

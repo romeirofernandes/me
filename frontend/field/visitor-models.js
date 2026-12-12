@@ -69,8 +69,7 @@ export function visitorModels(world,trucks,camp,boats,jet,bikes){
       m.actor.fightPose(pose,t);
       if(p.camp){
         m.skewer??=camp.createSkewer();
-        m.actor.nod(m.skewer.hold(p,t,m.actor.mouth(hand)));
-        m.actor.reachOar(0,m.skewer.grip.getWorldPosition(hand));
+        m.skewer.hold(p,t,m.actor);
       }else if(m.skewer){m.skewer.dispose();m.skewer=null}
       if(pose.driving){
         poseJeepOccupant(m.actor,trucks[v.id],p.seat,transfer?.progress);
