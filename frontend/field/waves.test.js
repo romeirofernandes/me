@@ -79,3 +79,24 @@ test("stepping out onto open water and diving through a passing crest",()=>{
   swim(3,"Space");swim(5);
   assert.ok(Math.abs(s.surface-s.y-1.33)<.04);
 });
+
+test("one prevailing swell keeps a regular interval and bounded slope around the globe",async()=>{
+  const {plotPoint}=await import("./places.js");
+  const dt=1/30;
+  for(const [x,z] of [[92,-2],[68,0],[-61,-50],[51,54],[136,-32],[110,-67]]){
+    const east=plotPoint({x,z},.08,0),north=plotPoint({x,z},0,.08);
+    let prior=waveHeight(x,z,0,20),lastCrossing=null,crossings=0;
+    for(let i=1;i<=60/dt;i++){
+      const t=i*dt,h=waveHeight(x,z,t,20);
+      const slope=Math.hypot(waveHeight(east.x,east.z,t,20)-h,waveHeight(north.x,north.z,t,20)-h)/.08;
+      assert.ok(slope<.34,"no abrupt ridges");
+      assert.ok(Math.abs(h-prior)/dt<1.72,"continuous vertical motion");
+      if(prior<0 && h>=0){
+        if(lastCrossing!==null)assert.ok(t-lastCrossing>3.2 && t-lastCrossing<4);
+        lastCrossing=t;crossings++;
+      }
+      prior=h;
+    }
+    assert.ok(crossings>=16 && crossings<=18);
+  }
+});

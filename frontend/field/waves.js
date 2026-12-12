@@ -1,25 +1,24 @@
-import { ground } from "./island.js";
-import { radius } from "./planet.js";
-import { pond } from "./pond.js";
+import {ground} from "./island.js";
+import {radius} from "./planet.js";
+import {pond} from "./pond.js";
 
-// Project travelling waves through the sphere. This keeps the surface continuous
-// across the date line and avoids squeezing wavelengths near either pole.
-const tau = 2 * Math.PI, period = 256;
-const spectrum = [
+const tau=2*Math.PI,period=256;
+// Distance *along* the surface keeps crests evenly spaced all the way
+// across the ocean. The two ends of each great circle lie inland, with
+// the secondary trains only slightly offset from the prevailing wind.
+const spectrum=[
   // direction, wavelength (m), amplitude (m), starting phase
-  [[.87, .16, .48], 15, .54, 0],
-  [[.44, -.82, -.36], 10.4, .28, 1.75],
-  [[-.4, .24, .88], 7.2, .14, 4.8],
-  [[.68, .72, -.25], 5.5, .071, 2.7],
-].map(([direction, length, height, phase]) => {
-  const k = tau / length, scale = k / Math.hypot(...direction);
-  // Round to an integral number of cycles so the shader clock can safely wrap.
-  const speed = Math.round(Math.sqrt(9.81 * k) * period / tau) * tau / period;
-  return { axis:direction.map(v => v * scale), speed, height, phase };
+  [[-.4,.764,.51],19.8,.609,.3],
+  [[-.5,.801,.33],14.9,.136,1.84],
+  [[-.311,.75,.578],11.7,.062,3.4],
+  [[-.437,.78,.444],8.6,.026,5.23],
+].map(([direction,length,height,phase])=>{
+  const k=tau/length,scale=1/Math.hypot(...direction);
+  // The room clock wraps after an integral number of cycles.
+  const speed=Math.round(Math.sqrt(9.81*k)*period/tau)*tau/period;
+  return {axis:direction.map(v=>v*scale),k,speed,height,phase};
 });
 
-// Animals use cycles in hundredths of a radian. Keep time small enough
-// for shader floats and continuous when the room clock rolls over.
 export function habitatTime(s,t) {
   return ((s.seaEpoch ?? performance.timeOrigin / 1000) + t) % (400*Math.PI);
 }
@@ -28,47 +27,49 @@ export function oceanTime(s, t) {
   return ((s.seaEpoch ?? performance.timeOrigin / 1000) + t) % period;
 }
 
-function smooth(a, b, x) {
-  const f = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return f * f * (3 - 2 * f);
+function smooth(a,b,x){
+  const f=Math.max(0,Math.min(1,(x-a)/(b-a)));
+  return f*f*(3-2*f);
 }
 
-export function waveHeight(x, z, time, depth = -ground(x,z)) {
-  if (depth <= 0 || Math.hypot(x - pond.x, z - pond.z) < 14) return 0;
-  const lon = x / radius, lat = z / radius, r = radius * Math.cos(lat);
-  const east = r * Math.sin(lon), up = r * Math.cos(lon), north = radius * Math.sin(lat);
-  let h = 0;
-  for (const {axis, height, speed, phase} of spectrum) {
-    const a = axis[0]*east + axis[1]*up + axis[2]*north - speed*time + phase;
-    const y = Math.sin(a);
-    // The second harmonic narrows the crests and rounds the troughs.
-    h += height * (y + .13 * (2*y*y - 1));
+export function waveHeight(x,z,time,depth=-ground(x,z)){
+  if(depth<=0 || Math.hypot(x-pond.x,z-pond.z)<14)return 0;
+  const lon=x/radius,lat=z/radius,r=Math.cos(lat);
+  const east=r*Math.sin(lon),up=r*Math.cos(lon),north=Math.sin(lat);
+  let h=0;
+  for(const {axis,k,height,speed,phase} of spectrum){
+    const dot=axis[0]*east+axis[1]*up+axis[2]*north;
+    const arc=radius*Math.asin(Math.max(-1,Math.min(1,dot)));
+    const y=Math.sin(k*arc-speed*time+phase);
+    h+=height*(y+.061*(2*y*y-1));
   }
-  return h * (.22*smooth(0,1,depth) + .78*smooth(.6,5.4,depth));
+  return h*(.16*smooth(0,1.4,depth)+.84*smooth(.72,7.9,depth));
 }
 
-// Generate the shader and the physics from the same spectrum. The derivative
-// gives continuous normals even when a wave spans only a few triangles.
-const gl = n => n.toFixed(9);
-export const swellShader = `
+const gl=n=>n.toFixed(9);
+export const windAxis=`vec3(${spectrum[0].axis.map(gl)})`;
+export const swellShader=`
   uniform float tide;
   uniform sampler2D seabed;
   varying vec3 swellSlope;
   varying float swell;
-  void wave(vec3 k, float speed, float height, float phase) {
-    float a = dot(k,position) - speed*tide + phase;
-    float y = sin(a);
-    swell += height * (y + .13 * (2.*y*y - 1.));
-    swellSlope += k * height * cos(a) * (1. + .52*y);
+  void wave(vec3 axis,float k,float speed,float height,float phase){
+    float latitude=clamp(dot(axis,normal),-1.,1.);
+    float arc=${gl(radius)}*asin(latitude);
+    float a=k*arc-speed*tide+phase;
+    float y=sin(a);
+    swell+=height*(y+.061*(2.*y*y-1.));
+    vec3 tangent=(axis-normal*latitude)*inversesqrt(max(.0001,1.-latitude*latitude));
+    swellSlope+=tangent*k*height*cos(a)*(1.+.244*y);
   }
   void displace(){
-    vec2 chart = vec2(atan(normal.x,normal.y)/6.2831853+.5,asin(clamp(normal.z,-1.,1.))/3.1415927+.5);
-    float depth = texture2D(seabed,chart).r;
-    float gain = (.22*smoothstep(0.,1.,depth)+.78*smoothstep(.6,5.4,depth))
-       * step(14., length((chart-.5)*vec2(6.2831853,3.1415927)*${gl(radius)} - vec2(${gl(pond.x)},${gl(pond.z)})));
-    swell = 0.;
-    swellSlope = vec3(0.);
-    ${spectrum.map(w => `wave(vec3(${w.axis.map(gl)}), ${gl(w.speed)}, ${gl(w.height)}, ${gl(w.phase)});`).join("\n    ")}
-    swell *= gain;
-    swellSlope *= gain;
+    vec2 chart=vec2(atan(normal.x,normal.y)/6.2831853+.5,asin(clamp(normal.z,-1.,1.))/3.1415927+.5);
+    float depth=texture2D(seabed,chart).r;
+    float gain=(.16*smoothstep(0.,1.4,depth)+.84*smoothstep(.72,7.9,depth))
+      *step(14.,length((chart-.5)*vec2(6.2831853,3.1415927)*${gl(radius)}-vec2(${gl(pond.x)},${gl(pond.z)})));
+    swell=0.;
+    swellSlope=vec3(0.);
+    ${spectrum.map(w=>`wave(vec3(${w.axis.map(gl)}),${gl(w.k)},${gl(w.speed)},${gl(w.height)},${gl(w.phase)});`).join("\n    ")}
+    swell*=gain;
+    swellSlope*=gain;
   }`;
