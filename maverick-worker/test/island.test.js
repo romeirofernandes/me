@@ -350,3 +350,21 @@ test("a jab lands on an explorer in front, dazes them and the third in a row kno
   assert.equal(seen.filter(([to,m])=>to==="c"&&m.type==="punch").at(-1)[1].to,null);
   clearInterval(room.timer);
 });
+
+test("a jet shares bounded bank with observers and clears it on touchdown",()=>{
+  const room=new IslandRoom(), messages=[];
+  const socket={send:raw=>messages.push(JSON.parse(raw))};
+  const peer={p:{id:"pilot",seat:-1,vehicle:null,x:0,y:8,z:-15},messages:0,seen:Date.now()};
+  room.peers.set(socket,peer);
+  const send=data=>room.message(socket,peer,JSON.stringify(data));
+  send({type:"join",name:"Pilot",look:0});
+  send({type:"move",x:10,z:20,y:30,facing:1,mode:"jet",bank:5});
+  room.tick();
+  const pilot=messages.at(-1).players[0];
+  assert.equal(pilot.mode,"jet");
+  assert.equal(pilot.bank,.8);
+  send({type:"move",x:10,z:20,y:4,facing:1,mode:"walk"});
+  assert.equal(peer.p.mode,"walk");
+  assert.equal(peer.p.bank,undefined);
+  room.drop(socket);
+});

@@ -91,7 +91,7 @@ export function islandSession(s,onSeat,onLost){
         s.dial=m.hour??null;
       }else if(m.type==="impact"){
         showImpact(m);
-      }else if(m.type==="nudge"&&!s.vehicle){
+      }else if(m.type==="nudge"&&!s.vehicle&&!s.flight){
         s.x=m.x;s.z=m.z;
       }else if(m.type==="state"){
         status.textContent=m.players.length===1?"You have the island to yourself":m.players.length+" explorers on the island";
@@ -130,7 +130,7 @@ export function islandSession(s,onSeat,onLost){
       swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz),
-      mode:s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
+      bank:s.flight?.bank,mode:s.flight?"jet":s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
       push:pushed&&s.vehicle&&s.seat===0?(({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold})=>({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold}))(pushed.car):undefined,
       drive:s.vehicle&&s.seat===0?(proposal.kind==="balloon"?{...proposal,burner:!!s.burner}:proposal):undefined});
   }

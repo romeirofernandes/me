@@ -94,7 +94,7 @@ export function createWorld(canvas, sites, collections) {
  const butterflies=gardenButterflies();
  world.add(...butterflies.sprites);
  const camp=campfire();world.add(camp.root);
- const visitors=visitorModels(world,trucks,camp,boats);
+ const visitors=visitorModels(world,trucks,camp,boats,jet.remoteModel);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;

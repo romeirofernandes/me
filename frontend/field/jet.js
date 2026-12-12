@@ -112,7 +112,13 @@ export function createJet() {
     wheel.position.set(x,-.45,z);strut.position.set(x,-.27,z);
     gear.add(wheel,strut);
   }
-  return {root,update(s,t){
+  // Remote jets share the local geometry and materials, without extra effects.
+  function remoteModel(){
+    const model=new T.Group();
+    model.add(hull.clone(),glass.clone());
+    return model;
+  }
+  return {root,remoteModel,update(s,t){
     const f=s.flight, pad=s.parked;
     root.visible=!!(pad || f&&!s.first);
     if(!root.visible)return;

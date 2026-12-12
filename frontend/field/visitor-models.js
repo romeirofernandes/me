@@ -17,11 +17,11 @@ function nameTag(name){
   sprite.scale.set(2.48,.43,1);return sprite;
 }
 const hand=new T.Vector3();
-export function visitorModels(world,trucks,camp,boats){
+export function visitorModels(world,trucks,camp,boats,remoteModel){
   const models=new Map();
   function remove(id,m){
     m.skewer?.dispose();
-    m.actor.root.parent.removeFromParent();m.actor.dispose();
+    m.root.parent.removeFromParent();m.actor?.dispose();
     m.tag?.material.map.dispose();m.tag?.material.dispose();models.delete(id);
   }
   return {update(s,t,dt){
@@ -29,13 +29,23 @@ export function visitorModels(world,trucks,camp,boats){
     for(const p of s.visitors.values()){
       let m=models.get(p.id);
       if(course(s,p).distance>55){if(m)remove(p.id,m);continue}
+      const flying=p.mode==="jet";
+      if(m && m.flying!==flying){remove(p.id,m);m=null}
       if(!m){
-        const actor=traveler();m={actor,anchor:mobileAnchor(world,actor.root)};
+        const actor=flying?null:traveler();
+        const root=flying?remoteModel():actor.root;
+        m={actor,root,flying,anchor:mobileAnchor(world,root)};
         models.set(p.id,m);
       }
       if(m.name!==p.name){
         if(m.tag){m.tag.removeFromParent();m.tag.material.map.dispose();m.tag.material.dispose()}
-        m.name=p.name;m.tag=nameTag(p.name);m.tag.position.y=2.25;m.actor.root.add(m.tag);
+        m.name=p.name;m.tag=nameTag(p.name);m.tag.position.y=2.25;m.root.add(m.tag);
+      }
+      if(flying){
+        m.root.position.set(p.x,p.y,p.z);
+        m.root.rotation.set(0,p.facing,p.bank||0,"YXZ");
+        m.anchor();
+        continue;
       }
       const v=s.fleet[p.vehicle];
       const transfer=v && v.kind!=="balloon" && Number.isFinite(p.climb)?{progress:p.climb}:null;

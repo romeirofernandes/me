@@ -4,7 +4,7 @@ import {wrap} from "./planet.js";
 
 const playbackDelay=.18;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-const linear=["y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
+const linear=["bank","y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
 const angular=["heading","facing","phase"];
 
 function queuePose(history,time,pose){

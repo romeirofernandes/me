@@ -233,7 +233,7 @@ export class IslandRoom {
           }
           for(const target of this.peers.values()){
             const walker=target.p;
-            if(!target.ready || walker.vehicle || walker.mode==="sleep" || now<(target.bumpUntil||0))continue;
+            if(!target.ready || walker.vehicle || walker.mode==="sleep" || walker.mode==="jet" || now<(target.bumpUntil||0))continue;
             const shove=pedestrianShove(before,v,walker);
             if(!shove)continue;
             target.bumpUntil=now+1900;
@@ -255,7 +255,7 @@ export class IslandRoom {
     }else if(v)Object.assign(p,onboardPoint(v,p.seat));
     else {
       Object.assign(p,{x:m.x,y:m.y,z:m.z});
-      for(const other of this.peers.values())if(other!==peer&&other.ready)separate(p,other.p,.58);
+      for(const other of this.peers.values())if(other!==peer&&other.ready&&m.mode!=="jet"&&other.p.mode!=="jet")separate(p,other.p,.58);
       // A short trail lets a punch land where the attacker saw the target.
       (peer.trail??=[]).push({x:p.x,y:p.y,z:p.z,at:Date.now()});
       if(peer.trail.length>12)peer.trail.shift();
@@ -264,7 +264,9 @@ export class IslandRoom {
     p.facing=Number.isFinite(m.facing)?m.facing:0;
     p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
     p.sampleTime=sampleTime;
-    p.mode=v?v.kind:["walk","swim","sit","sleep","jump"].includes(m.mode)?m.mode:"walk";
+    p.mode=v?v.kind:["walk","swim","sit","sleep","jump","jet"].includes(m.mode)?m.mode:"walk";
+    if(p.mode==="jet" && Number.isFinite(m.bank))p.bank=Math.max(-.8,Math.min(.8,m.bank));
+    else delete p.bank;
     if(p.mode==="swim"){
       p.swimPitch=Number.isFinite(m.swimPitch)?Math.min(2.3,Math.max(0,m.swimPitch)):0;
       p.swimLift=Number.isFinite(m.swimLift)?Math.min(1.1,Math.max(0,m.swimLift)):0;
@@ -273,13 +275,13 @@ export class IslandRoom {
   }
   punch(peer,m){
     const now=Date.now(),p=peer.p;
-    if(p.vehicle||["sleep","swim","sit"].includes(p.mode)||now-(peer.punched??0)<350||now<(peer.dazedUntil??0))return;
+    if(p.vehicle||["sleep","swim","sit","jet"].includes(p.mode)||now-(peer.punched??0)<350||now<(peer.dazedUntil??0))return;
     peer.punched=now;
     const hand=m.hand===1?1:0;
     let best=null;
     for(const target of this.peers.values()){
       const q=target.p;
-      if(target===peer||!target.ready||q.vehicle||q.mode==="sleep")continue;
+      if(target===peer||!target.ready||q.vehicle||q.mode==="sleep"||q.mode==="jet")continue;
       // Test the latest pose and the last third of a second, so lag favours the puncher.
       const poses=[q,...(target.trail??[]).filter(pose=>now-pose.at<=350)];
       for(const pose of poses){

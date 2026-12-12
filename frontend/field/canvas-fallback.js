@@ -451,6 +451,7 @@ export function render(canvas, s, sites, t, hour) {
     add(v.x,v.y,v.z,balloon?sprites.balloon:jeep?sprites.jeep:sprites.skiff,balloon?12:jeep?2:1.25);
   }
   function explorer(p,label){
+    if(p.mode==="jet"){add(p.x,p.y,p.z,plane,3.5,label);return}
     let img=sprites.explorer,height=1.7;
     if(p.swimming || p.mode==="swim"){img=sprites.swimmer;height=.8}
     const kind=(p===s?s.vehicle:s.fleet[p.vehicle])?.kind;
