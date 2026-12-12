@@ -11,7 +11,7 @@ export function islandSounds(button){
   const voices={};
   let last=null;
   function label(){
-    button.textContent=(muted?"Effects off":"Effects on")+" · K";
+    button.textContent=muted?"Effects off":"Effects on";
     button.setAttribute("aria-pressed",String(!muted));
     if(master)master.gain.setTargetAtTime(muted||document.hidden?0:.55,ctx.currentTime,.03);
   }

@@ -13,7 +13,6 @@ import {chart} from "./navigation.js";
 import { ground } from "./island.js";
 
 import { sites,collections } from "./content.js";
-import { hideKeyHintsOnTouch } from "./touch-hints.js";
 import { restoreSpot,keepSpot,keepSpotOnLeave } from "./spot.js";
 import { createBoarding } from "./boarding.js";
 import { mountLetter } from "./letter.js";
@@ -23,7 +22,6 @@ import { createStep } from "./movement.js";
 import { createHud } from "./hud.js";
 
 const $ = (s) => document.querySelector(s);
-hideKeyHintsOnTouch();
 const sounds=islandSounds($("#effects"));
 const canvas = $("canvas");
 const keys = new Set();
@@ -93,13 +91,14 @@ view.onclick = () => {
   view.blur();
   if(s.flight?.transfer)return;
   s.first = !s.first;
+  if(s.first)s.zoom=0;
   if(s.camp){s.yaw=s.first?0:-2.14;s.pitch=-.08;s.zoom=0}
-  view.textContent = (s.first ? "Third" : "First") + " person · V";
+  hud.updateView();
 };
 function globeView() {
   if(s.flight?.transfer)return;
   s.first = false;
-  view.textContent = "First person · V";
+  hud.updateView();
   s.zoom = s.zoom > 12 ? 0 : 85;
 }
 $("#globe").onclick = globeView;
@@ -167,7 +166,7 @@ $("#return-home").onclick=()=>{
     camp:null,basketStep:null,vehicleStep:null,dismounting:false,stumble:null,knock:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,cycling:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
 
 
-  view.textContent="First person · V";help.close();hud.update(new Date().getHours());
+  help.close();hud.update(new Date().getHours());
 };
 const letter=mountLetter({clear,sounds});
 visit.addEventListener("click",e=>{if(visit.dataset.letter){e.preventDefault();letter.open()}});
@@ -272,7 +271,7 @@ canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () =
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) clear();
 });
-const step=createStep({s,keys,stick,touch,session,exitVehicle,dazed});
+const step=createStep({s,keys,stick,session,exitVehicle,dazed});
 const hud=createHud({s,session,touch,clear,updateMap});
 let last = 0,
   acc = 0,

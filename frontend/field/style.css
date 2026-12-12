@@ -19,15 +19,16 @@ body > canvas {
 header,
 footer {
   position: fixed;
-  left: clamp(12px, 2vw, 32px);
-  right: clamp(12px, 2vw, 32px);
+  left: max(clamp(12px, 2vw, 32px),env(safe-area-inset-left));
+  right: max(clamp(12px, 2vw, 32px),env(safe-area-inset-right));
   pointer-events: none;
 }
 header {
-  top: 16px;
+  top: max(16px,env(safe-area-inset-top));
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  column-gap: 8px;
 }
 header > div,
 footer > small,
@@ -52,6 +53,10 @@ header small {
   color: var(--muted-foreground);
 }
 .instrument {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   display: flex;
   gap: 10px;
   font-variant-numeric: tabular-nums;
@@ -61,7 +66,24 @@ header small {
   color: var(--muted-foreground);
 }
 footer {
-  bottom: 16px;
+  bottom: max(16px,env(safe-area-inset-bottom));
+  right: max(156px,calc(env(safe-area-inset-right) + 132px));
+}
+#instructions {
+  position:fixed;
+  bottom: max(18px,env(safe-area-inset-bottom));
+  right: max(clamp(12px,2vw,32px),env(safe-area-inset-right));
+  z-index: 1;
+}
+/* Keep shortcuts available to assistive tools even when there is no
+   room to print the key next to its label. */
+@media (pointer:fine) and (min-width:641px) {
+  [aria-keyshortcuts]:not(.chart-zoom *) { column-gap: 0; }
+  [aria-keyshortcuts]:not(.chart-zoom *)::after {
+    white-space: pre;
+    content: " · " attr(aria-keyshortcuts);
+  }
+  [aria-keyshortcuts="Escape"]:not(.chart-zoom *)::after { content: " · Esc"; }
 }
 footer small,
 footer p,
@@ -101,8 +123,8 @@ a {
 }
 .map-panel {
   position: fixed;
-  right: clamp(12px, 2vw, 32px);
-  top: 82px;
+  right: max(clamp(12px, 2vw, 32px),env(safe-area-inset-right));
+  top: max(82px,calc(env(safe-area-inset-top) + 48px));
   width: min(192px, 36vw);
   padding: 7px;
   z-index: 2;
@@ -162,7 +184,11 @@ a {
 }
 #joystick, .touch-help { display: none; }
 @media (pointer: coarse), (max-width: 640px) {
-  .keyboard-help { display: none; }
+  :root {
+    --stick: clamp(96px, 26vmin, 120px);
+    --thumb-space: calc(max(16px,env(safe-area-inset-right)) + var(--stick) + 12px);
+  }
+  .keyboard-help, .key-hint { display: none; }
   .touch-help { display: block; }
   #joystick {
     position: fixed;
@@ -170,7 +196,7 @@ a {
     place-items: center;
     bottom: max(16px,env(safe-area-inset-bottom));
     right: max(16px,env(safe-area-inset-right));
-    width: clamp(96px, 26vmin, 120px);
+    width: var(--stick);
     aspect-ratio: 1;
     touch-action: none;
     user-select: none;
@@ -181,17 +207,82 @@ a {
   aside {
     display: none;
   }
+  #instructions {
+    bottom: calc(max(16px,env(safe-area-inset-bottom)) + var(--stick) + 9px);
+  }
+  footer { right: var(--thumb-space); }
+  .controls { gap: 7px; }
+  .controls > :is(button,a), header > :is(button,a), #instructions, #expand {
+    min-height: 36px;
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .controls > :is(button,a) {
+    max-width: 100%;
+    height: auto;
+    padding-block: 6px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  footer :is(small,p) { font-size: 12px; }
+  header #identity { margin-left: auto; }
+  header { top: max(10px,env(safe-area-inset-top)); }
+  body > .map-panel {
+    top: calc(max(10px,env(safe-area-inset-top)) + 44px);
+    width: clamp(102px,32vw,156px);
+    padding: 5px;
+  }
+  body > .map-panel #expand { margin-bottom: 5px; }
+  body > .map-panel #route-status { font-size: 11px; }
+}
+@media (max-width: 640px), (pointer:coarse) and (max-height:540px) {
+  /* Keep instructions above the play area so they cannot cover the
+     aircraft, the rider or a thumb steering the stick. */
   footer {
-    right: 150px;
+    top: calc(max(10px,env(safe-area-inset-top)) + 44px);
+    bottom: auto;
+    right: calc(max(12px,env(safe-area-inset-right)) + clamp(102px,32vw,156px) + 10px);
   }
   .controls {
-    gap: 5px;
+    position: fixed;
+    left: max(12px,env(safe-area-inset-left));
+    bottom: max(12px,env(safe-area-inset-bottom));
+    right: var(--thumb-space);
+  }
+  #location, #caption {
+    margin: 0 0 5px;
+    padding: 5px 8px;
+    max-width: min(40ch,100%);
+    font-size: 12px;
+    line-height: 1.35;
+    border-radius: 9px;
+  }
+  body:has(#joystick[data-active]) #caption { visibility: hidden; }
+}
+@media (max-width: 348px) {
+  header > :is(button,a), .controls > :is(button,a), #instructions { padding-inline: 7px; }
+  #location, #caption { font-size: 11px; }
+}
+@media (max-width: 312px) {
+  header .instrument { flex-direction: column; gap: 0; padding-block: 3px; }
+  header > :is(button,a) { padding-inline: 6px; }
+}
+@media (min-width: 641px) and (pointer: fine) and (max-height: 468px) {
+  footer { top: 58px; bottom: auto; }
+  footer :is(small,p) { margin-block: 4px; padding: 4px 8px; font-size: 12px; }
+  .controls { position: fixed; left: 2vw; right: 156px; bottom: 12px; }
+}
+@media (max-height: 468px) {
+  body > .map-panel #chart { display:none; }
+  body > .map-panel { width: auto; padding: 0; background: transparent; box-shadow: none; }
+  body > .map-panel #expand { margin: 0; }
+  body > .map-panel #route-status:not(:empty) {
+    background: var(--surface); max-width: 16ch; padding: 5px; border-radius: 7px;
   }
 }
 @media (max-width: 530px) {
-  header {
-    top: 10px;
-  }
   header > div {
     padding: 6px 8px;
   }
@@ -201,9 +292,6 @@ a {
   .instrument {
     font-size: 10px;
     gap: 5px;
-  }
-  .map-panel {
-    top: 64px;
   }
 }
 
@@ -224,7 +312,8 @@ html.dark[data-surroundings="inside"] {
   padding: 0;
   width: min(720px, calc(100vw - 28px));
   max-height: calc(100dvh - 28px);
-  overflow: clip;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   background: var(--surface);
@@ -301,6 +390,7 @@ html.dark[data-surroundings="inside"] {
     padding: 12px;
   }
   #map-controls {
+    grid-template-columns: minmax(0,1fr);
     gap: 10px;
   }
   .map-actions {
@@ -308,10 +398,6 @@ html.dark[data-surroundings="inside"] {
   }
 }
 
-header{justify-content:flex-start}
-header .instrument{position:absolute;left:50%;transform:translateX(-50%)}
-#instructions{position:fixed;bottom:18px;right:clamp(12px,2vw,32px);z-index:1}
-@media(pointer:coarse),(max-width:640px){#instructions{bottom:calc(max(16px,env(safe-area-inset-bottom)) + clamp(96px,26vmin,120px) + 10px)}}
 #help-dialog,#map-dialog{
   --surface:color-mix(in srgb,var(--field-tone),#1d2024 68%);
   --foreground:#f1f0eb;--muted-foreground:#b9bbb7;
@@ -364,7 +450,8 @@ html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
 #identity-dialog{
   --surface:color-mix(in srgb,var(--field-tone),#1d2024 68%);
   --foreground:#f1f0eb;--muted-foreground:#b9bbb7;
-  margin:auto;width:min(340px,calc(100vw - 24px));padding:20px;overflow:visible;
+  margin:auto;width:min(340px,calc(100vw - 24px));padding:20px;
+  max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;
   color:var(--foreground);background:var(--surface);
   border:1px solid #ffffff21;border-radius:16px;box-shadow:0 16px 70px #0006;
 }
@@ -377,15 +464,21 @@ html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
 #explorer-name:focus{border-color:#ffffff55;background:#ffffff10}
 #explorer-look .glide-select{display:block}
 #explorer-look .glide-select__trigger{width:100%;height:36px;justify-content:space-between;border:1px solid #ffffff20;border-radius:7px}
-#explorer-look .glide-select__menu{background:#2a3031}
+#explorer-look .glide-select__menu{background:#2a3031;max-height:min(36dvh,150px);overflow:auto}
+@media (pointer:coarse),(max-width:640px),(max-height:440px) {
+  #identity-dialog .identity-hint, #identity-dialog .help-heading kbd { display:none; }
+}
+@media (max-height:440px) {
+  #identity-dialog { padding:12px 16px; }
+  #identity-dialog form { gap:7px; }
+  .identity-field { gap:3px; }
+}
 .outfit-option{display:inline-flex;align-items:center;gap:8px}
 .outfit-swatch{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff30}
 #presence{color:var(--muted-foreground);font-size:12px}
 #presence:empty{display:none}
 #identity-dialog .identity-done{justify-self:end;background:#dedfd4;color:#252a28;border-color:transparent;border-radius:7px;min-width:84px}
 #identity-dialog .identity-done:hover{filter:brightness(1.08)}
-header {column-gap:8px}
-@media(max-width:550px){header #identity{position:absolute;right:0}}
 .keyboard-help{display:grid;grid-template-columns:1fr 1fr;gap:18px 32px}
 .keyboard-help h3{margin:0 0 4px;font:600 10.5px/1 var(--font-mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:#8f938c}
 .keyboard-help dl{margin:0}
@@ -509,5 +602,34 @@ header {column-gap:8px}
 @media (pointer:coarse),(max-width:640px) {
   #help-dialog .keyboard-help { display: none; }
   #help-dialog .touch-help dd { flex-shrink: 1; max-width: 60%; }
-  #help-dialog { padding: 16px; }
+  #help-dialog { padding: min(16px,4vw); }
+}
+
+@media (min-width: 520px) and (max-height: 456px) {
+  /* Let a landscape phone use its width for the chart, leaving enough
+     vertical space for the destination list and touch controls. */
+  #map-dialog .map-panel {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(222px,1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 4px 16px;
+    align-items: center;
+  }
+  #map-dialog .map-heading { grid-column: 1/-1; }
+  #map-dialog #chart { width: min(100%,calc(200dvh - 268px)); }
+  #map-dialog #atlas { grid-column: 2; grid-row: 2/4; }
+  #map-dialog #atlas p { font-size: 12px; line-height: 1.2; }
+  #map-dialog #atlas p:has(+ #map-controls .psling) { display: none; }
+  #map-dialog #map-controls { grid-template-columns: minmax(0,1fr); }
+  #map-dialog .map-field { gap: 2px; }
+  #map-dialog .map-actions { gap: 5px; padding-top: 6px; }
+  #map-dialog .map-actions button { padding-inline: 8px; font-size: 12px; }
+  #map-dialog .glide-select__menu { top: calc(100% + 3px); bottom: auto; max-height: min(34dvh,118px); }
+  #map-dialog #route-status { grid-column: 1; margin: 0; }
+}
+@media (max-width: 340px) {
+  #map-dialog h2 { font-size: 17px; }
+  #map-dialog .chart-zoom { gap: 2px; }
+  #map-dialog .chart-zoom button { padding-inline: 6px; }
+  #map-dialog .glide-select__menu { width: calc(100vw - 56px); }
 }

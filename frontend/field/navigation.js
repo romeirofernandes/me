@@ -133,6 +133,7 @@ export function chart(s, mountControls, walkingTrail) {
     atlas = document.querySelector("#atlas"),
     toggle = document.querySelector("#expand");
   const panel=toggle.closest(".map-panel"),dialog=document.querySelector("#map-dialog");
+  const labels=[];
   function expanded(on) {
     if(on&&s.flight?.transfer)return;
     document.querySelector("#atlas p").textContent=s.flight?"Choose one of the five landing pads.":"Choose a landmark or click the map to drop a pin.";
@@ -145,8 +146,10 @@ export function chart(s, mountControls, walkingTrail) {
     if(!on)magnify(1);
     atlas.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
-    toggle.textContent = on ? "Close · Esc" : "World map · M";
+    toggle.textContent = on ? "Close" : "World map";
+    toggle.setAttribute("aria-keyshortcuts",on?"Escape":"M");
     if (on) document.exitPointerLock?.();
+    updateMap();
   }
   dialog.oncancel=e=>{e.preventDefault();expanded(false)};
   dialog.onclick=e=>{if(e.target===dialog)expanded(false)};
@@ -172,9 +175,17 @@ export function chart(s, mountControls, walkingTrail) {
     const b = c.getBoundingClientRect(),
       x = ((e.clientX - b.left) / b.width) * w,
       y = ((e.clientY - b.top) / b.height) * h;
-    const near = [...destinations, ...controls.pins].find(
-      (d) => Math.hypot(px(d.x) - x, py(d.z) - y) < 12,
-    );
+    // Hit-test the text that was actually drawn and keep the radius in
+    // screen pixels. Tiny charts still need a usable target for a thumb.
+    const label=labels.find(r=>r.item && x>=r.l && x<=r.l+r.width && y>=r.top && y<=r.bottom);
+    let near=label?.item, best=(near?3:12)*w/b.width;
+    for(const place of [...destinations,...controls.pins]){
+      if(s.flight&&!place.collection)continue;
+      const u=px(place.x),v=py(place.z);
+      if(u<0||v<0||u>w||v>h)continue;
+      const distance=Math.hypot(u-x,v-y);
+      if(distance<best){near=place;best=distance}
+    }
     if(s.flight){
       if(near?.collection)controls.select(near);
       return;
@@ -187,13 +198,33 @@ export function chart(s, mountControls, walkingTrail) {
       },
     );
   };
-  return () => {
+  function updateMap(){
     if (
       s.marker &&
       ((s.trail?.length && course(s, s.trail[0]).distance > 7) ||
         (!s.trail?.length && course(s, s.marker).distance > 3))
     )
       s.trail = walkingTrail(s, s.marker);
+    const routeLabel = s.route
+      ? s.route.name +
+        " · " +
+        Math.ceil(course(s.balloon, s.route).distance) +
+        " m" +
+        (s.riding
+          ? ""
+          : " · Balloon " +
+            Math.ceil(course(s, s.balloon).distance) +
+            " m away")
+      : s.marker
+        ? s.marker.name +
+          (s.trail?.length
+            ? " · " + Math.ceil(course(s, s.marker).distance) + " m"
+            : " · Arrived")
+        : "";
+    if(status.textContent!==routeLabel)status.textContent=routeLabel;
+    labels.length=0;
+    const displayWidth=c.clientWidth;
+    if(!displayWidth)return;
     g.filter=document.documentElement.dataset.theme==="day"?"saturate(.85)":"brightness(.68) saturate(.78)";
     g.drawImage(base,left,top,w/zoom,h/zoom,0,0,w,h);g.filter="none";
     const route=s.flight?.target || s.route;
@@ -235,7 +266,7 @@ export function chart(s, mountControls, walkingTrail) {
       }
       g.stroke();
     }
-    const labels=[], labelScale=atlas.hidden?1:Math.max(1, .85*w/Math.max(1,c.clientWidth));
+    const labelScale=atlas.hidden?1:Math.max(1,.85*w/displayWidth);
     const details = !s.flight && zoom>=2 ? [
       ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
       {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
@@ -251,7 +282,9 @@ export function chart(s, mountControls, walkingTrail) {
         for(const [dx,dy] of [[5,-18*labelScale],[-width-5,-18*labelScale],[5,3],[-width-5,3],[5,20*labelScale],[-width-5,-38*labelScale]]){
           const l=Math.max(1,Math.min(w-width-1,x+dx)),top=Math.max(1,Math.min(h-19*labelScale,y+dy));
           if(labels.some(r=>l<r.l+r.width+2&&l+width+2>r.l&&top<r.top+19*labelScale&&top+19*labelScale>r.top))continue;
-          labels.push({l,top,width});g.fillStyle="#1a272be8";g.beginPath();g.roundRect(l,top,width,17*labelScale,3);g.fill();
+          const item=pins.has(d)||destinations.includes(d)?d:null;
+          labels.push({l,top,width,bottom:top+17*labelScale,item});
+          g.fillStyle="#1a272be8";g.beginPath();g.roundRect(l,top,width,17*labelScale,3);g.fill();
           g.fillStyle="#f0f3ef";g.fillText(d.name,l+4*labelScale,top+13*labelScale);break;
         }
       }
@@ -260,7 +293,7 @@ export function chart(s, mountControls, walkingTrail) {
         g.beginPath();g.arc(px(d.x),py(d.z),atlas.hidden?7:5,0,2*Math.PI);g.fill();
         g.strokeStyle="#172727";g.lineWidth=2;g.stroke();
       }else if(pins.has(d)){
-        g.save();g.translate(px(d.x),py(d.z));g.scale(w/c.clientWidth,w/c.clientWidth);
+        g.save();g.translate(px(d.x),py(d.z));g.scale(w/displayWidth,w/displayWidth);
         g.fillStyle="#ffbc73";g.strokeStyle="#2b231d";g.lineWidth=1.7;
         g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-11,-11,-4,-16,0,-16);g.bezierCurveTo(6,-16,10,-10,0,0);g.fill();g.stroke();
         g.fillStyle="#3a302b";g.beginPath();g.arc(0,-10,2,0,2*Math.PI);g.fill();g.restore();
@@ -295,7 +328,7 @@ export function chart(s, mountControls, walkingTrail) {
     }
     g.save();
     g.translate(px(s.x), py(s.z));
-    const iconScale=w/Math.max(1,c.clientWidth);
+    const iconScale=w/displayWidth;
     g.scale(iconScale,iconScale);
     g.fillStyle="#172727";g.beginPath();g.arc(0,0,7.3,0,Math.PI*2);g.fill();
     g.strokeStyle="#f5f8e7";g.lineWidth=1.3;g.stroke();
@@ -311,21 +344,6 @@ export function chart(s, mountControls, walkingTrail) {
     g.strokeStyle = "#293f44";
     g.stroke();
     g.restore();
-    status.textContent = s.route
-      ? s.route.name +
-        " · " +
-        Math.ceil(course(s.balloon, s.route).distance) +
-        " m" +
-        (s.riding
-          ? ""
-          : " · Balloon " +
-            Math.ceil(course(s, s.balloon).distance) +
-            " m away")
-      : s.marker
-        ? s.marker.name +
-          (s.trail?.length
-            ? " · " + Math.ceil(course(s, s.marker).distance) + " m"
-            : " · Arrived")
-        : "";
-  };
+  }
+  return updateMap;
 }

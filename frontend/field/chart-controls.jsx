@@ -22,10 +22,10 @@ export function mountControls(s, guide, close) {
   const root = createRoot(document.querySelector("#map-controls"));
   const pins = [];
   function Controls({ selected }) {
-    const [name, select] = useState(selected.name);
+    const name=selected.name;
     const [speed, setSpeed] = useState(s.cruise);
-    const options = s.flight ? destinations.filter(d=>d.collection) : [...destinations, ...pins],
-      target = options.find((d) => d.name === name) || selected;
+    const options=s.flight?destinations.filter(d=>d.collection):[...destinations,...pins];
+    const target=selected;
     // [ and ] step through destinations while the map is open.
     useEffect(() => {
       function step(e) {
@@ -34,7 +34,7 @@ export function mountControls(s, guide, close) {
         if (!by) return;
         e.preventDefault();
         const at = options.findIndex((d) => d.name === name);
-        select(options[(at + by + options.length) % options.length].name);
+        show(options[(at + by + options.length) % options.length]);
       }
       window.addEventListener("keydown", step);
       return () => window.removeEventListener("keydown", step);
@@ -42,11 +42,11 @@ export function mountControls(s, guide, close) {
     return (
       <>
         <div className="map-field">
-          <span>Destination · [ ]</span>
+          <span>Destination<span className="key-hint"> · [ ]</span></span>
           <GlideSelect
             options={options.map((d) => d.name)}
             value={name}
-            onChange={select}
+            onChange={value=>show(options.find(d=>d.name===value))}
             ariaLabel="Destination" placement="top" size="sm"
             surfaceColor="var(--surface)"
             highlightColor="var(--primary-tint)"
@@ -55,10 +55,10 @@ export function mountControls(s, guide, close) {
           />
         </div>
         {s.flight ? <div className="map-actions">
-          <Button size="sm" data-key="KeyE" onClick={()=>{
+          <Button size="sm" data-key="KeyE" aria-keyshortcuts="E" onClick={()=>{
             approach(s,moorings.find(p=>p.house.name===target.name));
             close();
-          }}>Land at {target.name} · E</Button>
+          }}>Land at {target.name}</Button>
         </div> : <>
         <div className="map-field">
           <span>Journey speed</span>
@@ -77,18 +77,18 @@ export function mountControls(s, guide, close) {
         <div className="map-actions">
           <Button
             size="sm"
-            data-key="KeyF"
+            data-key="KeyF" aria-keyshortcuts="F"
             onClick={() => {
               guide(target);
               close();
             }}
           >
-            Follow trail · F
+            Follow trail
           </Button>
           <Button
             size="sm"
             variant="secondary"
-            data-key="KeyB"
+            data-key="KeyB" aria-keyshortcuts="B"
             disabled={pins.includes(target)||s.seat===1}
             onClick={() => {
               s.trail = [];
@@ -97,12 +97,12 @@ export function mountControls(s, guide, close) {
               close();
             }}
           >
-            Fly by balloon · B
+            Fly by balloon
           </Button>
           <Button
             size="sm"
             variant="secondary"
-            data-key="KeyC"
+            data-key="KeyC" aria-keyshortcuts="C"
             onClick={() => {
               s.route = null;
               s.trail = [];
@@ -110,14 +110,14 @@ export function mountControls(s, guide, close) {
               close();
             }}
           >
-            Clear route · C
+            Clear route
           </Button>
         </div>
       </>}
       </>
     );
   }
-  const show = (d) => root.render(<Controls key={String(!!s.flight)+d.name} selected={d} />);
+  const show = (d) => root.render(<Controls key={String(!!s.flight)} selected={d} />);
   show(destinations[0]);
   return {
     pins,
@@ -157,7 +157,7 @@ export function mountOutfit(el, initial, onPick) {
           root.render(<Picker index={state.index} />);
           onPick?.(state.index);
         }}
-        ariaLabel="Outfit" size="md" menuWidth={200}
+        ariaLabel="Outfit" size="md" placement="top" menuWidth={200}
         surfaceColor="#ffffff0d"
         highlightColor="#ffffff1a"
         textColor="var(--foreground)"

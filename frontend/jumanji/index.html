@@ -15,17 +15,17 @@
       <a href="" hidden>Try again</a>
     </div>
     <header>
-      <a href="/" aria-label="Return to portfolio" aria-keyshortcuts="B">← Portfolio · B</a>
+      <a href="/" aria-label="Return to portfolio" aria-keyshortcuts="B">← Portfolio</a>
       <div class="instrument">
         <span id="heading">N 000°</span><span id="altitude"></span>
       </div>
-    <button id="identity" aria-haspopup="dialog">Explorer · P</button>
+      <button id="identity" aria-haspopup="dialog" aria-keyshortcuts="P">Explorer</button>
     </header>
     <section class="map-panel" aria-label="Navigation">
       <div class="map-heading">
         <h2 id="map-title">World map</h2>
         <div class="chart-zoom" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out" title="Zoom out · −" aria-keyshortcuts="-">−</button><output id="zoom-level">1×</output><button id="zoom-in" aria-label="Zoom in" title="Zoom in · +" aria-keyshortcuts="+">+</button></div>
-        <button id="expand" aria-expanded="false">World map · M</button>
+        <button id="expand" aria-expanded="false" aria-keyshortcuts="M">World map</button>
       </div>
       <canvas
         id="chart"
@@ -44,9 +44,14 @@
       <small id="location"></small>
       <p id="caption" aria-live="polite"></p>
       <div class="controls">
-        <button id="globe">Globe · G</button
-        ><button id="view">First person · V</button
-        ><button id="roll" aria-keyshortcuts="R" hidden>Roll · R</button><button id="action" hidden></button><button id="swap" hidden>Switch seat · F</button><button id="horn" hidden>Horn · H</button><button id="punch" hidden>Punch · Q</button><a id="visit" hidden>Visit ↗</a>
+        <button id="globe" aria-keyshortcuts="G">Globe</button>
+        <button id="view" aria-keyshortcuts="V">First person</button>
+        <button id="roll" aria-keyshortcuts="R" hidden>Roll</button>
+        <button id="action" aria-keyshortcuts="E" hidden></button>
+        <button id="swap" aria-keyshortcuts="F" hidden>Switch seat</button>
+        <button id="horn" aria-keyshortcuts="H" hidden>Horn</button>
+        <button id="punch" aria-keyshortcuts="Q" hidden>Punch</button>
+        <a id="visit" aria-keyshortcuts="O" hidden>Visit ↗</a>
       </div>
     </footer>
     <dialog id="identity-dialog" aria-labelledby="identity-title">
@@ -56,15 +61,15 @@
         <label class="identity-field"><span>Name tag</span><input id="explorer-name" maxlength="22" required autocomplete="nickname" spellcheck="false"></label>
         <div class="identity-field"><span>Character</span><div id="explorer-look"></div></div>
         <small id="presence" role="status"></small>
-        <button class="identity-done">Done · Enter</button>
+        <button class="identity-done" aria-keyshortcuts="Enter">Done</button>
       </form></dialog>
-    <button id="instructions" aria-haspopup="dialog" aria-keyshortcuts="I">Instructions · I</button>
+    <button id="instructions" aria-haspopup="dialog" aria-keyshortcuts="I">Instructions</button>
     <dialog id="help-dialog" aria-labelledby="help-title">
       <div class="help-heading"><h2 id="help-title">Instructions</h2>
-        <form method="dialog"><button autofocus>Close · Esc</button></form></div>
+        <form method="dialog"><button autofocus aria-keyshortcuts="Escape">Close</button></form></div>
       <div class="help-settings">
         <button id="resume" type="button">Resume on foot</button>
-        <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on · K</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead · T</button></div>
+        <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead</button></div>
       </div>
       <dl class="touch-help">
         <div><dt>Fly the jet</dt><dd>Steer with the stick. Tap its centre to roll. Tap Land for the nearest pad or choose a destination on the map. Take off again from any pad.</dd></div>
@@ -137,7 +142,7 @@
         </div>
         <div class="letter-actions">
           <p id="letter-status" role="status">⌘ Enter to send</p>
-          <button type="button" id="letter-cancel">Cancel · Esc</button>
+          <button type="button" id="letter-cancel" aria-keyshortcuts="Escape">Cancel</button>
           <button type="submit" id="letter-send">Send letter</button>
         </div>
       </form>

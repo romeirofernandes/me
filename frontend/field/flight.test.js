@@ -276,3 +276,40 @@ test("a visitor blocking the exit late in the descent never flips the pilot came
   assert.equal(s.flight.transfer.side,-preferred.side);
   assert.equal(s.flight.viewSide,-preferred.side);
 });
+
+test("the portrait camera stays clear of Studio trees while climbing in and out",async()=>{
+  const {pilotView}=await import("./pilot.js");
+  const {grove}=await import("./landscape.js");
+  const {bend,centerGlobe}=await import("./globe.js");
+  const {solids}=await import("./places.js");
+  const {Group,Raycaster,Vector3}=await import("three");
+  const count=solids.length,forest=grove(24),world=new Group(),axes=new Group();
+  const ray=new Raycaster(),direction=new Vector3(),origin=new Vector3();
+  axes.scale.z=-1;axes.add(world);
+  for(const patch of forest){bend(patch);world.add(patch)}
+  try{
+    const s={};
+    launch(s,true);approach(s,moorings[0]);
+    let landed=false;
+    for(let i=0;i<1600;i++){
+      stepFlight(s,keys,stick,1/60);
+      if(!s.flight){
+        landed=true;launch(s);
+      }
+      if(landed&&!s.flight.transfer&&!s.flight.viewSide)break;
+      if(!s.flight.transfer&&!s.flight.viewSide)continue;
+      centerGlobe(world,s);axes.updateMatrixWorld();
+      for(const framing of [.38,.59,1.6]){
+        const {yaw,pitch,back,x,height,z}=pilotView(s,framing,false);
+        direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+        origin.set(x,s.y+height,z).addScaledVector(direction,-back);
+        ray.set(origin,direction);ray.far=back;
+        assert.equal(ray.intersectObjects(forest).length,0);
+      }
+    }
+    assert.ok(landed && s.flight.departing);
+  }finally{
+    solids.length=count;
+    for(const mesh of forest)mesh.geometry.dispose();
+  }
+});

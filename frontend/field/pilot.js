@@ -41,14 +41,17 @@ export function posePilot(actor,jet,step){
   }
 }
 
+export function flightDistance(speed,framing){
+  return (9.45+speed*.046)/Math.min(1,framing*1.26);
+}
+
 // Keep the explorer and raised canopy together in the frame and ease
 // back to the exact on-foot framing before returning camera control.
-export function pilotView(s,aspect,first){
+export function pilotView(s,framing,first){
   const f=s.flight;
   if(!f||first||s.zoom>0)return;
   const step=f.transfer;
   if(!step&&!f.viewSide)return;
-  const portrait=Math.min(1,aspect*1.26);
   const orbit=smooth(Math.abs(f.viewSide),0,1);
   const lift=step?0:1-orbit;
   const walking=step?1-smooth(step.progress,0,.39):0;
@@ -56,9 +59,14 @@ export function pilotView(s,aspect,first){
   const look=s.yaw-1.36*Math.sign(f.viewSide)*orbit;
   const yaw=step?turn(look,s.yaw+step.view,walking):look;
   const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw);
-  const offset=step?step.x*walking:0,along=step?step.z*walking:0;
+  // Pull in as the wheels settle. A portrait camera far enough back to
+  // include both wingtips would swing through the trees around the Studio.
+  const tight=1-smooth(framing,.45,.95);
+  const pullback=mix(lift,lift*lift,tight);
+  const offset=step?step.x*walking:0;
+  const along=mix(.73*tight*orbit,step?.z??0,walking);
   return {yaw,x:offset*cs+along*sn,z:offset*sn-along*cs,
     height:mix(.524,1.41,lift)+walking*(.236+(step?.height||0)),
-    back:mix(mix(6.28/Math.min(1,aspect),(9.45+f.speed*.046)/portrait,lift),5.1,walking),
+    back:mix(mix(6.28+.62*tight,flightDistance(f.speed,framing),pullback),5.1,walking),
     pitch:mix(mix(-.247,-.58,lift),-.18+(step?.pitch||0),walking)};
 }

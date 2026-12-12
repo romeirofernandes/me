@@ -42,7 +42,8 @@ export function roomLimits(room,s,limits){
   }
 }
 
-export function createStep({s,keys,stick,touch,session,exitVehicle,dazed}){
+export function createStep({s,keys,stick,session,exitVehicle,dazed}){
+let stickDriving=false;
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function advanceBoat(forward,side,dt,time){
   const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
@@ -106,10 +107,16 @@ function step(dt, t) {
     Object.assign(s,onboardPoint(s.vehicle,1));s.facing=s.vehicle.heading;
     return;
   }
+  // Brake on release only when the joystick was steering. Window size
+  // and pointing-device support say nothing about the active controls.
+  if(!s.cycling&&!s.driving)stickDriving=false;
+  else if(stick.engaged)stickDriving=true;
+  else if(forward||side)stickDriving=false;
+  const autoBrake=stickDriving&&!stick.engaged;
   if(s.cycling){
     const bike=s.bike, before={x:bike.x,z:bike.z,heading:bike.heading};
     const control=stick.engaged?cycleInput(stick):{forward,turn:side};
-    const brake=rise||s.dismounting||touch.matches&&!stick.engaged&&!forward&&!side;
+    const brake=rise||s.dismounting||autoBrake;
     pedal(bike,control.forward,s.dismounting?0:control.turn,brake,dt,oceanTime(s,t),Object.values(s.fleet),s.visitors);
     followCycle(s,before,dt,arrowX||arrowY);
     Object.assign(s,onboardPoint(bike,0),{facing:bike.heading});
@@ -125,7 +132,7 @@ function step(dt, t) {
       return false;
     };
     const before={...s.jeep};
-    drive(s.jeep,forward,side,rise||(touch.matches&&!stick.engaged&&!forward),dt,obstacle,oceanTime(s,t));
+    drive(s.jeep,forward,side,rise||autoBrake,dt,obstacle,oceanTime(s,t));
     session.carContact(before,s.jeep);
     s.frameTurn=(s.frameTurn||0)+bearingChange(before.x,before.z,s.jeep.x,s.jeep.z);
     s.yaw+=s.jeep.heading-before.heading;

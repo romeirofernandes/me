@@ -277,3 +277,27 @@ test("the path meets the timber ramp across its width and riders can cross in bo
     assert.ok(!v.bump && v.speed>4);
   }
 });
+
+test("a narrow window keeps keyboard coasting and joystick braking separate",async()=>{
+  const {createStep}=await import("./movement.js");
+  const bike=cycle(0,-30,0),keys=new Set(["KeyW"]);
+  const s={...onboardPoint(bike,0),cycling:true,bike,vehicle:bike,seat:0,fleet:{bike},
+    seaEpoch:0,food:[],visitors:new Map(),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0};
+  const stick={engaged:false,x:0,y:0,lift:0};
+  const step=createStep({s,keys,stick,touch:{matches:true},session:{stepParked(){}},dazed:()=>false});
+  let frame=0;
+  const run=ticks=>{for(let i=0;i<ticks;i++)step(1/60,frame++/60)};
+  run(60);
+  const freewheel=bike.speed;
+  keys.clear();run(15);
+  assert.ok(bike.speed<freewheel && bike.speed>freewheel-2);
+  stick.engaged=true;stick.y=1;
+  run(18);const held=bike.speed;
+  stick.engaged=false;stick.y=0;
+  run(15);
+  assert.ok(bike.speed<held-3);
+  keys.add("KeyW");run(14);
+  const again=bike.speed;
+  keys.clear();run(15);
+  assert.ok(bike.speed>again-2);
+});

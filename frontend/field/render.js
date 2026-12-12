@@ -1,7 +1,7 @@
 import {seatTurn} from "./fleet.js";
 import {visibleSurface} from "./horizon.js";
 import {cameraProbe,cameraReach,chaseElevation} from "./follow-camera.js";
-import {pilotView,posePilot} from "./pilot.js";
+import {flightDistance,pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
 import {winterWoods} from "./evergreen.js";
@@ -249,7 +249,7 @@ export function createWorld(canvas, sites, collections) {
   const mirrorCamera=new T.PerspectiveCamera(28,1.35,.25,camera.far),look=new T.Vector3(),target2=new T.Vector3();
   let mirrorTurn=0, nextMirror=0;
   let prev = -1;
-  let reach=1,globeDistance=0,ridge=0;
+  let reach=1,globeDistance=0,ridge=0,framing=1;
   return function draw(s, t, hour) {
     const quality = budget(prev < 0 ? 0 : t - prev);
     const w = Math.max(1,canvas.clientWidth),
@@ -262,6 +262,10 @@ export function createWorld(canvas, sites, collections) {
     }
     if(!globeDistance || camera.aspect!==w/h){
       camera.aspect = w / h;
+      // Retain some peripheral vision on phones, especially in the
+      // driver's seat. Use the projected width for vehicle follow distance.
+      camera.fov=60+14*(1-T.MathUtils.smoothstep(camera.aspect,.31,.93));
+      framing=camera.aspect*Math.tan(camera.fov*Math.PI/360)*Math.sqrt(3);
       // Size the far plane to include the entire globe on narrow screens,
       // even when the orbital camera is beyond the normal 450 m range.
       const half=Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*Math.min(1,camera.aspect));
@@ -427,11 +431,11 @@ export function createWorld(canvas, sites, collections) {
     const flightView=s.basketStep?.flightView??Number(s.riding);
     const close=s.camp&&!reducedMotion.matches?eating(s.camp,t).cam:0;
     const campDistance=(3.05-1.23*close)/Math.min(1,camera.aspect*1.12);
-    const pilot=pilotView(s,camera.aspect,first);
+    const pilot=pilotView(s,framing,first);
     const yaw=pilot?.yaw??(s.yaw+seatedTurn),
       cx = Math.sin(yaw),cz = Math.cos(yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+(13.35+1.48*Math.max(0,1-camera.aspect))*flightView) + s.zoom);
+      back = pilot?.back ?? (first ? 0 : (s.flight ? flightDistance(s.flight.speed,framing) : s.driving ? 5.1+jeepView : s.cycling ? 4.73+.64*(s.bikePace||0) : s.rowing ? 7 : s.camp ? campDistance : 5.1+(13.35+1.48*Math.max(0,1-camera.aspect))*flightView) + s.zoom);
     let pitch = pilot?.pitch ??
       (first
         ? s.pitch
