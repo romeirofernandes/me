@@ -1,3 +1,5 @@
+import {jetContact} from "./jet-transfer.js";
+import {pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
 import {winterWoods} from "./evergreen.js";
@@ -413,26 +415,27 @@ export function createWorld(canvas, sites, collections) {
     const flightView=s.basketStep?.flightView??Number(s.riding);
     const close=s.camp&&!reducedMotion.matches?eating(s.camp,t).cam:0;
     const campDistance=(3.05-1.23*close)/Math.min(1,camera.aspect*1.12);
-    const cx = Math.sin(s.yaw),
-      cz = Math.cos(s.yaw),
+    const pilot=pilotView(s,camera.aspect,first);
+    const cx = Math.sin(pilot?.yaw??s.yaw),
+      cz = Math.cos(pilot?.yaw??s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.95 : s.rowing ? 7 : s.camp ? campDistance : 5.1+11.9*flightView) + s.zoom;
-    const pitch =
+      back = pilot?.back ?? (first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.95 : s.rowing ? 7 : s.camp ? campDistance : 5.1+11.9*flightView) + s.zoom);
+    const pitch = pilot?.pitch ??
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.camp?(first?-.517:-.135+.06*close):s.cycling&&first?-.211:s.flight ? (first ? -.77 : -.705) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.camp?(first?-.517:-.135+.06*close):s.cycling&&first?-.211:s.flight ? (first ? -.49 : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
-      0,
+      pilot?.x??0,
       s.y +
-        (s.flight ? (first ? .62 : 1.41) : s.cycling ? (first?1.455:1.19) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? (first?1.624:1.268+.11*close) : s.swimming
+        (s.flight ? (pilot?.height??(first ? .62 : 1.41)) : s.cycling ? (first?1.455:1.19) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? (first?1.624:1.268+.11*close) : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
             : first
               ? 1.68
               : 1.55+2.75*flightView),
-      s.camp ? (first?.461:-.381+.29*close) : 0,
+      s.camp ? (first?.461:-.381+.29*close) : pilot?.z??0,
     );
     if(s.swimming&&first){
       const reach=1.02*(s.swimExtension||0)*Math.sin(s.swimPitch||0);
@@ -450,7 +453,7 @@ export function createWorld(canvas, sites, collections) {
       groundAtCamera(desired.x,-desired.z) + 0.2,
     );
     if(!first&&!s.flight&&!s.riding&&s.zoom<1){for(let i=1;i<=12;i++){const f=i/12,{x,z}=plotPoint(s,desired.x*f,-desired.z*f),h=eye.y+(desired.y-eye.y)*f;
-      if(solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
+      if(jetContact({x,y:h,z},s.parked,.095)||solids.some(o=>{if(h<o.y||h>o.y+o.h)return false;const [dx,dz]=offsets(o,x,z);return Math.abs(dx)<o.w/2+.12&&Math.abs(dz)<o.d/2+.12})){desired.lerpVectors(eye,desired,Math.max(.05,f-.1));break}
     }}
     if(!first && s.swimming && s.zoom<1){
       // Shorten the orbit if a bell or its tentacles lie between the eye and camera.
@@ -546,7 +549,7 @@ export function createWorld(canvas, sites, collections) {
       if(id===s.balloon.id)firelight.intensity=lit?5+.8*Math.sin(t*21):.65;
     }
     player.root.visible = !s.flight && (!first || !!s.camp || s.cycling || s.driving || s.rowing || s.swimming || !!s.toss);
-    if (!s.driving && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
+    if (!s.flight && !s.driving && !s.cycling && speed > 0.25 && !s.swimming && !s.riding && !s.rowing && !s.toss) {
       const facing = Math.atan2(s.vx, s.vz);
       s.facing +=
         Math.atan2(Math.sin(facing - s.facing), Math.cos(facing - s.facing)) *
@@ -591,6 +594,7 @@ export function createWorld(canvas, sites, collections) {
     centerGlobe(world, s);
     snow(s,t,day,reducedMotion.matches,quality);
     visitors.update(s,t,dt);
+    if(s.flight?.transfer)posePilot(player,jet.root,s.flight.transfer);
     if(s.camp)camp.local.hold(s,t,player);
     const seated=s.vehicleStep?seatBlend(s.vehicleStep.progress):1;
     if(s.driving){

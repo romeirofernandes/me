@@ -91,11 +91,13 @@ const view = $("#view"),
   visit = $("#visit");
 view.onclick = () => {
   view.blur();
+  if(s.flight?.transfer)return;
   s.first = !s.first;
   if(s.camp){s.yaw=s.first?0:-2.14;s.pitch=-.08;s.zoom=0}
   view.textContent = (s.first ? "Third" : "First") + " person · V";
 };
 function globeView() {
+  if(s.flight?.transfer)return;
   s.first = false;
   view.textContent = "First person · V";
   s.zoom = s.zoom > 12 ? 0 : 85;
@@ -104,7 +106,7 @@ $("#globe").onclick = globeView;
 canvas.addEventListener(
   "wheel",
   (e) => {
-    if (!s.first) {
+    if (!s.first && !s.flight?.transfer) {
       e.preventDefault();
       s.zoom = limit(s.zoom + e.deltaY * 0.045, 0, 95);
     }
@@ -259,7 +261,7 @@ canvas.onpointermove = (e) => {
   const dx = locked ? e.movementX : e.clientX - drag.x;
   const dy = locked ? e.movementY : e.clientY - drag.y;
   if (drag) { drag.x = e.clientX; drag.y = e.clientY; }
-  if(s.flight?.target)return;
+  if(s.flight?.target||s.flight?.transfer)return;
   if(s.flight)s.flight.look=limit(s.flight.look+dx*.005,-1.5,1.5);
   else s.yaw += dx * .0035;
   s.pitch = limit(s.pitch - dy * .0035, -1.35, 1.35);

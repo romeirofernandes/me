@@ -1,3 +1,4 @@
+import {cabinPose} from "./jet-transfer.js";
 import {expression,facialPose} from "./expression.js";
 import { cast } from "./cast.js";
 import {advanceGait} from "./gait.js";
@@ -573,10 +574,20 @@ export function traveler() {
       Tread: s.swimming ? 1 - extension : 0,
       Breaststroke: s.swimming ? extension : 0,
     };
+    const pilot=s.flight?.transfer||s.jetStep;
+    const pilotPose=pilot&&cabinPose(pilot);
     const transfer=s.vehicleStep;
     const settled=transfer?(s.driving?jeepSit(transfer.progress):seatBlend(transfer.progress)):1;
     const footSpeed=transfer?.walkSpeed??speed;
     gait=s.gait??advanceGait(gait,footSpeed,dt);
+    if(pilot){
+      const walking=T.MathUtils.smoothstep(pilotPose.walk,.05,1.8);
+      weights.Walking_A=walking;
+      weights.Idle=1-walking-pilotPose.sit;
+      weights.Sit_Chair_Idle=pilotPose.sit;
+      weights.Jump_Idle=0;
+      gait=pilotPose.walk>0?(pilot.boarding?pilot.progress:1-pilot.progress)*3.86:.92;
+    }
     if(transfer){
       weights.Sit_Chair_Idle=settled;
       const wading=T.MathUtils.smoothstep(-s.y,.25,.72)*(1-settled);
@@ -595,7 +606,7 @@ export function traveler() {
     facialPose(eyes,smile,clock,currentLook);
     if (actions) {
       // Mount the avatar in its seated pose on the same frame as the seat transform.
-      const poseGain=transfer || ((s.driving||s.cycling) && !seatedOnWheels)?1:gain;
+      const poseGain=pilot || transfer || ((s.driving||s.cycling) && !seatedOnWheels)?1:gain;
       seatedOnWheels=!!(s.driving||s.cycling);
       for (const [name, action] of Object.entries(actions))
         action.setEffectiveWeight(
@@ -621,6 +632,12 @@ export function traveler() {
         accents[6].bone.rotateX(.94*trail);
         accents[1].bone.rotateX(-.47*lead);
         accents[2].bone.rotateX(-.52*trail);
+      }
+      if(pilot){
+        const duck=phase(pilot.progress,.64,.813);
+        accents[7].bone.rotateX(.32*pilotPose.lean+.45*duck);
+        accents[0].bone.rotateX(.146*pilotPose.lean+.21*duck);
+        accents[7].bone.rotateZ(pilot.side*.121*pilotPose.lean);
       }
       if(flail>0){
         accents[1].bone.rotateZ(1.25*flail);

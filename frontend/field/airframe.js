@@ -153,6 +153,12 @@ export function airframe(){
     nacelle(a,side*.536);
     // Shoulder rails form the sill; the recessed seat stays with the hull.
     a.rod([side*.37,.289,-.226],[side*.35,.303,1.257],.073,offWhite,.074,10);
+    // The narrow footplate sits just forward of the intake, below the sill.
+    for(const z of [1.014,1.393]){
+      a.rod([side*.383,-.108,z],[side*.664,-.324,z],.029,bronze);
+    }
+    a.box(side*.631,-.322,1.202,.218,.038,.471,midnight);
+    for(let i=0;i<6;i++)a.box(side*.645,-.297,1.028+i*.067,.162,.014,.021,metal);
     // Side stripes continue over the curved shoulder to the intake.
     a.rod([side*.371,.148,1.569],[side*.45,.143,.744],.007,bronze,.009,6);
     a.rod([side*.421,.236,1.131],[side*.418,.227,1.264],.012,bronze,.011,5);

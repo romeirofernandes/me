@@ -1,10 +1,13 @@
+import {posePilot} from "./pilot.js";
+import {gearHeight,jetHeading} from "./jet-transfer.js";
+import {ground} from "./island.js";
 import {poseCyclist} from "./bicycle.js";
 import {seatBlend} from "./actions.js";
 import {poseJeepOccupant} from "./jeep.js";
 import * as T from "three";
 import {traveler} from "./explorer.js";
 import {mobileAnchor} from "./globe.js";
-import {course,plotPoint} from "./places.js";
+import {course,plotPoint,moorings} from "./places.js";
 import {gripOars} from "./skiff.js";
 
 function nameTag(name){
@@ -19,23 +22,54 @@ function nameTag(name){
 }
 const hand=new T.Vector3();
 export function visitorModels(world,trucks,camp,boats,jet,bikes){
-  const models=new Map();
+  const models=new Map(),parked=new Map();
+  function showParked(s){
+    // A parked airframe belongs to its pad. Two pilots can leave the same
+    // jet behind. Draw it once, and yield to the next arrival or departure.
+    const pads=new Set();
+    for(const p of s.visitors.values()){
+      const pad=moorings[p.parked];
+      if(pad && pad!==s.parked && course(s,pad).distance<54)pads.add(pad);
+    }
+    for(const pad of pads){
+      if(s.flight && course(s,pad).distance<3.5)pads.delete(pad);
+      for(const p of s.visitors.values())if(p.mode==="jet" && course(p,pad).distance<3.5)pads.delete(pad);
+    }
+    for(const [pad,root] of parked)if(!pads.has(pad)){
+      root.parent.removeFromParent();parked.delete(pad);
+    }
+    for(const pad of pads)if(!parked.has(pad)){
+      const root=jet.remoteModel();
+      jet.remotePose(root,{...pad,y:ground(pad.x,pad.z)+gearHeight,facing:jetHeading(pad),gear:1,power:0});
+      mobileAnchor(world,root)();
+      parked.set(pad,root);
+    }
+  }
   function remove(id,m){
     m.skewer?.dispose();
     m.root.parent.removeFromParent();m.actor?.dispose();
     m.tag?.material.map.dispose();m.tag?.material.dispose();models.delete(id);
   }
   return {update(s,t,dt){
+    showParked(s);
     for(const [id,m] of models)if(!s.visitors.has(id))remove(id,m);
     for(const p of s.visitors.values()){
       let m=models.get(p.id);
       if(course(s,p).distance>55){if(m)remove(p.id,m);continue}
       const flying=p.mode==="jet";
-      if(m && m.flying!==flying){remove(p.id,m);m=null}
-      if(!m){
-        const actor=flying?null:traveler();
+      if(!m||m.flying!==flying){
+        // Reparent the rig on touchdown. Recreating it here loses a frame
+        // while the replacement skin finishes loading.
+        m?.root.parent.removeFromParent();
+        m?.skewer?.dispose();
+        const actor=m?.actor??(flying?null:traveler());
         const root=flying?jet.remoteModel():actor.root;
-        m={actor,root,flying,anchor:mobileAnchor(world,root)};
+        if(actor){
+          actor.root.visible=!flying;
+          if(flying)root.add(actor.root);
+        }
+        m={actor,root,flying,anchor:mobileAnchor(world,root),name:m?.name,tag:m?.tag};
+        if(m.tag){m.tag.position.y=2.25;root.add(m.tag)}
         models.set(p.id,m);
       }
       if(m.name!==p.name){
@@ -45,6 +79,17 @@ export function visitorModels(world,trucks,camp,boats,jet,bikes){
       if(flying){
         jet.remotePose(m.root,p);
         m.anchor();
+        m.tag.position.set(0,1.69,0);
+        if(p.cabin){
+          if(!m.actor){m.actor=traveler();m.root.add(m.actor.root)}
+          const jetStep={...p.cabin,side:p.cabin.x>0?1:-1};
+          m.actor.update({...p,jetStep,swimming:false,grounded:true},0,dt);
+          posePilot(m.actor,m.root,jetStep);
+          if(m.actor.root.visible){
+            m.tag.position.copy(m.actor.root.position);
+            m.tag.position.y+=2.25;
+          }
+        }else if(m.actor)m.actor.root.visible=false;
         continue;
       }
       const v=s.fleet[p.vehicle];

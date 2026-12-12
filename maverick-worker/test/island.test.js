@@ -366,7 +366,16 @@ test("a jet shares bounded bank with observers and clears it on touchdown",()=>{
   assert.equal(pilot.spinAngle,Math.PI);
   assert.equal(pilot.gearDown,true);
   assert.equal(pilot.nose,-.23);
-  send({type:"move",x:10,z:20,y:4,facing:1,mode:"walk"});
+  send({type:"move",x:10,z:20,y:4,facing:1,mode:"jet",gearDown:true,gear:5,power:-1,open:.92,
+    cabin:{boarding:false,x:-2,z:1.32,start:0,height:-1.2,progress:.39}});
+  assert.deepEqual(peer.p.cabin,{boarding:false,x:-2,z:1.32,start:0,height:-1.2,progress:.39});
+  assert.equal(peer.p.gear,1);
+  assert.equal(peer.p.power,0);
+  assert.equal(peer.p.open,.92);
+  send({type:"move",x:10,z:20,y:4,facing:1,mode:"walk",parked:0});
+  assert.equal(peer.p.cabin,undefined);
+  assert.equal(peer.p.power,undefined);
+  assert.equal(peer.p.parked,0);
   assert.equal(peer.p.mode,"walk");
   assert.equal(peer.p.bank,undefined);
   assert.equal(peer.p.spinAngle,undefined);

@@ -129,7 +129,14 @@ export function islandSounds(button){
     if(s.flight || voices.turbine){
       const turbine=voice("turbine",()=>noiseVoice(brown,"bandpass",180,.65));
       const slipstream=voice("slipstream",()=>noiseVoice(noise,"bandpass",900,.8));
-      const load=s.flight ? clamp(.32+s.flight.speed/30+Math.abs(s.vy)/28,0,1) : 0;
+      const load=s.flight ? clamp(.78*s.flight.power+Math.abs(s.vy)/28,0,1) : 0;
+      const step=s.flight?.transfer;
+      if(step&&!step.boarding&&!memory.apron)impact("wood",2.7);
+      if(memory.apron && step && memory.latch!==((s.flight.open||0)<.01)){
+        tone({frequency:197,to:102,volume:.074,decay:.109});
+        burst({type:"bandpass",frequency:1600,Q:2,volume:.051,decay:.073,delay:.045});
+      }
+      memory.apron=!!step;memory.latch=(s.flight?.open||0)<.01;
       glide(turbine.f.frequency,100+load*205,.23);
       glide(turbine.out.gain,load*.29,.18);
       glide(slipstream.f.frequency,520+load*1280,.27);

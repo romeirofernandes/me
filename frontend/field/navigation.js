@@ -131,6 +131,7 @@ export function chart(s, mountControls, walkingTrail) {
     toggle = document.querySelector("#expand");
   const panel=toggle.closest(".map-panel"),dialog=document.querySelector("#map-dialog");
   function expanded(on) {
+    if(on&&s.flight?.transfer)return;
     document.querySelector("#atlas p").textContent=s.flight?"Choose one of the five landing pads.":"Choose a landmark or click the map to drop a pin.";
     if(on && !s.flight && panel.dataset.flight)controls.reset();
     if(on)panel.dataset.flight=s.flight?"1":"";

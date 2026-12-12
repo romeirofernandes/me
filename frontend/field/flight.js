@@ -1,12 +1,13 @@
 import { ground } from "./island.js";
-import { course, moorings, plotPoint } from "./places.js";
-import { advanceWalker } from "./planet.js";
+import { course, moorings, plotPoint, roomPoint } from "./places.js";
+import { advanceWalker, bearingChange, radius } from "./planet.js";
+import {advanceStep, cabinStep, gearHeight, jetHeading} from "./jet-transfer.js";
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 const ease = (x, target, rate, dt) => x + (target-x)*(1-Math.exp(-rate*dt));
 const angle = x => Math.atan2(Math.sin(x), Math.cos(x));
 const tau = Math.PI*2;
-export const gearHeight = .79;
+export {gearHeight};
 export const rollDuration = 1.52;
 export const rollAngle = f => f.roll?.angle ?? 0;
 
@@ -22,23 +23,32 @@ export function canLaunch(s) {
 
 export function launch(s, airborne = false) {
   const pad = nearestPad(s);
-  const start = airborne ? {x:-31,z:-38,y:27} : {x:pad.x,z:pad.z,y:ground(pad.x,pad.z)+gearHeight};
-  const yaw = airborne ? course(start,moorings[0]).bearing : course(pad,pad.house).bearing;
+  const start = airborne ? {x:-23,z:-31,y:27} : {x:pad.x,z:pad.z,y:ground(pad.x,pad.z)+gearHeight};
+  const yaw = airborne ? course(start,moorings[0]).bearing : jetHeading(pad);
+  const transfer=airborne?null:cabinStep(s,pad,true);
+  const frameTurn=airborne?0:(s.frameTurn||0)+bearingChange(s.x,s.z,pad.x,pad.z);
   Object.assign(s,start,{yaw,facing:yaw,first:false,pitch:0,zoom:0,grounded:false,
-    vx:0,vy:0,vz:0,frameTurn:0,route:null,marker:null,trail:[],parked:null,
+    vx:0,vy:0,vz:0,frameTurn,route:null,marker:null,trail:[],parked:null,
     flight:{speed:airborne?9:0,bank:0,nose:0,climb:0,turn:0,look:0,roll:null,
-      gearDown:!airborne,departing:!airborne,target:null}});
+      gearDown:!airborne,gear:airborne?0:1,open:0,transfer,side:transfer?.side,
+      power:airborne?.49:0,departing:false,target:null}});
 }
 
 export function approach(s, pad) {
-  if (!s.flight || !moorings.includes(pad)) return;
-  Object.assign(s.flight,{target:pad,departing:s.y<22 && course(s,pad).distance>4,look:0});
+  const f=s.flight;
+  if (!f || f.transfer || !moorings.includes(pad) || pad===f.target) return;
+  Object.assign(f,{target:pad,final:null,side:undefined,departing:s.y<22 && course(s,pad).distance>4,look:0});
   s.zoom=0;
   s.pitch=0;
 }
 
+export function goAround(s) {
+  const f=s.flight;
+  if(f && !f.transfer)Object.assign(f,{target:null,final:null,side:undefined,departing:s.y<22,look:0});
+}
+
 export function canRoll(f) {
-  return !!f && !f.target && !f.roll && !f.departing && !f.gearDown && f.speed>=6;
+  return !!f && !f.transfer && !f.target && !f.roll && !f.departing && !f.gearDown && f.speed>=6;
 }
 
 export function barrelRoll(s, direction=0) {
@@ -68,8 +78,56 @@ function advanceRoll(f,dt) {
   };
 }
 
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+
+// Ease out of forward flight in the pad's tangent plane. Preserve forward
+// velocity at entry, fade it before the flare, then settle on the wheels.
+function startFinal(s,distance,bearing){
+  const f=s.flight,pad=f.target,[east,north]=roomPoint(pad,s.x,s.z);
+  const floor=ground(pad.x,pad.z)+gearHeight;
+  const duration=Math.max(3.44,(s.y-floor)*1.5/8.7);
+  const yaw=s.yaw+bearingChange(s.x,s.z,pad.x,pad.z);
+  const forward=f.speed*Math.max(0,Math.cos(s.yaw-bearing));
+  const lead=clamp(forward*duration*.78/(Math.max(.01,distance)*(1+s.y/radius)),0,2.85);
+  f.final={start:s.y,bank:f.bank,nose:f.nose,thrust:f.power,yaw,
+    turn:angle(jetHeading(pad)-yaw),east,north,lead,floor,duration,elapsed:0};
+  f.side=-1;
+  f.turn=f.look=0;
+}
+
+function settle(s,dt){
+  const f=s.flight,q=f.final,pad=f.target;
+  q.elapsed+=dt;
+  const u=Math.min(1,q.elapsed/q.duration),t=Math.min(1,u/.78);
+  const remaining=1-smooth(t)-q.lead*t*(1-t)**2;
+  const next=plotPoint(pad,q.east*remaining,q.north*remaining);
+  const {distance,bearing}=course(s,next);
+  const change=bearingChange(s.x,s.z,next.x,next.z);
+  const y=q.start+(q.floor-q.start)*smooth(u);
+  s.frameTurn=(s.frameTurn||0)+change;
+  s.x=next.x;s.z=next.z;
+  s.yaw=s.facing=q.yaw+q.turn*smooth((u-.03)/.84)+bearingChange(pad.x,pad.z,next.x,next.z);
+  f.speed=distance*(1+y/radius)/dt;
+  s.vx=f.speed*Math.sin(bearing+change);
+  s.vz=f.speed*Math.cos(bearing+change);
+  s.vy=f.climb=(y-s.y)/dt;
+  s.y=y;
+  f.bank=q.bank*(1-smooth(u/.46));
+  f.nose=q.nose*(1-smooth(u/.44))+.079*smooth(u/.51)*(1-smooth((u-.57)/.39));
+  f.power=q.thrust*(1-smooth(u/.61))+.188*smooth(u/.48)*(1-smooth((u-.63)/.37));
+  f.gear=smooth((u-.27)/.37);
+  f.gearDown=f.gear>.5;
+  if(u<1)return;
+  Object.assign(s,{x:pad.x,z:pad.z,y:q.floor,yaw:jetHeading(pad),facing:jetHeading(pad),
+    vy:0,vx:0,vz:0,first:false,pitch:0,zoom:0});
+  Object.assign(f,{target:null,final:null,climb:0,speed:0,transfer:cabinStep(s,pad,false)});
+  f.side=f.transfer.side;
+}
+
 export function stepFlight(s, keys, stick, dt) {
   const f=s.flight;
+  if(f.transfer)return advanceStep(s,dt);
+  if(f.final)return settle(s,dt);
   const axis=(plus,minus)=>Number(keys.has(plus))-Number(keys.has(minus));
   const turn=clamp(axis("KeyD","KeyA")+axis("ArrowRight","ArrowLeft")+stick.x,-1,1);
   const throttle=clamp(axis("KeyW","KeyS")+stick.y,-1,1);
@@ -90,20 +148,14 @@ export function stepFlight(s, keys, stick, dt) {
     if(s.y>23) f.departing=false;
   } else if (f.target) {
     const pad=f.target, {distance,bearing}=course(s,pad);
-    hold=distance<=.12;
-    const heading=hold?course(pad,pad.house).bearing:bearing;
-    const delta=angle(heading-s.yaw);
-    yawRate=clamp(delta*4,-1.65,1.65);
-    speed=Math.min(21,distance*1.8)*Math.max(0,Math.cos(delta))**4;
-    const floor=ground(pad.x,pad.z)+gearHeight;
-    altitude=hold ? floor : floor+(29-floor)*Math.min(1,distance/4);
-    if(hold && s.y<=floor+.035 && Math.abs(delta)<.05) {
-      const out=plotPoint(pad,-2.6,0);
-      const yaw=course(out,plotPoint(pad.house,0,-4.5)).bearing;
-      Object.assign(s,out,{y:ground(out.x,out.z),yaw,facing:yaw,pitch:0,zoom:0,first:false,
-        flight:null,parked:pad,grounded:true,vx:0,vy:0,vz:0});
-      return;
+    if(distance<=11){
+      startFinal(s,distance,bearing);
+      return settle(s,dt);
     }
+    const delta=angle(bearing-s.yaw);
+    yawRate=clamp(delta*4,-1.65,1.65);
+    speed=Math.min(21,distance*1.02)*Math.max(0,Math.cos(delta))**3;
+    altitude=29;
   }
   f.turn=ease(f.turn,yawRate,f.target?14:6,dt);
   f.speed=hold ? 0 : ease(f.speed,speed,f.target?6:2,dt);
@@ -118,7 +170,9 @@ export function stepFlight(s, keys, stick, dt) {
   s.vy=f.climb+offset.rise/dt;
   s.y+=s.vy*dt;
   f.nose=ease(f.nose,Math.atan2(s.vy,Math.max(9,f.speed))*.51*Math.min(1,f.speed/6),6,dt);
-  f.gearDown=(!!f.target||f.departing) && s.y-ground(s.x,s.z)<6;
+  f.gear=Math.max(0,f.gear-dt*1.23);
+  f.gearDown=f.gear>.5;
+  f.power=ease(f.power,f.departing?.43:.066+.934*f.speed/20,4.6,dt);
   const sin=Math.sin(s.yaw), cos=Math.cos(s.yaw);
   s.vx=sin*f.speed+cos*offset.side/dt;
   s.vz=cos*f.speed-sin*offset.side/dt;

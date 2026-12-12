@@ -1,3 +1,4 @@
+import {moorings} from "./places.js";
 import {sweepCars,impact,settleParkedCar} from "./car-contact.js";
 import {remoteIsland} from "./remote-island.js";
 import {mountOutfit} from "./chart-controls.jsx";
@@ -126,11 +127,14 @@ export function islandSession(s,onSeat,onLost){
   }
   function transmit(proposal=s.vehicle,captured){
     const now=performance.now()/1000;
+    const f=s.flight,step=f?.transfer;
     send({type:"move",sampleClock:captured??now,climb:s.vehicleStep?.progress??s.basketStep?.flightView,
       swimPitch:s.swimming?s.swimPitch:undefined,swimLift:s.swimming?s.swimLift:undefined,
       camp:s.camp?{roast:now-s.camp.start,bite:s.camp.bite===null?null:now-s.camp.bite}:undefined,
       toss:s.toss?{key:s.toss.started,age:now-s.toss.started,target:s.toss.target}:undefined,x:s.x,y:s.y,z:s.z,facing:s.facing,speed:s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz),
-      bank:s.flight?.bank,nose:s.flight?.nose,spinAngle:s.flight?.roll?.angle??(s.flight?0:undefined),gearDown:s.flight?.gearDown,
+      bank:f?.bank,nose:f?.nose,spinAngle:f?.roll?.angle??(f?0:undefined),gearDown:f?.gearDown,
+      gear:f?.gear,power:f?.power,open:f?.open,parked:s.parked?moorings.indexOf(s.parked):undefined,
+      cabin:step?{boarding:step.boarding,x:step.x,z:step.z,start:step.start,height:step.height,progress:step.progress}:undefined,
       mode:s.flight?"jet":s.swimming?"swim":s.sleeping?"sleep":s.camp?"sit":s.grounded?"walk":"jump",
       push:pushed&&s.vehicle&&s.seat===0?(({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold})=>({id,x,y,z,heading,vx,vy,vz,speed,spin,pitch,roll,hold}))(pushed.car):undefined,
       drive:s.vehicle&&s.seat===0?(proposal.kind==="balloon"?{...proposal,burner:!!s.burner}:proposal):undefined});

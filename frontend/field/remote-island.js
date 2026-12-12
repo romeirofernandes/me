@@ -4,7 +4,7 @@ import {wrap} from "./planet.js";
 
 const playbackDelay=.18;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-const linear=["nose","bank","y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
+const linear=["open","gear","power","nose","bank","y","z","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
 const angular=["crank","spinAngle","heading","facing","phase"];
 
 function queuePose(history,time,pose){
@@ -24,8 +24,19 @@ function samplePose(history,time,out,lead=0){
   // Keep the final pair for short gaps. Very close or stale samples give
   // unreliable velocities, particularly after a collision or a suspended tab.
   const motion=u+(lead && span>=1/120 && span<.25?Math.max(0,Math.min(lead,time-b.time))/span:0);
-  const from=a.pose,to=b?.pose??from;
-  if(from.mode){out.vehicle=from.vehicle;out.seat=from.seat;out.climb=from.climb;out.mode=from.mode;out.gearDown=from.gearDown}
+  const from=a.pose;
+  // The jet is anchored to the pad while its pilot walks the last steps.
+  // Blending the two origins would drag the whole aircraft across the apron.
+  const changingFrame=(from.mode==="jet")!==(b?.pose.mode==="jet");
+  const to=changingFrame?from:b?.pose??from;
+  if(from.mode){
+    out.vehicle=from.vehicle;out.seat=from.seat;out.climb=from.climb;out.mode=from.mode;
+    out.gearDown=from.gearDown;out.parked=from.parked;
+    out.cabin=from.cabin;
+    if(from.cabin&&to.cabin&&from.cabin.boarding===to.cabin.boarding){
+      out.cabin={...from.cabin,progress:from.cabin.progress+u*(to.cabin.progress-from.cabin.progress)};
+    }
+  }
   out.x=wrap(from.x+wrap(to.x-from.x)*motion);
   for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"||k==="z"?motion:u);
   for(const k of angular)if(Number.isFinite(from[k]))out[k]=from[k]+angleDelta(from[k],to[k]??from[k])*motion;

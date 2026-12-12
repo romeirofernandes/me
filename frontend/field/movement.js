@@ -1,3 +1,4 @@
+import {jetContact} from "./jet-transfer.js";
 import {bikeContact,pedal,cycleTurn} from "./cycling.js";
 import {habitatTime,oceanTime,waveHeight} from "./waves.js";
 // One fixed physics tick for the explorer: on foot, swimming, or at the
@@ -7,7 +8,7 @@ import {onboardPoint,separate} from "./fleet.js";
 import {advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
 import {resolveJellyfish} from "./reef.js";
 import {flyRoute} from "./navigation.js";
-import {campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
+import {moorings,campSeat,jettyFloor,plotPoint,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { row, resolveHull } from "./rowing.js";
 import { ground, balloonStep } from "./island.js";
@@ -185,7 +186,11 @@ function step(dt, t) {
     else if(v.kind==="bike")bikeContact(s,v);
     else resolveBalloon(s,v);
   }
-  for(const peer of s.visitors.values())separate(s,peer,.58);
+  jetContact(s,s.parked);
+  for(const peer of s.visitors.values()){
+    if(peer.mode!=="jet")separate(s,peer,.58);
+    if(peer.parked!==undefined)jetContact(s,moorings[peer.parked]);
+  }
 
   if(preX!==s.x||preZ!==s.z){
     const angle=bearingChange(preX,preZ,s.x,s.z);

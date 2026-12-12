@@ -17,7 +17,7 @@ for(const pad of moorings) {
     assert.equal(s.y,ground(s.x,s.z));
     assert.ok(canLaunch(s));
     launch(s);
-    for(let i=0;i<240;i++)stepFlight(s,keys,stick,1/60);
+    for(let i=0;i<480;i++)stepFlight(s,keys,stick,1/60);
     assert.ok(s.y>22 && !s.flight.departing);
   });
 }
@@ -93,4 +93,140 @@ test("The pilot can request a destination mid-roll, never roll on approach or on
   assert.equal(barrelRoll(s),false);
   launch(s);
   assert.equal(barrelRoll(s),false);
+});
+
+test("the opening route and E prompt lead to the same pad",async()=>{
+  const {nearestPad}=await import("./flight.js");
+  const s={};
+  launch(s,true);
+  assert.equal(nearestPad(s),moorings[0]);
+  assert.equal(s.yaw,course(s,nearestPad(s)).bearing);
+});
+
+test("gear extends gradually, the nose flares, and the pilot steps down only after contact",async()=>{
+  const {gearHeight,goAround}=await import("./flight.js");
+  const {cabinPose,fromApron,onApron}=await import("./jet-transfer.js");
+  for(const pad of moorings){
+    for(const hz of [30,60,120]){
+      const s={};
+      launch(s,true);approach(s,pad);
+      let prevGear=0,high=0,prevY=Infinity,observed=false;
+      for(let i=0;i<hz*22 && !s.flight.transfer;i++){
+        stepFlight(s,keys,stick,1/hz);
+        const f=s.flight;
+        assert.ok(Math.abs(f.gear-prevGear)<.05);
+        prevGear=f.gear;
+        if(f.final){
+          observed=true;
+          assert.ok(s.y<=prevY+.000001);
+          assert.ok(s.y>=ground(pad.x,pad.z)+gearHeight-.0001);
+          prevY=s.y;
+          high=Math.max(high,f.nose);
+        }
+      }
+      const f=s.flight;
+      assert.ok(f.transfer&&!f.transfer.boarding&&observed&&high>.05);
+      assert.ok(Math.abs(prevY-s.y)<.025);
+      assert.equal(f.gear,1);
+      assert.equal(f.speed,0);
+      assert.equal(f.power,0);
+      assert.equal(f.open,0);
+      assert.equal(s.vy,0);
+      assert.ok(course(s,pad).distance<.0001);
+      const out=f.transfer.outside;
+      const local=fromApron(pad,out);
+      assert.ok(course(onApron(pad,local.x,local.z),out).distance<.000001);
+      let open=false;
+      for(let i=0;i<hz*4 && s.flight;i++){
+        assert.equal(barrelRoll(s),false);
+        goAround(s);approach(s,moorings[4]);
+        assert.equal(s.flight.target,null);
+        if(cabinPose(f.transfer).visible&&f.open===1)open=true;
+        assert.ok(course(s,pad).distance<.0001);
+        stepFlight(s,keys,stick,1/hz);
+      }
+      assert.ok(open&&canLaunch(s));
+      assert.ok(course(s,out).distance<.00001);
+      launch(s);
+      const pose=cabinPose(s.flight.transfer);
+      assert.ok(Math.abs(pose.x-local.x)+Math.abs(pose.z-local.z)<1e-7);
+      for(let i=0;i<hz*4 && s.flight.transfer;i++){
+        assert.equal(s.y,ground(pad.x,pad.z)+gearHeight);
+        assert.equal(s.flight.power,0);
+        stepFlight(s,keys,stick,1/hz);
+      }
+      assert.ok(s.flight.departing&&s.flight.open===0);
+    }
+  }
+});
+
+test("a go-around cancels the last metres of descent, including just above the gear",async()=>{
+  const {gearHeight,goAround}=await import("./flight.js");
+  const s={},pad=moorings[4];
+  launch(s,true);approach(s,pad);
+  for(let i=0;i<1200&&s.y>ground(pad.x,pad.z)+gearHeight+.22;i++)stepFlight(s,keys,stick,1/60);
+  assert.ok(s.flight.final);
+  goAround(s);
+  for(let i=0;i<300;i++){
+    stepFlight(s,keys,stick,1/60);
+    assert.ok(!s.flight.transfer&&!s.flight.final);
+    assert.ok(s.y>=ground(s.x,s.z)+gearHeight);
+  }
+  assert.ok(s.y>22&&s.flight.speed>7);
+});
+
+test("a pilot chooses the clear side of the aircraft and can return from behind the wing",async()=>{
+  const {cabinStep,cabinPose,onApron}=await import("./jet-transfer.js");
+  for(const pad of moorings){
+    const spot=cabinStep({},pad,false);
+    const s={fleet:{bike:{kind:"bike",...spot.outside,y:ground(pad.x,pad.z)}}};
+    assert.equal(cabinStep(s,pad,false).side,-spot.side);
+    for(const side of [-1,1]){
+      const start={...onApron(pad,side*1.26,-3.3),yaw:0,facing:0};
+      const step=cabinStep(start,pad,true);
+      for(let i=0;i<=100;i++){
+        step.progress=.245*i/100;
+        const p=cabinPose(step);
+        if(p.z<-.43&&p.z>-1.58)assert.ok(Math.abs(p.x)>3);
+      }
+    }
+  }
+});
+
+test("the explorer can walk up to a parked jet without passing through the cabin or wings",async()=>{
+  const {jetContact,onApron}=await import("./jet-transfer.js");
+  for(const pad of moorings){
+    for(const [x,z] of [[.3,1],[-.21,-1.11],[1.8,-1.13],[-2,-1.13]]){
+      const p={...onApron(pad,x,z),y:ground(pad.x,pad.z)};
+      assert.equal(jetContact(p,pad),true);
+      assert.equal(jetContact({...p,y:p.y+2.6},pad),false);
+    }
+    const s={};launch(s,true);approach(s,pad);
+    for(let i=0;i<1800&&s.flight;i++)stepFlight(s,keys,stick,1/60);
+    assert.equal(jetContact(s,pad),false);
+  }
+});
+
+test("other explorers see the jet stay on its wheels during the last step",async()=>{
+  const {remoteIsland}=await import("./remote-island.js");
+  const s={fleet:{},visitors:new Map()};
+  const session=remoteIsland(s);
+  const send=(time,pose)=>session.receive({time,players:[{id:"other",...pose}],fleet:{}},null,time);
+  const cabin={x:-1.95,z:1.32,boarding:false};
+  const jet={x:3,z:2,y:7,mode:"jet",gear:1,facing:1,gearDown:true,power:0};
+  send(1,{...jet,cabin:{...cabin,progress:.4},open:1});
+  send(1.1,{...jet,cabin:{...cabin,progress:.1},open:.56});
+  send(1.2,{x:1,z:3,y:6.3,mode:"walk",facing:2,parked:0});
+  const visitor=s.visitors.get("other");
+  session.sample(1.23);
+  assert.ok(Math.abs(visitor.cabin.progress-.25)<.0001);
+  assert.ok(Math.abs(visitor.open-.78)<.0001);
+  session.sample(1.34);
+  assert.equal(visitor.mode,"jet");
+  assert.equal(visitor.x,3);
+  assert.equal(visitor.y,7);
+  session.sample(1.42);
+  assert.equal(visitor.mode,"walk");
+  assert.equal(visitor.cabin,undefined);
+  assert.equal(visitor.parked,0);
 });

@@ -1,6 +1,6 @@
 import {eatingDuration} from "./eating.js";
 import {cycleExit} from "./cycling.js";
-import { approach, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
+import { approach, goAround, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
 import {startVehicleStep,startBasketStep,startToss} from "./actions.js";
@@ -28,17 +28,21 @@ function updateHud(hour) {
   let prompt="", message="", place="";
   action=null;
   visit.hidden=true;
-  $("#roll").hidden=!s.flight;
+  $("#roll").hidden=!s.flight||!!s.flight.transfer;
+  view.disabled=$("#globe").disabled=$("#expand").disabled=!!s.flight?.transfer;
   $("#roll").disabled=!canRoll(s.flight);
   if(s.flight){
     const f=s.flight, pad=f.target||nearestPad(s);
     $("#swap").hidden=$("#horn").hidden=$("#punch").hidden=true;
     html.dataset.surroundings="sky";
     place="Maverick · "+Math.round(f.speed)+" m/s";
-    if(f.target){
+    if(f.transfer){
+      place=f.transfer.pad.house.name+" · Landing pad";
+      message=f.transfer.boarding?"Climbing aboard":"Stepping out";
+    }else if(f.target){
       message="Approaching "+pad.house.name+" · "+Math.ceil(course(s,pad).distance)+" m";
       prompt="Go around · E";
-      action=()=>{f.target=null;f.departing=s.y<22};
+      action=()=>goAround(s);
     }else{
       message=touch.matches?"Drag to steer. Tap the stick to roll.":"A / D steer · W / S speed · Space / Shift altitude";
       prompt="Land at "+pad.house.name+" · E";

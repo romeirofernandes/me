@@ -15,7 +15,9 @@ export function createJet(uniforms){
     model.position.set(p.x,p.y,p.z);
     model.rotation.set(-pitch,heading,bank,"YXZ");
     const cabin=model.getObjectByName("canopy");
-    cabin.position.set(0,.119*Math.min(1,open*4),-open*1.478);
+    // Lift clear of the pilot and the rails before sliding aft.
+    const lift=T.MathUtils.smoothstep(open,0,.139);
+    cabin.position.set(0,lift*(.244-.125*T.MathUtils.smoothstep(open,.45,.91)),-open*1.478);
     const wheels=model.getObjectByName("wheels");
     wheels.visible=gear>.025;
     wheels.position.y=-.204*(1-gear);
@@ -37,6 +39,9 @@ export function createJet(uniforms){
       root.visible=!!(pad||f&&!s.first);
       if(!root.visible)return;
       if(!f){
+        if(s.visitors)for(const p of s.visitors.values())if(p.mode==="jet"&&course(p,pad).distance<3.5){
+          root.visible=false;return;
+        }
         pose(root,{...pad,y:ground(pad.x,pad.z)+gearHeight},course(pad,pad.house).bearing,0,0,1,0,0);
         return;
       }

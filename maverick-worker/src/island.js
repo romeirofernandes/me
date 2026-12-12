@@ -4,7 +4,7 @@ import {sweepCars,impact,pedestrianShove,settleParkedCar} from "../../frontend/f
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
 import {ground} from "../../frontend/field/island.js";
 import {shoreDistance} from "../../frontend/field/pond.js";
-import {course,campSeat} from "../../frontend/field/places.js";
+import {course,campSeat,moorings} from "../../frontend/field/places.js";
 import {radius} from "../../frontend/field/planet.js";
 
 function position(p){
@@ -275,14 +275,27 @@ export class IslandRoom {
     p.speed=Math.min(18,Math.abs(Number(m.speed)||0));
     p.sampleTime=sampleTime;
     p.mode=v?v.kind:["walk","swim","sit","sleep","jump","jet"].includes(m.mode)?m.mode:"walk";
+    delete p.cabin;
+    delete p.parked;
     if(p.mode==="jet"){
       const bounded=(value,limit)=>Number.isFinite(value)?Math.max(-limit,Math.min(limit,value)):0;
       p.bank=bounded(m.bank,.86);
       p.spinAngle=bounded(m.spinAngle,Math.PI*2);
       p.nose=bounded(m.nose,.6);
       p.gearDown=m.gearDown===true;
+      const unit=(value,fallback=0)=>Number.isFinite(value)?Math.max(0,Math.min(1,value)):fallback;
+      p.gear=unit(m.gear,Number(p.gearDown));
+      p.power=unit(m.power,p.gearDown?0:.35);
+      p.open=unit(m.open);
+      const c=m.cabin;
+      if(p.gearDown&&p.speed<.25&&Number.isFinite(c?.progress)&&Number.isFinite(c.x)&&Number.isFinite(c.z)){
+        p.cabin={progress:unit(c.progress),x:bounded(c.x,6.2),z:bounded(c.z,6.2),
+          boarding:c.boarding===true,height:bounded(c.height,3),start:bounded(c.start,1e6)};
+      }
     }else{
       delete p.bank;delete p.spinAngle;delete p.nose;delete p.gearDown;
+      delete p.gear;delete p.power;delete p.open;
+      if(Number.isInteger(m.parked)&&moorings[m.parked])p.parked=m.parked;
     }
     if(p.mode==="swim"){
       p.swimPitch=Number.isFinite(m.swimPitch)?Math.min(2.3,Math.max(0,m.swimPitch)):0;
