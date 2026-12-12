@@ -1,3 +1,4 @@
+import {poseCyclist} from "./bicycle.js";
 import {seatBlend} from "./actions.js";
 import {poseJeepOccupant} from "./jeep.js";
 import * as T from "three";
@@ -17,7 +18,7 @@ function nameTag(name){
   sprite.scale.set(2.48,.43,1);return sprite;
 }
 const hand=new T.Vector3();
-export function visitorModels(world,trucks,camp,boats,jet){
+export function visitorModels(world,trucks,camp,boats,jet,bikes){
   const models=new Map();
   function remove(id,m){
     m.skewer?.dispose();
@@ -50,7 +51,7 @@ export function visitorModels(world,trucks,camp,boats,jet){
       const transfer=v && v.kind!=="balloon" && Number.isFinite(p.climb)?{progress:p.climb}:null;
       const seated=transfer?seatBlend(transfer.progress):1;
       const pose={...p,vehicleStep:transfer,basketStep:v?.kind==="balloon" && Number.isFinite(p.climb)?{flightView:p.climb}:null,driving:v?.kind==="jeep",rowing:v?.kind==="boat",
-        riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.camp??(p.mode==="sit"),grounded:p.mode!=="jump",
+        cycling:v?.kind==="bike",bike:v,riding:v?.kind==="balloon",boat:v,balloon:v,swimming:p.mode==="swim",camp:p.camp??(p.mode==="sit"),grounded:p.mode!=="jump",
         yaw:p.facing,facing:Number.isFinite(p.climb)?p.facing:v?.heading??p.facing};
       if(pose.rowing&&!transfer)pose.y=v.heave;
       m.actor.update(pose,p.speed||0,dt);
@@ -62,6 +63,7 @@ export function visitorModels(world,trucks,camp,boats,jet){
         m.actor.root.position.y+=.17;
       }
       m.anchor();
+      if(pose.cycling)poseCyclist(m.actor,bikes[v.id],seated);
       if(pose.rowing)gripOars(m.actor,boats[v.id].oars,hand,seated);
       m.actor.tossPose(pose,t);
       m.actor.fightPose(pose,t);

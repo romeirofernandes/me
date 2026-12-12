@@ -188,6 +188,18 @@ export function islandSounds(button){
       if(afloat<.3&&memory.afloat>=.3)burst({type:"highpass",frequency:3800,volume:.04,decay:.6,attack:.05});
       memory.afloat=afloat;
     }else memory.afloat=0;
+    if(s.cycling){
+      const bike=s.bike,speed=Math.abs(bike.speed);
+      road=(1-bike.float)*clamp(speed/12,0,1)*.064;
+      glide(rumble.f.frequency,180+speed*35);
+      water=bike.float*clamp(speed/4,0,1)*.08;
+      if(bike.bump){impact("wood",bike.bump*.36);bike.bump=0}
+      const teeth=Math.floor(bike.phase*2.55);
+      if(speed>1&&teeth!==memory.teeth&&!bike.float&&Math.abs(bike.throttle)<.12){
+        burst({type:"bandpass",frequency:3900,Q:3,volume:.017,decay:.022});
+      }
+      memory.teeth=teeth;
+    }
     if(s.rowing){
       const b=s.boat,speed=Math.abs(b.speed);
       water=clamp(speed/7,0,1)*.08;cut=600+speed*90;
@@ -270,8 +282,14 @@ export function islandSounds(button){
     }
   }
   // A two-note Jeep horn: square reeds through a small speaker cone.
-  function horn(volume=1){
+  function horn(volume=1,bell=false){
     if(!ready()||volume<=0)return;
+    if(bell){
+      for(const delay of [0,.135])for(const [frequency,gain] of [[1318,.09],[1990,.043],[3525,.019]]){
+        tone({frequency,to:frequency*.998,volume:volume*gain,decay:.61,attack:.002,delay});
+      }
+      return;
+    }
     const now=ctx.currentTime,out=gain(0),tone=filter("lowpass",2200,.9),body=filter("peaking",900,1.2);
     body.gain.value=6;
     out.gain.setValueAtTime(0,now);

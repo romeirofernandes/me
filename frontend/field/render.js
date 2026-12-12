@@ -1,3 +1,5 @@
+import { bicycle,poseCyclist } from "./bicycle.js";
+import { bicycles } from "./cycling.js";
 import { oceanTime,waveHeight } from "./waves.js";
 import { condensation } from "./condensation.js";
 import { createJet } from "./jet.js";
@@ -81,7 +83,8 @@ export function createWorld(canvas, sites, collections) {
   let boat = skiff("reed");
   const boats={reed:boat,heron:skiff("heron"),tern:skiff("tern")}, balloons={amber:craft,saffron:balloon(["#edd5a0","#80938a","#557a7a"]),copper:balloon(["#ead6a4","#c78b57","#97634f"])};
   const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
-  const extraFleet=[...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
+  const bikes=Object.fromEntries(bicycles.map(spec=>[spec.id,bicycle(spec)]));
+  const extraFleet=[...Object.values(bikes).map(b=>b.root),...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
   world.add(...extraFleet);
   const handle=new T.Vector3();
 
@@ -98,7 +101,7 @@ export function createWorld(canvas, sites, collections) {
  const butterflies=gardenButterflies();
  world.add(...butterflies.sprites);
  const camp=campfire();world.add(camp.root);
- const visitors=visitorModels(world,trucks,camp,boats,jet);
+ const visitors=visitorModels(world,trucks,camp,boats,jet,bikes);
  const flies=fireflies();
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
@@ -281,6 +284,11 @@ export function createWorld(canvas, sites, collections) {
     }
     for(let i=visibleSparks;i<sparks.length;i++)sparks[i].sprite.visible=false;
     for(const v of Object.values(s.fleet)){
+      if(v.kind==="bike"){
+        const model=bikes[v.id];
+        model.root.visible=course(s,v).distance<43 && s.zoom<26;
+        if(model.root.visible)model.update(v,tide);
+      }
       if(v.kind==="balloon")balloons[v.id].position.set(v.x,v.y,v.z);
       if(v.kind==="boat"){
         const b=boats[v.id];
@@ -392,16 +400,16 @@ export function createWorld(canvas, sites, collections) {
     const cx = Math.sin(s.yaw),
       cz = Math.cos(s.yaw),
       speed = Math.hypot(s.vx, s.vz),
-      back = first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
+      back = first ? 0 : (s.flight ? (9.45+s.flight.speed*.046)/Math.min(1,camera.aspect*1.26) : s.driving ? 5.1+jeepView : s.cycling ? 4.95 : s.rowing ? 7 : s.camp ? 4.25 : 5.1+11.9*flightView) + s.zoom;
     const pitch =
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.flight ? (first ? -.77 : -.705) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.cycling&&first?-.126:s.flight ? (first ? -.77 : -.705) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       0,
       s.y +
-        (s.flight ? (first ? .62 : 1.41) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
+        (s.flight ? (first ? .62 : 1.41) : s.cycling ? (first?1.39:1.19) : s.driving ? T.MathUtils.lerp(first?1.68:1.55,first?1.15:1.45,jeepView) : s.sleeping ? .24 : s.camp ? 1.23 : s.swimming
           ? 1.53
           : s.rowing
             ? 1.18
@@ -410,6 +418,10 @@ export function createWorld(canvas, sites, collections) {
               : 1.55+2.75*flightView),
       s.camp && !first ? -.45 : 0,
     );
+    if(s.cycling&&first){
+      eye.x-=.385*Math.sin(s.vehicle.heading);
+      eye.z+=.385*Math.cos(s.vehicle.heading);
+    }
     desired.set(
       eye.x - cx * back * Math.cos(pitch),
       eye.y - back * Math.sin(pitch),
@@ -558,10 +570,10 @@ export function createWorld(canvas, sites, collections) {
     disturbWater(s,t,speed);
     // Floating Jeeps leave a wake from the propeller and a bow wave at speed.
     for(const v of Object.values(s.fleet)){
-      if(v.kind!=="jeep"||!(v.float>.5)||Math.abs(v.speed)<.8||t<(jeepWake[v.id]||0))continue;
+      if((v.kind!=="jeep"&&v.kind!=="bike")||!(v.float>.5)||Math.abs(v.speed)<.8||t<(jeepWake[v.id]||0))continue;
       jeepWake[v.id]=t+.9/Math.min(5,Math.abs(v.speed));
       const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
-      for(const [side,along,effort] of [[0,-1.9,.5],[-.9,1.7,.3],[.9,1.7,.3]])
+      for(const [side,along,effort] of v.kind==="bike"?[[-.52,-1,.32],[.52,-1,.32]]:[[0,-1.9,.5],[-.9,1.7,.3],[.9,1.7,.3]])
         waterImpact(plotPoint(v,side*cs+along*sn,along*cs-side*sn),t,effort*Math.min(1,Math.abs(v.speed)/4));
     }
     anchors.forEach((update) => update());
@@ -589,6 +601,15 @@ export function createWorld(canvas, sites, collections) {
       }
     }
 
+    if(s.cycling){
+      const bike=bikes[s.vehicle.id];
+      poseCyclist(player,bike,seated);
+      if(first){
+        const bikePitch=Math.cos(s.yaw-s.vehicle.heading)*s.vehicle.pitch;
+        camera.rotateX(-bikePitch*.72*seated);
+        if(!reducedMotion.matches)camera.rotateZ(-s.vehicle.roll*.28*seated);
+      }
+    }
     if(s.rowing)gripOars(player,boat.oars,handle,seated);
     Object.entries(boats).forEach(([id,b],i)=>{
       const design=boatDesigns[id];

@@ -38,6 +38,7 @@ const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food
   facing: 0,
   riding: false,
   rowing: false,
+  cycling: false,
   swimming: false,
   grounded: true,
   vx: 0,
@@ -48,7 +49,7 @@ const s = { pages:{projects:0,experience:0,achievements:0,journal:0,post:0},food
 restoreSpot(s);
 keepSpotOnLeave(s);
 s.fleet=createFleet();
-s.jeep=s.fleet.jeep;
+s.jeep=s.fleet.jeep;s.bike=s.fleet.kingfisher;
 s.boat=s.fleet.reed;s.balloon=s.fleet.amber;
 s.vehicle=null;s.seat=-1;
 const boarding=createBoarding(s,()=>session);
@@ -159,7 +160,7 @@ $("#return-home").onclick=()=>{
   exitVehicle();
   clear();
   Object.assign(s,{x:0,z:-15,y:ground(0,-15),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0,frameTurn:0,zoom:0,first:false,grounded:true,
-    camp:null,basketStep:null,stumble:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
+    camp:null,basketStep:null,stumble:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,cycling:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
 
 
   view.textContent="First person · V";help.close();hud.update(new Date().getHours());
@@ -289,7 +290,7 @@ function frame(ms) {
     if(s.flight){
       if(!help.open && !$("#identity-dialog").open && $("#atlas").hidden)stepFlight(s,keys,stick,1/60);
     }else step(1 / 60, t - acc + 1 / 60);
-    if(!s.flight && touch.matches && !s.driving && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
+    if(!s.flight && touch.matches && !s.driving && !s.cycling && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
   }

@@ -1,3 +1,4 @@
+import {bikeContact,pedal,cycleTurn} from "./cycling.js";
 import {oceanTime,waveHeight} from "./waves.js";
 // One fixed physics tick for the explorer: on foot, swimming, or at the
 // controls of a Jeep, rowboat or balloon.
@@ -19,7 +20,7 @@ function advanceBoat(forward,side,dt,time){
   const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
   const turn=row(b,forward,side,dt,time);
   const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
-  if(Object.values(s.fleet).some(v=>v!==b&&v.kind==="boat"&&touches(v)) ||
+  if(Object.values(s.fleet).some(v=>v!==b&&v.kind!=="balloon"&&Math.abs(v.y-b.heave)<2&&touches(v)) ||
      [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
     // Hulls bump and bounce apart rather than stopping dead.
     const hit=Math.abs(b.speed);
@@ -75,6 +76,14 @@ function step(dt, t) {
   const sink = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lift < -.12;
   if(s.vehicle && s.seat===1){
     Object.assign(s,onboardPoint(s.vehicle,1));s.facing=s.vehicle.heading;
+    return;
+  }
+  if(s.cycling){
+    const bike=s.bike, before={x:bike.x,z:bike.z,heading:bike.heading};
+    const brake=rise||touch.matches&&!stick.engaged&&!forward;
+    pedal(bike,forward,side,brake,dt,oceanTime(s,t),Object.values(s.fleet),s.visitors);
+    s.yaw+=cycleTurn(before,bike);
+    Object.assign(s,onboardPoint(bike,0),{facing:bike.heading});
     return;
   }
   if(s.driving){
@@ -146,6 +155,7 @@ function step(dt, t) {
   for(const v of Object.values(s.fleet)){
     if(v.kind==="jeep")jeepContact(s,v);
     else if(v.kind==="boat")resolveHull(s,v);
+    else if(v.kind==="bike")bikeContact(s,v);
     else resolveBalloon(s,v);
   }
   for(const peer of s.visitors.values())separate(s,peer,.58);

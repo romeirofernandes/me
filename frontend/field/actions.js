@@ -1,3 +1,4 @@
+import {cycleExit} from "./cycling.js";
 import {waveHeight} from "./waves.js";
 import {onboardPoint} from "./fleet.js";
 import {course,plotPoint,roomPoint,jettyFloor} from "./places.js";
@@ -53,9 +54,40 @@ function fromVehicle(v,side,along){
   return plotPoint(v,(side*cs+along*sn)/scale,(along*cs-side*sn)/scale);
 }
 
+function mountBike(s,boarding){
+  const v=s.vehicle;
+  if(!boarding && Math.abs(v.speed)>1.25)return;
+  const [x,z]=roomPoint(v,s.x,s.z);
+  const start=boarding?{x:s.x,z:s.z,y:s.y}:cycleExit(s);
+  if(!start)return;
+  s.bikeSide=boarding?Math.sign(x*Math.cos(v.heading)-z*Math.sin(v.heading))||-1:start.side;
+  s.vehicleStep={boarding,start,progress:boarding?0:1,elapsed:0,duration:.62+course(start,v).distance/5,
+    startYaw:s.yaw,startFacing:s.facing,walkSpeed:0};
+  s.vx=s.vy=s.vz=v.vx=v.vz=v.speed=0;
+}
+
+function swingOver(s,dt,time){
+  const step=s.vehicleStep,v=s.vehicle;
+  step.elapsed=Math.min(step.duration,step.elapsed+dt);
+  const progress=step.elapsed/step.duration;
+  const amount=step.boarding?progress:1-progress, across=ease(amount);
+  const [e,n]=roomPoint(v,step.start.x,step.start.z);
+  const p=plotPoint(v,e*(1-across),n*(1-across));
+  const floor=Math.max(ground(p.x,p.z),jettyFloor(p.x,p.z));
+  s.surface=waveHeight(p.x,p.z,time,-floor);
+  const foot=step.boarding?step.start.y:Math.max(floor,s.surface-.72);
+  Object.assign(s,p,{y:foot*(1-across)+(v.y+.233)*across+.18*Math.sin(across*Math.PI)});
+  step.progress=across;
+  step.walkSpeed=amount<.39?2.1:0;
+  s.yaw=step.startYaw+angleDelta(v.heading,step.startYaw)*(step.boarding?across:0);
+  s.facing=step.startFacing+angleDelta(v.heading,step.startFacing)*across;
+  return progress>=1;
+}
+
 export function startVehicleStep(s,boarding){
   const v=s.vehicle;
   if(!v || s.vehicleStep)return;
+  if(v.kind==="bike")return mountBike(s,boarding);
   const car=v.kind==="jeep";
   const [e,n]=roomPoint(v,s.x,s.z),scale=1+v.y/radius;
   const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
@@ -88,6 +120,7 @@ export function startVehicleStep(s,boarding){
 
 export function advanceVehicleStep(s,dt,time){
   const step=s.vehicleStep,v=s.vehicle,car=v.kind==="jeep";
+  if(v.kind==="bike")return swingOver(s,dt,time??0);
   step.elapsed=Math.min(step.duration,step.elapsed+dt);
   const elapsed=step.elapsed/step.duration;
   const u=step.boarding?elapsed:1-elapsed;

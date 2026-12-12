@@ -23,7 +23,7 @@ test("visitors share presence, exclusive seats and driver handoff in the public 
       room.tick();u.send({type:"move",x:v.x,y:v.y,z:v.z});
       u.send({type:"board",vehicle});
     }
-    assert.equal(a.p.seat,0);assert.equal(b.p.seat,v.kind==="boat"?-1:1);assert.equal(c.p.vehicle,null);
+    assert.equal(a.p.seat,0);assert.equal(b.p.seat,v.kind==="boat"||v.kind==="bike"?-1:1);assert.equal(c.p.vehicle,null);
     c.send({type:"move",x:v.x+8,z:v.z,y:v.y});
     const motion={type:"move",x:v.x,z:v.z,y:v.y,drive:{id:v.id,x:v.x+.1,y:v.y,z:v.z}};
     b.send(motion);assert.equal(v.x,original);a.send(motion);assert.equal(v.x,motion.drive.x);
@@ -371,4 +371,37 @@ test("a jet shares bounded bank with observers and clears it on touchdown",()=>{
   assert.equal(peer.p.bank,undefined);
   assert.equal(peer.p.spinAngle,undefined);
   room.drop(socket);
+});
+
+test("a shared bicycle carries its rider, crank and bell through reconnect and release",()=>{
+  const room=new IslandRoom(),v=room.fleet.kingfisher;
+  function join(id,resume){
+    const events=[],ws={send:data=>events.push(JSON.parse(data)),close(){}};
+    const peer={p:{id,vehicle:null,seat:-1,x:v.x,z:v.z,y:v.y},messages:0,seen:Date.now()};
+    room.peers.set(ws,peer);
+    const send=m=>room.message(ws,peer,JSON.stringify(m));
+    send({type:"join",name:id,look:1,resume});
+    return {ws,send,peer,events};
+  }
+  const rider=join("rider","ride-again"),walker=join("walker");
+  const board={type:"board",vehicle:v.id};
+  rider.send(board);walker.send(board);
+  assert.equal(rider.peer.p.vehicle,v.id);assert.equal(walker.peer.p.vehicle,null);
+  const move={type:"move",x:v.x,y:v.y,z:v.z,drive:{id:v.id,x:v.x+.08,z:v.z,y:v.y,phase:2.65,crank:1.99,roll:.12,speed:3}};
+  walker.send(move);assert.equal(v.crank,0);
+  rider.send(move);assert.equal(v.crank,1.99);assert.equal(v.phase,2.65);
+  rider.send({type:"horn"});assert.equal(walker.events.at(-1).car,v.id);
+  const oldY=v.y;
+  rider.send({...move,drive:{...move.drive,y:35}});
+  assert.equal(rider.events.at(-1).type,"correct");assert.equal(v.y,oldY);
+  room.drop(rider.ws);
+  walker.send(board);assert.equal(walker.peer.p.vehicle,null);
+  const back=join("returning","ride-again");
+  assert.equal(back.peer.p.id,"rider");
+  assert.deepEqual(back.events[0].seat,{vehicle:v.id,seat:0});
+  room.tick();
+  assert.deepEqual(onboardPoint(v,0),{x:back.peer.p.x,y:back.peer.p.y,z:back.peer.p.z});
+  back.send({type:"leave"});walker.send(board);
+  assert.equal(walker.peer.p.vehicle,v.id);assert.equal(v.speed,0);
+  assert.equal(v.crank,1.99);
 });

@@ -1,3 +1,4 @@
+import {bicycles,parkCycle} from "./cycling.js";
 import {motorpool} from "./motorpool.js";
 import {parkJeep} from "./driving.js";
 import {ground} from "./island.js";
@@ -6,19 +7,22 @@ import {radius} from "./planet.js";
 
 export function createFleet(){
   const places=[
+    ...bicycles.map(c=>[c.id,"bike",c.x,c.z,c.heading]),
     ...motorpool.map(c=>[c.id,"jeep",c.x,c.z,c.heading]),
     ["reed","boat",12,74,1.57],["heron","boat",20,71,2.35],["tern","boat",4,76,-1.57],
     ["amber","balloon",-10,11,0],["saffron","balloon",-24,14,0],["copper","balloon",-19,-2,0],
   ];
   const fleet=Object.fromEntries(places.map(([id,kind,x,z,heading])=>[id,{
-    id,kind,x,z,heading,y:kind==="boat"?0:ground(x,z),seats:Array(kind==="boat"?1:2).fill(null),
+    id,kind,x,z,heading,y:kind==="boat"?0:ground(x,z),seats:Array(kind==="boat"||kind==="bike"?1:2).fill(null),
     temp:354,vy:0,vx:0,vz:0,speed:0,spin:0,phase:0,steer:0,pitch:0,roll:0,heave:0,
   }]));
+  for(const bike of bicycles){const v=fleet[bike.id];v.name=bike.name;parkCycle(v)}
   for(const car of motorpool){const v=fleet[car.id];v.name=car.name;v.revision=0;parkJeep(v)}
   return fleet;
 }
 
 export function onboardPoint(v,seat){
+  if(v.kind==="bike")return {x:v.x,z:v.z,y:v.y+.233};
   const jeep=v.kind==="jeep", side=v.kind==="boat"?0:(seat===0?-1:1)*(jeep?.43:.41);
   const forward=v.kind==="boat"?0:.16, h=v.heading, scale=1+v.y/radius;
   return {...plotPoint(v,(side*Math.cos(h)+forward*Math.sin(h))/scale,

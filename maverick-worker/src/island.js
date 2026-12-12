@@ -1,3 +1,4 @@
+import {validCycleMove,parkCycle} from "../../frontend/field/cycling.js";
 import {sweepsLandingPost} from "../../frontend/field/driving.js";
 import {sweepCars,impact,pedestrianShove,settleParkedCar} from "../../frontend/field/car-contact.js";
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
@@ -15,7 +16,7 @@ function profile(p,data){
   p.name=String(data.name||"Explorer").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,"").trim().slice(0,22)||"Explorer";
   p.look=Number.isInteger(data.look)&&data.look>=0&&data.look<4?data.look:0;
 }
-const motion={float:1,throttle:1,heading:1e6,speed:35,spin:8,phase:1e7,steer:.7,pitch:1.5,roll:1.5,heave:1.25,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
+const motion={float:1,throttle:1,heading:1e6,speed:35,spin:8,phase:1e7,crank:6.3,steer:.7,pitch:1.5,roll:1.5,heave:1.25,left:1,right:1,temp:425,vx:45,vz:45,vy:35};
 // Translate the sender's monotonic clock into room time. A queued packet
 // keeps its capture time even when several updates arrive together.
 function captureTime(peer,clock,received){
@@ -94,6 +95,7 @@ export class IslandRoom {
       if(p.seat===0){
         v.speed=v.spin=v.vx=v.vy=v.vz=0;
         if(v.kind==="balloon")v.burner=false;
+        if(v.kind==="bike")parkCycle(v,(Date.now()/1000)%256);
         v.sampleTime=Date.now()/1000;
       }
     }
@@ -184,7 +186,7 @@ export class IslandRoom {
     if(m.type==="punch"){this.punch(peer,m);return}
     if(m.type==="horn"){
       const now=Date.now();
-      if(v?.kind!=="jeep"||p.seat!==0||now-(peer.honked??0)<250)return;
+      if((v?.kind!=="jeep"&&v?.kind!=="bike")||p.seat!==0||now-(peer.honked??0)<250)return;
       peer.honked=now;
       const message=JSON.stringify({type:"horn",car:v.id});
       for(const [socket,other] of this.peers)if(other!==peer&&other.ready)try{socket.send(message)}catch{/* closed */}
@@ -208,7 +210,7 @@ export class IslandRoom {
       const next=m.drive,range=(v.kind==="jeep"?30:22)*elapsed+1.2;
       // The first report after a reconnect brings the drive made while offline.
       const resumed=peer.resumed;peer.resumed=false;
-      if((v.kind==="jeep" && (next.revision??0)!==v.revision) || !resumed && (course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 ||
+      if((v.kind==="bike" && !validCycleMove(v,next)) || (v.kind==="jeep" && (next.revision??0)!==v.revision) || !resumed && (course(v,next).distance>range || Math.abs(next.y-v.y)>range+1 ||
           (v.kind==="jeep" && sweepsLandingPost(v,next)))){
         ws.send(JSON.stringify({type:"correct",vehicle:v.id,state:v}));
       }else{

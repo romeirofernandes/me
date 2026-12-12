@@ -235,7 +235,7 @@ export function chart(s, mountControls, walkingTrail) {
     const details = !s.flight && zoom>=2 ? [
       ...houses.map(h=>({...h,name:h.name+" entrance",...plotPoint(h,0,-4.7)})),
       {x:18,z:13,name:"Pond basin"},{x:6,z:61,name:"Shore post"},
-      ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="jeep"?v.name:v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
+      ...Object.values(s.fleet).map(v=>({...v,name:v.kind==="bike"?v.name+" bicycle":v.name||v.id+" "+v.kind})),{x:34,z:60,name:"Jellyfish reef"},
     ] : [];
     const pins=new Set(controls.pins);
     for (const d of [...controls.pins, ...destinations,...details]) {
@@ -264,6 +264,20 @@ export function chart(s, mountControls, walkingTrail) {
     }
     for(const other of s.visitors.values()){
       g.fillStyle="#9fdbc9";g.beginPath();g.arc(px(other.x),py(other.z),3,0,2*Math.PI);g.fill();
+    }
+    if(!s.flight&&!atlas.hidden)for(const bike of Object.values(s.fleet)){
+      if(bike.kind!=="bike" || bike===s.vehicle)continue;
+      g.save();g.translate(px(bike.x),py(bike.z));
+      g.scale(labelScale,labelScale);
+      g.lineWidth=1.6;g.lineJoin="round";
+      g.fillStyle="#17352e";g.strokeStyle=bike.seats[0]?"#98afa6":"#fbe1ab";
+      g.beginPath();g.arc(0,0,9,0,Math.PI*2);g.fill();
+      for(const x of [-4,4]){
+        g.beginPath();g.arc(x,1.8,2.75,0,Math.PI*2);g.stroke();
+      }
+      g.beginPath();g.moveTo(-4,2);g.lineTo(-2,-2);g.lineTo(2,-2);g.lineTo(4,2);
+      g.moveTo(-2,-2);g.lineTo(-3,-4);g.moveTo(2,-2);g.lineTo(1,-4);g.lineTo(3,-4);
+      g.stroke();g.restore();
     }
     if(!s.flight)for(const balloon of Object.values(s.fleet).filter(v=>v.kind==="balloon" && v!==s.vehicle)){
       const x=px(balloon.x),y=py(balloon.z);

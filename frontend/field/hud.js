@@ -1,3 +1,4 @@
+import {cycleExit} from "./cycling.js";
 import { approach, canLaunch, canRoll, launch, nearestPad } from "./flight.js";
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
@@ -68,14 +69,17 @@ function updateHud(hour) {
       visit.textContent = "Open " + near.name + " ↗ · O";
     }
   }
-  if(!s.vehicle){s.jeep=nearest("jeep");s.boat=nearest("boat");s.balloon=nearest("balloon")}
+  if(!s.vehicle){s.jeep=nearest("jeep");s.bike=nearest("bike");s.boat=nearest("boat");s.balloon=nearest("balloon")}
   if (s.vehicle) {
-    place=s.vehicle.kind==="jeep"?s.vehicle.name:s.vehicle.kind==="boat"?boatName(s.vehicle):"Balloon";
-    message=s.seat===1?"Passenger seat":s.driving?(s.jeep.float>.5?"Afloat on the floats. W / S drives the propeller, A / D works the rudder.":touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
+    place=s.vehicle.name||(s.rowing?boatName(s.vehicle):"Balloon");
+    message=s.cycling?(s.bike.float>.5?"Pedal across the water. The floats fold away on land.":touch.matches?"Push to pedal. Release to brake.":"W pedal · A / D steer · S reverse · Space brake"):
+      s.seat===1?"Passenger seat":s.driving?(s.jeep.float>.5?"Afloat on the floats. W / S drives the propeller, A / D works the rudder.":touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
       s.rowing?"Row forward or back and steer with the oars.":(touch.matches?"Hold the centre and slide to climb or descend.":"Space to climb. Shift to descend. WASD to steer.");
-    if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
+    if(s.cycling&&Math.abs(s.bike.speed)>1.25)message+=" Slow down to dismount.";
+    else if(s.cycling&&!cycleExit(s))message="Move to an open spot to dismount.";
+    else if(s.driving&&Math.abs(s.jeep.speed)>1.4)message+=" Stop to get out.";
     else if(!s.riding || s.balloon.y-Math.max(0,ground(s.balloon.x,s.balloon.z))<1){
-      prompt="Step out · E";
+      prompt=s.cycling?"Dismount · E":"Step out · E";
       action=()=>s.riding?startBasketStep(s,false):startVehicleStep(s,false);
     }
   } else if (near?.name === "Sundial") {
@@ -130,19 +134,20 @@ function updateHud(hour) {
    }
  }
  if(!s.vehicle&&!s.camp&&!s.sleeping&&!s.toss){
-   const choices=[s.jeep,s.boat,s.balloon].filter(v=>Math.abs(s.y-v.y)<2.7 && course(s,v).distance<(v.kind==="jeep"?3.65:3.35));
+   const choices=[s.jeep,s.boat,s.balloon,s.bike].filter(v=>Math.abs(s.y-v.y)<2.7 && course(s,v).distance<(v.kind==="jeep"?3.65:v.kind==="bike"?2.55:3.35));
    choices.sort((a,b)=>course(s,a).distance-course(s,b).distance);
    const v=choices[0];
    if(v){
      const seat=v.seats.indexOf(null);
-     place=v.kind==="jeep"?v.name:v.kind==="boat"?boatName(v):"Balloon meadow";
-     prompt=seat<0?"":(seat===1?"Ride along":v.kind==="jeep"?"Drive "+v.name:v.kind==="boat"?"Take the oars":"Climb aboard")+" · E";
+     place=v.name||(v.kind==="boat"?boatName(v):"Balloon meadow");
+     prompt=seat<0?"":(seat===1?"Ride along":v.kind==="bike"?"Ride bicycle":v.kind==="jeep"?"Drive "+v.name:v.kind==="boat"?"Take the oars":"Climb aboard")+" · E";
      message=seat<0?"All seats occupied":"";
      action=seat<0?null:()=>session.claim(v);
    }
  }
  $("#punch").hidden=!!s.vehicle||s.swimming||s.sleeping||!!s.camp||![...s.visitors.values()].some(p=>!p.vehicle&&course(s,p).distance<2.6&&Math.abs(p.y-s.y)<1.5);
- $("#horn").hidden=s.vehicle?.kind!=="jeep"||s.seat!==0||!!s.vehicleStep;
+ $("#horn").hidden=(!s.driving&&!s.cycling)||s.seat!==0||!!s.vehicleStep;
+ $("#horn").textContent=s.cycling?"Bell · H":"Horn · H";
  const swap=$("#swap");
  swap.hidden=!s.vehicle||s.vehicleStep||s.basketStep||s.vehicle.seats.length<2||s.vehicle.seats[1-s.seat]!==null;
  swap.textContent=(s.seat===1?"Take controls":"Passenger seat")+" · F";
@@ -166,7 +171,7 @@ function updateHud(hour) {
     "°";
   const depth=s.swimming?Math.max(0,(s.surface||0)-s.y-1.53):0;
   $("#altitude").textContent = depth>.5?"DEPTH "+Math.round(depth)+" M":
-    "ALT "+(s.rowing||s.swimming||s.driving&&s.jeep.float>.5?0:Math.max(0,Math.round(s.y)))+" M";
+    "ALT "+(s.rowing||s.swimming||s.vehicle?.float>.5?0:Math.max(0,Math.round(s.y)))+" M";
   act.hidden = !prompt;
   act.textContent = prompt;
   if ($("#caption").textContent !== message)

@@ -447,11 +447,11 @@ export function traveler() {
   daze.visible=false;root.add(daze);
   const guard=new T.Vector3();
   const blendedGrip=new T.Vector3(),gripPosition=new T.Vector3(), targetPosition=new T.Vector3(), turn=new T.Quaternion();
-  function reachJoint(chain,target,weight){
+  function reachJoint(chain,target,weight,passes=4){
     if(!chain || weight<=0)return;
     if(weight<1)target=chain.tip.getWorldPosition(blendedGrip).lerp(target,weight);
     // Solve in the joint parent's coordinates, including the mirrored globe frame.
-    for(let pass=0;pass<4;pass++){
+    for(let pass=0;pass<passes;pass++){
       for(const joint of chain.joints){
         chain.tip.getWorldPosition(gripPosition);
         joint.parent.worldToLocal(gripPosition).sub(joint.position).normalize();
@@ -461,13 +461,41 @@ export function traveler() {
       }
     }
   }
-  const reachOar=(index,target,weight=1)=>reachJoint(arms[index],target,weight);
+  const reachOar=(index,target,weight=1,passes=4)=>reachJoint(arms[index],target,weight,passes);
   const footFrame=new T.Matrix4(),footTurn=new T.Quaternion();
   const jointPosition=new T.Vector3(),jointScale=new T.Vector3();
-  function reachFoot(index,target,weight){
+  const axis=new T.Vector3(),bend=new T.Vector3(),pole=new T.Vector3();
+  function aimBone(joint,child,dir){
+    gripPosition.copy(child.position).normalize().applyQuaternion(joint.quaternion);
+    turn.setFromUnitVectors(gripPosition,dir.normalize());
+    joint.quaternion.premultiply(turn);
+  }
+  // Solve the bicycle knee analytically. A fixed forward pole keeps the knee
+  // from flipping backwards as a pedal passes the top of its arc.
+  function pedalLeg(leg,index,target,weight){
+    const [shin,thigh]=leg.joints;
+    const space=thigh.parent;
+    if(weight<1)target=leg.tip.getWorldPosition(blendedGrip).lerp(target,weight);
+    axis.copy(target);
+    space.worldToLocal(axis).sub(thigh.position);
+    const a=shin.position.length(),b=leg.tip.position.length();
+    const d=T.MathUtils.clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
+    axis.normalize();
+    root.localToWorld(pole.set(index?.1:-.1,0,1));
+    space.worldToLocal(pole);
+    space.worldToLocal(root.getWorldPosition(jointPosition));
+    pole.sub(jointPosition).addScaledVector(axis,-pole.dot(axis)).normalize();
+    const along=(d*d+a*a-b*b)/(2*d);
+    bend.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+    aimBone(thigh,shin,bend);
+    thigh.worldToLocal(bend.copy(target)).sub(shin.position);
+    aimBone(shin,leg.tip,bend);
+  }
+  function reachFoot(index,target,weight,cycling=false){
     const leg=legs[index];
     if(!leg || weight<=0)return;
-    reachJoint(leg,target,weight);
+    if(cycling)pedalLeg(leg,index,target,weight);
+    else reachJoint(leg,target,weight);
     leg.tip.parent.updateWorldMatrix(true,false);
     footFrame.copy(leg.tip.parent.matrixWorld).invert().multiply(root.matrixWorld);
     footFrame.decompose(jointPosition,footTurn,jointScale);
@@ -475,14 +503,14 @@ export function traveler() {
   }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
-  let currentLook=-1,currentRig,removed=false,seatedInJeep=false;
+  let currentLook=-1,currentRig,removed=false,seatedOnWheels=false;
   function changeLook(look){
     currentLook=look;
     dressed(look).then(template=>{
     if(currentLook!==look||removed)return;
     if(currentRig){mixer.stopAllAction();mixer.uncacheRoot(currentRig);root.remove(currentRig)}
     const scene=cloneRig(template.scene),clips=template.clips;
-    currentRig=scene;seatedInJeep=false;accents.length=arms.length=legs.length=0;
+    currentRig=scene;seatedOnWheels=false;accents.length=arms.length=legs.length=0;
     for(const side of ["r","l"])arms.push({
       tip:scene.getObjectByName("handslot"+side),
       joints:["lowerarm","upperarm"].map(name=>scene.getObjectByName(name+side))
@@ -536,7 +564,7 @@ export function traveler() {
     const run = T.MathUtils.smoothstep(speed, 2.4, 5.3),
       move = T.MathUtils.smoothstep(speed, 0.08, 1.4);
     const climbing=!!s.basketStep;
-    const seat = s.riding && !climbing || s.driving || s.rowing || !!s.camp,
+    const seat = s.riding && !climbing || s.driving || s.cycling || s.rowing || !!s.camp,
       land = !s.swimming && !seat && !s.riding && !climbing,
       air = land && !s.grounded;
     const weights = {
@@ -569,8 +597,8 @@ export function traveler() {
     clock += dt;
     if (actions) {
       // Mount the avatar in its seated pose on the same frame as the seat transform.
-      const poseGain=transfer || (s.driving && !seatedInJeep)?1:gain;
-      seatedInJeep=!!s.driving;
+      const poseGain=transfer || ((s.driving||s.cycling) && !seatedOnWheels)?1:gain;
+      seatedOnWheels=!!(s.driving||s.cycling);
       for (const [name, action] of Object.entries(actions))
         action.setEffectiveWeight(
           T.MathUtils.lerp(action.weight, weights[name], poseGain),
@@ -631,6 +659,12 @@ export function traveler() {
         accents[knee].bone.rotateX(-.58*lift);
         accents[knee+1].bone.rotateX(.75*lift);
         accents[1].bone.rotateX(-.28*lift);
+      }
+      if(s.cycling){
+        const cadence=(s.bike.crank||0)*2;
+        accents[7].bone.rotateX(settled*(.27+.035*Math.sin(cadence)));
+        accents[0].bone.rotateX(-.16*settled);
+        accents[7].bone.rotateZ(.043*settled*Math.sin(s.bike.crank));
       }
       if (s.rowing)
         for (let i = 1; i <= 2; i++)
