@@ -194,7 +194,7 @@ export function createWorld(canvas, sites, collections) {
   const globeEye=new T.Vector3();
   const drawWater=visibleSurface(sea.geometry,true);
   const drawGround=visibleSurface(land.geometry);
-  const trails=condensation(world,jet.root);
+  const trails=condensation(world,jet.root,uniforms.light);
   const sparks=[],frames=new Map();
   function drawImpact(event,t,index,viewer){
     const age=(t-event.start)/flashDuration;
@@ -378,7 +378,7 @@ export function createWorld(canvas, sites, collections) {
     light.groundColor.set(0x6d7991).lerp(groundBounce,day);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>{if(page.root.visible)page.update(s.pages[key])});
- jet.update(s,t);
+ jet.update(s,quality.heatHaze && !reducedMotion.matches);
  const indoors=cabin&&!s.riding&&s.zoom<1;
  if(cabin){
    light.intensity+=.24+.29*(1-day);

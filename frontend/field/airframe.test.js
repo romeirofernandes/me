@@ -92,3 +92,71 @@ test("the smoked canopy clears the sun hat and opens a path out on both sides",(
     }
   }
 });
+
+test("only the local pilot samples heat haze, once for the pair of engines",()=>{
+  const jet=makeJet(),s={};
+  launch(s,true);
+  const camera=new T.PerspectiveCamera(60,1,.1,100);
+  camera.position.set(s.x,s.y,s.z+10);camera.updateMatrixWorld();
+  const reads=[];
+  const renderer={
+    info:{render:{frame:1}},
+    getRenderTarget:()=>null,
+    getDrawingBufferSize:v=>v.set(800,600),
+    copyFramebufferToTexture:(texture,offset)=>reads.push([texture.image.width,offset.x,offset.y])
+  };
+  function exhaust(root){
+    root.updateMatrixWorld(true);
+    for(const nozzle of root.getObjectByName("plumes").children){
+      nozzle.onBeforeRender(renderer,null,camera);
+      nozzle.onAfterRender();
+      assert.ok(nozzle.material.uniforms.origin.value.x<0);
+    }
+  }
+  jet.update(s,false);exhaust(jet.root);
+  assert.equal(reads.length,0);
+  jet.update(s,true);exhaust(jet.root);
+  assert.equal(reads.length,1);
+  const [width,x,y]=reads[0];
+  assert.ok(width<=256 && x>=0 && y>=0 && x+width<=800 && y+width<=600);
+  renderer.info.render.frame++;
+  const remote=jet.remoteModel();
+  jet.remotePose(remote,{...s,power:1});
+  exhaust(remote);
+  assert.equal(reads.length,1);
+  exhaust(jet.root);
+  assert.equal(reads.length,2);
+  renderer.info.render.frame++;
+  renderer.getDrawingBufferSize=v=>v.set(800,180);
+  exhaust(jet.root);
+  assert.equal(reads.length,2);
+});
+
+test("wing vapour follows the roll, fades after levelling and resets after a pause",async()=>{
+  const {condensation}=await import("./condensation.js");
+  const world=new T.Group(),anchor=new T.Group(),jet=new T.Group();
+  anchor.add(jet);
+  const update=condensation(world,jet,{value:1}),trails=world.children[0];
+  const s={flight:{speed:9,bank:0},first:false,zoom:0};
+  update(s,1);assert.equal(trails.visible,false);
+  s.flight.roll={angle:Math.PI};
+  for(let i=0;i<16;i++){
+    jet.position.z=i*.25;
+    jet.rotation.z=i*.15;
+    update(s,1.1+i/40);
+  }
+  const p=trails.geometry.attributes.position;
+  assert.equal(trails.visible,true);
+  assert.ok(Math.abs(p.getY(0)-p.getY(14))>.3);
+  assert.ok(p.getZ(0)>p.getZ(14));
+  s.flight.roll=null;
+  for(let i=0;i<50;i++)update(s,1.5+i/60);
+  assert.equal(trails.visible,false);
+  jet.position.z=104;
+  s.flight.bank=.4;
+  update(s,4);
+  for(let i=0;i<p.count;i++)assert.ok(p.getZ(i)>100);
+  s.first=true;
+  update(s,4.1);
+  assert.equal(trails.visible,false);
+});

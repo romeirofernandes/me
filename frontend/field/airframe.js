@@ -83,9 +83,15 @@ function foils(a,side){
 
 function nacelle(a,x){
   const side=Math.sign(x);
+  // Turn the outer skin back into the recess. Both sides of the rim
+  // need a face when the camera looks across one engine at the other.
   const rings=[
-    [nozzleZ,.201,.19,charcoal],[nozzleZ+.039,.228,.21,bronze],
-    [-2.455,.263,.242,metal],[-2.421,.268,.25,midnight],[-2.392,.277,.259,brass],
+    [nozzleZ+.225,.155,.155,black],[nozzleZ+.188,.162,.162,0x36251f],
+    [nozzleZ+.068,.174,.174,0x4c3c36],[nozzleZ+.018,.183,.183,charcoal],
+    [nozzleZ,.184,.184,0x77665b],[nozzleZ-.006,.191,.191,metal],
+    [nozzleZ,.204,.204,0x797773],[nozzleZ+.025,.217,.216,0x504949],
+    [nozzleZ+.061,.233,.225,bronze],[-2.455,.263,.242,metal],
+    [-2.439,.268,.25,0x535254],[-2.421,.268,.25,midnight],[-2.392,.277,.259,brass],
     [-2.367,.277,.262,midnight],[-2.331,.281,.266,teal],[-2.201,.291,.284,teal],
     [-1.71,.327,.306,paint],[-.729,.359,.327,teal],[.016,.354,.319,teal],
     [.53,.318,.276,teal],[.576,.305,.283,offWhite],[.757,.289,.261,offWhite],
@@ -95,8 +101,10 @@ function nacelle(a,x){
   a.shell(rings,24,([z,rx,ry,c],angle)=>{
     const sx=Math.cos(angle),sy=Math.sin(angle);
     const flare=T.MathUtils.smoothstep(z,-.1,.802);
-    return [x+side*.112*flare+rx*sx,nozzleY+sy*ry,z-flare*.122*sy,
-      (z<.576 && z>-2.331 && sy>.665)?offWhite:c];
+    const seam=z< -2.442 && Math.cos(12*angle)<0;
+    const tint=seam && c===bronze?0x37373a:seam&&c===metal?0x69645b:c;
+    return [x+side*.112*flare+rx*sx,nozzleY+sy*ry,z-flare*.122*sy+(seam?.008:0),
+      (z<.576 && z>-2.331 && sy>.665)?offWhite:tint];
   });
   const lip=x+side*.112;
   a.rod([lip,nozzleY,.684],[lip,nozzleY,.732],.231,black,.224,18);
@@ -104,13 +112,17 @@ function nacelle(a,x){
   for(let i=0;i<12;i++){
     const t=i*Math.PI/6,c=Math.cos(t),s=Math.sin(t);
     a.rod([lip+.046*c,nozzleY+.047*s,.771],[lip+.196*c,nozzleY+.176*s,.742],.006,0x485256,.009,5);
-    a.rod([x+.213*c,nozzleY+.196*s,nozzleZ+.031],[x+.272*c,nozzleY+.252*s,-2.429],
-      .008,0x4c4b45,.011,5);
+    a.rod([x+.211*c,nozzleY+.209*s,nozzleZ+.018],[x+.268*c,nozzleY+.248*s,-2.441],
+      .006,0x413d3d,.011,5);
+    a.rod([x+.038*c,nozzleY+.038*s,nozzleZ+.177],
+      [x+.143*Math.cos(t+.26),nozzleY+.143*Math.sin(t+.26),nozzleZ+.196],
+      .007,0x72513d,.014,5);
   }
   a.oval(lip,nozzleY,.771,.053,.048,.051,metal);
-  a.rod([x,nozzleY,nozzleZ+.069],[x,nozzleY,nozzleZ+.178],.194,black,.188,20);
-  a.loop(x,nozzleY,nozzleZ+.073,.139,.012,0x634433,0,0,16);
-  a.loop(x,nozzleY,nozzleZ,.202,.013,metal);
+  a.rod([x,nozzleY,nozzleZ+.208],[x,nozzleY,nozzleZ+.24],.17,black,.164,24);
+  a.loop(x,nozzleY,nozzleZ+.156,.142,.009,0x9c633d,0,0,24);
+  a.loop(x,nozzleY,nozzleZ+.191,.093,.006,0x895436,0,0,16);
+  a.rod([x,nozzleY,nozzleZ+.105],[x,nozzleY,nozzleZ+.214],.012,0x413d3a,.069,14);
   for(let j=0;j<6;j++){
     const z=-.672-j*.086,y=.302+j*.0005;
     a.box(x,y,z,.24,.013,.039,midnight,.17,-.139*side);
