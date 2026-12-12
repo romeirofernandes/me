@@ -1,3 +1,4 @@
+import {oceanGrid} from "./surface-grid.js";
 import {skydome,skyLight} from "./sky.js";
 import {capillaries} from "./capillary.js";
 import {swellShader,windAxis} from "./waves.js";
@@ -29,7 +30,7 @@ export function atmosphere() {
   };
   const sky=skydome(uniforms);
   const sea = new T.Mesh(
-    new T.SphereGeometry(radius, 320, 176),
+    oceanGrid(),
     new T.ShaderMaterial({
       transparent: true,
       side: T.DoubleSide,

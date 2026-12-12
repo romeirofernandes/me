@@ -1,3 +1,4 @@
+import {visibleSurface} from "./horizon.js";
 import {cameraProbe,cameraReach} from "./follow-camera.js";
 import {pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
@@ -80,6 +81,7 @@ export function createWorld(canvas, sites, collections) {
   sun.shadow.bias = -0.00025;
   renderer.shadowMap.autoUpdate = false;
   let lastShadow = -Infinity;
+  const globeShadow=new T.Matrix4(),inverseGlobe=new T.Matrix4();
   const { sky, sea, uniforms } = atmosphere();
   scene.add(sky);
   const waterLight=underwater(scene);
@@ -183,11 +185,14 @@ export function createWorld(canvas, sites, collections) {
   world.add(...grass.tufts,...reefs,...pines.map(o=>o.root));
   const patches=[...forest,...reefs,...grass.cells,...grass.tufts].map(mesh=>{
     const {center,radius:size}=mesh.boundingSphere??mesh.geometry.boundingSphere;
-    const z=radius*Math.asin(center.z/center.length());
-    const x=radius*Math.atan2(center.x,center.y);
-    return {mesh,x,z,size,reef:reefs.includes(mesh),meadow:grass.tufts.includes(mesh)||grass.cells.includes(mesh)};
+    const detailed=mesh.geometry,distant=mesh.userData.distant;
+    if(distant)distant.boundingSphere=detailed.boundingSphere;
+    return {mesh,center,size,detailed,distant,reef:reefs.includes(mesh),meadow:grass.tufts.includes(mesh)||grass.cells.includes(mesh)};
   });
   world.add(sea,flies.group);
+  const globeEye=new T.Vector3();
+  const drawWater=visibleSurface(sea.geometry,true);
+  const drawGround=visibleSurface(land.geometry);
   const trails=condensation(world,jet.root);
   const sparks=[],frames=new Map();
   function drawImpact(event,t,index,viewer){
@@ -305,20 +310,8 @@ export function createWorld(canvas, sites, collections) {
     // Leave enough margin for the chase camera and the tallest rooftops.
     const horizon=radius*Math.acos(radius/(radius+Math.max(0,s.y)+12))+66;
     grass.reach.value=quality.flora;
+    grass.tufts[0].geometry.setDrawRange(0,3*quality.blades);
     for(const wood of pines)wood.update(s,quality.houseRange);
-    for(const patch of patches){
-      const distance=course(s,patch).distance-patch.size*1.25;
-      if(patch.meadow){
-        patch.mesh.visible=s.zoom<25&&s.y<26&&distance<quality.flora+9;
-        if(patch.mesh.isInstancedMesh){
-          const fade=T.MathUtils.smoothstep(distance,6,quality.flora);
-          patch.mesh.count=Math.ceil(patch.mesh.instanceMatrix.count*(1-.72*fade));
-        }
-        continue;
-      }
-      patch.mesh.visible=patch.reef?s.zoom<25&&s.y<7&&distance<41:s.zoom>12||distance<horizon-18;
-      patch.mesh.castShadow=!patch.reef&&distance<39&&s.zoom<28;
-    }
     const theta = ((hour - 6) * Math.PI) / 12,
       day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
       night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
@@ -355,7 +348,7 @@ export function createWorld(canvas, sites, collections) {
     const sunset=1-T.MathUtils.smoothstep(Math.abs(uniforms.sun.value.y),.02,.45);
     sun.color.set(moon?0xa7c6f3:0xfff0d7);
     if(!moon)sun.color.lerp(warmLight,sunset*.89);
-    if (t - lastShadow > quality.shadowInterval) {
+    if (t < lastShadow || t - lastShadow >= quality.shadowInterval) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
@@ -446,7 +439,9 @@ export function createWorld(canvas, sites, collections) {
       eye.z + cz * back * Math.cos(pitch),
     );
     const probe=cameraProbe(s,desired.x,desired.y,desired.z);
-    desired.y+=Math.max(0,ground(probe.x,probe.z)+.22-probe.y);
+    const clearance=(first||s.flight||s.swimming) ? .22 : .76;
+    const lift=Math.max(0,ground(probe.x,probe.z)+clearance-probe.y);
+    desired.y+=lift;
     if(!first&&!s.flight&&!s.riding&&s.zoom<1){
       const clear=cameraReach(s,eye,desired);
       reach=Math.min(clear,reach+dt*3.9);
@@ -473,6 +468,7 @@ export function createWorld(canvas, sites, collections) {
     target
       .set(cx * Math.cos(pitch), Math.sin(pitch), -cz * Math.cos(pitch))
       .add(camera.position);
+    if(lift>0&&back>0)target.copy(eye);
     const orbit = first ? 0 : T.MathUtils.smoothstep(s.zoom, 25, 80);
     if (orbit) {
       const half = Math.atan(
@@ -553,6 +549,8 @@ export function createWorld(canvas, sites, collections) {
       anchors.push(mobileAnchor(world,crumb));
     }
     pondLife(school,crumbs,s,t,dt);
+    const nearPond=Math.hypot(course(s,pond).distance,s.y,s.zoom)<quality.flora+5;
+    for(const koi of school)koi.visible=nearPond;
     shoals.update(s,nature,under);
     reef.forEach((obj, i) => {
       obj.visible=(under||s.y<-.8)&&course(s,jellyfish[i]).distance<23;
@@ -625,6 +623,35 @@ export function createWorld(canvas, sites, collections) {
       uniforms.hullMotion.value[i].set(s.fleet[id].speed,design.sheer,design.transom?.62:0);
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
     });
+    world.worldToLocal(globeEye.copy(camera.position));
+    // Distances in the camera's actual frame include the chase offset,
+    // orbit height and the way the ground curves away at the poles.
+    for(const {mesh,center,size,meadow,reef,detailed,distant} of patches){
+      const gap=globeEye.distanceTo(center);
+      if(meadow){
+        mesh.visible=s.zoom<25 && gap-size<quality.flora+.8;
+        if(mesh.visible&&mesh.isInstancedMesh){
+          const fade=T.MathUtils.smoothstep(gap-.56*size,5,quality.flora);
+          mesh.count=Math.ceil(mesh.instanceMatrix.count*(1-.83*fade));
+        }
+      }else if(reef){
+        mesh.visible=gap-size<(under?36:15)&&s.zoom<20;
+      }else{
+        const range=gap-size*.5;
+        mesh.visible=gap-size<horizon||s.zoom>12;
+        const close=range<quality.trees+(mesh.geometry===detailed?1:-1);
+        mesh.geometry=close?detailed:distant;
+        mesh.visible&&=mesh.geometry.index?.count!==0;
+        mesh.castShadow=range<quality.trees+6&&s.zoom<28;
+      }
+    }
+    drawWater(globeEye,under);
+    drawGround(globeEye,under);
+    // The world recentres around the player every step. Between shadow
+    // passes project into the globe frame of the saved map, or shadows
+    // on static things slide along the road as the player rides past.
+    const refreshShadow=renderer.shadowMap.needsUpdate;
+    if(!refreshShadow)sun.shadow.matrix.multiplyMatrices(globeShadow,inverseGlobe.copy(world.matrixWorld).invert());
     // Each mirror needs a second scene pass. Only pay for the one
     // being refreshed, and only when looking out of the cab.
     if(s.driving && first && t>=nextMirror){
@@ -642,5 +669,6 @@ export function createWorld(canvas, sites, collections) {
       m.glass.visible=true;sky.position.copy(camera.position);
     }
     renderer.render(scene,camera);
+    if(refreshShadow)globeShadow.multiplyMatrices(sun.shadow.matrix,world.matrixWorld);
   };
 }

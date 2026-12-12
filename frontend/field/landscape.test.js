@@ -10,7 +10,7 @@ test("grove batches cover local patches and stay inside the foliage budget",()=>
   try{
     const patches=grove(24,{value:0});
     assert.ok(patches.length>10);
-    let triangles=0;
+    let triangles=0,distant=0;
     for(const mesh of patches){
       bend(mesh);
       const g=mesh.geometry;
@@ -18,8 +18,19 @@ test("grove batches cover local patches and stay inside the foliage budget",()=>
       assert.ok(g.boundingSphere.radius<32);
       assert.equal(g.attributes.color.count,g.attributes.position.count);
       if(Array.isArray(mesh.material))assert.equal(g.groups.length,mesh.material.length);
-      g.dispose();
+      const far=mesh.userData.distant;
+      assert.equal(far.attributes.position,g.attributes.position);
+      assert.equal(far.attributes.normal,g.attributes.normal);
+      assert.equal(far.groups.length,g.groups.length);
+      assert.ok(far.index.array.every(i=>i<g.attributes.position.count));
+      for(const [j,{start,count}] of far.groups.entries()){
+        const source=g.groups[j];
+        assert.ok(far.index.array.subarray(start,start+count).every(i=>i>=source.start&&i<source.start+source.count));
+      }
+      distant+=far.index.count/3;
+      far.dispose();g.dispose();
     }
+    assert.ok(distant<62000 && distant>25000);
     assert.ok(triangles<325000,`${triangles} triangles`);
   }finally{solids.length=before}
 });

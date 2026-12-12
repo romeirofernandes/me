@@ -1,10 +1,11 @@
+import {distantFoliage,foliageFaces} from "./foliage.js";
 import { groundDetail, terrainDetail, rockMaterial } from "./underfoot.js";
 import { growOak, oakShoot, oakWood, oakMaterial, barkMaterial } from "./oaks.js";
 
 import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { circuit } from "./planet.js";
+import { surfaceGrid } from "./surface-grid.js";
 import {hearth,insideHouse,solids,winterGround,moorings,course} from "./places.js";
 import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
@@ -111,6 +112,7 @@ export function model(build, cellSize, clock) {
     // before issuing the colour and shadow passes, including over the horizon.
     const id=cellSize?Math.round(x/cellSize)+","+Math.round(z/cellSize):"all";
     if(!cells.has(id))cells.set(id,[[],[],[],[]]);
+    if(cellSize)g.userData.faces=foliageFaces(type,base);
     cells.get(id)[layer].push(g);
     return g;
   }
@@ -131,6 +133,7 @@ export function model(build, cellSize, clock) {
     const mesh=groups.length===1?new T.Mesh(groups[0],palette[0]):
       new T.Mesh(mergeGeometries(groups,true),palette);
     if(groups.length>1)groups.forEach(g=>g.dispose());
+    if(cellSize)mesh.userData.distant=distantFoliage(mesh.geometry,layers);
     patches.push(mesh);
   }
   return cellSize?patches:patches[0];
@@ -147,29 +150,7 @@ export function path(x, z) {
 }
 export function terrain(clock) {
   const random=seededRandom(2981);
-  // Sample parallels at roughly metre spacing, with one vertex at each pole.
-  const geo=new T.BufferGeometry(),points=[],indices=[];
-  let lastStart=0,lastCount=0;
-  for(let j=0;j<=180;j++){
-    const lat=(j/180-.5)*Math.PI,z=circuit*lat/(2*Math.PI);
-    const count=Math.max(1,Math.round(360*Math.cos(lat))),start=points.length/3;
-    for(let i=0;i<count;i++)points.push((i/count-.5)*circuit,0,z);
-    if(j){
-      let a=0,b=0;
-      while(a<lastCount||b<count){
-        const south=lastStart+a%lastCount,north=start+b%count;
-        if((a+1)/lastCount<(b+1)/count){
-          if(lastCount>1)indices.push(south,north,lastStart+(a+1)%lastCount);
-          a++;
-        }else{
-          if(count>1)indices.push(south,north,start+(b+1)%count);
-          b++;
-        }
-      }
-    }
-    lastStart=start;lastCount=count;
-  }
-  geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.setIndex(indices);
+  const geo=surfaceGrid(180);
   const pos = geo.attributes.position,
     colors = [],
     color = new T.Color();

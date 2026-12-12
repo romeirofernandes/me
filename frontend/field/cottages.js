@@ -483,7 +483,7 @@ export function cottage(h) {
     near.visible=close;distant.visible=!close;
     if(!close)return;
     hearth.update(time,hour,distance,quality);
-    furniture.visible=distance<19;
+    furniture.visible=distance<quality.rooms;
     porch.visible=distance<quality.houseRange-5;
     const indoors=distance<6.35&&s.y-y<7;
     panes.material.opacity=.165+(1-day)*(indoors?.085:.51);

@@ -195,6 +195,11 @@ export function veranda(h,solid){
 // colours, rail, gable and chimney so overflights retain the architecture.
 export function cottageOutline(h){
   const a=assembly(),shade=paint[h.collection][0];
+  // At a distance a painted rectangle keeps the sash and shutter
+  // divisions crisp for two triangles. Give each its outward normal.
+  function panel(x,y,z,w,height,tint,side=0){
+    a.add(new T.PlaneGeometry(w,height).rotateY(side?side*Math.PI/2:Math.PI).translate(x,y,z),tint);
+  }
   a.box(0,3.11,0,9.22,6.68,9.14,h.tone);
   a.box(0,6.99,0,5.4,1.27,9.08,h.tone);
   for(const side of [-1,1]){
@@ -202,11 +207,28 @@ export function cottageOutline(h){
     a.box(side*2.36,7.37,-5,5.26,.17,.102,ivory,0,0,-side*.37);
     a.box(side*4.19,1.55,-5.77,.228,3.22,.228,cedar);
     for(const y of [1.81,5.07]){
-      a.box(2.45*side,y,-4.612,2.29,1.32,.11,shade);
-      a.box(2.45*side,y,-4.69,1.66,1.27,.1,0x788987);
-      a.box(4.62*side,y,0,.11,1.34,3.05,0x787f7a);
-      a.box(0,y-.71,-4.614,1.16,2.21,.106,cedar);
+      const x=2.45*side;
+      panel(x,y,-4.614,2.35,1.41,shade);
+      panel(x,y,-4.63,1.79,1.42,ivory);
+      panel(x,y,-4.65,1.61,1.24,0x596362);
+      panel(x,y,-4.676,.084,1.36,ivory);
+      panel(x,y,-4.676,1.68,.078,ivory);
+      panel(side*4.625,y,0,3.25,1.48,ivory,side);
+      panel(side*4.646,y,0,3.01,1.26,0x546568,side);
+      panel(side*4.66,y,0,.117,1.32,cedar,side);
+      panel(side*4.66,y,0,3.1,.091,ivory,side);
+      if(side>0){
+        panel(0,y-.71,-4.62,1.38,2.36,ivory);
+        panel(0,y-.71,-4.64,1.16,2.25,dark);
+        panel(0,y-.31,-4.655,.81,.76,shade);
+      }
     }
+  }
+  for(const side of [-1,1]){
+    a.box(4.55*side,3.08,-4.5,.21,6.68,.32,cedar);
+    a.box(4.55*side,3.08,4.5,.21,6.68,.32,cedar);
+    a.box(4.68*side,6.385,0,.39,.17,9.79,dark);
+    a.box(2.45*side,1.07,-4.66,1.83,.237,.36,shade);
   }
   a.box(0,3.18,-5.3,9.25,.258,1.57,dark);
   a.box(0,4.25,-5.95,9.06,.135,.155,ivory);

@@ -5,7 +5,7 @@ import {firelight} from "./firelight.js";
 import {model} from "./landscape.js";
 import {ground} from "./island.js";
 import {campSkewer} from "./roasting.js";
-import {hearth,plotPoint,obstacle} from "./places.js";
+import {course,hearth,plotPoint,obstacle} from "./places.js";
 
 export function campfire(){
   const root=new T.Group(), floor=ground(hearth.x,hearth.z);
@@ -120,7 +120,15 @@ export function campfire(){
   const light=new T.PointLight(0xffb16c,8,9);light.position.y=.85;root.add(light);
   const createSkewer=()=>campSkewer(root);
   const local=createSkewer();
+  const detail=root.children.filter(o=>o!==light&&o!==fire.plume&&o!==fire.flame&&o!==local.root);
   function update(s,t,quality){
+    const distance=Math.hypot(course(s,hearth).distance,s.y-floor,s.zoom);
+    const close=distance<quality.houseRange;
+    // Leave a thin smoke column as a landmark after the kettle and
+    // individual pieces of split firewood become too small to resolve.
+    for(const o of detail)o.visible=close;
+    fire.plume.visible=distance<76;
+    fire.flame.visible=close;
     fire.samples.value=quality.fireSamples;
     fire.clock.value=t;
     light.intensity=7.4+.72*Math.sin(t*6)+.48*Math.cos(t*9);

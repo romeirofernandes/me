@@ -1,4 +1,5 @@
 import * as T from "three";
+import {assembly} from "./assembly.js";
 import { ground } from "./island.js";
 import { obstacle, plotPoint } from "./places.js";
 import { radius } from "./planet.js";
@@ -58,6 +59,16 @@ export function lighthouse(){
     window.position.set(-Math.sin(i*1.5)*(1.23-i*.09),2+i*1.24,-Math.cos(i*1.5)*(1.23-i*.09));
     tower.add(window);
   }
+  // All fixed masonry and metal share a finish. Keep only the rotating
+  // lens and beam separate so the lantern rail costs no extra draws.
+  const stone=assembly();
+  for(const piece of tower.children){
+    piece.updateMatrix();
+    stone.add(piece.geometry.applyMatrix4(piece.matrix),piece.material.color);
+  }
+  tower.clear();
+  for(const material of materials.values())material.dispose();
+  tower.add(stone.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.82})));
   const rotor=new T.Group();rotor.position.y=7.4;tower.add(rotor);
   const glass=new T.MeshBasicMaterial({color:0xffdf98});
   const lens=new T.Mesh(new T.LatheGeometry([
