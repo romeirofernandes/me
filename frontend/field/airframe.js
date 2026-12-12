@@ -120,13 +120,14 @@ function nacelle(a,x){
 
 export function airframe(){
   const a=assembly();
-  // Station values include a lowered deck under the sliding canopy.
+  // Cut the cockpit well into the upper shell between the headrest and the dash.
   a.shell([
     [-2.782,.077,.018,.02,.02,bronze],[-2.689,.086,.119,.107,.115,teal],
     [-2.389,.09,.237,.166,.191,teal],[-1.974,.109,.303,.203,.236,teal],
     [-1.316,.087,.397,.258,.353,offWhite],[-.458,.06,.468,.278,.407,offWhite],
     [-.165,.051,.491,.237,.44,offWhite],[.016,.038,.502,.12,.461,midnight],
-    [.356,.025,.518,.098,.463,midnight],[1.251,.022,.456,.111,.415,midnight],
+    [.091,.036,.505,.109,.463,midnight],[.356,.025,.518,.098,.463,midnight],
+    [1.235,.022,.456,.111,.415,midnight],[1.365,.018,.441,.13,.408,midnight],
     [1.624,.009,.404,.19,.37,teal],[1.822,0,.376,.311,.347,offWhite],
     [2.281,-.012,.282,.263,.28,offWhite],[2.745,-.027,.191,.196,.199,offWhite],
     [2.752,-.027,.19,.196,.198,orange],[2.985,-.054,.126,.132,.143,orange],
@@ -135,14 +136,17 @@ export function airframe(){
   ],32,([z,y,w,top,bottom,c],angle)=>{
     const dy=Math.sin(angle);
     const paint=z<2.743?(dy<-.25?teal:dy<-.12?orange:dy<.05?midnight:dy<.39?offWhite:c):c;
-    return [w*Math.cos(angle),y+dy*(dy>0?top:bottom),z,paint];
+    const well=z>=.091&&z<=1.235?T.MathUtils.smoothstep(dy,.63,.93):0;
+    return [w*Math.cos(angle),y+dy*(dy>0?top:bottom)-.441*well,z,well>.4?black:paint];
   });
   const saddle=[
-    [-.624,.32,.05,.327],[-.175,.423,.034,.356],[.36,.45,.047,.348],
-    [1.125,.422,.035,.347],[1.429,.371,.031,.351],[1.653,.295,.021,.344],
+    [-.624,.32,.05,.327],[-.175,.423,.034,.356],[.063,.43,.034,.348]
+  ];
+  const dashboard=[
+    [1.29,.394,.035,.347],[1.429,.371,.031,.351],[1.653,.295,.021,.344],
     [1.812,.195,.032,.334],[1.964,.132,.074,.262]
   ];
-  a.shell(saddle,28,([z,w,base,top],q)=>{
+  for(const deck of [saddle,dashboard])a.shell(deck,28,([z,w,base,top],q)=>{
     const c=Math.cos(q),v=Math.sin(q);
     const x=w*Math.sign(c)*Math.abs(c)**.64;
     const y=(top+base)*.5+.5*(top-base)*Math.sign(v)*Math.abs(v)**.68;
@@ -151,29 +155,44 @@ export function airframe(){
   for(const side of [-1,1]){
     foils(a,side);
     nacelle(a,side*.536);
-    // Shoulder rails form the sill; the recessed seat stays with the hull.
+    // Padded shoulders and a narrow hand rail line the open well.
+    a.box(side*.354,.165,.669,.115,.324,1.304,offWhite);
+    a.box(side*.301,.134,.669,.026,.385,1.299,midnight);
+    a.rod([side*.308,.295,-.103],[side*.294,.286,1.307],.043,leather,.036);
     a.rod([side*.37,.289,-.226],[side*.35,.303,1.257],.073,offWhite,.074,10);
     // The narrow footplate sits just forward of the intake, below the sill.
     for(const z of [1.014,1.393]){
-      a.rod([side*.383,-.108,z],[side*.664,-.324,z],.029,bronze);
+      a.rod([side*.383,-.108,z],[side*.697,-.315,z],.029,bronze);
     }
-    a.box(side*.631,-.322,1.202,.218,.038,.471,midnight);
-    for(let i=0;i<6;i++)a.box(side*.645,-.297,1.028+i*.067,.162,.014,.021,metal);
+    a.box(side*.69,-.322,1.231,.257,.038,.49,midnight);
+    for(let i=0;i<6;i++)a.box(side*.696,-.297,1.036+i*.077,.191,.014,.021,metal);
     // Side stripes continue over the curved shoulder to the intake.
     a.rod([side*.371,.148,1.569],[side*.45,.143,.744],.007,bronze,.009,6);
     a.rod([side*.421,.236,1.131],[side*.418,.227,1.264],.012,bronze,.011,5);
     a.rod([side*.35,.303,1.257],[side*.165,.302,1.828],.073,offWhite,.027,10);
     a.rod([side*.382,.346,-1.199],[side*.38,.351,1.224],.017,brass,.017,6);
     a.rod([side*.382,.32,-1.193],[side*.383,.321,1.229],.025,midnight,.027,7);
-    a.rod([side*.287,.157,.237],[side*.279,.329,1.41],.039,leather,.038,8);
     a.box(side*.187,-.37,.516,.142,.061,1.262,midnight,-.013);
     a.rod([side*.61,-.26,-.97],[side*.61,-.322,.26],.058,bronze,.052);
     for(let i=0;i<9;i++)a.oval(side*.438,.32,.11+.136*i,.008,.011,.009,bronze,5);
   }
-  a.oval(0,.348,.682,.298,.015,.61,leather,16);
-  a.oval(0,.361,.413,.259,.02,.30,0x50392b);
-  a.box(0,.371,.103,.471,.493,.121,leather,-.182);
-  a.oval(0,.576,.073,.216,.044,.066,0x54342a);
+  // An actual seat below the lip leaves a clear path for the pilot's legs.
+  a.oval(0,-.296,.467,.282,.042,.339,leather,16);
+  a.box(0,.127,.149,.532,.899,.144,0x4c3429,-.167);
+  for(let row=0;row<6;row++){
+    const y=-.136+.111*row;
+    a.oval(0,y,.241-.17*y,.25,.077,.041,leather,12);
+  }
+  a.oval(0,.521,.119,.239,.102,.091,0x71442f,16);
+  for(const side of [-1,1]){
+    const x=side*.176;
+    a.rod([side*.139,.506,.199],[x,-.01,.265],.023,midnight,.03,7);
+    a.rod([x,-.01,.265],[side*.233,-.213,.376],.029,midnight,.025,7);
+    a.box(x,.184,.255,.069,.066,.021,brass,-.16);
+    a.box(x,.183,.268,.041,.034,.011,charcoal,-.16);
+    a.rod([side*.243,.425,.118],[side*.248,-.256,.251],.022,leather);
+  }
+  a.box(0,.125,1.357,.579,.438,.146,midnight);
   a.oval(0,.328,1.449,.323,.132,.21,midnight);
   for(const x of [-.155,0,.155]){
     a.rod([x,.338,1.313],[x,.338,1.269],.057,brass,.057,12);
@@ -198,18 +217,75 @@ export function airframe(){
   return body;
 }
 
+const mounts=[[0,1.591],[-.703,-.662],[.703,-.662]];
+const pivot=-.105;
 export function undercarriage(){
-  const a=assembly();
-  for(const [x,z] of [[0,1.591],[-.703,-.662],[.703,-.662]]){
-    const y=-gearHeight+.221;
-    a.rod([x*.829,-.167,z+.155],[x,y,z],.032,metal);
-    a.rod([x*.829,-.173,z+.155],[x*.924,y+.151,z+.068],.051,midnight);
+  const wheels=new T.Group(),material=finish();
+  wheels.name="wheels";
+  for(const [x,z] of mounts){
+    const a=assembly(),y=-gearHeight+.221;
+    a.rod([x*.829,pivot,z+.155],[x,y,z],.032,metal);
+    a.rod([x*.829,pivot,z+.155],[x*.924,y+.151,z+.068],.051,midnight);
     a.rod([x,y+.058,z+.017],[x*.896,-.284,z-.236],.019,brass);
     for(const dx of [-.029,.029])a.loop(x+dx,y,z,.137,.034,charcoal,0,Math.PI/2,16);
     a.rod([x-.063,y,z],[x+.063,y,z],.117,0x171c1c,.117,16);
     a.rod([x-.069,y,z],[x+.069,y,z],.082,metal,.082,14);
     a.rod([x-.074,y,z],[x+.074,y,z],.051,bronze,.051,12);
+    const leg=a.mesh(material);
+    leg.geometry.translate(0,-pivot,-z-.155);
+    wheels.add(leg);
   }
-  const mesh=a.mesh(finish());mesh.name="wheels";
-  return mesh;
+  return wheels;
+}
+
+// Fold the complete struts into the belly. At touchdown, hold the tyres
+// against the pad while the last 9 cm of travel load the suspension.
+export function lowerGear(model,gear,clearance,pitch){
+  const wheels=model.getObjectByName("wheels");
+  wheels.visible=gear>.015;
+  const shade=model.getObjectByName("contact");
+  shade.visible=gear>.98&&clearance<.63;
+  if(!wheels.visible)return;
+  for(let i=0;i<mounts.length;i++){
+    const leg=wheels.children[i],z=mounts[i][1];
+    const load=T.MathUtils.clamp(clearance+z*Math.sin(pitch),-.035,.09);
+    const extension=T.MathUtils.smoothstep(gear,i===0?.06:0,i===0?1:.91);
+    leg.position.set(0,pivot-load*extension,z+.155);
+    leg.rotation.x=1.58*(1-extension);
+  }
+  if(shade.visible){
+    shade.position.y=.056-gearHeight-clearance;
+    shade.rotation.x=pitch;
+    shade.scale.y=1-T.MathUtils.smoothstep(clearance,0,.63);
+  }
+}
+
+// Screen-sized shadow maps cannot resolve the last centimetres of
+// contact under a wheel. A single soft decal fills that small gap.
+export function padContact(){
+  const g=new T.PlaneGeometry(3.72,4.9).rotateX(-Math.PI/2);
+  const shade=new T.Mesh(g,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,
+    vertexShader:`
+      varying vec2 ground;
+      varying float weight;
+      void main(){
+        weight=length(modelMatrix[1].xyz);
+        ground=position.xz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 ground;
+      varying float weight;
+      void main(){
+        vec2 p=ground*vec2(1.19,.76);
+        vec2 front=(ground-vec2(0.,1.591))*vec2(6.1,4.1);
+        vec2 mainGear=(vec2(abs(ground.x),ground.y)-vec2(.703,-.662))*vec2(6.,4.);
+        float occlusion=.212*exp(-dot(p,p))+.52*weight*(exp(-dot(front,front))+exp(-dot(mainGear,mainGear)));
+        gl_FragColor=vec4(.089,.059,.047,occlusion*weight);
+      }`
+  }));
+  shade.userData.noShadow=true;
+  shade.name="contact";
+  return shade;
 }

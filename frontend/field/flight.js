@@ -30,21 +30,21 @@ export function launch(s, airborne = false) {
   Object.assign(s,start,{yaw,facing:yaw,first:false,pitch:0,zoom:0,grounded:false,
     vx:0,vy:0,vz:0,frameTurn,route:null,marker:null,trail:[],parked:null,
     flight:{speed:airborne?9:0,bank:0,nose:0,climb:0,turn:0,look:0,roll:null,
-      gearDown:!airborne,gear:airborne?0:1,open:0,transfer,side:transfer?.side,
+      gearDown:!airborne,gear:airborne?0:1,open:0,transfer,viewSide:transfer?.side??0,
       power:airborne?.49:0,departing:false,target:null}});
 }
 
 export function approach(s, pad) {
   const f=s.flight;
   if (!f || f.transfer || !moorings.includes(pad) || pad===f.target) return;
-  Object.assign(f,{target:pad,final:null,side:undefined,departing:s.y<22 && course(s,pad).distance>4,look:0});
+  Object.assign(f,{target:pad,final:null,departing:s.y<22 && course(s,pad).distance>4,look:0});
   s.zoom=0;
   s.pitch=0;
 }
 
 export function goAround(s) {
   const f=s.flight;
-  if(f && !f.transfer)Object.assign(f,{target:null,final:null,side:undefined,departing:s.y<22,look:0});
+  if(f && !f.transfer)Object.assign(f,{target:null,final:null,departing:s.y<22,look:0});
 }
 
 export function canRoll(f) {
@@ -89,9 +89,11 @@ function startFinal(s,distance,bearing){
   const yaw=s.yaw+bearingChange(s.x,s.z,pad.x,pad.z);
   const forward=f.speed*Math.max(0,Math.cos(s.yaw-bearing));
   const lead=clamp(forward*duration*.78/(Math.max(.01,distance)*(1+s.y/radius)),0,2.85);
-  f.final={start:s.y,bank:f.bank,nose:f.nose,thrust:f.power,yaw,
+  // A second approach can start halfway through a go-around. Keep the
+  // struts and the camera where they were when the pilot changed course.
+  f.final={start:s.y,bank:f.bank,nose:f.nose,thrust:f.power,yaw,gear:f.gear,
+    view:f.viewSide,side:cabinStep(s,pad,false).side,
     turn:angle(jetHeading(pad)-yaw),east,north,lead,floor,duration,elapsed:0};
-  f.side=-1;
   f.turn=f.look=0;
 }
 
@@ -115,13 +117,14 @@ function settle(s,dt){
   f.bank=q.bank*(1-smooth(u/.46));
   f.nose=q.nose*(1-smooth(u/.44))+.079*smooth(u/.51)*(1-smooth((u-.57)/.39));
   f.power=q.thrust*(1-smooth(u/.61))+.188*smooth(u/.48)*(1-smooth((u-.63)/.37));
-  f.gear=smooth((u-.27)/.37);
+  f.gear=q.gear+(1-q.gear)*smooth((u-.27)/.37);
+  f.viewSide=q.view+(q.side-q.view)*clamp((u-.14)/.76,0,1);
   f.gearDown=f.gear>.5;
   if(u<1)return;
   Object.assign(s,{x:pad.x,z:pad.z,y:q.floor,yaw:jetHeading(pad),facing:jetHeading(pad),
     vy:0,vx:0,vz:0,first:false,pitch:0,zoom:0});
   Object.assign(f,{target:null,final:null,climb:0,speed:0,transfer:cabinStep(s,pad,false)});
-  f.side=f.transfer.side;
+  f.transfer.viewFrom=f.viewSide;
 }
 
 export function stepFlight(s, keys, stick, dt) {
@@ -170,7 +173,10 @@ export function stepFlight(s, keys, stick, dt) {
   s.vy=f.climb+offset.rise/dt;
   s.y+=s.vy*dt;
   f.nose=ease(f.nose,Math.atan2(s.vy,Math.max(9,f.speed))*.51*Math.min(1,f.speed/6),6,dt);
-  f.gear=Math.max(0,f.gear-dt*1.23);
+  // Let the tyres unload before folding. Fade back to the chase camera
+  // along the same arc for a takeoff, a go-around or a change of pad.
+  if(f.gear>0&&s.y-ground(s.x,s.z)>gearHeight+.24)f.gear=Math.max(0,f.gear-dt*1.23);
+  f.viewSide=Math.sign(f.viewSide)*Math.max(0,Math.abs(f.viewSide)-dt*.57);
   f.gearDown=f.gear>.5;
   f.power=ease(f.power,f.departing?.43:.066+.934*f.speed/20,4.6,dt);
   const sin=Math.sin(s.yaw), cos=Math.cos(s.yaw);

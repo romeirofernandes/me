@@ -1,7 +1,7 @@
 import * as T from "three";
-import {airframe,undercarriage} from "./airframe.js";
+import {airframe,undercarriage,lowerGear,padContact} from "./airframe.js";
 import {slipstream} from "./slipstream.js";
-import {canopy} from "./jet-glass.js";
+import {canopy,openCanopy} from "./jet-glass.js";
 import {course} from "./places.js";
 import {ground} from "./island.js";
 import {gearHeight,rollAngle} from "./flight.js";
@@ -10,18 +10,13 @@ export {wingtip} from "./airframe.js";
 
 export function createJet(uniforms){
   const root=new T.Group();
-  root.add(airframe(),canopy(uniforms),undercarriage(),slipstream(uniforms.time));
+  root.add(airframe(),canopy(uniforms),undercarriage(),padContact(),slipstream(uniforms.time));
   function pose(model,p,heading,bank,pitch,gear,thrust,open=0){
     model.position.set(p.x,p.y,p.z);
     model.rotation.set(-pitch,heading,bank,"YXZ");
-    const cabin=model.getObjectByName("canopy");
-    // Lift clear of the pilot and the rails before sliding aft.
-    const lift=T.MathUtils.smoothstep(open,0,.139);
-    cabin.position.set(0,lift*(.244-.125*T.MathUtils.smoothstep(open,.45,.91)),-open*1.478);
-    const wheels=model.getObjectByName("wheels");
-    wheels.visible=gear>.025;
-    wheels.position.y=-.204*(1-gear);
-    wheels.scale.y=Math.max(.01,gear);
+    openCanopy(model,open);
+    const clearance=gear>.015?p.y-ground(p.x,p.z)-gearHeight:Infinity;
+    lowerGear(model,gear,clearance,pitch);
     const plume=model.getObjectByName("plumes");
     plume.visible=thrust>.015;
     for(const nozzle of plume.children)nozzle.scale.z=.18+thrust*1.55;

@@ -87,7 +87,9 @@ export function visitorModels(world,trucks,camp,boats,jet,bikes){
           posePilot(m.actor,m.root,jetStep);
           if(m.actor.root.visible){
             m.tag.position.copy(m.actor.root.position);
-            m.tag.position.y+=2.25;
+            // Keep the name clear of the raised glass even when the pilot
+            // is still bent over the controls below the cockpit rim.
+            m.tag.position.y=Math.max(m.tag.position.y+2.25,1.69+1.26*(p.open??0));
           }
         }else if(m.actor)m.actor.root.visible=false;
         continue;

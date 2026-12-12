@@ -18,40 +18,43 @@ export function posePilot(actor,jet,step){
   for(const i of [0,1]){
     const far=(i?1:-1)!==side;
     // Hands brace on the coaming, then release it as the shoulders turn.
-    const grip=pose.hand*(far?1:1-smooth(u,.48,.63));
+    const grip=pose.hand*(far?1-smooth(u,.467,.63):1);
     if(grip>0){
-      target.set(side*.393,.389,far?1.281:.786);
+      target.set(side*.393,.389,far?.941:mix(1.37,.832,smooth(u,.524,.679)));
       actor.reachOar(i,jet.localToWorld(target),grip,10);
     }
-    const folded=smooth(u,.684,.821);
-    if(folded>0)actor.reachOar(i,jet.localToWorld(target.set(i?.238:-.238,.181,1.024)),folded,10);
+    const folded=smooth(u,.668,.782);
+    if(folded>0)actor.reachOar(i,jet.localToWorld(target.set(i?.122:-.122,.129,1.121)),folded,10);
     // Plant the leading boot on the footplate. Bring the other over the
     // sill after shifting weight, with both knees tucked inside on descent.
-    const lift=smooth(u,far?.221:.323,far?.347:.482);
-    const over=smooth(u,far?.357:.465,far?.605:.712);
-    const lower=smooth(u,far?.535:.623,.812);
-    const weight=smooth(u,.151,.235);
+    const weight=smooth(u,.187,.246);
     if(weight<=0)continue;
-    const x=mix(mix(side*1.087,side*.65,lift),i?.167:-.167,over);
-    const y=mix(-.594,-.162,lift)+.76*over-.719*lower+.097*Math.sin(Math.PI*lift);
-    target.set(x,y,mix(far?1.386:1.101,1.13,over));
+    const up=smooth(u,far?.24:.313,far?.314:.421);
+    const plant=smooth(u,far?.267:.338,far?.332:.437);
+    const lift=smooth(u,far?.431:.479,far?.553:.624);
+    const across=smooth(u,far?.507:.568,far?.614:.682);
+    const lower=smooth(u,far?.578:.645,.816);
+    const x=mix(mix(side*1.012,side*.697,plant),i?.156:-.156,across);
+    const y=mix(-.588,-.14,up)+.117*Math.sin(Math.PI*up)+.718*lift-.724*lower;
+    target.set(x,y,mix(far?1.092:1.384,.962,across));
     actor.reachFoot(i,jet.localToWorld(target),weight,true);
   }
 }
 
-// Keep the explorer and sliding canopy together in the frame and ease
+// Keep the explorer and raised canopy together in the frame and ease
 // back to the exact on-foot framing before returning camera control.
 export function pilotView(s,aspect,first){
   const f=s.flight;
   if(!f||first||s.zoom>0)return;
-  const step=f.transfer,q=f.final;
-  if(!step&&!q&&(!f.departing||!f.side))return;
-  const side=f.side||-1,portrait=Math.min(1,aspect*1.24);
-  const lift=step?0:q?1-smooth(q.elapsed/q.duration,.14,.9):smooth(s.y,f.departureHeight??8,23);
+  const step=f.transfer;
+  if(!step&&!f.viewSide)return;
+  const portrait=Math.min(1,aspect*1.26);
+  const orbit=smooth(Math.abs(f.viewSide),0,1);
+  const lift=step?0:1-orbit;
   const walking=step?1-smooth(step.progress,0,.39):0;
-  const look=-side*1.36;
-  const yaw=step?turn(s.yaw+look,s.yaw+step.view,walking):
-    q?turn(q.yaw,q.yaw+q.turn+look,1-lift):s.yaw+look*(1-lift);
+  // The jet yaw is already transported into the current tangent frame.
+  const look=s.yaw-1.36*Math.sign(f.viewSide)*orbit;
+  const yaw=step?turn(look,s.yaw+step.view,walking):look;
   const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw);
   const offset=step?step.x*walking:0,along=step?step.z*walking:0;
   return {yaw,x:offset*cs+along*sn,z:offset*sn-along*cs,

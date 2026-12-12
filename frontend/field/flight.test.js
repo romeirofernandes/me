@@ -230,3 +230,49 @@ test("other explorers see the jet stay on its wheels during the last step",async
   assert.equal(visitor.cabin,undefined);
   assert.equal(visitor.parked,0);
 });
+
+test("a go-around and immediate landing retry keep the view and struts continuous",async()=>{
+  const {goAround}=await import("./flight.js");
+  const {pilotView}=await import("./pilot.js");
+  for(const pad of moorings)for(const hz of [30,60,120]){
+    const s={};launch(s,true);approach(s,pad);
+    const delta=1/hz;
+    for(let i=0;i<hz*21&&!s.flight.transfer;i++){
+      stepFlight(s,keys,stick,delta);
+      if(!s.flight.final)continue;
+      const retry={...s,flight:{...s.flight}};
+      const view=()=>pilotView(retry,1.6,false)?.yaw??retry.yaw;
+      const change=before=>Math.abs(Math.atan2(Math.sin(view()-before),Math.cos(view()-before)));
+      const before=view();
+      goAround(retry);
+      stepFlight(retry,keys,stick,delta);
+      assert.ok(change(before)<1.4*delta);
+      const gear=retry.flight.gear,turn=view();
+      approach(retry,pad);
+      stepFlight(retry,keys,stick,delta);
+      assert.ok(change(turn)<1.4*delta);
+      assert.ok(Math.abs(retry.flight.gear-gear)<1.5*delta);
+    }
+    assert.ok(s.flight.transfer);
+  }
+});
+
+test("a visitor blocking the exit late in the descent never flips the pilot camera",async()=>{
+  const {cabinStep}=await import("./jet-transfer.js");
+  const {pilotView}=await import("./pilot.js");
+  const s={visitors:new Map()},pad=moorings[0];
+  const preferred=cabinStep(s,pad,false);
+  launch(s,true);approach(s,pad);
+  for(let i=0;i<1200&&s.flight.viewSide!==preferred.side;i++)stepFlight(s,keys,stick,1/60);
+  assert.ok(s.flight.final);
+  s.visitors.set("walker",preferred.outside);
+  const view=()=>pilotView(s,1.6,false).yaw;
+  let previous=view();
+  for(let i=0;i<120&&(!s.flight.transfer||s.flight.transfer.progress>.63);i++){
+    stepFlight(s,keys,stick,1/60);
+    assert.ok(Math.abs(Math.atan2(Math.sin(view()-previous),Math.cos(view()-previous)))<.2);
+    previous=view();
+  }
+  assert.equal(s.flight.transfer.side,-preferred.side);
+  assert.equal(s.flight.viewSide,-preferred.side);
+});

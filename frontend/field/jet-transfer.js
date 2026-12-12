@@ -55,7 +55,7 @@ export function cabinStep(s,pad,boarding) {
 // A pilot approaching from the tail walks around the end of the swept wing.
 function footpath(step){
   const {side,x,z}=step;
-  const end={x:side*1.095,z:1.24},points=[{x,z}];
+  const end={x:side*1.013,z:1.24},points=[{x,z}];
   if(z<-.33){
     if(z<-1.5)points.push({x:3.14*side,z:-1.78});
     points.push({x:3.09*side,z:-.28});
@@ -79,21 +79,26 @@ export function cabinPose(step){
   while(i<points.length-1&&at>points[i].distance)i++;
   const a=points[i-1],b=points[i],p=(at-(a.distance||0))/Math.max(.001,b.distance-(a.distance||0));
   const stride=Math.atan2(b.x-a.x,b.z-a.z)+(step.boarding?0:Math.PI);
-  const raise=smooth(u,.29,.54),over=smooth(u,.47,.714),sit=smooth(u,.618,.847);
-  const rim=smooth(u,.25,.522);
-  const face=turn(turn(step.start,stride,smooth(u,0,.093)),-side*Math.PI/2,smooth(u,.16,.317));
+  const raise=smooth(u,.31,.441),over=smooth(u,.452,.661),sit=smooth(u,.621,.847);
+  // Shift weight onto the lead foot before lifting the trailing one. Turn
+  // into the well only after the explorer has both feet on the step.
+  const plant=smooth(u,.218,.327),stand=smooth(u,.326,.427);
+  const tread=mix(mix(mix(a.x,b.x,p),side*.831,plant),side*.69,stand);
+  const face=turn(turn(step.start,stride,smooth(u,0,.084)),-side*Math.PI/2,smooth(u,.119,.241));
   const pace=Math.min(1,Math.max(0,u/.245));
+  const apron=-gearHeight+.051+(step.height||0)*(1-walk);
+  const crouch=smooth(u,.552,.642)*(1-smooth(u,.674,.773));
   return {
-    x:mix(mix(mix(a.x,b.x,p),side*.681,rim),0,over),
-    y:mix(-gearHeight+.051+(step.height||0)*(1-walk),-.043,raise)+.174*over-.912*sit,
-    z:mix(mix(a.z,b.z,p),.956,over),
-    facing:turn(face,0,smooth(u,.39,.694)),
+    x:mix(tread,0,over),
+    y:mix(apron-.032*plant,-.356,raise)+.451*over-.876*sit-.133*crouch,
+    z:mix(mix(a.z,b.z,p),.956,smooth(u,.478,.71)),
+    facing:turn(face,0,smooth(u,.444,.679)),
     open:smooth(u,.015,.186)*(1-smooth(u,.826,1)),
-    visible:u<.955,
-    sit:smooth(u,.466,.727),
+    visible:u<1,
+    sit:smooth(u,.504,.727),
     walk:6*pace*(1-pace)*length/Math.max(.58,length/3.54),
     lean:smooth(u,.168,.346)*(1-smooth(u,.715,.852)),
-    hand:smooth(u,.181,.36)*(1-smooth(u,.655,.784))
+    hand:smooth(u,.204,.338)*(1-smooth(u,.639,.771))
   };
 }
 
@@ -103,10 +108,12 @@ export function advanceStep(s,dt){
   const t=step.boarding?Math.min(step.duration,step.elapsed):Math.max(0,step.duration-step.elapsed);
   step.progress=t<step.walkTime ? .245*t/step.walkTime : .245+.755*(t-step.walkTime)/1.91;
   f.open=cabinPose(step).open;
+  // An arriving rider may have occupied the original exit during descent.
+  if(!step.boarding)f.viewSide=mix(step.viewFrom,step.side,smooth(1-step.progress,0,.291));
   if(step.elapsed<step.duration)return;
   f.transfer=null;
   if(step.boarding){
-    f.departing=true;f.departureHeight=s.y;
+    f.departing=true;
     return;
   }
   const {outside,yaw,pad}=step;
