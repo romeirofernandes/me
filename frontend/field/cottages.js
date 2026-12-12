@@ -1,3 +1,5 @@
+import {holidayGarden} from "./winter.js";
+import {veranda,cottageGlass,cottageOutline} from "./veranda.js";
 import {enamelPlate} from "./landmarks.js";
 import {landingFurniture} from "./landing.js";
 import {bedding} from "./bed.js";
@@ -50,56 +52,6 @@ function shelfBooks() {
   });
 }
 
-// A tiered spruce: drooping boughs radiate from the trunk, snow settles on the
-// upper face of each, and a dark core fills the gaps between tiers.
-const firTiers=[[.34,1.26,14],[.76,1.1,13],[1.16,.93,12],[1.54,.77,11],[1.9,.61,9],[2.24,.46,8],[2.56,.32,6],[2.84,.19,5]].map(([y,reach,count])=>[y*1.18,reach*1.06,count]);
-function festiveFir(p,cx,cz){
-  p("trunk",cx,.32,cz,.17,.66,.17,"#5d4334");
-  p("snowball",cx,.02,cz,1.25,.1,1.18,"#e6eeea");
-  firTiers.forEach(([y,reach,count],j)=>{
-    p("cone",cx,y+.05,cz,reach*.72,.62,reach*.72,j%2?"#20402f":"#244633",0,j*.4);
-    for(let k=0;k<count;k++){
-      const a=k*2*Math.PI/count+j*1.13+.17*Math.sin(k*2.7+j),droop=.38+.06*Math.sin(k*1.9+j),
-        length=reach*(.92+.12*Math.sin(k*3.1+j*2)),dx=Math.sin(a),dz=Math.cos(a);
-      const out=Math.cos(droop),down=Math.sin(droop);
-      const at=(r,lift)=>[cx+dx*(.08+out*r),y+lift-down*r,cz+dz*(.08+out*r)];
-      const [x,yy,z]=at(length/2,0);
-      const shade=["#2c5a3e","#356a49","#3f7552","#2f6043"][(k+j)%4];
-      p("cone",x,yy,z,.12,length,.40+.06*reach,shade,0,a+Math.PI/2,Math.PI/2+droop);
-      // A shorter, darker inner bough between each pair fills the tier.
-      const b=a+Math.PI/count,ix=Math.sin(b),iz=Math.cos(b),inner=length*.7;
-      p("cone",cx+ix*(.08+out*inner/2),y+.1-down*inner/2,cz+iz*(.08+out*inner/2),.1,inner,.34,"#24503a",0,b+Math.PI/2,Math.PI/2+droop+.1);
-      if((k+j)%3!==1){
-        const [sx,sy,sz]=at(length*.4,.085);
-        p("cone",sx,sy,sz,.06,length*.78,.28+.05*reach,"#f1f6f3",0,a+Math.PI/2,Math.PI/2+droop-.05);
-      }
-    }
-  });
-  p("cone",cx,3.66,cz,.12,.5,.12,"#2c5a3e");
-  // Baubles hang just under the bough tips.
-  const colors=["#b8312f","#d9a93c","#7fa6c9","#b8312f","#e8e1d0","#d9a93c"];
-  for(let i=0;i<16;i++){
-    const j=i%6,[y,reach]=firTiers[j],a=i*2.39+.4,r=reach*.86;
-    p("oval",cx+Math.sin(a)*r,y-.2-.03*(i%2),cz+Math.cos(a)*r,.068,.068,.068,colors[i%colors.length]);
-  }
-  // Wrapped gifts in the snow.
-  p("box",cx+.55,.15,cz-.82,.34,.28,.3,"#a83a35",0,.35);p("box",cx+.55,.15,cz-.82,.36,.29,.07,"#e9d38c",0,.35);
-  p("box",cx-.38,.12,cz-.92,.26,.22,.26,"#3d6c8f",0,-.5);p("box",cx-.38,.12,cz-.92,.07,.23,.27,"#f1e6c8",0,-.5);
-  p("box",cx+.08,.1,cz-1.05,.22,.18,.22,"#e6d9b5",0,.9);p("box",cx+.08,.1,cz-1.05,.23,.19,.06,"#b8312f",0,.9);
-}
-function firLights(p,cx,cz){
-  const warm=["#ffe2a0","#ffc46b","#ffe2a0","#ff9f80","#ffe2a0","#fff0c8"];
-  for(let i=0;i<50;i++){
-    const f=i/50,y=.5+3.02*f,a=f*Math.PI*2*5.5,reach=1.27-1.12*((y-.4)/2.95);
-    p("oval",cx+Math.sin(a)*reach*.8,y-.08,cz+Math.cos(a)*reach*.8,.05,.055,.05,warm[i%warm.length]);
-  }
-  // A five-point star crowns the tree.
-  for(let k=0;k<5;k++){
-    const a=k*2*Math.PI/5;
-    p("cone",cx+Math.sin(a)*.1,4.05+Math.cos(a)*.1,cz,.07,.23,.04,"#ffd66b",0,0,-a);
-  }
-  p("oval",cx,4.05,cz,.085,.085,.055,"#fff1b8");
-}
 // The gravel landing circle beside a cottage: painted ring and four low marker
 // lamps, set level on its own ground rather than on the house floor.
 export function mooringPad(h) {
@@ -269,8 +221,8 @@ export function cottage(h) {
           const x=side*(1.33+i*.39);
           p("rock",x,.08,-4.76,.26,.18,.1,i%2?"#898880":"#a29b8b",0,i);
         }
-        p("box",side*1.89,2.76,-5.09,.16,.18,1.75,wood,-.62);
-        box(side*1.89,1.85,-4.63,.20,1.23,.19,wood);
+        p("box",side*1.09,2.78,-5.09,.115,.129,1.55,wood,-.56);
+        box(side*1.09,2.32,-4.63,.157,.739,.168,wood);
       }
       // A vent under the ridge, bargeboards and a bonded brick chimney give
       // the roof its own silhouette even from the balloon.
@@ -286,15 +238,15 @@ export function cottage(h) {
         box(0,7.29+k*.10,-4.83,Math.sqrt(.10-(k*.10)**2)*2,.045,.04,wood);
       for(let row=0;row<12;row++){
         const high=7.30+row*.13;
-        box(2.53,high,2.82,.77,.13,.80,"#b6a895");
+        box(-1.92,high,3.72,.77,.13,.80,"#b6a895");
         for(let brick=0;brick<3;brick++){
           const joint=(brick+.5)*.255-.385;
-          box(2.53+joint,high,2.82,.243,.116,.821,
+          box(-1.92+joint,high,3.72,.243,.116,.821,
             ["#946856","#a37460","#8c6053"][(brick+row)%3]);
         }
       }
-      box(2.53,8.85,2.82,.91,.13,.91,"#756959");
-      box(2.53,8.99,2.82,.48,.025,.49,"#403b36");
+      box(-1.92,8.85,3.72,.91,.13,.91,"#756959");
+      box(-1.92,8.99,3.72,.48,.025,.49,"#403b36");
       for (const floor of [0, upstairs]) {
         box(0, floor + doorHeight, -4.56, doorWidth + .20, .12, .15, wood);
         solid(0, -4.46, doorWidth, .2, upstairs - doorHeight, floor + doorHeight);
@@ -390,15 +342,6 @@ export function cottage(h) {
           );
       }
       if (h.winter) {
-        solid(-6.3, -2, 1, 1, 2.3);
-        solid(6.6, -1.8, 0.9, 0.9, 3.9);
-        for (let j = 0; j < 9; j++) {
-          const a = j * 0.75,
-            xx = -6.35 + Math.sin(a) * 0.75,
-            zz = -2 + Math.cos(a) * 0.8;
-          const size=.15+.10*Math.cos(a*2);
-          p("snowball",xx,.025,zz,size*1.7,.055,size,"#dfe9e6",0,a);
-        }
         for (let k = 0; k < 13; k++) {
           const f = k / 12,
             x = 8 - 8 * f,
@@ -418,66 +361,7 @@ export function cottage(h) {
             f * 1.7,
           );
         }
-        for (let i = 0; i < 26; i++) {
-          const x = (i - 12.5) * 0.25;
-          const top = 8.15 - Math.abs(x) * 0.39;
-          p(
-            "oval",
-            x,
-            top - 0.25,
-            -4.65,
-            0.064,
-            0.091,
-            0.068,
-            ["#ffbd59", "#e27863", "#9ac59b"][i % 3],
-          );
-        }
-        for (let i = 0; i < 13; i++) {
-          const a = i * 0.483;
-          p(
-            "oval",
-            2.08 + 0.39 * Math.cos(a),
-            2.2 + 0.39 * Math.sin(a),
-            -4.65,
-            0.17,
-            0.16,
-            0.1,
-            "#42694c",
-          );
-        }
-        p("oval", 2.08, 1.84, -4.73, 0.21, 0.09, 0.06, "#c85145");
-        // A slumping stack of hand-packed snow, with the head cocked towards the path.
-        const snow=(type,x,y,z,w,height,d,ink,rx=0,ry=0,rz=0)=>
-          p(type,-6.3+x,y,-2+z,w,height,d,ink,rx,ry,rz);
-        snow("snowball",0,.42,0,.57,.51,.53,"#dbe6e3",.08,.17,-.10);
-        snow("snowball",-.085,1.08,-.02,.405,.405,.37,"#e4eeeb",-.11,.19,.24);
-        snow("snowball",-.20,1.61,-.04,.295,.273,.28,"#eff3e9",.10,-.12,-.16);
-        snow("oval",-.14,1.392,-.03,.327,.11,.298,"#973f3c",.06,0,-.16);
-        snow("cone",-.17,1.61,-.389,.057,.27,.059,"#d78943",-1.37,-.09,.14);
-        for(const [x,y] of [[-.30,1.68],[-.10,1.705]])
-          snow("shale",x,y,-.29,.033,.039,.029,"#393535",0,x);
-        for(let i=0;i<5;i++){
-          const x=(i-2)*.039;
-          snow("shale",-.19+x,1.52+3.7*x*x+.09*x,-.301,.015,.015,.014,"#544b45");
-        }
-        for(const [x,y,z] of [[-.10,1.20,-.37],[-.06,1.02,-.38],[.005,.83,-.31]])
-          snow("shale",x,y,z,.043,.042,.032,"#5c5048",.18,y);
-        function twig(a,b,r){
-          const axis=new T.Vector3(...b).sub(new T.Vector3(...a));
-          const length=axis.length(),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
-          const e=new T.Euler().setFromQuaternion(q);
-          snow("trunk",(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,length,r,"#745745",e.x,e.y,e.z);
-        }
-        twig([-.37,1.16,0],[-.64,1.28,-.02],.044);
-        twig([-.64,1.28,-.02],[-.83,1.59,-.08],.031);
-        twig([-.74,1.45,-.05],[-.92,1.49,-.12],.022);
-        twig([.23,1.13,0],[.48,1.02,-.09],.043);
-        twig([.48,1.02,-.09],[.76,1.10,-.19],.029);
-        twig([.62,1.06,-.14],[.68,1.19,-.19],.021);
-        snow("rod",-.24,1.835,-.04,.32,.052,.305,"#50494c",.09,.16,.24);
-        snow("trunk",-.27,1.95,-.03,.206,.235,.196,"#575058",.09,.16,.24);
-        snow("rod",-.255,1.878,-.036,.20,.046,.195,"#aa6550",.09,.16,.24);
-        festiveFir(p, 6.6, -1.8);
+
       }
     }),
   );
@@ -488,11 +372,18 @@ export function cottage(h) {
     shader.fragmentShader="varying vec3 timberPos;\n"+shader.fragmentShader.replace(
       "#include <color_fragment>",`#include <color_fragment>
       vec3 p=timberPos;
+      float timber=step(abs(p.x),5.1)*step(abs(p.z),6.12);
       float along=p.x+p.z;
-      float ring=p.y*145.+3.*sin(along*1.8+4.*p.y)+1.3*sin(4.5*along+p.y);
+      float ring=p.y*133.+3.*sin(along*1.8+4.*p.y)+1.3*sin(4.5*along+p.y);
+      float knot=2.7*sin(7.1*p.y+1.8*along)+1.64*sin(10.7*p.y-3.7*along);
+      ring+=1.96*sin(knot)+.6*cos(3.14*knot);
       float grain=sin(ring)+.45*sin(2.*ring+3.*sin(along));
       float filterWidth=1.-smoothstep(.4,3.,fwidth(ring));
-      diffuseColor.rgb*=1.+.14*grain*filterWidth;
+      float floorboards=1.-smoothstep(.005,.08,min(abs(p.y-.07),abs(p.y-3.26)));
+      float ring2=sin(151.*p.x+1.35*sin(4.*p.z+3.1*p.x)+.41*sin(12.*p.z));
+      grain=mix(grain,ring2,floorboards);
+      filterWidth=mix(filterWidth,1.-smoothstep(.4,3.,151.*fwidth(p.x)),floorboards);
+      diffuseColor.rgb*=1.+.101*grain*filterWidth*timber;
       // Shade the reveal and weathered lip between overlapping clapboards.
       float siding=step(min(abs(abs(p.x)-4.615),abs(abs(p.z)-4.555)),.004);
       float plank=fract(p.y/.246);
@@ -500,11 +391,22 @@ export function cottage(h) {
       float reveal=1.-smoothstep(.015,.16,plank);
       float lip=smoothstep(.84,1.,plank);
       diffuseColor.rgb*=1.+siding*fade*(.12*lip-.38*reveal);
-      diffuseColor.rgb*=mix(.62,1.,smoothstep(.0,.57,p.y));
+      float rafters=1.-smoothstep(5.98,6.46,p.y)*.22;
+      float eaves=1.-smoothstep(2.46,3.16,p.y)*(1.-smoothstep(3.16,3.29,p.y))*.28;
+      diffuseColor.rgb*=mix(.69,1.,smoothstep(.0,.45,p.y))*mix(1.,rafters*eaves,timber);
+      float corner=1.-smoothstep(4.05,4.39,max(abs(p.x),abs(p.z)));
+      float inside=step(abs(p.x),4.43)*step(abs(p.z),4.39);
+      float weathered=.89+.044*knot;
+      diffuseColor.rgb*=mix(1.,weathered,.31*timber);
+      diffuseColor.rgb*=1.-.27*inside*(1.-corner);
+      diffuseColor.rgb+=vec3(.019,.012,.004)*timber;
       `);
   };
   root.children[0].material=timber;
-  root.add(shelfBooks(),bedding(),landingFurniture());
+  const furniture=new T.Group();
+  furniture.add(shelfBooks(),bedding(),landingFurniture());
+  const porch=veranda(h,solid);
+  root.add(furniture,porch);
   // A fixed nameplate on the balcony fascia can be read from the approach.
   root.add(model(p => {
     p("box",0,2.98,-5.99,2.28,.39,.115,wood);
@@ -525,54 +427,12 @@ export function cottage(h) {
   const bedsideShade=new T.Mesh(new T.CylinderGeometry(.13,.255,.28,24,1,true),
     new T.MeshStandardMaterial({color:0xf2dbaf,emissive:0xe7ac69,emissiveIntensity:.42,
       roughness:1,side:T.DoubleSide}));
-  bedsideShade.position.set(2.5,4.28,3.1);root.add(bedsideShade);
-  let scarfTail,windPhase=h.x;
-  if (h.winter) {
-    scarfTail=model(p=>{
-      p("box",0,-.19,0,.135,.38,.045,"#ac5148");
-      for(const y of [-.23,-.30])p("box",0,y,0,.138,.027,.048,"#dfa37d");
-      for(let i=0;i<5;i++)p("rod",-.054+i*.027,-.40,0,.008,.068,.009,"#a44c43");
-    });
-    scarfTail.position.set(-6.21,1.43,-2.30);root.add(scarfTail);
-    const lamps = model((p) => {
-      for (let i = 0; i < 25; i++) {
-        const x = (i - 12) * 0.25;
-        p(
-          "oval",
-          x,
-          7.9 - Math.abs(x) * 0.39,
-          -4.65,
-          0.077,
-          0.1,
-          0.074,
-          ["#ffc26c", "#ef7772", "#b4e7c4"][i % 3],
-        );
-      }
-      firLights(p, 6.6, -1.8);
-    });
-    lamps.material = new T.MeshBasicMaterial({ vertexColors: true });
-    root.add(lamps);
-  }
+  bedsideShade.position.set(2.5,4.28,3.1);furniture.add(bedsideShade);
+  const winter=h.winter?holidayGarden(h,solid):null;
+  if(winter)root.add(winter.root);
   // Translucent panes catch daylight but keep a view through the sash.
-  const glass = new T.MeshStandardMaterial({
-    color: 0xb8d9df,
-    transparent: true,
-    opacity: 0.24,
-    roughness: 0.17,
-    metalness: 0.15,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  for (const side of [-1, 1])
-    for (const y of [1.8, 5]) {
-      const front = new T.Mesh(new T.PlaneGeometry(1.6, 1.22), glass);
-      front.position.set(side * 2.45, y, -4.49);
-      root.add(front);
-      const flank = new T.Mesh(new T.PlaneGeometry(3, 1.22), glass);
-      flank.rotation.y = Math.PI / 2;
-      flank.position.set(side * 4.54, y, 0);
-      root.add(flank);
-    }
+  const panes=cottageGlass();
+  root.add(panes);
   root.add(model(p=>{
     for(const base of [0,upstairs]){
       for(const sign of [-1,1]){
@@ -611,20 +471,40 @@ export function cottage(h) {
   const balconyDoor = hinge.clone();
   balconyDoor.position.y = upstairs;
   root.add(hinge, balconyDoor);
-  root.userData.update = (s, dt) => {
-    if(scarfTail){
-      windPhase+=dt;
-      scarfTail.rotation.set(.43+.17*Math.sin(2.2*windPhase),.08,.26+.11*Math.sin(3.1*windPhase));
-    }
+  const near=new T.Group(),distant=cottageOutline(h);
+  near.add(...root.children.slice());
+  root.add(near,distant);
+  root.userData.update = (s, dt, distance, day, time, quality) => {
+    const close=distance<quality.houseRange;
+    near.visible=close;distant.visible=!close;
+    if(!close)return;
+    furniture.visible=distance<19;
+    porch.visible=distance<quality.houseRange-5;
+    const indoors=distance<6.35&&s.y-y<7;
+    panes.material.opacity=.165+(1-day)*(indoors?.085:.51);
+    panes.material.emissive.setHex(0xffb259).multiplyScalar((1-day)*(indoors?.18:1.09));
+
+    winter?.update(time,day);
     const [x, z] = roomPoint(h, s.x, s.z);
-    const open = Math.abs(x) < 2 && Math.abs(z + 4.46) < 2.9 && s.y < y + 2.8;
+    const openAt=upper=>{
+      const inside=(east,north,height)=>Math.abs(east)<1.68&&Math.abs(north+4.46)<2.21&&
+        height>=y+(upper?2.8:-.76)&&height<y+(upper?6.35:2.8);
+      if(!s.flight&&inside(x,z,s.y))return true;
+      for(const peer of s.visitors.values()){
+        if(peer.mode==="jet"||peer.vehicle||Math.abs(peer.z-h.z)>12)continue;
+        const [e,n]=roomPoint(h,peer.x,peer.z);
+        if(inside(e,n,peer.y))return true;
+      }
+      return false;
+    };
+    const open = openAt(false);
     hinge.rotation.y = T.MathUtils.damp(
       hinge.rotation.y,
       open ? -1.58 : 0,
       9,
       dt,
     );
-    const upper = Math.abs(x) < 2 && Math.abs(z + 4.46) < 2.9 && s.y >= y + 2.8;
+    const upper = openAt(true);
     balconyDoor.rotation.y = T.MathUtils.damp(
       balconyDoor.rotation.y,
       upper ? -1.58 : 0,
@@ -637,7 +517,7 @@ export function cottage(h) {
 export function pageDisplay(h, items) {
   const root = new T.Group(),
     c = document.createElement("canvas");
-  const density=3;
+  const density=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4?1.5:2;
   c.width = 768*density;
   c.height = 410*density;
   const g = c.getContext("2d"),
@@ -682,6 +562,7 @@ export function pageDisplay(h, items) {
     else p("box",0,.95,2.2,2.19,.09,.12,"#956e48");
   }));
   root.position.set(h.x, ground(h.x, h.z), h.z);
+  root.userData.maxDistance=18;
   const photos = new Map();
   let last = -1;
   function paint() {

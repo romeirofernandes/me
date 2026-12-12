@@ -1,3 +1,5 @@
+import {snowfall} from "./snowfall.js";
+import {winterWoods} from "./evergreen.js";
 import {underwater} from "./underwater.js";
 import {pondKoi,reefSchools} from "./fish.js";
 import {jellyColony} from "./moon-jelly.js";
@@ -100,8 +102,9 @@ export function createWorld(canvas, sites, collections) {
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
   const readingLight=new T.PointLight(0xffdaa3,0,8);world.add(readingLight);
   const landingLight=new T.PointLight(0xffd4a0,0,11);world.add(landingLight);
-  const interior=[],displays=[];
+  const interior=[],displays=[],lodges=[];
  for(const h of houses){const cabin=cottage(h),pad=mooringPad(h);interior.push(cabin,pad);world.add(cabin,pad);
+ if(h.winter)lodges.push(cabin);
  if(h.collection){const page=pageDisplay(h,collections[h.collection]);displays.push([h.collection,page]);interior.push(page.root);world.add(page.root)}
  }
  const butterflies=gardenButterflies();
@@ -180,7 +183,8 @@ export function createWorld(canvas, sites, collections) {
     if (moving.has(obj)) anchors.push(mobileAnchor(world, obj));
     else bend(obj);
   }
-  world.add(...grass.tufts,...reefs);
+  const pines=winterWoods(),snow=snowfall(world,scene,lodges);
+  world.add(...grass.tufts,...reefs,...pines.map(o=>o.root));
   const patches=[...forest,...reefs,...grass.cells,...grass.tufts].map(mesh=>{
     const {center,radius:size}=mesh.boundingSphere??mesh.geometry.boundingSphere;
     const z=radius*Math.asin(center.z/center.length());
@@ -298,6 +302,7 @@ export function createWorld(canvas, sites, collections) {
     // Leave enough margin for the chase camera and the tallest rooftops.
     const horizon=radius*Math.acos(radius/(radius+Math.max(0,s.y)+12))+66;
     grass.reach.value=quality.flora;
+    for(const wood of pines)wood.update(s,quality.houseRange);
     for(const patch of patches){
       const distance=course(s,patch).distance-patch.size*1.25;
       if(patch.meadow){
@@ -311,9 +316,15 @@ export function createWorld(canvas, sites, collections) {
       patch.mesh.visible=patch.reef?s.zoom<25&&s.y<7&&distance<41:s.zoom>12||distance<horizon-18;
       patch.mesh.castShadow=!patch.reef&&distance<39&&s.zoom<28;
     }
+    const theta = ((hour - 6) * Math.PI) / 12,
+      day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
+      night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
+    camp.update(s,t);
     for(const obj of interior){
-      obj.visible=s.zoom>12 || course(s,obj.position).distance<horizon;
-      if(obj.visible)obj.userData.update?.(s,dt);
+      const groundDistance=course(s,obj.position).distance;
+      const distance=Math.hypot(groundDistance,s.y-obj.position.y,s.zoom);
+      obj.visible=(s.zoom>12 || groundDistance<horizon)&&distance<(obj.userData.maxDistance??Infinity);
+      if(obj.visible)obj.userData.update?.(s,dt,distance,day,nature,quality);
     }
     while(s.trail?.length&&course(s,s.trail[0]).distance<1.9)s.trail.shift();
     tracks.forEach((mark,i)=>{
@@ -322,10 +333,6 @@ export function createWorld(canvas, sites, collections) {
       const x=prev.x+wrap(q.x-prev.x)*f,z=prev.z+(q.z-prev.z)*f;
       mark.position.set(x,Math.max(0,ground(x,z))+.09,z)
     });
-    const theta = ((hour - 6) * Math.PI) / 12,
-      day = T.MathUtils.smoothstep(Math.sin(theta), -0.32, 0.12),
-      night = T.MathUtils.smoothstep(-Math.sin(theta), .15, .68);
-    camp.update(s,t);
     beacon.update(t,day);
     butterflies.update(t,day);
     uniforms.light.value = day;
@@ -347,7 +354,7 @@ export function createWorld(canvas, sites, collections) {
     sun.intensity = 0.65 + day * 1.85 - .40 * night;
     light.color.set(day > 0.5 ? 0xd8ebff : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
- displays.forEach(([key,page])=>page.update(s.pages[key]));
+ displays.forEach(([key,page])=>{if(page.root.visible)page.update(s.pages[key])});
  jet.update(s,t);
  const indoors=!s.flight&&insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
  const cabin=!s.flight && insideHouse(s.x,s.z);
@@ -563,6 +570,7 @@ export function createWorld(canvas, sites, collections) {
     anchors.forEach((update) => update());
     trails(s,t);
     centerGlobe(world, s);
+    snow(s,t,day,reducedMotion.matches,quality);
     visitors.update(s,t,dt);
     if(s.camp){
       player.root.updateWorldMatrix(true,true);

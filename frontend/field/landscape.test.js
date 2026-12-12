@@ -40,3 +40,45 @@ test("all meadow cells share a single blade geometry and have finite world bound
   }
   tufts[0].geometry.dispose();
 });
+
+test("porches keep a single draw and a small, complete outline for the flight camera",async()=>{
+  const {houses}=await import("./places.js");
+  const {veranda,cottageOutline,cottageGlass}=await import("./veranda.js");
+  for(const h of houses){
+    const posts=[];
+    const close=veranda(h,(...args)=>posts.push(args));
+    assert.equal(posts.length,2);
+    assert.ok(posts.every(([x])=>Math.abs(x)>3.9));
+    assert.ok(close.geometry.index.count/3<13000);
+    assert.ok(cottageOutline(h).geometry.index.count/3<680);
+    assert.equal(cottageGlass().geometry.index.count,48);
+  }
+});
+
+test("spruces keep the pads clear and change detail without losing trees",async()=>{
+  const {houses,moorings,course}=await import("./places.js");
+  const {pineSites,winterWoods}=await import("./evergreen.js");
+  const {holidayGarden}=await import("./winter.js");
+  const before=solids.length;
+  try{
+    const groves=winterWoods();
+    houses.filter(h=>h.winter).forEach((h,i)=>{
+      const sites=pineSites(h);
+      assert.ok(sites.length>=12);
+      for(const p of sites)assert.ok(moorings.every(m=>course(p,m).distance>=6.21));
+      const {root,update}=groves[i];
+      const [detailed,distant]=root.children;
+      update({...h,y:5,zoom:0},29);
+      assert.ok(detailed.count>0&&distant.count>0);
+      assert.equal(detailed.count+distant.count,sites.length);
+      update({...h,y:25,zoom:70},49);
+      assert.equal(detailed.count,0);
+      assert.equal(distant.count,sites.length);
+      const garden=holidayGarden(h,()=>{});
+      garden.update(45,.5);
+      garden.root.traverse(o=>{
+        if(o.geometry)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));
+      });
+    });
+  }finally{solids.length=before}
+});
