@@ -30,9 +30,9 @@ export function axleContact(v,time=0){
     roll:Math.atan2(heights[1]+heights[3]-heights[0]-heights[2],3.48),
     floors,float:wet/4,rise:rise/4};
 }
-export function parkJeep(v){
-  const c=axleContact(v);
-  Object.assign(v,{hold:true,y:c.height,pitch:c.pitch,roll:c.roll,float:c.float});
+export function parkJeep(v,time=0){
+  const c=axleContact(v,time);
+  Object.assign(v,{hold:true,rise:c.rise,y:c.height,pitch:c.pitch,roll:c.roll,float:c.float});
 }
 function suspension(v,c,dt,thrust=0,throttle=0,corner=0){
   // Work in the moving frame of the waterline. A wave lifts the chassis

@@ -30,8 +30,6 @@ function relief(x, z) {
   );
 }
 const foundations = houses.map(h => relief(h.x, h.z));
-// Each landing circle keeps the height it had as part of the house terrace.
-const moorFloors = moorings.map((m, i) => (radius + foundations[i]) / roomPoint(houses[i], m.x, m.z)[2] - radius);
 export function ground(x, z) {
   let height = relief(x, z);
   for (const [i, house] of houses.entries()) {
@@ -63,10 +61,18 @@ export function ground(x, z) {
   for (const [i, m] of moorings.entries()) {
     if (Math.abs(z - m.z) > 16) continue;
     const [east, north, up] = roomPoint(m, x, z);
-    const t = Math.min(1, Math.max(0, Math.hypot(east, north) - 5.1) / (m.house.winter ? 6 : 3.5));
-    if (t >= 1) continue;
-    const level = (radius + moorFloors[i]) / up - radius, blend = t * t * (3 - 2 * t);
-    height = level + (height - level) * blend;
+    const gap=Math.hypot(east,north)-4.05;
+    const slope=m.house.winter?6:4.2;
+    if(gap>=slope)continue;
+    // Two different tangent planes share this yard. Lifting the landing pad
+    // to the height of the extended house plane made it cut through the
+    // floorboards. Give both centres the same radius and preserve the walls.
+    const [yardX,yardZ]=roomPoint(m.house,x,z);
+    const edge=Math.max(Math.abs(yardX)-4.96,Math.abs(yardZ)-4.98);
+    if(edge<=0)continue;
+    const f=Math.min(1,Math.max(0,1-gap/slope),edge/1.48);
+    const level=(radius+foundations[i])/up-radius;
+    height+=(level-height)*f*f*(3-2*f);
   }
   if(Math.abs(x-hearth.x)<5 && Math.abs(z-hearth.z)<5){
     const [e,n,up]=roomPoint(hearth,x,z);

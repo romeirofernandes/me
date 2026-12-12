@@ -405,3 +405,20 @@ test("a shared bicycle carries its rider, crank and bell through reconnect and r
   assert.equal(walker.peer.p.vehicle,v.id);assert.equal(v.speed,0);
   assert.equal(v.crank,1.99);
 });
+
+test("saved wheels are settled on the current terrain after an island update",async()=>{
+  const fleet=createFleet(),saved={};
+  for(const id of ["bluebell","alpine","juniper"]){
+    saved[id]={...fleet[id],y:fleet[id].y+2,pitch:1.24,seats:["gone"]};
+  }
+  let ready;
+  const room=new IslandRoom({storage:{get:async()=>saved},blockConcurrencyWhile:f=>{ready=f()}});
+  await ready;
+  for(const id in saved){
+    const v=room.fleet[id];
+    assert.ok(Math.abs(v.y-fleet[id].y)<.05);
+    assert.ok(Math.abs(v.pitch-fleet[id].pitch)<.05);
+    assert.equal(v.x,fleet[id].x);
+    assert.deepEqual(v.seats,fleet[id].seats);
+  }
+});

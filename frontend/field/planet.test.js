@@ -87,7 +87,7 @@ test("every landing circle lies level on its own ground", () => {
       const angle = 2 * Math.PI * i / 32, {x, z} = plotPoint(m, r * Math.cos(angle), r * Math.sin(angle));
       assert.ok(Math.abs((radius + ground(x, z)) * roomPoint(m, x, z)[2] - level) < 0.01, m.house.name);
     }
-    // Still where it always was, at the old height of the house terrace.
+    // The landing circle keeps its original location beside the house.
     const [east, north] = roomPoint(m.house, m.x, m.z);
     assert.ok(Math.abs(east - 10) < 1e-8 && Math.abs(north + 6) < 1e-8);
   }
@@ -391,5 +391,16 @@ test("heel strikes keep the same cadence at different frame rates and stop with 
     }
     assert.equal(contacts,32);
     assert.equal(advanceGait(gait,0,1),gait);
+  }
+});
+
+test("a level landing pad never pulls the adjacent terrain through a room",()=>{
+  for(const house of houses){
+    const level=radius+ground(house.x,house.z);
+    for(let i=-9;i<=9;i++)for(let k=-9;k<=9;k++){
+      const p=plotPoint(house,i*.5,k*.5);
+      const height=(radius+ground(p.x,p.z))*roomPoint(house,p.x,p.z)[2]-level;
+      assert.ok(Math.abs(height)<.004,house.name+" "+i+","+k+" floor "+height);
+    }
   }
 });

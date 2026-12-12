@@ -1,5 +1,5 @@
 import {validCycleMove,parkCycle} from "../../frontend/field/cycling.js";
-import {sweepsLandingPost} from "../../frontend/field/driving.js";
+import {parkJeep,sweepsLandingPost} from "../../frontend/field/driving.js";
 import {sweepCars,impact,pedestrianShove,settleParkedCar} from "../../frontend/field/car-contact.js";
 import {createFleet,onboardPoint,separate} from "../../frontend/field/fleet.js";
 import {ground} from "../../frontend/field/island.js";
@@ -66,7 +66,15 @@ export class IslandRoom {
       const saved=await this.storage.get("fleet").catch(()=>null);
       for(const [id,v] of Object.entries(saved??{})){
         const own=this.fleet[id];
-        if(own && v && position(v) && own.kind===v.kind)Object.assign(own,parked(v),{id,kind:own.kind,seats:own.seats});
+        if(!own || !v || !position(v) || own.kind!==v.kind)continue;
+        Object.assign(own,parked(v),{id,kind:own.kind,seats:own.seats});
+        // A saved pose can predate regrading a lodge, or a different tide.
+        // Preserve the parking spot and settle the wheels on today's surface.
+        const time=(Date.now()/1000)%256;
+        if(own.kind==="bike")parkCycle(own,time);
+        if(own.kind==="jeep")parkJeep(own,time);
+        if(own.kind==="boat"&&ground(own.x,own.z)>-.18)Object.assign(own,this.moorings[id],{seats:own.seats});
+        if(own.kind==="balloon")own.y=Math.max(0,ground(own.x,own.z));
       }
     });
   }
