@@ -371,3 +371,29 @@ test("takeoff waits on foot and cannot start from a cancelled or stale clearance
   assert.ok(s.y>23);
   assert.equal(requestedPad(s),undefined);
 });
+
+test("cockpit view levels smoothly and reports vertical clearance over the pad",async()=>{
+  const {cockpitPitch}=await import("./pilot.js");
+  const {padHeight}=await import("./flight.js");
+  for(const pad of moorings){
+    for(const aspect of [.46,1.8]){
+      const s={};
+      launch(s,true);s.first=true;
+      approach(s,pad);
+      let prior=cockpitPitch(s,aspect),vertical=false;
+      for(let n=0;n<1800&&!s.flight.transfer;n++){
+        stepFlight(s,keys,stick,1/60);
+        if(!s.flight.final)continue;
+        const pitch=cockpitPitch(s,aspect);
+        assert.ok(Math.abs(pitch-prior)<.021);
+        prior=pitch;
+        if(course(s,pad).distance<.01&&s.y-s.flight.final.floor>.6){
+          assert.ok(Number(padHeight(s))>.5);
+          vertical=true;
+        }
+      }
+      assert.ok(vertical && prior>-.12);
+      assert.equal(s.first,false);
+    }
+  }
+});

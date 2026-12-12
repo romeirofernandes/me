@@ -563,27 +563,67 @@ html[data-surroundings="inside"] .map-panel:has(#atlas[hidden]) #chart {
 @keyframes letter-away{to{transform:translateY(-24px) rotate(-2deg) scale(.96);opacity:0}}
 @media(max-width:560px){.letter-actions{flex-wrap:wrap}#letter-status{flex-basis:100%;margin:0 0 4px 4px}.letter-actions button{flex:1;white-space:nowrap}.letter-paper{padding:18px 18px 16px}}
 
+:root { --panel-width: min(84dvh,61vw); }
 #canopy {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  color: #a1ffce;
   font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
 }
+#canopy > svg:first-child { position: absolute; }
 .dash {
   position: absolute;
-  width: min(84vh, 61vw);
+  width: var(--panel-width);
+  max-width: none;
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
 }
-@media (max-aspect-ratio: 5/4) {
-  #canopy > svg:first-child { position:absolute; width:126%;left:-13%; }
-  .dash { width: min(74vh,94vw); }
+/* The leftmost gauge starts about a third of the panel's width to
+   port. Give the controls the remaining space, wrapping if necessary. */
+@media (min-width: 641px) {
+  #canopy:not([hidden]) ~ footer {
+    --console-space: calc(47vw - .34 * var(--panel-width) - 10px);
+    max-width: var(--console-space);
+  }
+  #canopy:not([hidden]) ~ footer :is(small,p) { max-width: 100%; }
+  #canopy:not([hidden]) ~ footer .controls { max-width: var(--console-space); gap: 6px; }
 }
-@media (max-width: 840px) {
-  .dash { display: none; }
+@media (min-width: 641px) and (max-width: 1080px) {
+  #canopy:not([hidden]) ~ footer .controls button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  #canopy:not([hidden]) ~ footer #action { max-width: 100%; white-space: normal; height:auto; min-height:30px; padding-block:5px; }
+}
+@media (max-aspect-ratio: 5/4) {
+  #canopy > svg:first-child { width:126%;left:-13%; }
+}
+@media (max-width:640px) {
   #canopy > svg:first-child { width:154%;left:-27%; }
+}
+@media (max-width:640px) and (min-height:540px) {
+  /* Raise the instrument cluster above the thumb area. Keep the same
+     centreline whether the controls need one row or two. */
+  #canopy {
+    --console-height: calc(var(--stick) + max(16px,env(safe-area-inset-bottom)) + 5px);
+    background: linear-gradient(#172722,#101d19) bottom/100% var(--console-height) no-repeat;
+  }
+  #canopy > svg:first-child { height: calc(100% - var(--console-height) + 1px); }
+  .dash { width:min(128vw,59dvh); bottom:var(--console-height); }
+  .dash .reading { font-size: 19px; }
+  #canopy:not([hidden]) ~ #instructions {
+    top: calc(max(10px,env(safe-area-inset-top)) + 112px + clamp(51px,16vw,78px));
+    bottom:auto;
+  }
+}
+@media (max-width: 312px) {
+  #canopy:not([hidden]) ~ footer .controls { gap: 4px; }
+  #canopy:not([hidden]) ~ footer .controls button { padding-inline: 5px; }
+}
+@media (max-height:345px), (max-width:640px) and (max-height:539px) {
+  .dash { display:none; }
 }
 #map-dialog .map-panel[data-flight="1"] #map-controls {
   grid-template-columns: minmax(0,1fr) auto;

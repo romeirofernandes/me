@@ -11,6 +11,11 @@ export {gearHeight};
 export const rollDuration = 1.52;
 export const rollAngle = f => f.roll?.angle ?? 0;
 
+export function padHeight(s){
+  const height=Math.max(0,s.y-s.flight.final.floor);
+  return height<5?height.toFixed(1):String(Math.ceil(height));
+}
+
 export function nearestPad(s) {
   return moorings.reduce((a,b) => course(s,a).distance < course(s,b).distance ? a : b);
 }

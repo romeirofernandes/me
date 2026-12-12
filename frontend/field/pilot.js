@@ -1,5 +1,6 @@
 import * as T from "three";
-import {cabinPose} from "./jet-transfer.js";
+import {ground} from "./island.js";
+import {cabinPose,gearHeight} from "./jet-transfer.js";
 
 const mount=new T.Matrix4(),frame=new T.Matrix4(),target=new T.Vector3();
 const {smoothstep:smooth,lerp:mix}=T.MathUtils;
@@ -39,6 +40,17 @@ export function posePilot(actor,jet,step){
     target.set(x,y,mix(far?1.092:1.384,.962,across));
     actor.reachFoot(i,jet.localToWorld(target),weight,true);
   }
+}
+
+// Look down far enough to see over the gauges on a tall phone. Ease
+// back to the horizon as the wheels settle, following the same arc up
+// if the pilot goes around and the ground gets further away again.
+export function cockpitPitch(s,aspect){
+  const f=s.flight;
+  const cruise=-.49-.229*(1-smooth(aspect,.59,1.57));
+  if(!f.final&&!f.departing)return cruise;
+  const clearance=s.y-(f.final?.floor??(ground(s.x,s.z)+gearHeight));
+  return mix(-.116,cruise,smooth(clearance,.08,8.6));
 }
 
 export function flightDistance(speed,framing){

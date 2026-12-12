@@ -1,5 +1,5 @@
 import { course } from "./places.js";
-import { nearestPad, rollAngle } from "./flight.js";
+import { nearestPad, padHeight, rollAngle } from "./flight.js";
 
 const ticks=Array.from({length:41},(_,i)=>`
   <path d="M0 -56V${i%5?-51:-46}" transform="rotate(${i*6.5-130})" stroke-width="${i%5?1:2}"/>`).join("");
@@ -16,11 +16,14 @@ function gauge(x,id,unit,max){
     <text y="-15" font-size="9">${unit}</text>
     </g>
     <g id="${id}">
+      <path d="M-2 14L.2 -52H2L5 14Z" fill="#020b08" opacity=".83"/>
       <path d="M-3 12L-.8 -54H.8L3 12Z" fill="#ee693a"/>
+      <path d="M-.8 -54H.8L1.24 -43H-1.24Z" fill="#ffe4a4"/>
       <circle r="5" fill="url(#brass)" stroke="#704326"/>
     </g>
     <rect x="-20" width="40" y="24" height="20" rx="3" fill="#0f1a19" stroke="#817354"/>
-    <text id="${id}-value" y="39" fill="#f5dba1" font-size="15"></text>
+    <text class="reading" id="${id}-value" y="39" fill="#ffe1a1" font-size="15"></text>
+    <circle r="60" fill="url(#dial-glass)"/>
   </g>`;
 }
 
@@ -35,8 +38,8 @@ export function mountCanopy(canvas) {
     <svg width="100%" height="100%" viewBox="0 0 1400 800" preserveAspectRatio="none">
       <defs>
         <linearGradient id="alloy" x2="0" y2="1">
-          <stop stop-color="#ffcd84"/><stop offset=".12" stop-color="#994e2b"/>
-          <stop offset=".38" stop-color="#712d20"/><stop offset="1" stop-color="#301f19"/>
+          <stop stop-color="#b4bcab"/><stop offset=".12" stop-color="#326061"/>
+          <stop offset=".38" stop-color="#1e403f"/><stop offset="1" stop-color="#111c1c"/>
         </linearGradient>
         <linearGradient id="visor" x2=".18" y2="1">
           <stop stop-color="#165561" stop-opacity=".27"/><stop offset=".37" stop-color="#215073" stop-opacity="0"/>
@@ -47,11 +50,15 @@ export function mountCanopy(canvas) {
       </defs>
       <rect width="1400" height="800" fill="url(#visor)"/>
       <g fill="none">
-        <use href="#arch" stroke="#201c19" stroke-width="50"/>
-        <use href="#arch" stroke="#b79560" stroke-width="43"/>
-        <use href="#arch" stroke="url(#alloy)" stroke-width="37"/>
-        <use href="#arch" stroke="#4c251b" stroke-linecap="round" stroke-width="10" stroke-dasharray=".01 53"/>
-        <use href="#arch" stroke="#d5a069" stroke-linecap="round" stroke-width="6" stroke-dasharray=".01 53"/>
+        <use href="#arch" stroke="#101b1a" stroke-width="54"/>
+        <use href="#arch" stroke="#c68c53" stroke-width="48"/>
+        <use href="#arch" stroke="#1b2422" stroke-width="44"/>
+        <use href="#arch" stroke="url(#alloy)" stroke-width="39"/>
+        <use href="#arch" stroke="#132826" stroke-width="27"/>
+        <use href="#arch" stroke="url(#alloy)" stroke-width="24"/>
+        <use href="#arch" stroke="#14211d" stroke-linecap="round" stroke-width="11" stroke-dasharray=".01 53"/>
+        <use href="#arch" stroke="#aa8454" stroke-linecap="round" stroke-width="7" stroke-dasharray=".01 53"/>
+        <use href="#arch" stroke="#ffefbf" stroke-linecap="round" stroke-width="3" stroke-dasharray=".01 53" transform="translate(-1 -1)"/>
       </g>
       <use href="#dash" fill="#20312d" stroke="#37231c" stroke-width="27"/>
       <use href="#dash" fill="none" stroke="#6b4531" stroke-width="18"/>
@@ -63,6 +70,12 @@ export function mountCanopy(canvas) {
           <stop stop-color="#fff1be"/><stop offset=".32" stop-color="#ac6e33"/>
           <stop offset=".75" stop-color="#74411d"/><stop offset="1" stop-color="#d49b54"/>
         </linearGradient>
+        <linearGradient id="dial-glass" x1=".35" y1="0" x2=".67" y2="1">
+          <stop stop-color="#c9e8ff" stop-opacity=".28"/>
+          <stop offset=".46" stop-color="#73959c" stop-opacity=".14"/>
+          <stop offset=".47" stop-color="#d4f1ff" stop-opacity=".025"/>
+          <stop offset="1" stop-color="#ffeece" stop-opacity=".085"/>
+        </linearGradient>
         <linearGradient id="panel" x2="0" y2="1">
           <stop stop-color="#527067"/><stop offset=".26" stop-color="#2a433d"/>
           <stop offset=".95" stop-color="#13221d"/>
@@ -71,6 +84,8 @@ export function mountCanopy(canvas) {
         <g id="bezel">
           <circle r="73" fill="#151c19"/>
           <circle r="69" fill="url(#brass)"/>
+          <circle r="66" fill="none" stroke="#503a28" stroke-width=".86"/>
+          <circle r="64" fill="none" stroke="#edcd83" stroke-width=".88"/>
           <circle r="61" stroke="#ead393" stroke-width="1.4" fill="#182420"/>
           <circle r="58" fill="none" stroke="#100f0c" stroke-width="2"/>
           <path d="M-65 -2v5M65 -2v5M-2 -65h5M-2 65h5" stroke="#35291c" stroke-width="2"/>
@@ -80,6 +95,10 @@ export function mountCanopy(canvas) {
       <use href="#coaming" fill="url(#panel)" stroke="#281c16" stroke-width="22"/>
       <use href="#coaming" fill="none" stroke="#80523b" stroke-width="15"/>
       <use href="#coaming" fill="none" stroke="#deb08a" stroke-width="1.5" stroke-dasharray="5 5"/>
+      ${[118,602,203,517].map((x,i)=>`<g transform="translate(${x} ${i<2?142:196})">
+        <circle r="6.5" fill="#13231f"/><circle r="5" fill="url(#brass)"/>
+        <path d="M-3 0H3" stroke="#61462e" stroke-width="1.3" transform="rotate(${i*65})"/>
+      </g>`).join("")}
       ${gauge(202,"airspeed","M/S",24)}
       ${gauge(518,"height","ALT M",64)}
       <g transform="translate(360 104)">
@@ -95,7 +114,8 @@ export function mountCanopy(canvas) {
         </g>
         <path d="M-6 -55H6L0 -43Z" fill="#ffdc8b"/>
         <rect x="-29" y="30" rx="3" width="58" height="20" fill="#142622" stroke="#b59858"/>
-        <text id="course" y="45" fill="#f1d498" font-size="15"></text>
+        <text class="reading" id="course" y="45" fill="#ffe1a1" font-size="15"></text>
+        <circle r="60" fill="url(#dial-glass)"/>
       </g>
       <rect x="235" y="182" width="250" height="30" rx="5" fill="#13221d" stroke="#c58a48" stroke-width="2"/>
       <text id="pad-bearing" x="360" y="202" fill="#f0d599" font-size="15"/>
@@ -121,6 +141,8 @@ export function mountCanopy(canvas) {
     label(speedText,String(Math.round(f.speed)));
     label(heightText,String(Math.round(s.y)));
     label(heading,String((Math.round(s.yaw*180/Math.PI)%360+360)%360).padStart(3,"0")+"°");
+    if(f.waiting)return label(bearing,"AWAITING CLEARANCE");
+    if(f.final)return label(bearing,s.y-f.final.floor<.3?"TOUCHDOWN":padHeight(s)+" M ABOVE PAD");
     const delta=route.bearing-s.yaw, turn=Math.atan2(Math.sin(delta),Math.cos(delta));
     label(bearing,(turn<-.1?"‹  ":"")+pad.house.name.toUpperCase()+"  "+Math.round(route.distance)+" M"+(turn>.1?"  ›":""));
   };

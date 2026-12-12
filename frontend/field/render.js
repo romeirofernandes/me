@@ -1,7 +1,7 @@
 import {seatTurn} from "./fleet.js";
 import {visibleSurface} from "./horizon.js";
 import {cameraProbe,cameraReach,chaseElevation} from "./follow-camera.js";
-import {flightDistance,pilotView,posePilot} from "./pilot.js";
+import {cockpitPitch,flightDistance,pilotView,posePilot} from "./pilot.js";
 import {eating} from "./eating.js";
 import {snowfall} from "./snowfall.js";
 import {winterWoods} from "./evergreen.js";
@@ -440,7 +440,7 @@ export function createWorld(canvas, sites, collections) {
       (first
         ? s.pitch
         : T.MathUtils.lerp(s.pitch, -1.24, Math.min(1, s.zoom / 65))) +
-      (s.camp?(first?-.517:-.135+.06*close):s.cycling?(first?-riderLookDown:-.278-.038*(s.bikePace||0)-.36*(s.bikeGrade||0)):s.flight ? (first ? -.49 : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
+      (s.camp?(first?-.517:-.135+.06*close):s.cycling?(first?-riderLookDown:-.278-.038*(s.bikePace||0)-.36*(s.bikeGrade||0)):s.flight ? (first ? cockpitPitch(s,camera.aspect) : -.58) : first ? 0 : -.18-flightView*(.04+Math.min(.65,s.y*.009)));
     eye.set(
       pilot?.x??0,
       s.y +
