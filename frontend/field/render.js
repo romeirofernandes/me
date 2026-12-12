@@ -87,7 +87,7 @@ export function createWorld(canvas, sites, collections) {
   const forest=grove(24,uniforms.time), reefs=reefBed(30,uniforms.time);
   world.add(land, ...grass.cells, ...forest);
   let craft = balloon();
-  const jet=createJet();
+  const jet=createJet(uniforms);
   world.add(jet.root);
   const player = traveler(),
     sail = sailboat();
