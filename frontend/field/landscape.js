@@ -1,5 +1,5 @@
 import { growOak, oakShoot, oakWood, oakMaterial } from "./oaks.js";
-import { paintBlossom } from "../src/components/art/blossoms.js";
+
 import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -156,10 +156,10 @@ export function terrain() {
           : path(x, z) < 1.25 && Math.abs(z) < 43
             ? "#c9ae79"
             : stripe > 0.3
-              ? "#9cb779"
+              ? "#91b769"
               : stripe < -0.25
-                ? "#80a46a"
-                : "#8ead70",
+                ? "#608e59"
+                : "#729c57",
     );
     color.multiplyScalar(Math.abs(z)>74 ? .96+.035*Math.sin(8*Math.sin(x/58)*Math.cos(z/58)+2*Math.cos(z*.37)) : .96+random()*.08);
     colors.push(color.r, color.g, color.b);
@@ -190,7 +190,15 @@ export function terrain() {
       float lo=earthNoise(q*.91)-.5;
       float mid=(earthNoise(q*6.7)-.5)*(1.-smoothstep(.05,.2,footprint));
       float grit=(earthNoise(q*47.)-.5)*(1.-smoothstep(.008,.05,footprint));
-      diffuseColor.rgb *= 1.+.18*lo+.22*mid+.17*grit;`);
+      float patchiness=earthNoise(q*.28+lo*.38)-.5;
+      float meadow=smoothstep(.01,.09,diffuseColor.g-diffuseColor.r);
+      diffuseColor.rgb *= 1.+.32*lo+.34*mid+.24*grit;
+      diffuseColor.rgb *= 1.+meadow*patchiness*vec3(.68,.45,.22);`).replace("#include <opaque_fragment>", `
+      vec3 radial=normalize(vViewPosition-viewMatrix[1].xyz*58.+(viewMatrix*vec4(0.,0.,0.,1.)).xyz);
+      float limb=1.-clamp(dot(-radial,normalize(vViewPosition)),0.,1.);
+      float haze=smoothstep(24.,100.,length(vViewPosition))*limb*limb;
+      outgoingLight=mix(outgoingLight,vec3(.32,.65,.94)*length(outgoingLight),haze*.76);
+      #include <opaque_fragment>`);
   };
   return new T.Mesh(geo, groundMaterial);
 }
@@ -199,7 +207,7 @@ export function meadow() {
   canvas.width=512;canvas.height=128;
   const ctx=canvas.getContext("2d");
   const inks=["#41573e","#fff2ca","#85a9dc","#e7ad50","#d1a14c"];
-  ctx.font="12px monospace";ctx.textAlign="center";
+
   for(let type=0;type<4;type++){
     const ox=type*128+64;
     if(type<3){
@@ -209,14 +217,19 @@ export function meadow() {
       for(const side of [-1,1]){
         ctx.beginPath();ctx.ellipse(ox+side*7,92-side*8,12,4,side*-.6,0,Math.PI*2);ctx.fill();
       }
-      paintBlossom((x,y,char,fg,bg)=>{
-        ctx.fillStyle=inks[bg];ctx.fillRect(ox+x*12-6,42+y*12,12,12);
-        ctx.fillStyle=inks[fg];ctx.fillText(char,ox+x*12,52+y*12);
-      },0,1,type,{ink:0,white:1,petalA:2,petalB:3,centre:4});
+      ctx.save();
+      ctx.translate(ox,43);
+      ctx.fillStyle=inks[type+1];
+      for(let petal=0;petal<8;petal++){
+        ctx.rotate(Math.PI/4);
+        ctx.beginPath();ctx.ellipse(0,-14,6,12,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle="#e49428";ctx.beginPath();ctx.arc(0,0,8,0,2*Math.PI);ctx.fill();
+      ctx.restore();
     } else {
       for(let k=0;k<23;k++){
         const x=ox+Math.sin(k*2.4)*36,y=35+((k*17)%53),lean=Math.sin(k*3.1+1)*19;
-        ctx.fillStyle=["#94a97a","#849d68","#a4b486"][k%3];
+        ctx.fillStyle=["#6a963e","#4f7835","#a6bb5c"][k%3];
         ctx.beginPath();ctx.moveTo(x-3,128);ctx.quadraticCurveTo(x-3,89,x+lean,y);
         ctx.quadraticCurveTo(x+4,92,x+4,128);ctx.fill();
       }
@@ -224,12 +237,12 @@ export function meadow() {
   }
   const positions=[],uv=[],texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
-  for(let i=0;i<19000;i++){
+  for(let i=0;i<31000;i++){
     const x=random()*132-66,z=random()*144-72,y=ground(x,z);
     if(y<1.2||winterGround(x,z)||insideHouse(x,z)||path(x,z)<1.4)continue;
     const drift=Math.sin(x*.38+Math.sin(z*.18)*1.6)+Math.cos(z*.4);
     const kind=drift>.85&&i%3===0 ? Math.min(2,Math.floor((drift-.85)*3)) : 3;
-    const h=kind===3?.12+random()*.19:.40+random()*.29;
+    const h=kind===3?.15+random()*.28:.36+random()*.24;
     for(let j=0;j<2;j++){
       const a=i*2.4+j*Math.PI/2,dx=Math.cos(a)*h*.46,dz=Math.sin(a)*h*.46;
       for(const [side,up] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){

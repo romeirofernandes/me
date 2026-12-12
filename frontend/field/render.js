@@ -1,3 +1,4 @@
+import { renderBudget } from "./quality.js";
 import {impactFrame,flashDuration} from "./impact-flash.js";
 import {seatBlend,jeepSit} from "./actions.js";
 import {motorpool} from "./motorpool.js";
@@ -23,9 +24,11 @@ import { atmosphere } from "./atmosphere.js";
 import { balloon, wildlife } from "./residents.js";
 import { ground, pond } from "./island.js";
 export function createWorld(canvas, sites, collections) {
+  const constrained = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
+  const budget = renderBudget(constrained);
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !constrained,
     alpha: false,
     powerPreference: "high-performance",
   });
@@ -36,13 +39,14 @@ export function createWorld(canvas, sites, collections) {
   axes.add(world);
   scene.add(axes);
   scene.fog = new T.FogExp2(0xc8dbd9, 0.006);
-  const light = new T.HemisphereLight(0xffefd3, 0x9aa68b, 1.65),
+  const light = new T.HemisphereLight(0xffefd3, 0x839897, 1.65),
     sun = new T.DirectionalLight(0xffebc1, 1.45);
   scene.add(light, sun, sun.target);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  const shadowSize = constrained ? 768 : 1536;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, {
     left: -29,
     right: 29,
@@ -228,9 +232,10 @@ export function createWorld(canvas, sites, collections) {
   let mirrorTurn=0;
   let prev = -1;
   return function draw(s, t, hour) {
+    const quality = budget(prev < 0 ? 0 : t - prev);
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
-      px = insideHouse(s.x,s.z) ? Math.max(1/Math.min(devicePixelRatio,2),w/3200,h/2100) : Math.max(.85,w/1720,h/1080),
+      px = Math.max(1/Math.min(devicePixelRatio, 1.6), Math.sqrt(w*h/quality.pixels)),
       rw = Math.ceil(w / px),
       rh = Math.ceil(h / px);
     if (canvas.width !== rw || canvas.height !== rh) {
@@ -293,15 +298,16 @@ export function createWorld(canvas, sites, collections) {
     sun.position.y = Math.max(0.38, Math.abs(sun.position.y));
     sun.target.position.y=Math.max(0,s.y);
     sun.position.normalize().multiplyScalar(105).add(sun.target.position);
-    sun.color.set(day>.4?0xffebc1:0xc2d5f4);
-    if (t - lastShadow > .04) {
+    sun.color.set(day>.4?0xffebd1:0xc2d5f4);
+    if (t - lastShadow > quality.shadowInterval) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
-    light.intensity = 0.9 + day * 1.1 - .61 * night;
-    sun.intensity = 0.65 + day * 1.15 - .40 * night;
+    light.intensity = 0.9 + day * .63 - .61 * night;
+    sun.intensity = 0.65 + day * 1.85 - .40 * night;
+    grass.visible = s.zoom < 40 && s.y < 26;
     grass.material.color.setScalar(0.17 + 0.68 * day - .09 * night);
-    light.color.set(day > 0.5 ? 0xffeedb : 0xa7bee8);
+    light.color.set(day > 0.5 ? 0xd8ebff : 0xa7bee8);
     flies.group.visible=day<.42;flies.mat.uniforms.clock.value=t;
  displays.forEach(([key,page])=>page.update(s.pages[key]));
  const indoors=insideHouse(s.x,s.z)&&!s.riding&&s.zoom<1;
