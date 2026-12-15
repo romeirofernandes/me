@@ -4,11 +4,12 @@ import { cn } from "@/lib/utils";
 import { art } from "@/content/art";
 import { ArtCell } from "@/components/layout/ArtCell";
 
-export function Section({ id, label, title, aside, className, children }) {
+export function Section({ id, label, title, aside, className, children, revealHeading = true }) {
+  const Heading = revealHeading ? Reveal : "div";
   return (
     <section id={id} className={cn("relative px-4 py-12 sm:py-14", className)} aria-labelledby={title ? `${id}-title` : undefined}>
       {(label || title) && (
-        <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <Heading className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div>
             {label && <Subheading>{label}</Subheading>}
             {title && (
@@ -18,7 +19,7 @@ export function Section({ id, label, title, aside, className, children }) {
             )}
           </div>
           {aside}
-        </Reveal>
+        </Heading>
       )}
       {children}
       <ArtCell side="left" scene={art[id]?.left} />

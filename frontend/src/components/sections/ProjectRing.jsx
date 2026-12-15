@@ -200,24 +200,6 @@ export function ProjectRing({ projects, github }) {
     }
   };
 
-  // The card in front leans gently towards the pointer.
-  const tilt = (ev) => {
-    const el = ev.currentTarget;
-    if (el.dataset.front !== "true" || reduced) return;
-    const r = el.getBoundingClientRect();
-    const px = (ev.clientX - r.left) / r.width - 0.5;
-    const py = (ev.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty("--tx", `${(-py * 6).toFixed(2)}deg`);
-    el.style.setProperty("--ty", `${(px * 8).toFixed(2)}deg`);
-    el.style.setProperty("--gx", `${((px + 0.5) * 100).toFixed(1)}%`);
-    el.style.setProperty("--gy", `${((py + 0.5) * 100).toFixed(1)}%`);
-  };
-  const untilt = (ev) => {
-    const el = ev.currentTarget;
-    el.style.setProperty("--tx", "0deg");
-    el.style.setProperty("--ty", "0deg");
-  };
-
   const project = projects[current];
   const arrows = [
     { dir: -1, label: "Previous project", icon: ArrowLeft01Icon, side: "left-0" },
@@ -256,8 +238,6 @@ export function ProjectRing({ projects, github }) {
               key={p.name}
               ref={(el) => (cards.current[i] = el)}
               className="ring-card absolute inset-0 [transform-style:preserve-3d]"
-              onPointerMove={tilt}
-              onPointerLeave={untilt}
             >
               <a
                 href={p.live}
@@ -286,8 +266,6 @@ export function ProjectRing({ projects, github }) {
                   className="size-full rounded-xl object-cover object-top"
                 />
                 <span className="pointer-events-none absolute inset-1.5 rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" />
-                {/* soft light that follows the pointer on the card in front */}
-                <span className="ring-card-sheen pointer-events-none absolute inset-0 rounded-[18px]" />
                 {/* cards round the side sink into the page */}
                 <span className="ring-card-dim pointer-events-none absolute inset-0 rounded-[18px] bg-background" />
               </a>

@@ -541,39 +541,15 @@
 /* ------------------------------------------------------------------ */
 
 .ring-card-face {
-  transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
-  scale: 1;
-  transition:
-    transform 500ms var(--ease-out),
-    scale 500ms var(--ease-out),
-    box-shadow 300ms var(--ease-out);
+  transition: box-shadow 300ms var(--ease-out);
 }
 
 .ring-card[data-front="true"] .ring-card-face {
   box-shadow: var(--shadow-card-hover, 0 18px 40px -18px rgb(0 0 0 / 0.35));
 }
 
-/* the whole card, frame and all, grows a little under the pointer */
-.ring-card[data-front="true"]:hover .ring-card-face {
-  scale: 1.04;
-}
-
 .ring-card-dim {
   opacity: var(--dim, 0);
-}
-
-.ring-card-sheen {
-  opacity: 0;
-  background: radial-gradient(
-    circle at var(--gx, 50%) var(--gy, 0%),
-    rgb(255 255 255 / 0.14),
-    transparent 55%
-  );
-  transition: opacity 300ms var(--ease-out);
-}
-
-.ring-card[data-front="true"]:hover .ring-card-sheen {
-  opacity: 1;
 }
 
 .ring-caption {
@@ -593,7 +569,6 @@
   from {
     opacity: 0;
     transform: translateY(6px);
-    filter: blur(3px);
   }
 }
 
@@ -607,9 +582,6 @@
   .ring-caption,
   .ring-caption .ring-logo {
     animation: ring-fade-only 200ms linear both;
-  }
-  .ring-card-face {
-    transform: none;
   }
 }
 
