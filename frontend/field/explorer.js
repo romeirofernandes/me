@@ -166,7 +166,13 @@ function outfit(scene,look) {
     return surface(parent, new RoundedBoxGeometry(w,h,d,1,.009),color,x,y,z);
   }
   const hips = scene.getObjectByName("hips");
-  profile(hips,trousers,[[0,.021],[.136,.026],[.217,.05],[.25,.108],[.242,.222],[0,.227]],.69);
+  profile(hips,trousers,[[0,.046],[.132,.049],[.204,.074],[.24,.134],[.241,.214],[0,.226]],.61);
+  // A shallow back yoke and stitched pocket flaps break up the waistband.
+  for(const side of [-1,1]){
+    const seam=new T.Color(trousers).multiplyScalar(.76);
+    patch(hips,seam,side*.112,.144,-.131,.118,.052,.012).rotation.y=-side*.31;
+    patch(hips,trousers,side*.112,.155,-.138,.121,.027,.013).rotation.y=-side*.31;
+  }
   const torso = profile(chest, canvas, [[0,-.39],[.24,-.39],[.249,-.31],[.234,-.21],
     [.275,-.045],[.31,.08],[.299,.13],[.245,.17],[.122,.207],[0,.207]], .70);
   profile(chest, leather, [[.245,-.34],[.255,-.335],[.25,-.28],[.24,-.275]], .72);
@@ -186,10 +192,10 @@ function outfit(scene,look) {
     oval(wrist,skin,0,.038,0,.054,.076,.054);
     const thigh=scene.getObjectByName("upperleg"+suffix);
     const shin=scene.getObjectByName("lowerleg"+suffix);
-    profile(thigh,trousers,[[0,-.09],[.096,-.085],[.124,-.02],[.12,.082],
-      [.098,.218],[.09,.261],[0,.267]],1.14);
-    oval(shin,trousers,0,.051,0,.096,.126,.107);
-    profile(shin,leather,[[0,.07],[.104,.075],[.102,.102],[.087,.113],[.079,.176],[0,.18]],1.12);
+    profile(thigh,trousers,[[0,-.091],[.084,-.07],[.112,-.012],[.118,.055],
+      [.106,.177],[.094,.276],[.089,.317],[0,.321]],1.07);
+    oval(shin,trousers,0,.064,0,.093,.138,.101);
+    profile(shin,leather,[[0,.108],[.104,.113],[.102,.14],[.087,.151],[.079,.223],[0,.226]],1.12);
     const foot=scene.getObjectByName("foot"+suffix);
     const boot=new T.Group();
     boot.quaternion.copy(foot.getWorldQuaternion(new T.Quaternion())).invert();
@@ -377,14 +383,36 @@ function outfit(scene,look) {
   tailor(scene);
   expression(skull,who);
 }
+// Retarget the animation translations once for all four outfits. Lift the
+// hips by the extra leg length on foot, keeping chair and saddle mounts fixed.
+const thighExtension=.062,shinExtension=.048;
+function fitLegs(gltf){
+  for(const clip of gltf.animations){
+    for(const track of clip.tracks){
+      let offset;
+      if(track.name==="hips.position" && clip.name!=="Sit_Chair_Idle")offset=.108;
+      else if(/^lowerleg[lr]\.position$/.test(track.name))offset=thighExtension;
+      else if(/^foot[lr]\.position$/.test(track.name))offset=shinExtension;
+      else continue;
+      for(let i=1;i<track.values.length;i+=3)track.values[i]+=offset;
+    }
+  }
+  return gltf;
+}
 let source;
 const outfits=new Map();
 function dressed(look){
-  source??=new GLTFLoader().loadAsync(explorerUrl);
+  source??=new GLTFLoader().loadAsync(explorerUrl).then(fitLegs);
   if(!outfits.has(look))outfits.set(look,source.then(gltf=>{
     const scene=cloneRig(gltf.scene);
     const clips=[...gltf.animations,waterClip(scene,false),waterClip(scene,true)];
     outfit(scene,look);
+    // Swim clips only animate rotations. Match their default leg lengths
+    // to the authored position tracks after the clothes have been bound.
+    for(const side of ["l","r"]){
+      scene.getObjectByName("lowerleg"+side).position.y+=thighExtension;
+      scene.getObjectByName("foot"+side).position.y+=shinExtension;
+    }
     const body=scene.getObjectByName("outfit");
     return {scene,clips,whole:body.geometry,hands:armView(body)};
   }));
@@ -538,7 +566,7 @@ export function traveler() {
       const bone = scene.getObjectByName(name);
       accents.push({ bone, base: bone.quaternion.clone() });
     }
-    scene.scale.set(.91,1.045,.94);
+    scene.scale.set(.844,1.055,.88);
     scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;
@@ -639,6 +667,7 @@ export function traveler() {
       }
       for (const { bone, base } of accents) bone.quaternion.copy(base);
       mixer.update(dt);
+      accents[0].bone.scale.setScalar(.915);
       for (const { bone, base } of accents) base.copy(bone.quaternion);
       // Ease the wide bind stance into a relaxed elbow swing. Leave
       // hands under the control of the interaction poses while seated.
@@ -809,7 +838,7 @@ export function traveler() {
     const {savor,push,chew,swallow,pinch,rest}=pose;
     facialPose(eyes,smile,clock,currentLook,pose);
     const active=pinch*(1-rest);
-    // Relax the ankles and let the short legs swing above the sloping bank.
+    // Relax the ankles and let the legs swing above the sloping bank.
     const swing=.133*Math.sin(pose.cookedFor*3.67+Math.max(0,pose.u)*3.67+.5*currentLook);
     accents[4].bone.rotateX(.032+swing);
     accents[6].bone.rotateX(.03-swing);

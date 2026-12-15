@@ -382,6 +382,6 @@ export function poseJeepOccupant(actor,truck,seat,progress=1){
   }
   if(seat===0){
     const gripWeight=phase(progress,.73,.98);
-    if(gripWeight>0)for(let i=0;i<2;i++)actor.reachOar(i,truck.grip(i,contactPoint),gripWeight);
+    if(gripWeight>0)for(let i=0;i<2;i++)actor.reachHand(i,truck.grip(i,contactPoint),false,gripWeight);
   }
 }

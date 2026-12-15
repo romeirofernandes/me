@@ -104,15 +104,19 @@ export function fieldHands(hand,wrist,side,who){
   const a=assembly();
   const skin=who.skin,warm=tint(skin,.83);
   // Cup the palm around the same grip point as the oars and handlebars.
-  a.oval(0,.033,.004,.06,.078,.051,skin,11);
-  a.oval(0,.082,.005,.063,.05,.052,skin,10);
+  a.shell([[0,.043,.034],[.032,.05,.036],[.076,.054,.032],[.095,.049,.025],[.104,0,0]],12,
+    ([y,w,d],angle)=>[w*Math.sin(angle),y,d*Math.cos(angle)-.004,skin]);
   for(let i=0;i<4;i++){
-    const x=(i-1.5)*.028*side,y=.126-.005*(i-1)**2;
-    a.oval(x,y,-.008,.0165,.031,.034,skin,8);
-    a.oval(x,y-.008,-.044,.016,.023,.026,warm,8);
+    const x=(i-1.5)*.025*side,tip=[.139,.147,.14,.124][i],r=.0135-i*.0006;
+    const knuckle=[x,.085,-.002],bend=[x,tip-.013,-.019],end=[x*.94,tip-.032,-.051];
+    a.rod(knuckle,bend,r*1.14,skin,r,8);
+    a.oval(...bend,r,r,r,7);
+    a.rod(bend,end,r,skin,r*.89,8);
+    a.oval(...end,r*.9,r*.93,r*.9,warm,7);
   }
-  a.rod([-.047*side,.031,-.018],[-.044*side,.089,-.06],.026,skin,.021,8);
-  a.oval(-.042*side,.09,-.06,.021,.026,.023,skin,8);
+  a.oval(-.033*side,.044,-.022,.023,.035,.021,skin,9);
+  a.rod([-.044*side,.044,-.024],[-.047*side,.08,-.052],.019,skin,.015,9);
+  a.oval(-.044*side,.084,-.053,.016,.018,.016,skin,8);
   hand.add(a.mesh());
   const band=assembly();
   band.rod([0,-.026,0],[0,.03,0],.074,leather,.061,16);
