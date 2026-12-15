@@ -107,12 +107,12 @@ export function winterWoods(){
       const position=new T.Vector3(0,radius+y-.076,0).applyMatrix4(matrix);
       matrix.multiply(new T.Matrix4().makeRotationY(angle)).scale(new T.Vector3(size,size,size)).setPosition(position);
       trees.setMatrixAt(index,matrix);
-      distant.setMatrixAt(index,matrix);
       obstacle(x,z,y-.15,.48*size,.48*size,3.93*size,{house:{x,z},x:0,z:0});
       return matrix;
     });
     // Both batches share one conservative bound. Only re-partition the
     // instances when a viewer has moved an appreciable distance.
+    trees.instanceMatrix.needsUpdate=true;
     trees.computeBoundingSphere();
     distant.boundingSphere=trees.boundingSphere.clone();
     let last;

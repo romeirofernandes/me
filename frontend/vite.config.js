@@ -1,3 +1,4 @@
+import { chartTerrain } from './field/chart-terrain.mjs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from "@tailwindcss/vite"
@@ -9,7 +10,7 @@ const resolvePackage = createRequire(import.meta.url).resolve
 
 // https://vite.dev/config/
 export default defineConfig({
-   plugins: [react(), tailwindcss()],
+   plugins: [react(), tailwindcss(), chartTerrain()],
   server: {
     // Worktrees can share installed packages. Vite serves their font assets by real path.
     fs: { allow: [

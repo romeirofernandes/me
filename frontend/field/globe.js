@@ -27,8 +27,12 @@ export function mobileAnchor(world, obj) {
   const anchor = new T.Group();
   world.add(anchor);
   anchor.add(obj);
+  let lastX,lastZ;
   return () => {
     const { x, z } = obj.position;
+    // Turning, bobbing and the globe transform leave this local frame intact.
+    if(x===lastX && z===lastZ)return;
+    lastX=x;lastZ=z;
     anchor.quaternion.copy(frame(x, z));
     anchor.position.set(-x, radius, -z).applyQuaternion(anchor.quaternion);
     // Keep the object's altitude in its own transform.

@@ -147,7 +147,7 @@ function clear() {
   drag = null;
 }
 let drag = null;
-const help=$("#help-dialog");
+const help=$("#help-dialog"),card=$("#identity-dialog"),atlas=$("#atlas");
 $("#resume").onclick=()=>{
   $("#return-home").click();
   restoreSpot(s);
@@ -186,7 +186,6 @@ window.addEventListener("keydown", (e) => {
     else if(e.code==="KeyI"){e.preventDefault();help.close()}
     return;
   }
-  const card=$("#identity-dialog");
   if(card.open){
     if(e.repeat||typing&&e.code!=="Enter")return;
     if(/^Digit[1-4]$/.test(e.code)){e.preventDefault();session.setLook(Number(e.code.slice(5))-1)}
@@ -194,7 +193,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if(e.code==="KeyM"&&!e.repeat){$("#expand").click();clear();return}
-  if(!$("#atlas").hidden){
+  if(!atlas.hidden){
     if(e.code==="Escape")$("#expand").click();
     else if(!e.repeat&&!typing){
       const zoom={Equal:"#zoom-in",NumpadAdd:"#zoom-in",Minus:"#zoom-out",NumpadSubtract:"#zoom-out"}[e.code];
@@ -290,7 +289,7 @@ function frame(ms) {
   last = t;
   while(s.impacts.length && t-s.impacts[0].start>.7)s.impacts.shift();
   session.sample(t);
-  const paused=help.open || $("#identity-dialog").open || !$("#atlas").hidden;
+  const paused=help.open || card.open || !atlas.hidden;
   if(s.padControl)s.padControl.paused=paused;
   while (acc >= 1 / 60) {
     const height = s.y;
@@ -300,7 +299,7 @@ function frame(ms) {
       const completing=s.flight.final||s.flight.transfer||s.flight.departing;
       if(!paused || s.padControl&&completing)stepFlight(s,keys,stick,1/60);
     }else step(1 / 60, t - acc + 1 / 60);
-    if(!s.flight && touch.matches && !s.driving && !s.cycling && s.seat!==1 && !s.sleeping && !drag && !help.open && $("#atlas").hidden &&
+    if(!s.flight && touch.matches && !s.driving && !s.cycling && s.seat!==1 && !s.sleeping && !drag && !help.open && atlas.hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
   }

@@ -5,7 +5,6 @@ import {
   destinations,
   houses,
   plotPoint,
-  winterGround,
 } from "./places.js";
 import { bearingChange, circuit, travel,transportView } from "./planet.js";
 function landingFor(route) {
@@ -69,15 +68,11 @@ export function flyRoute(s, dt) {
 export function chart(s, mountControls, walkingTrail) {
   const c = document.querySelector("#chart"),
     g = c.getContext("2d"),
-    w = 720,
-    h = 360,
-    base = document.createElement("canvas");
+    w = c.width,
+    h = c.height,
+    base = document.querySelector("#chart-terrain");
   const density=Math.min(2,devicePixelRatio||1);
   c.width=w*density;c.height=h*density;g.scale(density,density);
-  base.width = w;
-  base.height = h;
-  const bg = base.getContext("2d"),
-    img = bg.createImageData(w, h);
   let zoom=1, left=0, top=0, drag=null, moved=false;
   const px=x=>((x/circuit+.5)*w-left)*zoom;
   const py=z=>((.5-z/(circuit/2))*h-top)*zoom;
@@ -114,21 +109,6 @@ export function chart(s, mountControls, walkingTrail) {
     moved=true;left=drag.left-dx*w/(zoom*c.clientWidth);top=drag.top-dy*h/(zoom*c.clientHeight);constrain();
   };
   c.onlostpointercapture=()=>drag=null;
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) {
-      const z = ((0.5 - j / h) * circuit) / 2,
-        y = ground((i / w - 0.5) * circuit, z);
-      const rgb =
-        y < 0
-          ? [47, 84, 95]
-          : winterGround((i / w - 0.5) * circuit, z)
-            ? [208, 225, 219]
-            : y < 1
-              ? [194, 176, 130]
-              : [114 + y * 2, 143 + y, 105];
-      img.data.set([...rgb, 255], (i + j * w) * 4);
-    }
-  bg.putImageData(img, 0, 0);
   const status = document.querySelector("#route-status"),
     atlas = document.querySelector("#atlas"),
     toggle = document.querySelector("#expand");
@@ -227,7 +207,7 @@ export function chart(s, mountControls, walkingTrail) {
     if(status.textContent!==routeLabel)status.textContent=routeLabel;
     labels.length=0;
     const displayWidth=c.clientWidth;
-    if(!displayWidth)return;
+    if(!displayWidth||!base.naturalWidth)return;
     g.filter=document.documentElement.dataset.theme==="day"?"saturate(.85)":"brightness(.68) saturate(.78)";
     g.drawImage(base,left,top,w/zoom,h/zoom,0,0,w,h);g.filter="none";
     const route=s.flight?.target || s.route;

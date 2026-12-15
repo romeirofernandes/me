@@ -111,6 +111,7 @@ export function reefBed(cellSize,clock){
       frame.scale(new T.Vector3(...scale));
       mesh.setMatrixAt(i,frame.setPosition(place));
     });
+    mesh.instanceMatrix.needsUpdate=true;
     mesh.computeBoundingSphere();
     return mesh;
   });

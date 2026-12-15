@@ -43,7 +43,13 @@ float meteor(vec2 uv){
 `;
 
 export function skydome(uniforms){
-  const clouds=new T.TextureLoader().load(cloudMap);
+  const clouds=new T.TextureLoader().load(cloudMap,undefined,undefined,()=>{
+    // A missing cloud atlas should still leave a complete clear sky.
+    const clear=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);
+    clear.needsUpdate=true;
+    uniforms.clouds.value=clear;
+    clouds.dispose();
+  });
   clouds.wrapS=T.RepeatWrapping;
   uniforms.clouds={value:clouds};
   return new T.Mesh(new T.SphereGeometry(430,30,20),new T.ShaderMaterial({

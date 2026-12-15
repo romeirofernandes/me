@@ -65,7 +65,8 @@ function prints(world){
     layer.setMatrixAt(index,frame);stamps.setXY(index,tread,t);
     layer.count=Math.max(layer.count,index+1);
     index=(index+1)%capacity;
-    layer.instanceMatrix.needsUpdate=stamps.needsUpdate=true;lastStamp=t;
+    layer.instanceMatrix.needsUpdate=true;
+    stamps.needsUpdate=true;lastStamp=t;
   }
   return (s,t)=>{
     clock.value=t;

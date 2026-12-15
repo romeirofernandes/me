@@ -15,14 +15,20 @@ export function walkingTrail(from, to) {
     x: ((id % cols) + 0.5 - cols / 2) * step,
     z: (Math.floor(id / cols) + 0.5 - rows / 2) * step,
   });
-  const cache = new Map();
+  const cache = new Map(), bands = new Map();
   function sample(id) {
     if (cache.has(id)) return cache.get(id);
     const p = point(id),
       y = ground(p.x, p.z);
     const nearby = [];
     let blocked = false;
-    for (const o of solids) {
+    // Cells in one latitude row share the same possible obstacles. Include
+    // the diagonal reach of the 1.6-cell margin below, even at the poles.
+    if (!bands.has(p.z)) {
+      bands.set(p.z, solids.filter(o =>
+        Math.abs(o.z - p.z) <= (o.w + o.d) / 2 + step * 2.3));
+    }
+    for (const o of bands.get(p.z)) {
       if (o.y > y + 1.8 || o.y + o.h < y) continue;
       const [x, z] = offsets(o, p.x, p.z);
       if (Math.abs(x) < o.w / 2 + 0.35 && Math.abs(z) < o.d / 2 + 0.35)

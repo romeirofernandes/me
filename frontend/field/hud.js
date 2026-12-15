@@ -22,8 +22,15 @@ function updateView(){
   const camera=touch.matches&&s.flight?(s.first?"Chase":"Cockpit"):(s.first?"Third person":"First person");
   label(view,camera);
 }
-function nearest(kind){
-  return Object.values(s.fleet).filter(v=>v.kind===kind).sort((a,b)=>course(s,a).distance-course(s,b).distance)[0];
+function nearestVehicles(){
+  const best={};
+  for(const vehicle of Object.values(s.fleet)){
+    const distance=course(s,vehicle).distance;
+    if(distance<(best[vehicle.kind]??Infinity)){
+      best[vehicle.kind]=distance;
+      s[vehicle.kind]=vehicle;
+    }
+  }
 }
 function updateHud(hour) {
   const theme=hour>=6&&hour<17?"day":hour>=17&&hour<20?"sunset":"night";
@@ -82,7 +89,7 @@ function updateHud(hour) {
       visit.textContent = "Open " + near.name + " ↗";
     }
   }
-  if(!s.vehicle){s.jeep=nearest("jeep");s.bike=nearest("bike");s.boat=nearest("boat");s.balloon=nearest("balloon")}
+  if(!s.vehicle)nearestVehicles();
   if (s.vehicle) {
     place=s.vehicle.name||(s.rowing?boatName(s.vehicle):"Balloon");
     message=s.cycling?(s.bike.float>.5?"Pedal across the water. The floats fold away on land.":touch.matches?"Push to pedal. Release to brake.":"W pedal · A / D turn · S brake or back up"):

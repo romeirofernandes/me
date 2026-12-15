@@ -85,6 +85,9 @@ export function createWorld(canvas, sites, collections) {
   let lastShadow = -Infinity;
   const globeShadow=new T.Matrix4(),inverseGlobe=new T.Matrix4();
   const { sky, sea, uniforms } = atmosphere();
+  // Draw at far depth after opaque terrain so hidden sky pixels fail
+  // the depth test before the cloud and star shaders run.
+  sky.renderOrder=1;
   scene.add(sky);
   const waterLight=underwater(scene);
   const grass = meadow(uniforms.time),
@@ -101,13 +104,15 @@ export function createWorld(canvas, sites, collections) {
   const boats={reed:boat,heron:skiff("heron"),tern:skiff("tern")}, balloons={amber:craft,saffron:balloon("saffron",uniforms.time),copper:balloon("copper",uniforms.time)};
   const trucks=Object.fromEntries(motorpool.map((c,i)=>[c.id,jeep(c,i+1)]));
   const bikes=Object.fromEntries(bicycles.map(spec=>[spec.id,bicycle(spec)]));
+  const truckEntries=Object.entries(trucks),boatEntries=Object.entries(boats);
   const extraFleet=[...Object.values(bikes).map(b=>b.root),...Object.values(trucks).map(truck=>truck.root),boats.heron.root,boats.tern.root,balloons.saffron,balloons.copper];
   world.add(...extraFleet);
   const handle=new T.Vector3();
 
   const beacon=lighthouse();world.add(beacon.root);
   const sock=windsock();world.add(sock.mesh);
-  const tracks=Array.from({length:28},()=>new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));
+  const track=new T.Mesh(new T.CircleGeometry(.16,12),new T.MeshBasicMaterial({color:0x8edcff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+  const tracks=Array.from({length:28},()=>track.clone());
   for(const mark of tracks){mark.rotation.x=-Math.PI/2;world.add(mark)}
   const readingLight=new T.PointLight(0xffdaa3,0,8);world.add(readingLight);
   const landingLight=new T.PointLight(0xffd4a0,0,11);world.add(landingLight);
@@ -124,7 +129,8 @@ export function createWorld(canvas, sites, collections) {
  for(let i=0;i<100;i++){const a=i*.7,r=4+(i%17)*.9,x=i%2?pond.x+Math.cos(a)*r:-8+Math.sin(a)*r,z=i%2?pond.z+Math.sin(a)*r:Math.cos(a)*r;
  const fx=i<30?hearth.x+Math.cos(a)*(1+i%6):x,fz=i<30?hearth.z+Math.sin(a)*(1+i%5):z;
  const rr=radius+Math.max(0,ground(fx,fz))+1+(i%5)*.21;flies.positions.set([rr*Math.sin(fx/radius)*Math.cos(fz/radius),rr*Math.cos(fx/radius)*Math.cos(fz/radius),rr*Math.sin(fz/radius)],i*3)}
- const crumbs=Array.from({length:12},()=>new T.Mesh(new T.IcosahedronGeometry(.085,0),new T.MeshLambertMaterial({color:0xe8b463})));world.add(...crumbs);
+ const crumbModel=new T.Mesh(new T.IcosahedronGeometry(.085,0),new T.MeshLambertMaterial({color:0xe8b463}));
+ const crumbs=Array.from({length:12},()=>crumbModel.clone());world.add(...crumbs);
  const firelight=new T.PointLight(0xffb365,.55,5);
  firelight.position.y=2.85;craft.add(firelight);
   world.add(boat.root, craft, player.root, sail);
@@ -185,12 +191,17 @@ export function createWorld(canvas, sites, collections) {
   }
   const pines=winterWoods(),snow=snowfall(world,scene,lodges);
   world.add(...grass.tufts,...reefs,...pines.map(o=>o.root));
-  const patches=[...forest,...reefs,...grass.cells,...grass.tufts].map(mesh=>{
+  function patch(mesh,reef=false,meadow=false){
     const {center,radius:size}=mesh.boundingSphere??mesh.geometry.boundingSphere;
     const detailed=mesh.geometry,distant=mesh.userData.distant;
     if(distant)distant.boundingSphere=detailed.boundingSphere;
-    return {mesh,center,size,detailed,distant,reef:reefs.includes(mesh),meadow:grass.tufts.includes(mesh)||grass.cells.includes(mesh)};
-  });
+    return {mesh,center,size,detailed,distant,reef,meadow};
+  }
+  const patches=[
+    ...forest.map(mesh=>patch(mesh)),
+    ...reefs.map(mesh=>patch(mesh,true)),
+    ...[...grass.cells,...grass.tufts].map(mesh=>patch(mesh,false,true)),
+  ];
   world.add(sea,flies.group);
   const globeEye=new T.Vector3();
   const drawWater=visibleSurface(sea.geometry,true);
@@ -252,11 +263,17 @@ export function createWorld(canvas, sites, collections) {
   let prev = -1;
   const follow={reach:1,raise:0};
   let globeDistance=0,ridge=0,framing=1;
+  // The canvas fills its CSS box. Observe changes instead of reading layout
+  // immediately after HUD writes on every frame.
+  let w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+  const resize=new ResizeObserver(([{contentRect}])=>{
+    w=Math.max(1,Math.round(contentRect.width));
+    h=Math.max(1,Math.round(contentRect.height));
+  });
+  resize.observe(canvas);
   return function draw(s, t, hour) {
     const quality = budget(prev < 0 ? 0 : t - prev);
-    const w = Math.max(1,canvas.clientWidth),
-      h = Math.max(1,canvas.clientHeight),
-      px = Math.max(1/Math.min(devicePixelRatio, 1.6), Math.sqrt(w*h/quality.pixels)),
+    const px = Math.max(1/Math.min(devicePixelRatio, 1.6), Math.sqrt(w*h/quality.pixels)),
       rw = Math.ceil(w / px),
       rh = Math.ceil(h / px);
     if (canvas.width !== rw || canvas.height !== rh) {
@@ -281,7 +298,7 @@ export function createWorld(canvas, sites, collections) {
     prev = t;
     craft=balloons[s.balloon.id];boat=boats[s.boat.id];
     const truck=trucks[s.jeep.id],darkness=T.MathUtils.clamp(-Math.sin((hour-6)*Math.PI/12)*2,0,1);
-    for(const [id,model] of Object.entries(trucks)){
+    for(const [id,model] of truckEntries){
       const v=s.fleet[id],distance=Math.hypot(course(s,v).distance,s.y-v.y,s.zoom*.57);
       model.update(v,darkness,dt,tide,distance,quality.houseRange*.454,v===s.vehicle);
     }
@@ -300,7 +317,8 @@ export function createWorld(canvas, sites, collections) {
     }
     for(let i=visibleSparks;i<sparks.length;i++)sparks[i].sprite.visible=false;
     let nearestBoat=null, boatDistance=10;
-    for(const v of Object.values(s.fleet)){
+    const fleet=Object.values(s.fleet);
+    for(const v of fleet){
       if(v.kind==="bike"){
         const model=bikes[v.id],distance=course(s,v).distance;
         model.root.visible=distance<43 && s.zoom<26;
@@ -578,8 +596,10 @@ export function createWorld(canvas, sites, collections) {
       const crumb=crumbs[0].clone();crumbs.push(crumb);
       anchors.push(mobileAnchor(world,crumb));
     }
-    pondLife(school,crumbs,s,t,dt);
     const nearPond=Math.hypot(course(s,pond).distance,s.y,s.zoom)<quality.flora+5;
+    // Food still needs simulation when the player moves away.
+    if(nearPond||s.food.length)pondLife(school,crumbs,s,t,dt);
+    else for(const crumb of crumbs)crumb.visible=false;
     for(const koi of school)koi.visible=nearPond;
     shoals.update(s,nature,under);
     reef.forEach((obj, i) => {
@@ -596,7 +616,7 @@ export function createWorld(canvas, sites, collections) {
     }
     disturbWater(s,t,speed);
     // Floating Jeeps leave a wake from the propeller and a bow wave at speed.
-    for(const v of Object.values(s.fleet)){
+    for(const v of fleet){
       if((v.kind!=="jeep"&&v.kind!=="bike")||!(v.float>.5)||Math.abs(v.speed)<.8||t<(jeepWake[v.id]||0))continue;
       jeepWake[v.id]=t+.9/Math.min(5,Math.abs(v.speed));
       const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
@@ -651,7 +671,7 @@ export function createWorld(canvas, sites, collections) {
       }
     }
     if(s.rowing)gripOars(player,boat.oars,handle,seated);
-    Object.entries(boats).forEach(([id,b],i)=>{
+    boatEntries.forEach(([id,b],i)=>{
       const design=boatDesigns[id];
       uniforms.hullMotion.value[i].set(s.fleet[id].speed,design.sheer,design.transom?.62:0);
       b.hull.updateWorldMatrix(true,false);uniforms.hullInverse.value[i].copy(b.hull.matrixWorld).invert();
