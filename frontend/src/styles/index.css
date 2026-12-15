@@ -383,6 +383,25 @@
 /* GitHub heatmap                                                      */
 /* ------------------------------------------------------------------ */
 
+/* Match GithubGraph's seven rows, label margins and wrapping legend while
+   the data and chart chunk load. No JS measurement in the placeholder. */
+.github-heatmap:has(.chart-status) {
+  container-type: inline-size;
+}
+.github-heatmap .chart-status {
+  height: calc(52px + (100cqw - 16px) * 7 / 26);
+}
+@container (width < 330px) {
+  .github-heatmap .chart-status {
+    height: calc(76px + (100cqw - 16px) * 7 / 26);
+  }
+}
+@media (width >= 48rem) {
+  .github-heatmap .chart-status {
+    height: calc(52px + (100cqw - 30px) * 7 / 39);
+  }
+}
+
 .github-heatmap {
   --chart-label: var(--muted-foreground);
   --chart-scale-01: oklch(0.94 0.012 240);

@@ -12,7 +12,7 @@ const GithubGraph = lazy(loadChart);
 
 function ChartStatus({ loading = false }) {
   return (
-    <div role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground sm:min-h-44">
+    <div role="status" className="chart-status flex items-center justify-center gap-2 text-sm text-muted-foreground">
       {loading && <span className="load-spinner text-faint-foreground" aria-hidden="true" />}
       {loading ? "Loading GitHub contributions…" : "GitHub contributions are unavailable right now."}
     </div>
