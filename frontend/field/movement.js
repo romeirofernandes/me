@@ -7,7 +7,7 @@ import {habitatTime,oceanTime,waveHeight} from "./waves.js";
 import {drive,jeepContact} from "./driving.js";
 import {onboardPoint,separate} from "./fleet.js";
 import {startVehicleStep,advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
-import {resolveJellyfish} from "./reef.js";
+import {resolveReef} from "./reef.js";
 import {flyRoute} from "./navigation.js";
 import {jettyFloor,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
@@ -276,7 +276,9 @@ function step(dt, t) {
     const tilt=limit(Math.atan2(-s.vy,Math.max(.8,speed)),-.55,.8);
     s.swimPitch=.12+(1.32+tilt)*s.swimExtension;
     s.swimLift=.03+1.03*s.swimExtension;
-    resolveJellyfish(s,habitatTime(s,t));
+    const {x,z}=s;
+    resolveReef(s,habitatTime(s,t),previous);
+    if(x!==s.x||z!==s.z)walkerContacts(s,previous);
     s.y=Math.max(s.y,ground(s.x,s.z));
   } else {
     s.swimExtension=s.swimPitch=s.swimLift=0;

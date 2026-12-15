@@ -1,8 +1,6 @@
 import * as T from "three";
 import {assembly} from "./assembly.js";
 import {colonies} from "./reef.js";
-import {plotPoint} from "./places.js";
-import {ground} from "./island.js";
 import {radius} from "./planet.js";
 
 function colony(kind,material){
@@ -104,21 +102,13 @@ export function reefBed(cellSize,clock){
   return [...areas.values()].map(group=>{
     const mesh=new T.InstancedMesh(templates[group[0].kind],material,group.length);
     mesh.userData.noShadow=true;
-    group.forEach(({x,y,z,angle:a},i)=>{
+    group.forEach(({x,y,z,angle:a,normal,scale},i)=>{
       frame.makeRotationFromEuler(angle.set(z/radius,0,-x/radius,"ZXY"));
       place.set(0,radius+y-.067,0).applyMatrix4(frame);
-      // Seat each colony into the shelf normal, retaining an upright crown
-      // on near-vertical walls where the polyps turn up toward the light.
-      function height(east,north){
-        const p=plotPoint({x,z},east,north);
-        return ground(p.x,p.z);
-      }
       const up=new T.Vector3(0,1,0);
-      const normal=new T.Vector3(height(-.55,0)-height(.55,0),1.1,height(0,-.55)-height(0,.55)).normalize();
-      normal.lerp(up,.21).normalize();
-      turn.makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up,normal));
+      turn.makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up,new T.Vector3(...normal)));
       frame.multiply(turn).multiply(turn.makeRotationY(a));
-      frame.scale(new T.Vector3(.92+.33*Math.cos(a),.92+.19*Math.sin(a*2.8),.87+.19*Math.sin(a)));
+      frame.scale(new T.Vector3(...scale));
       mesh.setMatrixAt(i,frame.setPosition(place));
     });
     mesh.computeBoundingSphere();

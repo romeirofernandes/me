@@ -91,3 +91,23 @@ test("the lighthouse sloop floats on deep water and stops a crossing skiff",()=>
     solids.length=size;
   }
 });
+
+test("feet and full swimming strokes clear every reef base without oscillation",async()=>{
+  const {colonies,resolveReef}=await import("./reef.js");
+  const {radius}=await import("./planet.js");
+  for(const p of colonies){
+    for(const swimPitch of [0,1.44]){
+      for(let i=0;i<8;i++){
+        const facing=i*Math.PI/4;
+        const s={...plotPoint(p,.5*Math.sin(facing),.5*Math.cos(facing)),
+          y:p.y+.08,swimPitch,swimLift:.05,vx:0,vz:0,facing};
+        resolveReef(s,0);
+        const [x,z]=roomPoint(p,s.x,s.z);
+        assert.ok(Math.hypot(x,z)*(1+p.y/radius)>=p.width+.369);
+        const before={...s};
+        resolveReef(s,0);
+        assert.ok(course(before,s).distance<.001);
+      }
+    }
+  }
+});
