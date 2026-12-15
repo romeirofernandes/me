@@ -71,6 +71,7 @@ export const swellShader=`
       *step(14.,length((chart-.5)*vec2(6.2831853,3.1415927)*${gl(radius)}-vec2(${gl(pond.x)},${gl(pond.z)})));
     swell=0.;
     swellSlope=vec3(0.);
+    if(gain==0.)return;
     ${spectrum.map(w=>`wave(vec3(${w.axis.map(gl)}),${gl(w.k)},${gl(w.speed)},${gl(w.height)},${gl(w.phase)});`).join("\n    ")}
     swell*=gain;
     swellSlope*=gain;

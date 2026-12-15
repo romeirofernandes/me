@@ -204,6 +204,7 @@ export function createWorld(canvas, sites, collections) {
   ];
   world.add(sea,flies.group);
   const globeEye=new T.Vector3();
+  const surfaceView=new T.Frustum(),clipFromGlobe=new T.Matrix4();
   const drawWater=visibleSurface(sea.geometry,true);
   const drawGround=visibleSurface(land.geometry);
   const trails=condensation(world,jet.root,uniforms.light);
@@ -699,8 +700,16 @@ export function createWorld(canvas, sites, collections) {
         mesh.castShadow=range<quality.trees+6&&s.zoom<28;
       }
     }
-    drawWater(globeEye,under);
-    drawGround(globeEye,under);
+    // Both surfaces only receive shadows. Retain the full horizon for
+    // the rear-view mirrors, which look outside the driver's view.
+    const mirrors=s.driving && first;
+    if(!mirrors){
+      camera.updateMatrixWorld();
+      clipFromGlobe.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(world.matrixWorld);
+      surfaceView.setFromProjectionMatrix(clipFromGlobe);
+    }
+    drawWater(globeEye,under,mirrors?null:surfaceView);
+    drawGround(globeEye,under,mirrors?null:surfaceView);
     // The world recentres around the player every step. Between shadow
     // passes project into the globe frame of the saved map, or shadows
     // on static things slide along the road as the player rides past.
@@ -708,7 +717,7 @@ export function createWorld(canvas, sites, collections) {
     if(!refreshShadow)sun.shadow.matrix.multiplyMatrices(globeShadow,inverseGlobe.copy(world.matrixWorld).invert());
     // Each mirror needs a second scene pass. Only pay for the one
     // being refreshed, and only when looking out of the cab.
-    if(s.driving && first && t>=nextMirror){
+    if(mirrors && t>=nextMirror){
       nextMirror=Math.max(nextMirror+quality.mirrorInterval,t+quality.mirrorInterval*.55);
       const m=truck.mirrors[mirrorTurn++%truck.mirrors.length];
       const target=truck.mirrorTarget(m);

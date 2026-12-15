@@ -52,3 +52,44 @@ test("horizon updates keep the entire visible swell and preserve the index buffe
     }
   }
 });
+
+test("camera turns retain every potentially visible crest and mirrors restore the full horizon",()=>{
+  const g=oceanGrid(),update=visibleSurface(g,true);
+  const camera=new T.PerspectiveCamera(60,1.6,.055,450);
+  const clip=new T.Matrix4(),view=new T.Frustum(),point=new T.Vector3();
+  const p=g.attributes.position,idx=g.index.array;
+  for(const height of [3,-8,48]){
+    const under=height<0;
+    const eye=camera.position.set(0,radius+height,0);
+    update(eye,under);
+    const full=idx.slice(0,g.drawRange.count);
+    for(const yaw of [0,Math.PI,Math.PI/2]){
+      camera.rotation.set(-.2,yaw,0,"YXZ");
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      update(eye,under,view);
+      const count=g.drawRange.count,version=g.index.version;
+      assert.ok(count<full.length);
+      update(eye,under,view);
+      assert.equal(g.index.version,version);
+      // Every omitted triangle must lie completely outside one clip
+      // plane even if all three vertices move a metre towards it.
+      let kept=0;
+      for(let i=0;i<full.length;i+=3){
+        if(kept<count && full[i]===idx[kept] && full[i+1]===idx[kept+1] && full[i+2]===idx[kept+2]){
+          kept+=3;
+          continue;
+        }
+        assert.ok(view.planes.some(plane=>{
+          for(let j=i;j<i+3;j++){
+            if(plane.distanceToPoint(point.fromBufferAttribute(p,full[j]))>=-1)return false;
+          }
+          return true;
+        }));
+      }
+      assert.equal(kept,count);
+    }
+    update(eye,under);
+    assert.deepEqual(idx.subarray(0,g.drawRange.count),full);
+  }
+});
