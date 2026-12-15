@@ -21,16 +21,17 @@ function workshopSky(){
 }
 export function coachwork(paint,trim,build){
   const batches={enamel:[],steel:[],matte:[]},transform=new T.Object3D();
-  function place(geometry,x,y,z,color,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
+  function place(g,x,y,z,color,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
     transform.position.set(x,y,z);transform.rotation.set(rx,ry,rz);transform.scale.set(sx,sy,sz);transform.updateMatrix();
-    const g=geometry.index?geometry.toNonIndexed():geometry;
+    // Keep shared vertices for both paint and shadow passes. Extrusions
+    // have split normals, so give them a sequential index for merging.
+    if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
     g.applyMatrix4(transform.matrix);g.deleteAttribute("uv");
     const count=g.attributes.position.count,rgb=new T.Color(color),colors=new Float32Array(count*3);
     for(let i=0;i<count;i++)rgb.toArray(colors,i*3);
     g.setAttribute("color",new T.BufferAttribute(colors,3));
     const finish=color===paint||color===trim?"enamel":["#42453c","#a5a89c","#b3ae94","#81887f","#d6d8c8"].includes(color)?"steel":"matte";
     batches[finish].push(g);
-    if(g!==geometry)geometry.dispose();
   }
   function p(type,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
     if(type==="box"){

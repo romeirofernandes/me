@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {BoxGeometry} from "three";
 import {silkShape} from "./balloon-cloth.js";
-import {roadWheel} from "./coachwork.js";
+import {coachwork,roadWheel} from "./coachwork.js";
 import {distantJeep} from "./roadside.js";
 import {motorpool} from "./motorpool.js";
 import {envelopeProfile,course,plotPoint,roomPoint,resolveBalloon} from "./places.js";
@@ -18,6 +19,22 @@ function checkMesh(geometry,limit){
   geometry.computeBoundingBox();
   return geometry.boundingBox;
 }
+
+test("coachwork batches preserve indexed and split faces in the same draw",()=>{
+  const box=new BoxGeometry(),split=box.toNonIndexed();
+  const batch=coachwork("red","blue",part=>{
+    part.shape(box,0,0,0,"black");
+    part.shape(split,0,0,0,"black");
+  });
+  const g=batch.children[0].geometry;
+  assert.equal(g.attributes.position.count,24+36);
+  assert.equal(g.index.count,72);
+  const expanded=g.toNonIndexed();
+  for(const name of ["position","normal","color"]){
+    const values=expanded.attributes[name].array;
+    assert.deepEqual(values.slice(0,108),values.slice(108));
+  }
+});
 
 test("the distant fleet keeps the wheels, bumper and roof in a single inexpensive mesh",()=>{
   const wheel=checkMesh(roadWheel(motorpool[0].paint,motorpool[0].trim).geometry,4500);
