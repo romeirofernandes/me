@@ -29,13 +29,16 @@ export function grassTufts(clock,reach){
         objectNormal=normalize(vec3(0.,1.,0.)+.27*objectNormal);`)
       .replace("#include <begin_vertex>",`
         #include <begin_vertex>
-        vec3 root=instanceMatrix[3].xyz;
-        float gust=sin(dot(root,vec3(.23,.37,.19))+breeze*1.5);
-        float wave=sin(dot(root+position,vec3(.55,.0,1.74))+breeze*3.43);
-        float distanceToEye=length((modelViewMatrix*vec4(root,1.)).xyz);
-        float fade=1.-smoothstep(.59*reach,reach,distanceToEye);
-        transformed.y*=fade;
-        transformed.xz+=vec2(.088,.063)*fade*position.y*position.y*(gust+.38*wave);`);
+        // Two of each blade's three vertices are fixed at ground level.
+        if(position.y>0.){
+          vec3 root=instanceMatrix[3].xyz;
+          float gust=sin(dot(root,vec3(.23,.37,.19))+breeze*1.5);
+          float wave=sin(dot(root+position,vec3(.55,.0,1.74))+breeze*3.43);
+          float distanceToEye=length((modelViewMatrix*vec4(root,1.)).xyz);
+          float fade=1.-smoothstep(.59*reach,reach,distanceToEye);
+          transformed.y*=fade;
+          transformed.xz+=vec2(.088,.063)*fade*position.y*position.y*(gust+.38*wave);
+        }`);
     shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_begin>",
       "#include <normal_fragment_begin>\n normal *= faceDirection;");
   };

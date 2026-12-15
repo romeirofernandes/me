@@ -83,11 +83,16 @@ const paint = new T.MeshLambertMaterial({
 });
 const transform = new T.Object3D();
 // Bake each rigid model into a single vertex-colored draw.
-export function model(build, cellSize, clock) {
+export function model(build, groveOptions) {
+  const {cellSize,clock}=groveOptions??{};
   const cells=new Map();
   function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
-    const { geometry, grain } = template(type);
+    // Grove outlines address individual triangle corners. Rigid props
+    // can keep the original shared vertices in both colour and depth passes.
+    const { geometry, grain } = groveOptions ? template(type) : {geometry:shapes[type]};
     const g = geometry.clone();
+    // The merge requires a consistent index layout, including split rocks.
+    if(!groveOptions && !g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
     transform.position.set(x, y, z);
     transform.scale.set(w, h, d);
     transform.rotation.set(rx, ry, rz);
@@ -407,5 +412,5 @@ export function grove(cellSize,clock) {
     }
     const pole = ground(-7, 14);
     solid(part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e"),"metal");
- },cellSize,clock);
+ },{cellSize,clock});
 }

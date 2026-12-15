@@ -1,3 +1,4 @@
+import {DetailGroup} from "./globe.js";
 import {interiorDetails} from "./interiors.js";
 import {furnishings} from "./furnishings.js";
 import {fireplace} from "./fireplace.js";
@@ -56,7 +57,7 @@ function shelfBooks() {
 }
 
 export function cottage(h) {
-  const root = new T.Group(),
+  const root = new DetailGroup(),
     y = ground(h.x, h.z),
     scale = 1 + y / radius;
   root.position.set(h.x, y, h.z);
@@ -378,7 +379,7 @@ export function cottage(h) {
       `);
   };
   root.children[0].material=timber;
-  const furniture=new T.Group();
+  const furniture=new DetailGroup();
   furniture.add(shelfBooks(),bedding(h.collection),landingFurniture(),furnishings(h,solid),interiorDetails(h));
   const porch=veranda(h,solid);
   const hearth=fireplace(solid,h.winter);
@@ -447,7 +448,7 @@ export function cottage(h) {
   const balconyDoor = hinge.clone();
   balconyDoor.position.y = upstairs;
   root.add(hinge, balconyDoor);
-  const near=new T.Group(),distant=cottageOutline(h);
+  const near=new DetailGroup(),distant=cottageOutline(h);
   near.add(...root.children.slice());
   root.add(near,distant);
   root.userData.update = (s, dt, distance, day, time, quality, hour) => {
@@ -492,7 +493,7 @@ export function cottage(h) {
   return root;
 }
 export function pageDisplay(h, items) {
-  const root = new T.Group(),
+  const root = new DetailGroup(),
     c = document.createElement("canvas");
   const density=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4?1.5:2;
   c.width = 768*density;

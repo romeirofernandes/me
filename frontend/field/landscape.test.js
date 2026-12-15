@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { grove } from "./landscape.js";
+import { Group, Vector3 } from "three";
+import { grove, model } from "./landscape.js";
 import { meadow } from "./meadow.js";
-import { bend } from "./globe.js";
+import { bend, DetailGroup } from "./globe.js";
 import { solids } from "./places.js";
 
 test("grove batches cover local patches and stay inside the foliage budget",()=>{
@@ -92,4 +93,35 @@ test("spruces keep the pads clear and change detail without losing trees",async(
       });
     });
   }finally{solids.length=before}
+});
+
+test("village batches share corners without changing triangles or hard edges",()=>{
+  const build=part=>{
+    part("box",1,2,3,4,2,3,0x883311,.3,.4,.5);
+    part("rod",1,0,0,.02,2,.02,0x887766);
+    part("oval",2,1,-3,.35,.12,.43,0x445566);
+    part("rock",3,0,0,1,.7,1,0x665544);
+  };
+  const rigid=model(build).geometry,expanded=rigid.toNonIndexed();
+  const split=model(build,{}).geometry;
+  assert.ok(rigid.attributes.position.count<split.attributes.position.count);
+  for(const name of ["position","normal","color"]){
+    assert.deepEqual(expanded.attributes[name].array,split.attributes[name].array);
+  }
+});
+
+test("hidden details skip matrix updates and follow the globe as soon as visible",()=>{
+  const world=new Group(),detail=new DetailGroup(),child=new Group();
+  world.add(detail);detail.add(child);
+  child.position.x=2;
+  world.updateMatrixWorld();
+  detail.visible=false;
+  world.position.x=8;
+  world.updateMatrixWorld();
+  assert.equal(child.matrixWorld.elements[12],2);
+  assert.equal(child.getWorldPosition(new Vector3()).x,10);
+  world.position.x=23;
+  detail.visible=true;
+  world.updateMatrixWorld();
+  assert.equal(child.matrixWorld.elements[12],25);
 });

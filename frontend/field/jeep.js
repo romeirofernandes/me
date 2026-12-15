@@ -1,3 +1,4 @@
+import {DetailGroup} from "./globe.js";
 import {assembly} from "./assembly.js";
 import {distantJeep} from "./roadside.js";
 import * as T from "three";
@@ -6,7 +7,7 @@ import {coachwork,roadWheel,wheelArch,headlamp,underbodyShade} from "./coachwork
 import {axles,axleContact} from "./driving.js";
 
 export function jeep(spec,number){
-  const root=new T.Group(), chassis=new T.Group();
+  const root=new DetailGroup(), chassis=new DetailGroup();
   const distant=distantJeep(spec),shade=underbodyShade();
   root.add(chassis,shade,distant);
   const green=spec.paint,rim=spec.trim,rubber="#333631",iron="#42453c",seat=spec.seat,cream="#e9d9a9";

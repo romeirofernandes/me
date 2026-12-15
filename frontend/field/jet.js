@@ -1,3 +1,4 @@
+import {DetailGroup} from "./globe.js";
 import * as T from "three";
 import {airframe,undercarriage,lowerGear,padContact,wingtip} from "./airframe.js";
 import {slipstream} from "./slipstream.js";
@@ -40,7 +41,7 @@ function positionLights(light){
 }
 
 export function createJet(uniforms){
-  const root=new T.Group(),exhaust=slipstream(uniforms.time);
+  const root=new DetailGroup(),exhaust=slipstream(uniforms.time);
   root.add(airframe(),canopy(uniforms),undercarriage(),padContact(),exhaust,positionLights(uniforms.light));
   function pose(model,p,heading,bank,pitch,gear,thrust,open=0){
     model.position.set(p.x,p.y,p.z);

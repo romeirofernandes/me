@@ -6,6 +6,15 @@ const point = new T.Vector3(),
 function frame(x, z) {
   return rotation.setFromEuler(angles.set(z / radius, 0, -x / radius, "ZXY"));
 }
+// Three normally propagates the moving globe through hidden branches too.
+// Only use this for detail groups whose children are dormant when hidden.
+// Explicit getWorldPosition/updateWorldMatrix queries still work as usual.
+export class DetailGroup extends T.Group {
+  updateMatrixWorld(force) {
+    if(this.visible)super.updateMatrixWorld(force);
+  }
+}
+
 // Static scenery is built in the island chart, then baked onto the globe once.
 export function bend(mesh) {
   mesh.updateMatrix();

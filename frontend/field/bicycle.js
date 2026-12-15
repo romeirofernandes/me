@@ -1,3 +1,4 @@
+import {DetailGroup} from "./globe.js";
 import * as T from "three";
 import { assembly } from "./assembly.js";
 import { crankLength, forkOffset, wheelbase, wheelRadius, tyreTube, parkCycle } from "./cycling.js";
@@ -173,7 +174,7 @@ function contactShade(){
 }
 
 export function bicycle(spec){
-  const root=new T.Group(),fork=new T.Group();
+  const root=new DetailGroup(),fork=new T.Group();
   fork.position.z=axle-forkOffset;
   const bars=steering(spec.paint);bars.position.z=forkOffset;
   root.add(frame(spec.paint),fork);fork.add(bars);
