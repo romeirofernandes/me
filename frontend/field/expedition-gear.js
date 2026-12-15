@@ -26,8 +26,18 @@ export function fieldPack(pack,who){
     a.box(x,.035,-.398,.045,.022,.003,0x513326);
     a.box(x,.031,-.403,.005,.024,.006,brass);
     a.box(x,.128,-.385,.043,.101,.012,hide);
-    a.box(s*.185,.04,.225,.069,.042,.017,brass,-.18);
-    a.box(s*.185,.04,.234,.048,.022,.003,leather,-.18);
+    // Follow the shoulder from the lower ribs over to the pack.
+    const webbing=[[-.19,.091,-.95],[-.135,.153,-.52],[-.056,.188,-.2],
+      [.045,.202,0],[.13,.181,.47],[.184,.116,1.14],[.203,.024,1.5],
+      [.194,-.076,1.8],[.139,-.191,2.3]];
+    a.shell(webbing,12,([y,z,t],u)=>{
+      const rounded=n=>Math.sign(n)*Math.sqrt(Math.abs(n));
+      const depth=.015*rounded(Math.cos(u));
+      return [s*.185+.031*rounded(Math.sin(u)),y+depth*Math.sin(t),z+depth*Math.cos(t),
+        Math.abs(Math.sin(u))>.94?0x573923:0x896549];
+    });
+    a.box(s*.185,.04,.219,.069,.042,.017,brass,-.18);
+    a.box(s*.185,.04,.228,.048,.022,.003,leather,-.18);
     for(let i=0;i<3;i++)a.box(x,.003-i*.021,-.381,.005,.005,.003,0x2e241d);
     for(const h of [.131,.204])a.box(s*h,.28,-.332,.008,.026,.005,0xb5b597);
     a.rod([s*.269,.28,-.25],[s*.276,.28,-.25],.084,0x405751,.084,16);
@@ -83,8 +93,7 @@ export function fieldShirt(chest,hips,who){
     latch.box(.267,.023,.04,.012,.072,.033,brass);
     latch.box(.274,.016,.04,.004,.046,.021,leather);
     hips.add(latch.mesh());
-  }else if(who.bandana){
-    for(const s of [-1,1])a.rod([0,.154,.151],[s*.05,.101,.213],.036,who.bandana,.009,6);
+
   }else{
     badge(a,-.094,.09,.223,.026,1);
   }
@@ -167,21 +176,6 @@ export function faceDetails(skull,who){
       const x=Math.sin(q)*r,z=-Math.cos(q)*r*.934;
       const y=.177+.057*Math.abs(Math.sin(q))-.009*Math.sin(j*2.3);
       a.oval(x,y,z,.042,.098,.045,tint(hair,.875+.16*Math.sin(j*2.1)),9);
-    }
-  }
-  for(const s of [-1,1]){
-    a.oval(s*.171,.148,.018,.012,.023,.007,tint(who.skin,.72),7);
-    a.oval(s*.017,.112,.179,.01,.005,.005,tint(who.skin,.64),7);
-    if(who.face==="beard"){
-      for(let i=0;i<6;i++){
-        const angle=.21*i+.09;
-        a.oval(s*.128*Math.sin(angle),.031+.017*angle,.129*Math.cos(angle),.025,.039,.021,
-          tint(hair,.78+.22*Math.sin(i*4+s)),8);
-      }
-    }else if(who.face==="clean"){
-      for(const [x,y,z] of [[.081,.137,.134],[.1,.141,.125],[.092,.128,.128]]){
-        a.oval(s*x,y,z,.004,.003,.004,tint(who.skin,.61),6);
-      }
     }
   }
   if(who.hat==="cap"){

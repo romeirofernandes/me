@@ -5,17 +5,29 @@ export function expression(skull,who){
   const eyes=assembly(),lips=assembly();
   for(const sign of [-1,1]){
     const x=sign*.061;
-    eyes.oval(x,0,.144,.022,.017,.01,0xffe6c6,10);
-    eyes.oval(x-.001,-.0005,.15,.0144,.0152,.009,who.glasses?0x39554d:0x553b2b,10);
-    eyes.oval(x-.002,.0004,.156,.0094,.0114,.005,0x211d1a,8);
-    eyes.oval(x-.005,.0061,.16,.0038,.0035,.0025,0xfff7de,6);
-    eyes.rod([x-.018,.014,.148],[x+.018,.0155,.147],.0026,who.hair,.0031,5);
+    const iris=who.glasses?0x39685e:who.slim?0x54715a:0x804526;
+    eyes.oval(x,0,.138,.028,.023,.014,0xffefd6,14);
+    eyes.oval(x-sign*.002,0,.146,.019,.022,.009,iris,14);
+    eyes.oval(x-sign*.002,.002,.152,.013,.0165,.006,0x201b19,12);
+    eyes.oval(x-.006,.01,.158,.005,.005,.003,0xfffced,8);
+    eyes.oval(x+.005,-.007,.158,.002,.002,.002,0xffcf87,6);
+    for(let j=-3;j<3;j++){
+      const edge=t=>[x+sign*t*.009,.012+.01*(1-(t/3)**2),.147-.003*t];
+      eyes.rod(edge(j),edge(j+1),.003,0x412825,.0035,6);
+    }
   }
-  const lids=eyes.mesh();lids.position.y=.164;lids.name="eyes";
-  const front=who.face==="beard"?.157:who.face==="moustache"?.149:.146;
-  lips.oval(0,.001,0,.031,.014,.007,0x4a241f,12);
-  lips.oval(0,-.006,.005,.023,.004,.004,who.lips??0xc87760,9);
-  lips.oval(0,.009,.004,.026,.003,.003,0xf6dabd,8);
+  const lids=eyes.mesh();lids.position.y=.162;lids.name="eyes";
+  const front=.151;
+  const mouth=new T.SphereGeometry(1,16,10).scale(.041,.016,.006);
+  const vertices=mouth.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const t=vertices.getX(i)/.041;
+    vertices.setY(i,vertices.getY(i)+.025*t*t);
+    vertices.setZ(i,vertices.getZ(i)-.006*t*t);
+  }
+  mouth.computeVertexNormals();
+  lips.add(mouth,0x492123);
+  lips.oval(0,-.011,.004,.022,.005,.003,who.lips??0xc87760,10);
   const smile=lips.mesh();
   smile.name="smile";smile.position.set(0,.064,front);
   skull.add(lids,smile);
