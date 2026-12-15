@@ -29,7 +29,7 @@ import {windsock} from './windsock.js';
 import {course,plotPoint,roomPoint} from './places.js';
 import {mooringPad} from "./apron.js";
 import {cottage,pageDisplay} from "./cottages.js";
-import {hearth,houses,insideHouse} from "./places.js";
+import {hearth,houses,occupiedHouse} from "./places.js";
 import {gulls} from "./gulls.js";
 import {pondLife,fireflies,gardenButterflies} from "./ecology.js";
 import {radius,wrap} from "./planet.js";
@@ -389,11 +389,14 @@ export function createWorld(canvas, sites, collections) {
     const sunset=1-T.MathUtils.smoothstep(Math.abs(uniforms.sun.value.y),.02,.45);
     sun.color.set(moon?0xa7c6f3:0xfff0d7);
     if(!moon)sun.color.lerp(warmLight,sunset*.89);
-    if (t < lastShadow || t - lastShadow >= quality.shadowInterval) {
+    // A cached map is anchored to the ground. A moving chassis would
+    // otherwise receive its own shadow from several frames ago.
+    const movingJeep=s.driving && (Math.abs(s.jeep.speed)>.1 || Math.abs(s.jeep.vy)>.1 || s.jeep.float>0);
+    if (movingJeep || t < lastShadow || t - lastShadow >= quality.shadowInterval) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
-    const cabin=!s.flight && insideHouse(s.x,s.z);
+    const cabin=occupiedHouse(s);
     light.intensity = .9 + day * .63 - (cabin?.61:.458) * night;
     sun.intensity=moon?.18+.185*night:2.45*T.MathUtils.smoothstep(uniforms.sun.value.y,-.133,.23)+.185;
     light.color.set(0x9db7e7).lerp(skyBlue,day);

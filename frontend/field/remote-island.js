@@ -56,6 +56,23 @@ function samplePose(history,time,out,lead=0){
       out.cabin={...from.cabin,progress:from.cabin.progress+u*(to.cabin.progress-from.cabin.progress)};
     }
   }
+  blendMotion(from,to,out,u,motion,span);
+}
+
+// Render the chassis, rider and chase camera at the same instant between
+// fixed ticks. Keep collisions and network messages on the simulation pose.
+export function driverView(s,previous,alpha){
+  if(!s.driving || s.seat!==0 || s.vehicleStep || previous?.id!==s.jeep.id)return s;
+  const car=s.jeep;
+  if(previous.revision!==car.revision || course(previous,car).distance>1)return s;
+  const jeep={...car};
+  blendMotion(previous,car,jeep,alpha,alpha,1/60);
+  return {...s,...onboardPoint(jeep,0),jeep,vehicle:jeep,fleet:{...s.fleet,[jeep.id]:jeep},
+    yaw:s.yaw+angleDelta(car.heading,jeep.heading),facing:jeep.heading,
+    frameTurn:(s.frameTurn||0)+bearingChange(car.x,car.z,jeep.x,jeep.z)};
+}
+
+function blendMotion(from,to,out,u,motion,span){
   alongSurface(from,to,motion,out);
   for(const k of linear)if(Number.isFinite(from[k]))out[k]=from[k]+((to[k]??from[k])-from[k])*(k==="y"?motion:u);
   const frame=bearingChange(from.x,from.z,to.x,to.z);

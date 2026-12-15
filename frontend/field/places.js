@@ -135,6 +135,11 @@ export function insideHouse(x, z) {
     return Math.abs(a) < 4.7 && b > -6.2 && b < 4.6;
   });
 }
+// The porch overlaps the road by the lodges. A seat passing underneath
+// the balcony must not enable the indoor camera or cabin lighting.
+export function occupiedHouse(s) {
+  return !s.flight && !s.vehicle && insideHouse(s.x,s.z);
+}
 // Intersect the walker's vertical span with a convex rock or timber section.
 function hullContact(o,x,z,foot,height,r) {
   let top=o.h, bottom=0, push=Infinity, normal;

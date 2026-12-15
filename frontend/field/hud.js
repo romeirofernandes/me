@@ -5,7 +5,7 @@ import { approach, goAround, canLaunch, canRoll, requestLaunch, nearestPad, padH
 // The heads-up display: theme, place name, caption, the action prompt and
 // which buttons show. It also decides what E does right now.
 import {startVehicleStep,startBasketStep,startToss} from "./actions.js";
-import {campSeat,insideHouse,roomPoint,course,winterGround} from "./places.js";
+import {campSeat,occupiedHouse,roomPoint,course,winterGround} from "./places.js";
 import {shoreDistance} from "./pond.js";
 import { ground } from "./island.js";
 import { sites,collections,boatName } from "./content.js";
@@ -36,7 +36,7 @@ function updateHud(hour) {
   const theme=hour>=6&&hour<17?"day":hour>=17&&hour<20?"sunset":"night";
   const html=document.documentElement;
   if(html.dataset.theme!==theme)html.dataset.theme=theme;
-  const house=!s.flight&&insideHouse(s.x,s.z);
+  const house=occupiedHouse(s);
   html.toggleAttribute("data-indoors",!!house);
   let prompt="", message="", place="";
   action=null;

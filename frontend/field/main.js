@@ -2,6 +2,7 @@ import { mountCanopy } from "./canopy.js";
 import { launch, stepFlight, barrelRoll } from "./flight.js";
 // The island: wires the world, the explorer, the island session and the
 // on-screen controls together, then runs the frame loop.
+import {driverView} from "./remote-island.js";
 import {createFleet} from "./fleet.js";
 import {islandSession} from "./visitors.js";
 import {advanceGait,walkingSpeed} from "./gait.js";
@@ -284,6 +285,7 @@ let last = 0,
   acc = 0,
   lastHud = -1,
   lastSpot = 0;
+let previousJeep;
 function frame(ms) {
   if (suspended) {
     last = ms / 1000;
@@ -305,7 +307,7 @@ function frame(ms) {
       // an already committed landing or takeoff finish under the overlay.
       const completing=s.flight.final||s.flight.transfer||s.flight.departing;
       if(!paused || s.padControl&&completing)stepFlight(s,keys,stick,1/60);
-    }else step(1 / 60, t - acc + 1 / 60);
+    }else previousJeep=step(1 / 60, t - acc + 1 / 60);
     if(!s.flight && touch.matches && !s.driving && !s.cycling && s.seat!==1 && !s.sleeping && !drag && !help.open && atlas.hidden &&
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
@@ -322,7 +324,7 @@ function frame(ms) {
   s.gait=advanceGait(s.gait??.92,walkingSpeed(s),Math.min(.1,frameDt));
   sounds.update(s,t,Math.min(.1,frameDt));
   updateCanopy(s,t);
-  draw(s, t, hour);
+  draw(driverView(s,previousJeep,acc*60), t, hour);
   requestAnimationFrame(frame);
 }
 begin();

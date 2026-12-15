@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {bearingChange,circuit,radius,travel} from "./planet.js";
 import {course} from "./places.js";
 import {createFleet,onboardPoint,seatTurn} from "./fleet.js";
-import {remoteIsland} from "./remote-island.js";
+import {driverView,remoteIsland} from "./remote-island.js";
 
 const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function advance(p,d){
@@ -66,4 +66,29 @@ test("a passenger keeps facing down the road through a pole during a burst of la
     last={x:s.x,z:s.z,yaw};
   }
   assert.ok(Math.abs(Math.cos(s.frameTurn)+1)<1e-6);
+});
+
+test("the local camera, seat and wheels share one pose across the polar seam",()=>{
+  const fleet=createFleet(),car=fleet.alpine;
+  Object.assign(car,{x:circuit/2-.05,z:74,heading:Math.PI/2,phase:6.2,speed:8});
+  const previous={...car};
+  const rotation=travel(car,.13,0);
+  car.heading+=rotation+.03;
+  car.phase=.21;
+  const s={fleet,vehicle:car,jeep:car,driving:true,seat:0,yaw:car.heading+.4,frameTurn:rotation};
+  const state=structuredClone(s);
+  const view=driverView(s,previous,.5);
+  assert.equal(view.jeep,view.vehicle);
+  assert.equal(view.jeep,view.fleet.alpine);
+  assert.ok(Math.abs(course(previous,view.jeep).distance-course(view.jeep,car).distance)<1e-8);
+  assert.ok(course(view,onboardPoint(view.jeep,0)).distance<1e-8);
+  assert.ok(Math.abs(view.yaw-view.jeep.heading-.4)<1e-8);
+  assert.ok(view.jeep.phase>6.2 && view.jeep.phase<6.5);
+  assert.deepEqual(s,state);
+  for(const change of [{seat:1},{vehicleStep:{}},{driving:false}]){
+    const next={...s,...change};
+    assert.equal(driverView(next,previous,.5),next);
+  }
+  car.revision++;
+  assert.equal(driverView(s,previous,.5),s);
 });

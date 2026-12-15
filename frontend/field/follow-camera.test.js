@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {cameraProbe,cameraReach,chaseElevation,followView} from "./follow-camera.js";
 import {ground} from "./island.js";
-import {houses,plotPoint,roomPoint,obstacle,solids,course} from "./places.js";
+import {occupiedHouse,houses,plotPoint,roomPoint,obstacle,solids,course} from "./places.js";
 import {radius} from "./planet.js";
 
 test("camera probes return to a cottage's local tangent frame at every latitude",()=>{
@@ -137,5 +137,14 @@ test("turning beside a cottage never takes the cycle camera through the balcony"
       peak=Math.max(peak,rig.raise);
     }
     assert.ok(peak>.6);
+  }
+});
+
+test("driving past a porch never switches the camera or lights to indoor mode",()=>{
+  for(const house of houses){
+    const p=plotPoint(house,0,-6.1);
+    assert.equal(occupiedHouse(p),house);
+    assert.ok(!occupiedHouse({...p,vehicle:{kind:"jeep"}}));
+    assert.ok(!occupiedHouse({...p,flight:{}}));
   }
 });

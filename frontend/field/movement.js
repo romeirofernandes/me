@@ -173,7 +173,7 @@ function step(dt, t) {
     s.frameTurn=(s.frameTurn||0)+bearingChange(before.x,before.z,s.jeep.x,s.jeep.z);
     s.yaw+=s.jeep.heading-before.heading;
     Object.assign(s,onboardPoint(s.jeep,s.seat),{facing:s.jeep.heading});
-    return;
+    return before;
   }
   if (s.rowing) {
     advanceBoat(forward,side,dt,oceanTime(s,t));
