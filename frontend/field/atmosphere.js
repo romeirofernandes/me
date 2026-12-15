@@ -21,6 +21,7 @@ function seabed(){
 }
 export function atmosphere() {
   const uniforms = {
+    lastImpact:{value:-20},
     impacts:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,-20))},
     strength:{value:new Float32Array(8)},
     hullMotion:{value:Array.from({length:3},()=>new T.Vector3())},
@@ -63,7 +64,7 @@ export function atmosphere() {
         varying vec3 local;varying vec3 p;uniform float time,light;
  uniform sampler2D chop,clouds; uniform float tide,weather,skyTurn;
  varying vec3 swellSlope;varying float swell;uniform bool submerged;
- uniform vec4 impacts[8];uniform float strength[8];uniform mat4 modelMatrix;uniform sampler2D seabed;
+ uniform float lastImpact;uniform vec4 impacts[8];uniform float strength[8];uniform mat4 modelMatrix;uniform sampler2D seabed;
  ${skyLight}
  uniform vec3 sun, hullMotion[3]; uniform mat4 hullInverse[3];
  void main(){
@@ -133,14 +134,19 @@ export function atmosphere() {
  vec2 ripples=(longWaves+smallWaves)*rough;
  vec3 slope=swellSlope+tangent*ripples.x+crossWind*ripples.y;
  float churn=wash;
- for(int i=0;i<8;i++){
-   float age=time-impacts[i].w;
-   if(age<0.||age>3.8)continue;
-   vec3 delta=local-impacts[i].xyz;float r=length(delta);
-   float front=r-1.28*age;
-   float packet=exp(-front*front/(.032+.065*age)-.85*age);
-   churn+=packet*strength[i];
-   slope+=delta/max(.025,r)*cos(16.*front+.4*n)*packet*strength[i]*.34;
+ const float lifetime=3.8;
+ if(time-lastImpact<=lifetime){
+   for(int i=0;i<8;i++){
+     float age=time-impacts[i].w;
+     if(age<0.||age>lifetime)continue;
+     vec3 delta=local-impacts[i].xyz;float r=length(delta);
+     // Beyond 11 m the packet rounds to zero even at maximum age.
+     if(r>11.)continue;
+     float front=r-1.28*age;
+     float packet=exp(-front*front/(.032+.065*age)-.85*age);
+     churn+=packet*strength[i];
+     slope+=delta/max(.025,r)*cos(16.*front+.4*n)*packet*strength[i]*.34;
+   }
  }
  vec3 tangentSlope=slope-radial*dot(radial,slope);
  vec3 normal=normalize(mat3(modelMatrix)*(radial-tangentSlope));

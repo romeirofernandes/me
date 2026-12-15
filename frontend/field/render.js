@@ -230,6 +230,7 @@ export function createWorld(canvas, sites, collections) {
   let nextLap=0, nextWake=0, nextImpact=0, previousPhase=-1, previousActivity="";
   function waterImpact(contact,t,effort){
       const lat=contact.z/radius,lon=contact.x/radius;
+      uniforms.lastImpact.value=t;
       uniforms.impacts.value[nextImpact].set(radius*Math.sin(lon)*Math.cos(lat),radius*Math.cos(lon)*Math.cos(lat),radius*Math.sin(lat),t);
       uniforms.strength.value[nextImpact]=effort;
       nextImpact=(nextImpact+1)%uniforms.impacts.value.length;

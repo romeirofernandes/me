@@ -59,6 +59,24 @@ const shapes = {
   disc: new T.CylinderGeometry(1, 1, 1, 64),
   tetra: new T.TetrahedronGeometry(1),
 };
+// Expand each template once. Instances still own their transformed vertices.
+const templates = {};
+function template(type) {
+  if (templates[type]) return templates[type];
+  const base = shapes[type];
+  const geometry = base.index ? base.toNonIndexed() : base;
+  const wood = type === "oakWood" || type === "oakLimb" || type === "oakTwig";
+  let grain;
+  if (wood) {
+    const pos = geometry.attributes.position;
+    grain = new Float64Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const angle = Math.atan2(pos.getX(i), pos.getZ(i));
+      grain[i] = .85 + .15*Math.sin(angle*7 + .3*pos.getY(i)) + .073*Math.cos(angle*13);
+    }
+  }
+  return templates[type] = { geometry, grain };
+}
 const paint = new T.MeshLambertMaterial({
   vertexColors: true,
   flatShading: true,
@@ -68,14 +86,14 @@ const transform = new T.Object3D();
 export function model(build, cellSize, clock) {
   const cells=new Map();
   function part(type, x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) {
-    const base = shapes[type],
-      g = base.index ? base.toNonIndexed() : base.clone();
+    const { geometry, grain } = template(type);
+    const g = geometry.clone();
     transform.position.set(x, y, z);
     transform.scale.set(w, h, d);
     transform.rotation.set(rx, ry, rz);
     transform.updateMatrix();
     g.applyMatrix4(transform.matrix);
-    const wood=type==="oakWood"||type==="oakLimb"||type==="oakTwig";
+    const wood = !!grain;
     const stone=type==="rock"||type==="shale"||type==="granite";
     const layer=wood?1:type==="oakLeaves"?2:cellSize&&stone?3:0;
     if(!layer||layer===3)g.deleteAttribute("uv");
@@ -88,15 +106,12 @@ export function model(build, cellSize, clock) {
     for (let i = 0; i < a.length; i += 3) {
       rgb.toArray(a,i);
       if(wood){
-        const at=i/3, idx=base.index.getX(at), pos=base.attributes.position;
-        const angle=Math.atan2(pos.getX(idx),pos.getZ(idx));
-        const grain=.85+.15*Math.sin(angle*7+.3*pos.getY(idx))+.073*Math.cos(angle*13);
-        for(let c=0;c<3;c++)a[i+c]*=grain;
+        for(let c=0;c<3;c++)a[i+c]*=grain[i/3];
       }
       if (stone) {
         const pos = g.attributes.position;
         const band = Math.sin(21*pos.getY(i/3) + 3*pos.getZ(i/3) + Math.sin(pos.getX(i/3)*5));
-        const basePos=base.attributes.position, v=i/3;
+        const basePos=geometry.attributes.position, v=i/3;
         const n=Math.sin(53*basePos.getX(v)+31*basePos.getZ(v));
         const grain=type==="granite" ? .90+.13*n+(n>.92?.23:0) : .93+.08*band+(band>.93?.14:0);
         const moss=.6*Math.sin(4*pos.getX(v))+Math.cos(pos.getZ(v)*5)+n*.42;
@@ -113,7 +128,7 @@ export function model(build, cellSize, clock) {
     // before issuing the colour and shadow passes, including over the horizon.
     const id=cellSize?Math.round(x/cellSize)+","+Math.round(z/cellSize):"all";
     if(!cells.has(id))cells.set(id,[[],[],[],[]]);
-    if(cellSize)g.userData.faces=foliageFaces(type,base);
+    if(cellSize)g.userData.faces=foliageFaces(type,shapes[type]);
     cells.get(id)[layer].push(g);
     return g;
   }
