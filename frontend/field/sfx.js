@@ -112,6 +112,19 @@ export function islandSounds(button){
       burst({type:"bandpass",frequency:1600,Q:2.5,volume:.08+.3*k,decay:.22});
       for(const f of [420,661,1013])tone({frequency:f,to:f*.96,volume:.03+.06*k,decay:.4,type:"triangle"});
       if(k>.45)for(let i=0;i<4;i++)burst({type:"highpass",frequency:3500,volume:.05*k,decay:.05,delay:.05+i*.045});
+    }else if(material==="stone"){
+      tone({frequency:118,to:42,volume:.14+.34*k,decay:.19});
+      burst({frequency:930,Q:.7,volume:.11+.32*k,decay:.14,sweep:.34});
+      for(const delay of [.036,.083,.141])burst({frequency:2400,Q:2,volume:.11*k,decay:.039,delay});
+    }else if(material==="snow" || material==="earth"){
+      const snow=material==="snow";
+      tone({frequency:83,to:36,volume:.12+.25*k,decay:.15});
+      burst({type:"lowpass",frequency:snow?920:520,source:brown,volume:.21+.35*k,decay:snow?.42:.23});
+      burst({frequency:snow?3600:1500,Q:.7,volume:.12*k,decay:snow?.32:.12,sweep:.32});
+    }else if(material==="bike"){
+      tone({frequency:227,to:142,volume:.08+.18*k,decay:.14});
+      for(const frequency of [1240,1820])tone({frequency,volume:.05*k,decay:.31,type:"triangle"});
+      burst({frequency:3200,volume:.12*k,decay:.16});
     }else if(material==="wood"){
       tone({frequency:180,to:110,volume:.12+.25*k,decay:.16});burst({type:"bandpass",frequency:700,Q:1.5,volume:.08+.2*k,decay:.1});
     }else{
@@ -122,6 +135,10 @@ export function islandSounds(button){
 
   function update(s,t,dt){
     if(!ready()){
+      // Discard one-shot collisions while muted instead of replaying
+      // the loudest one when the tab or sound comes back.
+      if(s.jeep?.impact){s.jeep.impact=0;s.jeep.impactMaterial=undefined}
+      for(const event of s.impacts)event.heard=true;
       if(ctx&&last){for(const v of Object.values(voices))glide(v.out.gain,0,.05)}
       return;
     }
@@ -249,8 +266,8 @@ export function islandSounds(button){
     for(const v of Object.values(s.fleet)){
       if(v.kind==="jeep"&&v.impact){
         const d=v===jeep?0:course(s,v).distance;
-        if(d<30)impact("metal",v.impact*clamp(1-d/30,0,1));
-        v.impact=0;
+        if(d<30)impact(v.impactMaterial??"earth",v.impact*clamp(1-d/30,0,1));
+        v.impact=0;v.impactMaterial=undefined;
       }
       if(v.kind==="boat"&&v.bump&&v!==s.boat){v.bump=0}
     }

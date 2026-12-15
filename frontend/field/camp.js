@@ -111,7 +111,7 @@ export function campfire(){
   for(let x=-192;x<128;x+=4){g.beginPath();g.moveTo(x,0);g.lineTo(x+1,0);g.lineTo(x+193,192);g.lineTo(x+192,192);g.fill()}
   const clothMap=new T.CanvasTexture(cloth);clothMap.colorSpace=T.SRGBColorSpace;
   root.add(new T.Mesh(blanketGeometry,new T.MeshStandardMaterial({map:clothMap,roughness:1,side:T.DoubleSide})));
-  obstacle(hearth.x,hearth.z,floor-.18,1.55,1.45,.72);
+  obstacle(hearth.x,hearth.z,floor-.18,1.55,1.45,.72,undefined,"stone");
   const fire=firelight();root.add(fire.flame,fire.plume);
   fire.flame.scale.set(1,.878,.74);
   fire.flame.position.set(0,.816,.069);

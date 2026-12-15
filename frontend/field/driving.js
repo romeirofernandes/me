@@ -1,7 +1,7 @@
 import {jetContact} from "./jet-transfer.js";
 import {waveHeight} from "./waves.js";
 import {ground} from "./island.js";
-import {plotPoint,nearbySolids,resolveBody,roomPoint,landingPosts,course} from "./places.js";
+import {plotPoint,nearbySolids,resolveBody,roomPoint,landingPosts,course,winterGround} from "./places.js";
 import {radius,travel,rotateVelocity,bearingChange} from "./planet.js";
 
 export const axles=[[-.87,1.16],[.87,1.16],[-.87,-1.11],[.87,-1.11]];
@@ -129,7 +129,9 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
 
   const c=axleContact(next,v.clock);
   // A wall of ground counts only when the car is driving into it. Moves that lower the nose always pass.
-  let blocked=hitsLandingPost(v,next) || (c.height-c.rise-v.y+(v.rise||0)>.63 && c.height-c.rise>current.height-current.rise);
+  const post=hitsLandingPost(v,next);
+  let material=post?"wood":winterGround(next.x,next.z)?"snow":"earth";
+  let blocked=post || (c.height-c.rise-v.y+(v.rise||0)>.63 && c.height-c.rise>current.height-current.rise);
   const local=nearbySolids(next,3);
   for(const [side,length] of bumperProbes){
     if(blocked)break;
@@ -137,9 +139,11 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
       const p=wheelPoint(car,side,length);
       const y=pose.height+.08-length*Math.sin(pose.pitch)+side*Math.sin(pose.roll);
       const body={...p,y,vx:0,vz:0};
-      resolveBody(body,.38,1.65,local);
-      for(const pad of pads)jetContact(body,pad,.38);
+      const {wall}=resolveBody(body,.38,1.65,local);
+      if(car===next && wall)material=wall.material??"wood";
+      for(const pad of pads)if(jetContact(body,pad,.38) && car===next)material="metal";
       const hit=obstructed?.(body);
+      if(car===next && typeof hit==="string")material=hit;
       if(p.x===body.x&&p.z===body.z)return hit?Infinity:0;
       return course(p,body).distance;
     }
@@ -152,7 +156,10 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
     // An inelastic bounce off whatever stopped the car. The hit speed drives the crash sound.
     suspension(v,current,dt);
     const hit=Math.abs(speed);
-    if(hit>1.2)v.impact=Math.max(v.impact||0,hit);
+    if(hit>1.2 && hit>(v.impact||0)){
+      v.impact=hit;
+      v.impactMaterial=material;
+    }
     v.speed=-.18*speed;v.vx=v.speed*sn;v.vz=v.speed*cs;v.turnRate=v.spin=0;v.throttle*=.3;
     return 0;
   }

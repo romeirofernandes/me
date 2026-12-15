@@ -96,7 +96,7 @@ export function lighthouse(){
   const light=new T.SpotLight(0xffdea0,0,36,.17,.8,1);
   light.target.position.set(0,-2,24);rotor.add(light,light.target);
   const scale=1+groundLevel/radius;
-  obstacle(cape.x,cape.z,groundLevel+low-.42,2.7/scale,2.7/scale,base-low+9.27);
+  obstacle(cape.x,cape.z,groundLevel+low-.42,2.7/scale,2.7/scale,base-low+9.27,undefined,"stone");
   return {root,update(t,day){
     rotor.rotation.y=t*.48;
     const power=1-day;

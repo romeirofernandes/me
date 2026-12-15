@@ -119,8 +119,8 @@ export function course(from, to) {
   };
 }
 export const solids = [];
-export function obstacle(x, z, y, w, d, h, frame) {
-  solids.push({ x, z, y, w, d, h, frame });
+export function obstacle(x, z, y, w, d, h, frame, material="wood") {
+  solids.push({ x, z, y, w, d, h, frame, material });
 }
 export function offsets(h, x, z) {
   if (h.frame) {
@@ -160,9 +160,14 @@ export function nearbySolids(s, reach){
 
 export function resolveBody(s, r = .34, height = 1.78, objects=solids, previous) {
   const startX=s.x,startZ=s.z;
+  let wall;
   for(let pass=0;pass<6;pass++){
     const limits=contactPass(s,r,height,objects);
-    if(!limits.pushed)return limits;
+    if(!limits.wall){
+      if(wall)limits.wall=wall;
+      return limits;
+    }
+    wall??=limits.wall;
     if(objects===solids)objects=nearbySolids(s,4+2*r);
   }
   // In a pinch between two convex faces the shortest corrections can
@@ -171,6 +176,7 @@ export function resolveBody(s, r = .34, height = 1.78, objects=solids, previous)
     const limits=contactPass(p,r,height,objects,true);
     if(!limits)return;
     s.x=p.x;s.z=p.z;
+    limits.wall=wall;
     return limits;
   }
   const settled=accept(s) || (previous&&accept({x:previous.x,z:previous.z,y:s.y}));
@@ -216,7 +222,7 @@ function contactPass(s,r,height,objects,checkOnly=false){
       }
       if(!hit.normal || hit.push<=1e-8)continue;
       if(checkOnly)return null;
-      limits.pushed=true;
+      limits.wall??=o;
       const nx=hit.normal.nx/hit.normal.horizontal, nz=hit.normal.nz/hit.normal.horizontal;
       s.x=wrap(s.x+nx*hit.push/Math.max(.05,Math.cos(o.z/radius)));
       s.z+=nz*hit.push;
@@ -233,7 +239,7 @@ function contactPass(s,r,height,objects,checkOnly=false){
       if(s.y>=top-(support?.038:.023)){limits.floor=Math.max(limits.floor,top);continue}
       if(s.y+height<=bottom){limits.ceiling=Math.min(limits.ceiling,bottom-height);continue}
       if(checkOnly)return null;
-      limits.pushed=true;
+      limits.wall??=o;
       const dx=px<pz?(Math.sign(x)||1)*px:0;
       const dz=px<pz?0:(Math.sign(z)||1)*pz;
       // Remove only the inward normal speed. At the polar lodges the wall
@@ -248,14 +254,14 @@ function contactPass(s,r,height,objects,checkOnly=false){
     else if(s.y+height<=o.y)limits.ceiling=Math.min(limits.ceiling,o.y-height);
     else if(checkOnly)return null;
     else if (px < pz) {
-      limits.pushed=true;
+      limits.wall??=o;
       s.x = wrap(
         s.x +
           ((Math.sign(x) || 1) * px) / Math.max(0.05, Math.cos(o.z / radius)),
       );
       if(s.vx*x<=0)s.vx=0;
     } else {
-      limits.pushed=true;
+      limits.wall??=o;
       s.z += (Math.sign(z) || 1) * pz;
       if(s.vz*z<=0)s.vz=0;
     }

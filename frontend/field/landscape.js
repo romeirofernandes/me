@@ -252,7 +252,7 @@ shapes.foliage=leafSpray();
 export function grove(cellSize,clock) {
   const random=seededRandom(29913);
   return model((part) => {
-    const solid=geometry=>solids.push(scenerySolid(geometry));
+    const solid=(geometry,material="wood")=>solids.push({...scenerySolid(geometry),material});
 
     for (let i = 0; i < 68; i++) {
       const angle = random() * Math.PI * 2,
@@ -333,7 +333,7 @@ export function grove(cellSize,clock) {
         const size=1.32/(1+j*.36);
         const kind=["rock","granite","shale"][(j+Math.abs(cx))%3];
         solid(part(kind,x,y+.1,z,size,size*(kind==="shale"?.46:.83),size*(kind==="granite"?.84:.7),
-          ["#83877d","#787b78","#919081"][j%3],.13,j*.78,.12));
+          ["#83877d","#787b78","#919081"][j%3],.13,j*.78,.12),"stone");
         for(let tuft=0;tuft<3;tuft++){
           const tx=x+size*Math.cos(tuft*2.4),tz=z+size*.65*Math.sin(tuft*2.4);
           part("oakLeaves",tx,ground(tx,tz),tz,.42,.38,.34,0xb5c398,.67,tuft*2.4,.22);
@@ -381,7 +381,7 @@ export function grove(cellSize,clock) {
       const thickness=.68+random()*.55;
       if(moorings.some(m=>course(m,{x,z}).distance<5.5))continue;
       solid(part(i%3?"shale":"granite",x,y+.12,z,1.25,thickness*(i%3?.66:1),.90,
-        i%3?"#818079":"#969389",.16,a,.13));
+        i%3?"#818079":"#969389",.16,a,.13),"stone");
       if(i%4===0 && y>2)growOak(part,solid,x+.7,ground(x+.7,z),z,3.6+random()*1.7,i+68);
     }
     // The rails follow the launch field slope. A windsock marks its downwind edge.
@@ -406,6 +406,6 @@ export function grove(cellSize,clock) {
           ));
     }
     const pole = ground(-7, 14);
-    solid(part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e"));
+    solid(part("rod", -7, pole + 2, 14, 0.045, 4, 0.045, "#8f816e"),"metal");
  },cellSize,clock);
 }

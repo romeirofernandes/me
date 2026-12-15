@@ -161,7 +161,9 @@ function step(dt, t) {
         if(v.kind==="bike")bikeContact(body,v,.36);
         else if(v.kind==="boat")resolveHull(body,v);
         else resolveBalloon(body,v);
-        if(Math.abs(x-body.x)+Math.abs(z-body.z)>1e-6)return true;
+        if(Math.abs(x-body.x)+Math.abs(z-body.z)>1e-6){
+          return v.kind==="bike"?"bike":v.kind==="boat"?"wood":"wicker";
+        }
       }
       return false;
     };

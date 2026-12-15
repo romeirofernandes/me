@@ -82,3 +82,17 @@ test("turning skiffs account for bow and stern across the map seam",()=>{
   assert.ok(hullDepth(boat,other)>0);
   assert.equal(hullDepth({...boat,heading:0},other),0);
 });
+
+test("a bumper hit keeps the surface sound through collision resolution",t=>{
+  scene(t);
+  for(const material of ["stone","wood","metal"]){
+    const v=createFleet().jeep;
+    const p=wheelPoint(v,0,2.2);
+    obstacle(p.x,p.z,v.y-1,.3,.3,4,undefined,material);
+    Object.assign(v,{speed:10,vx:10*Math.sin(v.heading),vz:10*Math.cos(v.heading)});
+    drive(v,1,0,false,1/60);
+    assert.ok(v.impact>8);
+    assert.equal(v.impactMaterial,material);
+    solids.pop();
+  }
+});
