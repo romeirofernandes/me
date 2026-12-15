@@ -28,11 +28,9 @@ function nearest(kind){
 function updateHud(hour) {
   const theme=hour>=6&&hour<17?"day":hour>=17&&hour<20?"sunset":"night";
   const html=document.documentElement;
-  if(html.dataset.theme!==theme){
-    html.dataset.theme=theme;
-    html.classList.add("dark");
-  }
-  html.dataset.surroundings=s.swimming?"water":winterGround(s.x,s.z)?"ice":insideHouse(s.x,s.z)?"inside":"meadow";
+  if(html.dataset.theme!==theme)html.dataset.theme=theme;
+  const house=!s.flight&&insideHouse(s.x,s.z);
+  html.toggleAttribute("data-indoors",!!house);
   let prompt="", message="", place="";
   action=null;
   visit.hidden=true;
@@ -42,7 +40,6 @@ function updateHud(hour) {
   if(s.flight){
     const f=s.flight, pad=f.target||nearestPad(s);
     $("#swap").hidden=$("#horn").hidden=$("#punch").hidden=true;
-    html.dataset.surroundings="sky";
     place="Maverick · "+Math.round(f.speed)+" m/s";
     if(f.transfer){
       place=f.transfer.pad.house.name+" · Landing pad";
@@ -113,7 +110,6 @@ function updateHud(hour) {
         : s.y < -3
           ? "Jellyfish reef"
           : "Open sea";
-  const house=insideHouse(s.x,s.z);
  if(!s.vehicle&&!s.rowing&&!s.riding&&house){place=house.name;message="";const key=house.collection;
  const [east,north]=roomPoint(house,s.x,s.z),upstairs=s.y-ground(s.x,s.z)>2.8;
  if(s.sleeping){
