@@ -117,11 +117,12 @@ export function chart(s, mountControls, walkingTrail) {
   function expanded(on) {
     if(on&&s.flight?.transfer)return;
     document.querySelector("#atlas p").textContent=s.flight?"Choose one of the five landing pads.":"Choose a landmark or click the map to drop a pin.";
-    if(on && !s.flight && panel.dataset.flight)controls.reset();
+    // Mount controls on first open, and reset after leaving flight.
+    if(on && !s.flight && panel.dataset.flight!=="")controls.reset();
     if(on)panel.dataset.flight=s.flight?"1":"";
     if(on && s.flight)controls.select(destinations.find(d=>d.name===(s.flight.target||nearestPad(s)).house.name));
     if(on&&!dialog.open){dialog.append(panel);dialog.showModal()}
-    else if(!on&&dialog.open){dialog.close();dialog.before(panel);toggle.focus()}
+    else if(!on){dialog.close();dialog.before(panel);toggle.focus()}
 
     if(!on)magnify(1);
     atlas.hidden = !on;
@@ -131,8 +132,9 @@ export function chart(s, mountControls, walkingTrail) {
     if (on) document.exitPointerLock?.();
     updateMap();
   }
-  dialog.oncancel=e=>{e.preventDefault();expanded(false)};
-  dialog.onclick=e=>{if(e.target===dialog)expanded(false)};
+  dialog.onclose=()=>{
+    if(!dialog.open&&!atlas.hidden)expanded(false);
+  };
   toggle.onclick = () => expanded(atlas.hidden);
   const controls = mountControls(
     s,

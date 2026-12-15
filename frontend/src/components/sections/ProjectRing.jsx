@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { animate } from "motion/react";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import { animate, useInView } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { stackByName } from "@/content/stack";
@@ -79,8 +80,8 @@ export function ProjectRing({ projects, github }) {
   const drag = useRef({ x: 0, startX: 0, down: false, moved: false });
   const touched = useRef(-Infinity);
   const [held, setHeld] = useState(false);
-  const [awake, setAwake] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  const awake = useInView(root, { margin: "80px" });
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const paint = useCallback(() => {
     const w = width.current;
@@ -94,7 +95,8 @@ export function ProjectRing({ projects, github }) {
       el.style.visibility = p.opacity <= 0.01 ? "hidden" : "visible";
       el.style.setProperty("--dim", String(p.dim));
       const front = Math.abs(d) < 0.5;
-      el.dataset.front = front ? "true" : "false";
+      if (el.dataset.front === String(front)) return;
+      el.dataset.front = String(front);
       el.setAttribute("aria-hidden", front ? "false" : "true");
       el.inert = !front;
     });
@@ -112,25 +114,6 @@ export function ProjectRing({ projects, github }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [paint]);
-
-  useEffect(() => {
-    const el = root.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setAwake(true);
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => setAwake(e.isIntersecting), { rootMargin: "80px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => () => anim.current?.stop(), []);
 
@@ -272,7 +255,7 @@ export function ProjectRing({ projects, github }) {
             <div
               key={p.name}
               ref={(el) => (cards.current[i] = el)}
-              className="ring-card absolute inset-0 [transform-style:preserve-3d] will-change-transform"
+              className="ring-card absolute inset-0 [transform-style:preserve-3d]"
               onPointerMove={tilt}
               onPointerLeave={untilt}
             >

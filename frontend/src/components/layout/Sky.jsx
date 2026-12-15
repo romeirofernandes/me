@@ -11,7 +11,7 @@ const ASSETS = "/ascii-sky/";
 export function Sky() {
   const theme = SKY_THEME[useTheme()];
   const canvasRef = useRef(null);
-  const stillRef = useRef(null);
+  const { background, imageRendering, opacity } = stillSky(theme, ASSETS);
   const skyRef = useRef(null);
   const themeRef = useRef(theme);
 
@@ -30,19 +30,13 @@ export function Sky() {
   useEffect(() => {
     themeRef.current = theme;
     skyRef.current?.setTheme(theme);
-    const still = stillRef.current;
-    if (!still) return;
-    const { background, imageRendering, opacity } = stillSky(theme, ASSETS);
-    still.style.background = background;
-    still.style.imageRendering = imageRendering;
-    still.style.setProperty("--still-opacity", String(opacity));
   }, [theme]);
 
   return (
     <div aria-hidden="true" className="sky" style={{ height: SKY_HEIGHT }}>
       <div className="sky-frame">
         <canvas ref={canvasRef} />
-        <div ref={stillRef} className="sky-still" />
+        <div className="sky-still" style={{ background, imageRendering, "--still-opacity": opacity }} />
       </div>
     </div>
   );

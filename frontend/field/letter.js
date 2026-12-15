@@ -17,11 +17,6 @@ export function mountLetter({clear,sounds}){
     letter.showModal();(letterText.value.trim()?letterEmail:letterText).focus();
   }
   $("#letter-cancel").onclick=()=>letter.close();
-  letter.onclick=e=>{
-    if(e.target!==letter)return;
-    const b=letter.getBoundingClientRect();
-    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)letter.close();
-  };
   letter.addEventListener("beforetoggle",clear);
   for(const field of [letterText,letterEmail])field.addEventListener("input",()=>field.classList.remove("invalid"));
   letterForm.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();letterForm.requestSubmit()}});

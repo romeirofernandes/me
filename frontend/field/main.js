@@ -171,9 +171,16 @@ $("#return-home").onclick=()=>{
 };
 const letter=mountLetter({clear,sounds});
 visit.addEventListener("click",e=>{if(visit.dataset.letter){e.preventDefault();letter.open()}});
-help.onclick=e=>{
- if(e.target===help){const b=help.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)help.close()}
-};
+// Older browsers do not yet implement native light-dismiss for dialogs.
+if(!("closedBy" in HTMLDialogElement.prototype)){
+  for(const dialog of document.querySelectorAll('dialog[closedby="any"]')){
+    dialog.addEventListener("click",e=>{
+      if(e.target!==dialog)return;
+      const b=dialog.getBoundingClientRect();
+      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
+    });
+  }
+}
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
   if(e.defaultPrevented||letter.isOpen)return;

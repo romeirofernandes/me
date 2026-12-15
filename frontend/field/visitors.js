@@ -13,24 +13,19 @@ export function islandSession(s,onSeat,onLost){
   s.profile=custom?{name:saved.name.slice(0,22),look:saved.look}:{name:"Explorer "+Math.floor(100+Math.random()*900),look};
   const dialog=document.querySelector("#identity-dialog"),name=document.querySelector("#explorer-name"),
     status=document.querySelector("#presence");
-  const outfit=mountOutfit(document.querySelector("#explorer-look"),s.profile.look,look=>setLook(look,false));
+  const showOutfit=mountOutfit(document.querySelector("#explorer-look"),s.profile.look,setLook);
   // Characters switch the moment they are picked, from the card or with keys 1 to 4.
-  function setLook(look,sync=true){
+  function setLook(look){
     if(!(look>=0&&look<4))return;
     custom=true;s.profile={...s.profile,look};
-    if(sync)outfit.selectedIndex=look;
+    showOutfit(look);
     send({type:"profile",...s.profile});try{localStorage.setItem("paradise.explorer",JSON.stringify(s.profile))}catch{/* storage can be blocked */}
   }
   name.value=s.profile.name;
   document.querySelector("#identity").onclick=()=>{document.exitPointerLock?.();if(!dialog.open)dialog.showModal()};
-  dialog.addEventListener("click",e=>{
-    if(e.target!==dialog)return;
-    const b=dialog.getBoundingClientRect();
-    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
-  });
   dialog.addEventListener("close",()=>{
     custom=true;
-    s.profile={name:name.value.trim().slice(0,22)||"Explorer",look:outfit.selectedIndex};
+    s.profile={name:name.value.trim().slice(0,22)||"Explorer",look:s.profile.look};
     send({type:"profile",...s.profile});try{localStorage.setItem("paradise.explorer",JSON.stringify(s.profile))}catch{/* storage can be blocked */}
   });
   // Identifies this page to the island so a dropped connection can pick up its seat again.
@@ -73,7 +68,7 @@ export function islandSession(s,onSeat,onLost){
         if(s.vehicle && !kept)onLost();
         s.dial=m.dial??null;
         s.padControl=m.sharedPads?{heard:performance.now()/1000}:null;
-        if(!custom){s.profile.look=m.look;outfit.selectedIndex=m.look}
+        if(!custom){s.profile.look=m.look;showOutfit(m.look)}
         if(m.seat && !kept)send({type:"leave"});
         rideStream=m.rideStream===true;id=m.id;ready=true;retry=0;pending=false;remote.reset();remote.applyFleet(m.fleet);nextSend=-1;
       }else if(m.type==="rest"){

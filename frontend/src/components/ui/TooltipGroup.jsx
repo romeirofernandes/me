@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m as Motion } from "motion/react";
 import { TextMorph } from "torph/react";
 import { SPRING_LAYOUT } from "@/vendor/beui/ease";
@@ -22,21 +22,23 @@ export function TooltipGroup({ children, className }) {
   const timer = useRef(0);
   const [tip, setTip] = useState(null); // { label, x, y } relative to the group
 
-  const show = useCallback((el, label) => {
-    clearTimeout(timer.current);
-    const g = root.current?.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    if (!g) return;
-    setTip({ label, x: r.left - g.left + r.width / 2, y: r.top - g.top });
-  }, []);
-
-  const hide = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setTip(null), LINGER_MS);
-  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const actions = useMemo(() => ({
+    show(el, label) {
+      clearTimeout(timer.current);
+      const g = root.current?.getBoundingClientRect();
+      if (!g) return;
+      const r = el.getBoundingClientRect();
+      setTip({ label, x: r.left - g.left + r.width / 2, y: r.top - g.top });
+    },
+    hide() {
+      clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setTip(null), LINGER_MS);
+    },
+  }), []);
 
   return (
-    <Ctx.Provider value={{ show, hide }}>
+    <Ctx.Provider value={actions}>
       <div ref={root} className={cn("relative", className)}>
         {children}
         <AnimatePresence>
