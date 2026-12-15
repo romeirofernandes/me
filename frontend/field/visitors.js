@@ -1,4 +1,5 @@
 import {requestedPad,padClearance} from "./flight.js";
+import {walkerContacts} from "./movement.js";
 import {moorings} from "./places.js";
 import {sweepCars,impact,settleParkedCar} from "./car-contact.js";
 import {remoteIsland} from "./remote-island.js";
@@ -105,7 +106,9 @@ export function islandSession(s,onSeat,onLost){
       }else if(m.type==="impact"){
         showImpact(m);
       }else if(m.type==="nudge"&&!s.vehicle&&!s.flight){
+        const previous={x:s.x,z:s.z};
         s.x=m.x;s.z=m.z;
+        walkerContacts(s,previous);
       }else if(m.type==="state"){
         status.textContent=m.players.length===1?"You have the island to yourself":m.players.length+" explorers on the island";
         remote.receive(m,id,performance.now()/1000);

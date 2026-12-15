@@ -292,7 +292,7 @@ export class IslandRoom {
       const resting=this.settleRest(ws,peer,m);
       Object.assign(p,{x:m.x,y:m.y,z:m.z});
       if(!resting&&m.mode!=="jet"){
-        for(const other of this.peers.values())if(other!==peer&&other.ready&&other.p.mode!=="jet")separate(p,other.p,.58);
+        for(const other of this.peers.values())if(other!==peer&&other.ready&&other.p.mode!=="jet")separate(p,other.p,.68);
       }
       // A short trail lets a punch land where the attacker saw the target.
       (peer.trail??=[]).push({x:p.x,y:p.y,z:p.z,at:Date.now()});

@@ -1,7 +1,8 @@
+import {wheelPoint} from "./driving.js";
 import { ground } from "./island.js";
 import { course, moorings, plotPoint, roomPoint } from "./places.js";
 import { advanceWalker, bearingChange, radius } from "./planet.js";
-import {advanceStep, cabinStep, gearHeight, jetHeading} from "./jet-transfer.js";
+import {advanceStep, cabinStep, gearHeight, jetHeading, jetContact} from "./jet-transfer.js";
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 const ease = (x, target, rate, dt) => x + (target-x)*(1-Math.exp(-rate*dt));
@@ -20,10 +21,29 @@ export function nearestPad(s) {
   return moorings.reduce((a,b) => course(s,a).distance < course(s,b).distance ? a : b);
 }
 
+// Pad reservations serialize pilots, but other explorers can still cross
+// the apron. Check the actual parked wing and fuselage footprint.
+function occupiedPad(s,pad){
+  for(const p of s.visitors?.values()??[]){
+    if(!p.vehicle&&p.mode!=="jet"&&jetContact(p,pad,.34,false))return true;
+  }
+  for(const v of Object.values(s.fleet||{})){
+    if(Math.abs(pad.z-v.z)>6||course(v,pad).distance>6)continue;
+    if(v.kind==="jeep"||v.kind==="bike"){
+      const car=v.kind==="jeep", reach=car?1.1:.59;
+      for(const length of [-reach,0,reach]){
+        const p={...wheelPoint(v,0,length),y:v.y};
+        if(jetContact(p,pad,car?1.2:.35,false))return true;
+      }
+    }else if(jetContact(v,pad,1.12,false))return true;
+  }
+  return false;
+}
+
 export function canLaunch(s) {
   return !s.flight && s.grounded && !s.vehicle && !s.camp && !s.swimming &&
     !s.sleeping && !s.toss && !s.stumble && !s.basketStep && !s.vehicleStep &&
-    course(s,nearestPad(s)).distance < 4.8;
+    course(s,nearestPad(s)).distance < 4.8 && !occupiedPad(s,nearestPad(s));
 }
 
 // Old rooms and solo play need no round trip. In a shared room the
@@ -167,7 +187,12 @@ function settle(s,dt){
 export function stepFlight(s, keys, stick, dt) {
   const f=s.flight;
   if(f.transfer)return advanceStep(s,dt);
-  if(f.final)return settle(s,dt);
+  if(f.final){
+    if(!occupiedPad(s,f.target))return settle(s,dt);
+    // A late crossing cancels the flare. Climb vertically, retaining
+    // the destination so the pilot can retry without another command.
+    Object.assign(f,{final:null,waiting:true,departing:true,climb:0,speed:0});
+  }
   const axis=(plus,minus)=>Number(keys.has(plus))-Number(keys.has(minus));
   const turn=clamp(axis("KeyD","KeyA")+axis("ArrowRight","ArrowLeft")+stick.x,-1,1);
   const throttle=clamp(axis("KeyW","KeyS")+stick.y,-1,1);
@@ -188,7 +213,7 @@ export function stepFlight(s, keys, stick, dt) {
     if(s.y>23) f.departing=false;
   } else if (f.target) {
     const pad=f.target, {distance,bearing}=course(s,pad);
-    const clear=!s.padControl||s.padControl.granted===pad;
+    const clear=(!s.padControl||s.padControl.granted===pad) && (distance>14||!occupiedPad(s,pad));
     if(distance<=11&&clear){
       f.waiting=false;
       startFinal(s,distance,bearing);

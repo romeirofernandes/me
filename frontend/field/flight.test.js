@@ -397,3 +397,27 @@ test("cockpit view levels smoothly and reports vertical clearance over the pad",
     }
   }
 });
+
+test("a vehicle on the pad delays touchdown and a late pedestrian triggers a new approach",async()=>{
+  const {createFleet}=await import("./fleet.js");
+  for(const pad of moorings){
+    const s={fleet:createFleet(),visitors:new Map()};
+    const car=s.fleet.jeep,saved={...car};
+    Object.assign(car,{x:pad.x,z:pad.z,y:ground(pad.x,pad.z)});
+    launch(s,true);
+    approach(s,pad);
+    for(let j=0;j<1800;j++)stepFlight(s,keys,stick,1/60);
+    assert.ok(s.flight.waiting&&!s.flight.final);
+    Object.assign(car,saved);
+    for(let j=0;j<120&&!s.flight.final;j++)stepFlight(s,keys,stick,1/60);
+    assert.ok(s.flight.final,pad.house.name);
+    for(let j=0;j<145;j++)stepFlight(s,keys,stick,1/60);
+    s.visitors.set("walker",{...pad,y:ground(pad.x,pad.z),mode:"walk"});
+    const low=s.y;
+    for(let j=0;j<90;j++)stepFlight(s,keys,stick,1/60);
+    assert.ok(s.y>low&&!s.flight.final);
+    s.visitors.clear();
+    for(let j=0;j<1200&&s.flight;j++)stepFlight(s,keys,stick,1/60);
+    assert.equal(s.parked,pad);
+  }
+});
