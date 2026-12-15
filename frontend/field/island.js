@@ -38,7 +38,8 @@ const foundations = houses.map(h => relief(h.x, h.z));
 // mesh and the foundation of the pad need the lower, unpaved elevation.
 export function ground(x, z, paved=true) {
   let height = relief(x, z);
-  for (const [i, house] of houses.entries()) {
+  for (let i=0; i<houses.length; i++) {
+    const house=houses[i];
     if (Math.abs(z - house.z) > 32) continue;
     const [east, north, up] = roomPoint(house, x, z);
     const yard = Math.max(
@@ -64,7 +65,8 @@ export function ground(x, z, paved=true) {
     }
   }
   // Level ground under each landing circle, blending out into the hillside.
-  for (const [i, m] of moorings.entries()) {
+  for (let i=0; i<moorings.length; i++) {
+    const m=moorings[i];
     if (Math.abs(z - m.z) > 16) continue;
     const [east, north, up] = roomPoint(m, x, z);
     const distance=Math.hypot(east,north),gap=distance-4.05;

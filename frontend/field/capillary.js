@@ -28,7 +28,8 @@ export function capillaries(){
       }
     }
   }
-  const bytes=Uint8Array.from(values,v=>Math.min(255,Math.max(0,128+v*88)));
+  const bytes=new Uint8Array(values.length);
+  for(let i=0;i<values.length;i++)bytes[i]=Math.min(255,Math.max(0,128+values[i]*88));
   const texture=new T.DataTexture(bytes,size,size,T.RGBAFormat);
   texture.magFilter=T.LinearFilter;
   texture.minFilter=T.LinearMipmapLinearFilter;
