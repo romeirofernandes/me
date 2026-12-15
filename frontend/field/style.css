@@ -469,14 +469,50 @@ html[data-indoors] .map-panel:has(#atlas[hidden]) #chart {
 #loading {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: .8rem;
-  padding: 2rem;
-  background: var(--background);
-  color: var(--foreground);
   z-index: 3;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 12px;
+  padding: 24px 24px max(9dvh, env(safe-area-inset-bottom));
+  background: linear-gradient(#589bd2, #c0d9e6 55%, #57703e);
+  text-align: center;
+  color: white;
+}
+#loading img, #loading::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+#loading::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(transparent 54%, rgb(5 12 17 / .72));
+}
+#loading p {
+  max-width: 32ch;
+  font: 500 16px/1.4 var(--font-sans);
+}
+#loading:not(.interrupted) p {
+  font-size: clamp(26px, 3vw, 42px);
+  font-weight: 600;
+  letter-spacing: -.05em;
+}
+#loading:not(.interrupted) p::after {
+  content: "";
+  display: block;
+  height: 2px;
+  width: 100%;
+  margin-top: 10px;
+  background: linear-gradient(90deg, transparent, white, transparent) 0 0 / 50% 100% no-repeat #ffffff42;
+  animation: glide 1.35s ease-in-out infinite alternate;
+}
+@keyframes glide { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #loading:not(.interrupted) p::after { animation: none; background-position: center; }
 }
 #loading a { text-decoration: underline; }
 #loading:not([hidden]) ~ header { z-index: 4; }

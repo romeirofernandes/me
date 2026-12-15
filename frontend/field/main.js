@@ -63,21 +63,21 @@ canvas.addEventListener("webglcontextlost", event => {
   event.preventDefault();
   suspended = true;
   loading.hidden = false;
+  loading.classList.add("interrupted");
   loading.querySelector("p").textContent = "Graphics paused. Waiting for the display to reconnect…";
 });
 canvas.addEventListener("webglcontextrestored", () => {
   suspended = false;
-  loading.hidden = true;
 });
 
 async function begin() {
   try {
     const { createWorld } = await import("./render.js");
     draw = createWorld(canvas, sites, collections);
-    loading.hidden = true;
     requestAnimationFrame(frame);
   } catch (error) {
     console.error("Jumanji could not start", error);
+    loading.classList.add("interrupted");
     loading.querySelector("p").textContent = "The island couldn’t load. Check that WebGL 2 is available and try again.";
     loading.querySelector("a").hidden = false;
   }
@@ -325,6 +325,7 @@ function frame(ms) {
   sounds.update(s,t,Math.min(.1,frameDt));
   updateCanopy(s,t);
   draw(driverView(s,previousJeep,acc*60), t, hour);
+  if (!loading.hidden && !suspended) loading.hidden = true;
   requestAnimationFrame(frame);
 }
 begin();
