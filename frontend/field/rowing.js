@@ -1,10 +1,39 @@
 import { waveHeight } from "./waves.js";
 import { ground } from "./island.js";
-import { travel } from "./planet.js";
-import {plotPoint,roomPoint,jettyFloor} from "./places.js";
+import { travel,bearingChange } from "./planet.js";
+import {plotPoint,roomPoint,jettyFloor,bodyBlocked,nearbySolids} from "./places.js";
 export const anchorage = { x: 51, z: 54 };
 export const mooring = { x: 12, z: 74, heading: Math.PI / 2 };
-function hullClear(center,heading) {
+// Check each end of the skiff, including the sideways sweep of a turn.
+// Overlapping discs taper toward the bow and stern in the local water plane.
+const keel=[[-1.54,.38],[-.87,.62],[0,.75],[.87,.62],[1.54,.38]];
+const pontoons=[[-.59,.68],[0,.68],[.59,.68]];
+const person=[[0,.34]];
+export function hullDepth(b,other){
+  if(Math.abs(b.z-other.z)>5)return 0;
+  const [east,north]=roomPoint(b,other.x,other.z);
+  if(Math.hypot(east,north)>5)return 0;
+  const heading=(other.heading||0)+bearingChange(other.x,other.z,b.x,b.z);
+  const sn=Math.sin(heading),cs=Math.cos(heading);
+  let depth=0;
+  for(const [length,r] of keel){
+    const x=length*Math.sin(b.heading)-east,z=length*Math.cos(b.heading)-north;
+    const side=Math.abs(x*cs-z*sn),along=x*sn+z*cs;
+    if(other.kind==="jeep"){
+      depth=Math.max(depth,r-Math.hypot(Math.max(0,side-1.075),Math.max(0,Math.abs(along)-2.02)));
+    }else{
+      const shape=other.kind==="boat"?keel:other.kind==="bike"?pontoons:person;
+      for(const [offset,width] of shape)depth=Math.max(depth,r+width-Math.hypot(side,along-offset));
+    }
+  }
+  return depth;
+}
+
+function hullClear(center,heading,objects) {
+  for(const [length,r] of keel){
+    const p=plotPoint(center,length*Math.sin(heading),length*Math.cos(heading));
+    if(bodyBlocked({...p,y:-.24},r,.99,objects))return false;
+  }
   for(const length of [-1.85,-.9,0,.9,1.85]){
     const beam=.12+.61*Math.cos(length*Math.PI/3.8);
     for(const side of [-beam,beam]){
@@ -59,7 +88,8 @@ export function row(b, forward, turn, dt, time) {
     dt;
   b.spin += (turn * 3.6 * stroke - 1.9 * b.spin) * dt;
   const heading=b.heading+b.spin*dt;
-  if(hullClear(b,heading)) b.heading=heading;
+  const objects=nearbySolids(b,3);
+  if(hullClear(b,heading,objects)) b.heading=heading;
   else b.spin*=-.3;
   const next = { x: b.x, z: b.z, y: 0 };
   const correction = travel(
@@ -67,7 +97,7 @@ export function row(b, forward, turn, dt, time) {
     Math.sin(b.heading) * b.speed * dt,
     Math.cos(b.heading) * b.speed * dt,
   );
-  const clear=hullClear(next,b.heading+correction);
+  const clear=hullClear(next,b.heading+correction,objects);
   if (clear) {
     b.x = next.x;
     b.z = next.z;

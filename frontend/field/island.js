@@ -121,7 +121,7 @@ export function flightFloor(x, z) {
     else if (gap < 3.85) floor = Math.max(floor, roof - 4.1);
   }
   for (const o of solids) {
-    if (o.frame) continue;
+    if(Math.abs(z-o.z)>6+(o.w+o.d)*.5)continue;
     const [a,b] = offsets(o,x,z);
     const gap = Math.hypot(Math.max(0,Math.abs(a)-o.w/2), Math.max(0,Math.abs(b)-o.d/2));
     if (gap < 1) floor = Math.max(floor,o.y+o.h);

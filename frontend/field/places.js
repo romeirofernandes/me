@@ -152,15 +152,57 @@ function hullContact(o,x,z,foot,height,r) {
   return {top:o.y+top,bottom:o.y+bottom,push,normal};
 }
 
-export function resolveBody(s, r = 0.28, height = 1.78) {
+// Latitude distance is a lower bound even across the seam and near a pole.
+// Share the local list between contact iterations and all wheels in one tick.
+export function nearbySolids(s, reach){
+  return solids.filter(o=>Math.abs(s.z-o.z)<=reach+(o.w+o.d)*.5);
+}
+
+export function resolveBody(s, r = .34, height = 1.78, objects=solids, previous) {
+  const startX=s.x,startZ=s.z;
+  for(let pass=0;pass<6;pass++){
+    const limits=contactPass(s,r,height,objects);
+    if(!limits.pushed)return limits;
+    if(objects===solids)objects=nearbySolids(s,4+2*r);
+  }
+  // In a pinch between two convex faces the shortest corrections can
+  // cancel out. Prefer the last legal footfall to crossing either face.
+  function accept(p){
+    const limits=contactPass(p,r,height,objects,true);
+    if(!limits)return;
+    s.x=p.x;s.z=p.z;
+    return limits;
+  }
+  const settled=accept(s) || (previous&&accept({x:previous.x,z:previous.z,y:s.y}));
+  if(settled)return settled;
+  // A spawn or a network correction may start inside several shapes.
+  // Search locally outwards, testing without mutating the candidate.
+  const origin={x:startX,z:startZ};
+  for(let distance=.02;distance<=4;distance*=1.7){
+    for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8;
+      const p=plotPoint(origin,distance*Math.sin(angle),distance*Math.cos(angle));
+      const limits=accept({...p,y:s.y});
+      if(limits)return limits;
+    }
+  }
+  return contactPass(s,r,height,objects);
+}
+
+export function bodyBlocked(p,r,height,objects=solids){
+  return contactPass(p,r,height,objects,true)===null;
+}
+
+function contactPass(s,r,height,objects,checkOnly=false){
   const limits={floor:-Infinity, ceiling:Infinity};
-  for (const o of solids) {
+  for (const o of objects) {
+    if(Math.abs(s.z-o.z)>(o.w+o.d)*.5+2*r)continue;
     // Include a single fixed step of vertical travel when gathering landing surfaces.
     if (s.y + height < o.y - .5 || s.y > o.y + o.h + .8) continue;
     const [x, z] = offsets(o, s.x, s.z),
       px = o.w / 2 + r - Math.abs(x),
       pz = o.d / 2 + r - Math.abs(z);
-    if (px <= 0 || pz <= 0) continue;
+    if (px <= 1e-8 || pz <= 1e-8) continue;
     if(o.planes){
       const hit=hullContact(o,x,z,s.y-o.y,height,r);
       if(!hit)continue;
@@ -172,7 +214,9 @@ export function resolveBody(s, r = 0.28, height = 1.78) {
         limits.ceiling=Math.min(limits.ceiling,hit.bottom-height);
         continue;
       }
-      if(!hit.normal || hit.push<=0)continue;
+      if(!hit.normal || hit.push<=1e-8)continue;
+      if(checkOnly)return null;
+      limits.pushed=true;
       const nx=hit.normal.nx/hit.normal.horizontal, nz=hit.normal.nz/hit.normal.horizontal;
       s.x=wrap(s.x+nx*hit.push/Math.max(.05,Math.cos(o.z/radius)));
       s.z+=nz*hit.push;
@@ -186,11 +230,10 @@ export function resolveBody(s, r = 0.28, height = 1.78) {
       // Intersect the same horizontal planes used by the visible timbers.
       const up=level===undefined?1:roomPoint(house,s.x,s.z)[2];
       const bottom=(radius+o.y)/up-radius,top=(radius+o.y+o.h)/up-radius;
-      if(support){
-        if(s.y>=top-.038){limits.floor=Math.max(limits.floor,top);continue}
-        if(s.y+height<=bottom){limits.ceiling=Math.min(limits.ceiling,bottom-height);continue}
-      }
-      if(s.y+height<bottom || s.y>=top-.023)continue;
+      if(s.y>=top-(support?.038:.023)){limits.floor=Math.max(limits.floor,top);continue}
+      if(s.y+height<=bottom){limits.ceiling=Math.min(limits.ceiling,bottom-height);continue}
+      if(checkOnly)return null;
+      limits.pushed=true;
       const dx=px<pz?(Math.sign(x)||1)*px:0;
       const dz=px<pz?0:(Math.sign(z)||1)*pz;
       // Remove only the inward normal speed. At the polar lodges the wall
@@ -201,16 +244,20 @@ export function resolveBody(s, r = 0.28, height = 1.78) {
       const inward=Math.min(0,s.vx*nx+s.vz*nz);
       s.vx-=inward*nx;s.vz-=inward*nz;
       Object.assign(s,plotPoint(house,a+x+dx,b+z+dz));
-    } else if(s.y+height<o.y || s.y>o.y+o.h)continue;
+    } else if(s.y>=o.y+o.h-.015)limits.floor=Math.max(limits.floor,o.y+o.h);
+    else if(s.y+height<=o.y)limits.ceiling=Math.min(limits.ceiling,o.y-height);
+    else if(checkOnly)return null;
     else if (px < pz) {
+      limits.pushed=true;
       s.x = wrap(
         s.x +
           ((Math.sign(x) || 1) * px) / Math.max(0.05, Math.cos(o.z / radius)),
       );
-      s.vx = 0;
+      if(s.vx*x<=0)s.vx=0;
     } else {
+      limits.pushed=true;
       s.z += (Math.sign(z) || 1) * pz;
-      s.vz = 0;
+      if(s.vz*z<=0)s.vz=0;
     }
   }
   return limits;

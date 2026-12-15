@@ -1,7 +1,8 @@
+import {resolveHull} from "./rowing.js";
 import { groundJets, jetContact } from "./jet-transfer.js";
 import { ground } from "./island.js";
 import { wheelPoint, jeepContact } from "./driving.js";
-import { course, houses, insideHouse, jettyFloor, landingPosts, plotPoint, resolveBody, roomPoint, winterGround } from "./places.js";
+import { course, houses, insideHouse, resolveBalloon, jettyFloor, landingPosts, plotPoint, nearbySolids, bodyBlocked, roomPoint, winterGround } from "./places.js";
 import { radius, travel, bearingChange } from "./planet.js";
 import { waveHeight } from "./waves.js";
 
@@ -112,26 +113,29 @@ export function bikeContact(body,v,margin=.28){
   return true;
 }
 
-function occupied(p,v,fleet,visitors,pads){
-  for(const pad of pads)if(jetContact(p,pad,.29,false))return true;
+export function occupied(p,v,fleet,visitors,pads,margin=.29){
+  for(const pad of pads)if(jetContact(p,pad,margin,false))return true;
   for(const other of fleet){
     if(v===other || Math.abs(p.z-other.z)>3 || Math.abs(p.y-other.y)>2.05)continue;
-    if(other.kind==="jeep"){if(jeepContact({...p},other,.29))return true}
-    else if(other.kind==="bike"){if(bikeContact({...p},other,.28))return true}
-    else if(course(p,other).distance<(other.kind==="boat"?1.56:1.07))return true;
+    if(other.kind==="jeep"){if(jeepContact({...p},other,margin))return true}
+    else if(other.kind==="bike"){if(bikeContact({...p},other,margin))return true}
+    else{
+      const body={...p};
+      if(other.kind==="boat")resolveHull(body,other);
+      else resolveBalloon(body,other);
+      if(body.x!==p.x||body.z!==p.z)return true;
+    }
   }
   for(const person of visitors.values()){
     if(person.vehicle || person.mode==="jet" || Math.abs(p.y-person.y)>1.9)continue;
-    if(course(person,p).distance<.57)return true;
+    if(course(person,p).distance<.30+margin)return true;
   }
   return false;
 }
 
-function clear(p,margin=.28){
+function clear(p,margin=.34,objects){
   if(insideHouse(p.x,p.z))return false;
-  const body={...p,vx:0,vz:0};
-  resolveBody(body,margin,1.94);
-  return Math.abs(p.x-body.x)+Math.abs(p.z-body.z)<1e-5;
+  return !bodyBlocked(p,margin,1.94,objects);
 }
 
 export function cycleExit(s){
@@ -143,7 +147,7 @@ export function cycleExit(s){
     for(const side of [preferred,-preferred]){
       const p=wheelPoint(v,side*(.89+.38*v.float),z);
       p.y=Math.max(-.72,ground(p.x,p.z),jettyFloor(p.x,p.z));
-      if(Math.abs(p.y-v.y)>1.8||!clear(p)||occupied(p,v,fleet,s.visitors,pads))continue;
+      if(Math.abs(p.y-v.y)>1.8||!clear(p)||occupied(p,v,fleet,s.visitors,pads,.34))continue;
       return {...p,side};
     }
   }
@@ -151,9 +155,10 @@ export function cycleExit(s){
 }
 
 function cycleBlocked(next,from,fleet,visitors,pads){
-  for(const along of [0,wheelbase/2,-wheelbase/2]){
+  const local=nearbySolids(next,2);
+  for(const along of [0,wheelbase/2,-wheelbase/2,wheelbase/4,-wheelbase/4]){
     const p={...wheelPoint(next,0,along),y:next.y-along*Math.sin(next.pitch)};
-    if(!clear(p,.26))return true;
+    if(!clear(p,.29+.39*(next.float||0),local))return true;
     if(occupied(p,from,fleet,visitors,pads)){
       // A newly arrived vehicle can overlap a stationary rider. Let them
       // back out instead of trapping both vehicles on the first frame.

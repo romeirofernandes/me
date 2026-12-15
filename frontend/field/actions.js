@@ -1,5 +1,5 @@
-import {groundJets,jetContact} from "./jet-transfer.js";
-import {cycleExit} from "./cycling.js";
+import {groundJets} from "./jet-transfer.js";
+import {cycleExit,occupied} from "./cycling.js";
 import {waveHeight} from "./waves.js";
 import {onboardPoint} from "./fleet.js";
 import {course,plotPoint,roomPoint,jettyFloor,resolveBody} from "./places.js";
@@ -7,13 +7,29 @@ import {ground} from "./island.js";
 import {pond,pondPoint} from "./pond.js";
 import {radius} from "./planet.js";
 
+function exitCheck(s,v){
+  const fleet=Object.values(s.fleet||{}),visitors=s.visitors||new Map();
+  const pads=groundJets(s.parked,visitors);
+  return p=>{
+    p.y=Math.max(-.72,jettyFloor(p.x,p.z),ground(p.x,p.z));
+    const body={...p,vx:0,vz:0};
+    resolveBody(body,.34,1.84);
+    return Math.abs(p.x-body.x)+Math.abs(p.z-body.z)<1e-5 &&
+      !occupied(p,v,fleet,visitors,pads,.34);
+  };
+}
+
 export function startBasketStep(s,boarding){
   const b=s.balloon;
   const [x,z]=roomPoint(b,s.x,s.z);
   const exit=s.entrySide===undefined?s.yaw:s.entrySide+(b.heading??0);
-  const outside=boarding ? {x:s.x,z:s.z,y:s.y} :
-    plotPoint(b,1.85*Math.sin(exit),1.85*Math.cos(exit));
-  if(!boarding)outside.y=Math.max(-.8,ground(outside.x,outside.z));
+  let outside={x:s.x,z:s.z,y:s.y};
+  if(!boarding){
+    const clear=exitCheck(s,b);
+    outside=[0,1,-1,2,-2,3,-3,4].map(i=>exit+i*Math.PI/4)
+      .map(a=>plotPoint(b,1.85*Math.sin(a),1.85*Math.cos(a))).find(clear);
+    if(!outside)return;
+  }
   const [east,north]=roomPoint(b,outside.x,outside.z);
   if(boarding)s.entrySide=(Math.hypot(x,z)>.01?Math.atan2(x,z):s.yaw+Math.PI)-(b.heading??0);
   s.basketStep={boarding,outside,east,north,elapsed:0,flightView:boarding?0:1};
@@ -96,26 +112,23 @@ export function startVehicleStep(s,boarding){
   const x=(e*cs-n*sn)*scale,z=(e*sn+n*cs)*scale;
   const side=car?(s.seat===0?-1:1):(boarding?(Math.sign(x)||1):(s.boatSide||1));
   if(!car)s.boatSide=side;
-  const edge=side*(car?1.42:1.16);
-  const outside=boarding?{side:x,along:z,y:s.y}:{side:side*1.72,along:0};
+  let outside={side:x,along:z,y:s.y};
   if(!boarding){
-    const pads=car?groundJets(s.parked,s.visitors):[];
-    // Walk along the sill until there is room to step away from the
-    // door. In particular, a swept wing can cover the usual exit.
-    for(const along of [0,.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2]){
-      const p=fromVehicle(v,outside.side,along);
-      p.y=Math.max(-.72,jettyFloor(p.x,p.z),ground(p.x,p.z));
-      if(!along)outside.y=p.y;
-      if(pads.some(pad=>jetContact(p,pad,.31,false)))continue;
-      if(along){
-        const body={...p,vx:0,vz:0};
-        resolveBody(body,.28,1.94);
-        if(Math.abs(p.x-body.x)+Math.abs(p.z-body.z)>1e-5)continue;
+    const clear=exitCheck(s,v);
+    // Try both doors, including the point directly beside each seat.
+    outside=null;
+    for(const sign of [side,-side]){
+      for(const along of [0,.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2]){
+        const p=fromVehicle(v,sign*1.72,along);
+        if(!clear(p))continue;
+        outside={side:sign*1.72,along,y:p.y};
+        break;
       }
-      outside.along=along;outside.y=p.y;
-      break;
+      if(outside)break;
     }
+    if(!outside)return;
   }
+  const edge=(boarding?side:Math.sign(outside.side))*(car?1.42:1.16);
   const path=[outside];
   // Reach the aisle beside the assigned seat before turning in at the sill.
   if(car && boarding && side*x<1.3 && (side*x<-.55 || Math.abs(z)>1.85)){

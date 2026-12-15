@@ -132,9 +132,13 @@ export function holidayGarden(h,solid){
     a.oval(x,y-r-.071,z,r,r*1.12,r,palette[(i+2)%5],8);
     lit.oval(x+.021,y-r-.041,z-.047,.011,.015,.01,0xffe7bb,4);
   }
-  gift(a,cx-.48,cy+.049,cz-1.01,.322,0x326e87,0xf6ca70);
-  gift(a,cx+.54,cy+.031,cz-.92,.396,0xb62e29,0xffcc6e);
-  gift(a,cx+.017,cy+.057,cz-1.166,.244,0xf6d798,0xb43732);
+  function present(x,y,z,size,paper,ribbon){
+    gift(a,x,y,z,size,paper,ribbon);
+    solid(x,z,1.09*size,1.09*size,.95*size,y,true);
+  }
+  present(cx-.48,cy+.049,cz-1.01,.322,0x326e87,0xf6ca70);
+  present(cx+.54,cy+.031,cz-.92,.396,0xb62e29,0xffcc6e);
+  present(cx+.017,cy+.057,cz-1.166,.244,0xf6d798,0xb43732);
   function bulb(x,y,z,c,r=.044){
     lit.oval(x,y,z,r,r*1.24,r,c,6);
     points.push(x,y,z);colors.push(...new T.Color(c).toArray());

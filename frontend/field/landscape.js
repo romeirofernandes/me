@@ -6,7 +6,8 @@ import { scenerySolid } from "./scenery-solid.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { surfaceGrid } from "./surface-grid.js";
-import {hearth,insideHouse,solids,winterGround,moorings,course} from "./places.js";
+import {motorpool} from "./motorpool.js";
+import {plotPoint,hearth,insideHouse,solids,winterGround,moorings,course} from "./places.js";
 import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
 
@@ -241,9 +242,16 @@ export function grove(cellSize,clock) {
     for (let i = 0; i < 68; i++) {
       const angle = random() * Math.PI * 2,
         r = 33 + random() * 25,
-        x = i === 0 ? 9 : i === 1 ? -12 : Math.cos(angle) * r,
-        z = i === 0 ? -13 : i === 1 ? -1 : Math.sin(angle) * r,
-        y = ground(x, z);
+        east = i === 0 ? 9 : i === 1 ? -12 : Math.cos(angle) * r,
+        north = i === 0 ? -13 : i === 1 ? -1 : Math.sin(angle) * r;
+      // Keep the trunk and exposed roots outside the parking spaces.
+      // Moving the whole tree preserves its roots and the seeded grove.
+      let x=east,z=north;
+      for(const car of motorpool){
+        const {bearing,distance}=course(car,{x,z});
+        if(distance<3.6)({x,z}=plotPoint(car,3.7*Math.sin(bearing),3.7*Math.cos(bearing)));
+      }
+      const y = ground(x, z);
       if (y < 2 || (i > 1 && Math.abs(x) < 13)) continue;
       const h=4.6+random()*2.7;
       growOak(part,solid,x,y,z,h,i);

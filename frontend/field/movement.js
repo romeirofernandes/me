@@ -11,7 +11,7 @@ import {resolveJellyfish} from "./reef.js";
 import {flyRoute} from "./navigation.js";
 import {jettyFloor,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from "./places.js";
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
-import { row, resolveHull } from "./rowing.js";
+import { row, resolveHull, hullDepth, floatBoat } from "./rowing.js";
 import { ground, balloonStep, deflectBalloon } from "./island.js";
 
 const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -42,18 +42,45 @@ export function roomLimits(room,s,limits){
   }
 }
 
+// A vehicle or another explorer can push the walker back into a wall.
+// Recompute the ground and headroom at the corrected point on every pass.
+export function walkerContacts(s,previous){
+  const vehicles=Object.values(s.fleet), pads=groundJets(s.parked,s.visitors);
+  for(let pass=0;pass<5;pass++){
+    // If dynamic and static shapes keep pushing in opposite directions,
+    // retry from the last footfall before accepting a wall-side correction.
+    if(pass===4&&previous)Object.assign(s,previous);
+    const limits=resolveBody(s,.34,1.78,undefined,previous);
+    const {x,z}=s;
+    for(const v of vehicles){
+      if(Math.abs(v.z-s.z)>5)continue;
+      if(v.kind==="jeep")jeepContact(s,v,.34);
+      else if(v.kind==="boat")resolveHull(s,v);
+      else if(v.kind==="bike")bikeContact(s,v,.34);
+      else resolveBalloon(s,v);
+    }
+    for(const pad of pads)jetContact(s,pad,.34);
+    for(const peer of s.visitors.values()){
+      if(peer.mode!=="jet")separate(s,peer,.68);
+    }
+    if(Math.abs(s.x-x)+Math.abs(s.z-z)<1e-7)return limits;
+  }
+  return resolveBody(s);
+}
+
 export function createStep({s,keys,stick,session,exitVehicle,dazed}){
 let stickDriving=false;
 const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
 function advanceBoat(forward,side,dt,time){
   const b=s.boat,before={x:b.x,z:b.z,heading:b.heading};
   const turn=row(b,forward,side,dt,time);
-  const touches=p=>course(b,p).distance<2.35 && course(b,p).distance<course(before,p).distance;
+  const touches=p=>hullDepth(b,p)>hullDepth(before,p)+1e-6;
   if(Object.values(s.fleet).some(v=>v!==b&&v.kind!=="balloon"&&Math.abs(v.y-b.heave)<2&&touches(v)) ||
      [...s.visitors.values()].some(p=>p.vehicle!==b.id&&Math.abs(p.y)<2&&touches(p))){
     // Hulls bump and bounce apart rather than stopping dead.
     const hit=Math.abs(b.speed);
     Object.assign(b,before,{speed:-.3*b.speed,spin:-.3*b.spin,bump:hit>.6?hit:0});
+    floatBoat(b,b.clock);
   }else{
     transportView(s,turn);
     s.yaw+=b.heading-before.heading-turn;
@@ -127,8 +154,15 @@ function step(dt, t) {
     return;
   }
   if(s.driving){
+    const others=Object.values(s.fleet).filter(v=>v.kind!=="jeep"&&Math.abs(v.z-s.jeep.z)<8);
     const obstacle=body=>{
-      for(const v of Object.values(s.fleet))if(v.kind!=="jeep" && Math.abs(v.y-body.y)<2 && course(v,body).distance<1.15)return true;
+      const {x,z}=body;
+      for(const v of others){
+        if(v.kind==="bike")bikeContact(body,v,.36);
+        else if(v.kind==="boat")resolveHull(body,v);
+        else resolveBalloon(body,v);
+        if(Math.abs(x-body.x)+Math.abs(z-body.z)>1e-6)return true;
+      }
       return false;
     };
     const before={...s.jeep};
@@ -197,19 +231,10 @@ function step(dt, t) {
   s.vz +=
     ((forward * Math.cos(bearing) - side * Math.sin(bearing)) * speed - s.vz) *
     blend;
+  const previous={x:s.x,z:s.z};
   advanceWalker(s,dt);
   const preX=s.x,preZ=s.z;
-  const contact=resolveBody(s);
-  for(const v of Object.values(s.fleet)){
-    if(v.kind==="jeep")jeepContact(s,v);
-    else if(v.kind==="boat")resolveHull(s,v);
-    else if(v.kind==="bike")bikeContact(s,v);
-    else resolveBalloon(s,v);
-  }
-  for(const pad of groundJets(s.parked,s.visitors))jetContact(s,pad);
-  for(const peer of s.visitors.values()){
-    if(peer.mode!=="jet")separate(s,peer,.58);
-  }
+  const contact=walkerContacts(s,previous);
 
   if(preX!==s.x||preZ!==s.z){
     const angle=bearingChange(preX,preZ,s.x,s.z);

@@ -1,11 +1,13 @@
 import {jetContact} from "./jet-transfer.js";
 import {waveHeight} from "./waves.js";
 import {ground} from "./island.js";
-import {plotPoint,resolveBody,roomPoint,landingPosts,course} from "./places.js";
+import {plotPoint,nearbySolids,resolveBody,roomPoint,landingPosts,course} from "./places.js";
 import {radius,travel,rotateVelocity,bearingChange} from "./planet.js";
 
 export const axles=[[-.87,1.16],[.87,1.16],[-.87,-1.11],[.87,-1.11]];
-const bumperProbes=[...axles,[0,1.22],[0,-1.22],[0,0]];
+// Cover both flanks as well as the bumpers. The tail swings outward on turns.
+const bumperProbes=[-.73,0,.73].flatMap(side=>
+  [-1.6,-1.07,-.53,0,.53,1.07,1.6].map(length=>[side,length]));
 export function wheelPoint(v,side,length){
   const sn=Math.sin(v.heading),cs=Math.cos(v.heading),scale=1+v.y/radius;
   return plotPoint(v,(side*cs+length*sn)/scale,(length*cs-side*sn)/scale);
@@ -128,19 +130,23 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
   const c=axleContact(next,v.clock);
   // A wall of ground counts only when the car is driving into it. Moves that lower the nose always pass.
   let blocked=hitsLandingPost(v,next) || (c.height-c.rise-v.y+(v.rise||0)>.63 && c.height-c.rise>current.height-current.rise);
+  const local=nearbySolids(next,3);
   for(const [side,length] of bumperProbes){
     if(blocked)break;
-    if(length*speed<0)continue;
-    const p=wheelPoint(next,side,length*1.22),body={...p,y:c.height+.08,vx:0,vz:0};
-    resolveBody(body,.34,1.38);
-    blocked=Math.abs(body.x-p.x)+Math.abs(body.z-p.z)>.002 || obstructed?.(body);
-    // A pilot can land beside a stopped car. Let overlapping bumpers
-    // reverse away, while rejecting any new contact.
-    for(const pad of pads){
-      if(!jetContact(body,pad,.42,false))continue;
-      const previous={...wheelPoint(v,side,length*1.22),y:v.y+.08};
-      if(!jetContact(previous,pad,.42,false)){blocked=true;break}
+    function intrusion(car,pose){
+      const p=wheelPoint(car,side,length);
+      const y=pose.height+.08-length*Math.sin(pose.pitch)+side*Math.sin(pose.roll);
+      const body={...p,y,vx:0,vz:0};
+      resolveBody(body,.38,1.65,local);
+      for(const pad of pads)jetContact(body,pad,.38);
+      const hit=obstructed?.(body);
+      if(p.x===body.x&&p.z===body.z)return hit?Infinity:0;
+      return course(p,body).distance;
     }
+    const depth=intrusion(next,c);
+    // A parked vehicle may already overlap an arriving pilot. Keep the
+    // escape direction available while rejecting any deeper penetration.
+    blocked=depth===Infinity || (depth>.0001 && depth>intrusion(v,current)+1e-6);
   }
   if(blocked){
     // An inelastic bounce off whatever stopped the car. The hit speed drives the crash sound.
