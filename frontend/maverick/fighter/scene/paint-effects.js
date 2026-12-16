@@ -105,21 +105,27 @@ export function createEffectsPainter(state, { project, groundAt }) {
 
   function drawShots() {
     for (const shot of state.volleys) {
-      const travel = (state.time - shot.start) * 420 + 14 * shot.scale
-      for (const side of [-1, 1]) {
-        const across = side * 8 * shot.scale
-        for (let i = 0; i <= 18; i += 0.5) {
-          const forward = travel + i
-          if (!project(
-            shot.x + across * shot.rx + forward * shot.fx,
-            shot.y + across * shot.ry + forward * shot.fy,
-            shot.z + across * shot.rz + forward * shot.fz,
-          )) continue
-          const x = Math.round(state.prX), y = Math.round(state.prY)
-          if (x < state.colLo || x >= state.colHi || y < state.rowLo || y >= state.rowHi) continue
-          const pixel = y * state.W + x
-          if (state.prV <= state.zbuf[pixel] + 1) state.fb[pixel] = i < 10 ? shotGlow : shotCore
-        }
+      const travel = (state.time - shot.start) * 420
+      const end = Math.min(travel + 18, shot.stop, 360)
+      for (let d = travel; d <= end; d += 0.5) {
+        if (!project(shot.x + d * shot.fx, shot.y + d * shot.fy, shot.z + d * shot.fz)) continue
+        const x = Math.round(state.prX), y = Math.round(state.prY)
+        if (x < state.colLo || x >= state.colHi || y < state.rowLo || y >= state.rowHi) continue
+        const pixel = y * state.W + x
+        if (state.prV <= state.zbuf[pixel] + 1) state.fb[pixel] = d < end - 8 ? shotGlow : shotCore
+      }
+      if (end !== shot.stop) continue
+      const phase = (travel + 18 - end) / 84
+      if (phase >= 1) continue
+      const x = shot.x + end * shot.fx, y = shot.y + end * shot.fy
+      const z = groundAt(x, y)
+      for (let i = 0; i < 7; i++) {
+        const r = (4 + i % 3) * phase
+        if (!project(x + r * Math.cos(i * 2.4), y + r * Math.sin(i * 2.4), z + 1 + 15 * phase * (1 - phase))) continue
+        const px = Math.round(state.prX), py = Math.round(state.prY)
+        if (px < state.colLo || px >= state.colHi || py < state.rowLo || py >= state.rowHi) continue
+        const pixel = py * state.W + px
+        if (state.prV <= state.zbuf[pixel] + 1) state.fb[pixel] = z === 0 ? state.foamCol : phase < .4 ? shotCore : shotGlow
       }
     }
   }

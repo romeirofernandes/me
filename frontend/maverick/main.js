@@ -27,11 +27,11 @@ let scene = solo,
   savedHold,
   pointerStick,
   pointerBoost = 0;
-let heldFire = false;
+let firePointer = null;
 function clearRoomStick() {
   pointerStick = null;
   pointerBoost = 0;
-  heldFire = false;
+  firePointer = null;
 }
 async function loadRooms() {
   mounting ??= import("./room/ui.js")
@@ -138,6 +138,7 @@ function toggleView() {
 }
 function setHold(on) {
   hold = on;
+  if (on) reset();
   $("fire").disabled = on || scene.mode !== "flight";
   $("hold").querySelector("span").textContent = hold ? "Resume" : "Pause";
   $("hold").setAttribute("aria-pressed", String(on));
@@ -161,26 +162,22 @@ function reset() {
 setHold(hold);
 viewHint();
 function fire() {
-  if (rooms?.active) {
-    if (panel.hidden) rooms.fire();
-    return;
-  }
-  if (!hold && panel.hidden && scene.mode === "flight") scene.fire();
+  if (hold || !panel.hidden || scene.mode !== "flight") return;
+  if (rooms?.active) rooms.fire();
+  else scene.fire();
 }
-$("fire").onclick = fire;
-$("fire").onpointerdown = (e) => {
-  if (rooms?.active) {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    heldFire = true;
-    fire();
-  }
+const trigger = $("fire");
+trigger.onpointerdown = (e) => {
+  if (e.button !== 0 || firePointer !== null) return;
+  trigger.setPointerCapture(e.pointerId);
+  firePointer = e.pointerId;
+  fire();
 };
-$("fire").onpointerup =
-  $("fire").onpointercancel =
-  $("fire").onlostpointercapture =
-    () => {
-      heldFire = false;
-    };
+trigger.onpointerup = trigger.onpointercancel = trigger.onlostpointercapture = (e) => {
+  if (e.pointerId === firePointer) firePointer = null;
+};
+// Keyboard and assistive clicks have no preceding pointer press.
+trigger.onclick = (e) => { if (!e.detail) fire(); };
 $("view").onclick = toggleView;
 $("hold").onclick = () => {
   setHold(!hold);
@@ -312,8 +309,9 @@ window.onkeydown = (e) => {
   }
   if (e.code === "KeyE" && !e.repeat && !$("interact").hidden) $("interact").click();
   if (e.code === "KeyT" && !e.repeat && !$("depart").hidden) $("depart").click();
-  if (e.code === "KeyF") {
-    if (rooms?.active) heldFire = true;
+  if (e.code === "KeyF" && !e.repeat && !hold && scene.mode === "flight") {
+    e.preventDefault();
+    keys.add(e.code);
     fire();
   }
   if (e.code === "KeyR" && !e.repeat) roll();
@@ -321,13 +319,11 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => {
   keys.delete(e.code);
-  if (e.code === "KeyF") heldFire = false;
 };
 const controls = createStickInput({
   keys,
   joystick,
   boostHeld: () => touchBoost,
-  inRoom: () => rooms?.active,
   roll,
   toggleView,
   fire,
@@ -397,14 +393,15 @@ $("depart").onclick = () => {
 function updateGroundControls() {
   if(rooms?.active){
     $("interact").hidden=$("depart").hidden=true;
-    $("fire").hidden=true;
+    trigger.hidden = false;
+    trigger.disabled = !!arena.position.wrecking;
     $("boost").hidden=$("view").hidden=false;
     return;
   }
   const mode = scene.mode,
     field = destination || nearestField();
   const label =
-    scene.readyToLand && distance(field) <= landingRange
+    scene.flightReady && distance(field) <= landingRange
       ? "Land · " + field.name
       : mode === "parked"
         ? "Step out"
@@ -420,7 +417,7 @@ function updateGroundControls() {
   action.hidden = !label;
   $("depart").hidden = mode !== "parked";
   $("fire").hidden = mode !== "flight";
-  $("fire").disabled = hold || mode !== "flight";
+  trigger.disabled = hold || !scene.flightReady;
   $("boost").hidden = mode !== "flight";
   $("view").hidden = !canChangeView();
 }
@@ -445,6 +442,7 @@ function frame(now) {
   if (!rooms?.active) flightMap.update(destination);
 
   const input = !panel.hidden ? { turn: 0, climb: 0, boost: 0 } : controls();
+  if (firePointer !== null || keys.has("KeyF")) fire();
   let flight;
   if (rooms?.active) {
     if (pointerStick && !input.turn && !input.climb) Object.assign(input, pointerStick);
@@ -455,8 +453,7 @@ function frame(now) {
       return;
     }
     scene.arenaFrame(flight, dt);
-    if (heldFire && panel.hidden) rooms.fire();
-  } else if (!hold) {
+  } else if (!hold && panel.hidden) {
     if (input.turn || input.climb) destination = null;
     if (destination) {
       const jet = scene.position;
@@ -468,9 +465,9 @@ function frame(now) {
     scene.setKeys(input.turn, input.climb, false, input.boost);
     scene.step(dt);
   }
-  setEngine(hold ? 0 : scene.enginePower);
+  setEngine(hold || (!rooms?.active && !panel.hidden) ? 0 : scene.enginePower);
   updateGroundControls();
-  if (hold && !dirty) return;
+  if ((hold || (!rooms?.active && !panel.hidden)) && !dirty) return;
   const pixels = scene.render();
   image ??= new ImageData(pixels, world.width, world.height);
   ctx.putImageData(image, 0, 0);

@@ -184,8 +184,8 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     element(
       "small",
       touch
-        ? "Guns fire on their own once a jet sits in the radar wedge. Tap the stick to roll clear."
-        : "Guns fire on their own once a jet sits in the radar wedge. Press R to roll clear.",
+        ? "Hold Fire for a burst. A lock fires automatically. Tap the stick to roll clear."
+        : "Hold F for a burst. A lock fires automatically. Press R to roll clear.",
       root,
     );
     const copy = action("Copy invite", root, async () => {
@@ -399,8 +399,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     },
     update: (dt, input) => client?.update(dt, input),
     draw,
-    // Guns are automatic in rooms: the worker fires whenever a lock holds.
-    fire() {},
+    fire() { client?.fire(); },
     roll() {
       client?.roll();
     },

@@ -1,14 +1,13 @@
 // Reads where the player is steering each frame: a game controller (stick, d-pad, trigger and
-// edge-triggered roll / view / fire buttons), the on-screen joystick, and the arrow / WASD /
+// edge-triggered roll / view buttons and held fire), the on-screen joystick, and the arrow / WASD /
 // Shift keys, as turn and climb (−1..1) and boost (0..1).
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export function createStickInput({ keys, joystick, boostHeld, inRoom, roll, toggleView, fire }) {
+export function createStickInput({ keys, joystick, boostHeld, roll, toggleView, fire }) {
   let padBlocked = false,
     padView = false,
-    padRoll = false,
-    padFire = false;
+    padRoll = false;
   return function controls() {
     let stickX = 0,
       stickY = 0,
@@ -27,12 +26,11 @@ export function createStickInput({ keys, joystick, boostHeld, inRoom, roll, togg
           thrust = btn(7);
           if (btn(0) && !padRoll) roll();
           if (btn(3) && !padView) toggleView();
-          if (btn(2) && (!padFire || inRoom())) fire();
-          padFire = !!btn(2);
+          if (btn(2)) fire();
           padRoll = !!btn(0);
           padView = !!btn(3);
         } else {
-          padView = padRoll = padFire = false;
+          padView = padRoll = false;
         }
       } catch {
         padBlocked = true;

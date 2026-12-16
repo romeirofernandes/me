@@ -180,7 +180,7 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
       if (state.mode !== 'flight' && state.mode !== 'departing' && !onFinal) return 0
       return clamp(state.speedNow / (state.p.speed * 1.8), 0, 1)
     },
-    get readyToLand() { return state.mode==='flight' && state.introT>=1.9 },
+    get flightReady() { return state.mode==='flight' && state.introT>=1.9 },
     get groundPosition() { return state.walker },
     get atDesk() { return state.mode === 'walking' && Math.hypot(state.walker.x - state.jets[0].x - 43, state.walker.y - state.jets[0].y) < 15 },
     jetMarker() {

@@ -4,7 +4,7 @@
 
 import { makeJet } from "./jet-motion.js"
 import {
-  ENGINE_A, ENGINE_Y, HOLD, NOZZLE_K, PIV_K, PIV_Y, SMOKE_F, SMOKE_N, TRAIL_N,
+  ENGINE_A, ENGINE_Y, HOLD, NOZZLE_K, PIV_K, PIV_Y, SMOKE_F, SMOKE_N, TRAIL_N, ZTOP,
   WINGTIP_A, WINGTIP_K, WINGTIP_Y,
 } from "./constants.js"
 import { clamp, hash8, wrapAngle } from "./math.js"
@@ -93,17 +93,34 @@ export function createFlight(state, {
   }
 
   // Short paired arcade streaks. Capture the jet’s orientation at the moment of firing.
+  let nextFire = 0
   function fire() {
-    if (state.volleys.length && state.time - state.volleys[state.volleys.length - 1].start < 0.14) return
+    if (state.mode !== 'flight' || state.introT < 1.9 || state.time < nextFire) return
+    // Preserve fractional frame time while held, without banking shots during idle time.
+    nextFire = (state.time - nextFire < 0.05 ? nextFire : state.time) + 0.14
     const jet = state.jets[0]
     sound("fire")
-    state.volleys.push({ x: jet.x, y: jet.y, z: jet.z, ...axes(jet), start: state.time, scale: jetSize() })
+    const {rx, ry, rz, fx, fy, fz} = axes(jet)
+    const scale = jetSize()
+    for (const side of [-1, 1]) {
+      const x = jet.x + (side * 8 * rx + 14 * fx) * scale
+      const y = jet.y + (side * 8 * ry + 14 * fy) * scale
+      const z = jet.z + (side * 8 * rz + 14 * fz) * scale
+      // Clip the pixel streak to the first island column, even between slow frames.
+      let stop = Infinity
+      for (let d = 0; d <= 360; d++) {
+        const height = z + d * fz
+        if (height > ZTOP && fz >= 0) break
+        if (height <= groundAt(x + d * fx, y + d * fy)) { stop = d; break }
+      }
+      state.volleys.push({x, y, z, fx, fy, fz, start: state.time, stop})
+    }
   }
 
   function step(dtRaw) {
     const dt = clamp(dtRaw, 0, 0.05)
     state.time += dt
-    while (state.volleys.length && state.time - state.volleys[0].start > 0.85) state.volleys.shift()
+    while (state.volleys.length && state.time - state.volleys[0].start > 1.05) state.volleys.shift()
     if (state.mode !== 'flight') { stepGround(dt); return }
     state.introT += dt
     state.pointerIdle += dt

@@ -221,19 +221,20 @@ export class RoomClient {
       });
     return { self: p, others, at: now };
   }
-  fire(target) {
+  fire() {
     const now = performance.now();
     if (
       !this.ready ||
       this.leaving ||
       !this.self ||
       this.self.downAt ||
+      this.self.lock ||
       this.self.shield > this.now ||
       now - this.lastFire < COOLDOWN
     )
       return false;
     this.lastFire = now;
-    this.send({ type: "fire", target });
+    this.send({ type: "fire" });
     return true;
   }
   roll() {
