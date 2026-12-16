@@ -8,6 +8,28 @@ import { PIV_K } from "./constants.js"
 
 function sliceJet() {
   const slices = decodeJet()
+  // Paint just the exposed top faces. The trim follows the moving slices
+  // through a roll and uses each room pilot’s own livery.
+  for (let k = 0; k < JET_L; k++) {
+    for (let x = 0; x < JET_W; x++) {
+      const o = k * JET_W + x
+      const wing = Math.min(x, JET_W - 1 - x)
+      for (let y = JET_H - 1; y >= 0; y--) {
+        const layer = slices[y]
+        const color = layer[o]
+        if (!color) continue
+        if (color >= 33 && color <= 38 && x === 15 && k >= 12 && k <= 15) layer[o] = 38
+        if (color > 1 && color <= 9) {
+          if (wing >= 4 && wing <= 10 && k + wing === 34) layer[o] = 8
+          if (wing >= 4 && wing <= 10 && k + wing === 35) layer[o] = 20
+          if (wing >= 5 && wing <= 9 && k === 32) layer[o] = 3
+          if (wing === 12 && k >= 22 && k < 27) layer[o] = k % 2 ? 3 : 6
+          if (wing >= 16 && k === 8) layer[o] = 21
+        }
+        break
+      }
+    }
+  }
   const sliceA = []
   const sliceB = []
   const sliceC = []

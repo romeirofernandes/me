@@ -29,7 +29,7 @@ export const DEFAULT_PARAMS = {
   invertY: true,
   stunts: true,
   intro: true,
-  bodyColor: '#545969',
-  accentColor: '#f0580e',
-  canopyColor: '#1e8ca0',
+  bodyColor: '#7489a2',
+  accentColor: '#f47832',
+  canopyColor: '#1e9fc1',
 }

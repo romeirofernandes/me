@@ -38,9 +38,9 @@ function grade(c, tod, amount) {
     g = 0.72 * c[1] + 0.05 * c[0] + 4
     b = 0.7 * c[2] + 0.08 * c[0] + 10
   } else {
-    r = 0.22 * c[0] + 2
-    g = 0.3 * c[1] + 6
-    b = 0.5 * c[2] + 22
+    r = 0.29 * c[0] + 1
+    g = 0.41 * c[1] + 5
+    b = 0.56 * c[2] + 20
   }
   return [c[0] + (r - c[0]) * amount, c[1] + (g - c[1]) * amount, c[2] + (b - c[2]) * amount]
 }
@@ -49,15 +49,15 @@ function grade(c, tod, amount) {
 // index: 0 deep · 1 mid · 2 shallow · 3 surf · 4 sand · 5 sand speck · 6 grass · 7 grass dark · 8 grass light
 //        9 tree top · 10 tree · 11 tree edge · 12 rock · 13 rock dark · 14 rock light · 15 snow · 16 snow shade
 const MAT_TOP = [
-  [36, 104, 180], [44, 124, 198], [66, 160, 216], [104, 204, 214],
+  [20, 88, 155], [24, 125, 174], [40, 168, 185], [108, 213, 199],
   [238, 220, 164], [222, 200, 140],
-  [96, 178, 52], [70, 148, 44], [134, 206, 76],
-  [70, 158, 64], [42, 122, 54], [28, 92, 46],
-  [146, 140, 134], [118, 112, 110], [178, 172, 162],
+  [112, 173, 83], [79, 142, 77], [159, 199, 94],
+  [95, 168, 96], [37, 120, 85], [21, 78, 67],
+  [143, 141, 148], [108, 108, 127], [189, 180, 172],
   [246, 250, 255], [214, 226, 244],
 ]
 const MAT_SIDE = [
-  [36, 104, 180], [44, 124, 198], [66, 160, 216], [104, 204, 214],
+  [20, 88, 155], [24, 125, 174], [40, 168, 185], [108, 213, 199],
   [204, 180, 122], [204, 180, 122],
   [56, 120, 44], [50, 108, 42], [60, 128, 46],
   [24, 78, 42], [22, 72, 40], [20, 64, 38],
@@ -67,6 +67,9 @@ const MAT_SIDE = [
 // Runway chalk, amber lamps, tarmac, concrete and pale lettering mown into the grass.
 MAT_TOP.push([224,226,208],[255,192,105],[80,88,92],[162,165,147],[185,205,134])
 MAT_SIDE.push([129,136,131],[151,108,60],[57,66,70],[101,112,101],[106,130,78])
+// Meadow blooms, runway paint, slate roof, terminal glass and wet sand.
+MAT_TOP.push([255,199,83], [255,246,215], [242,144,59], [64,92,114], [98,188,210], [213,182,137])
+MAT_SIDE.push([73,118,57], [79,124,56], [159,73,38], [43,57,77], [47,115,150], [185,147,113])
 export const NMAT = MAT_TOP.length
 
 function paintJet(state, colors, out) {
@@ -132,11 +135,15 @@ export function rebuildPalettes(state) {
   }
   state.topLit[18]=state.topShade[18]=pack(255,208,140)
   if(tod==='night'){state.topLit[17]=pack(133,158,184);state.topShade[17]=pack(99,124,152);state.topLit[21]=pack(72,105,91);state.topShade[21]=pack(56,86,77)}
+  if (tod === 'night') {
+    state.topLit[26] = state.sideLit[26] = pack(255,190,102)
+    state.topShade[26] = state.sideShade[26] = pack(229,149,88)
+  }
   for (let k = 0; k < CK; k++) {
     const f = k / (CK - 1)
-    const ft = Math.min(1, k / 2)
+    const ft = Math.sqrt(f)
     const ca = tod === 'night' ? 0.72 : 1
-    const t = grade([218 + 37 * ft, 230 + 25 * ft, 247 + 8 * ft], tod, ca)
+    const t = grade([179 + 76 * ft, 205 + 50 * ft, 237 + 18 * ft], tod, ca)
     const s = grade([158 + 44 * f, 182 + 36 * f, 222 + 18 * f], tod, ca)
     state.cloudTop[k] = pack(t[0], t[1], t[2])
     state.cloudSide[k] = pack(s[0], s[1], s[2])

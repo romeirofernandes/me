@@ -54,7 +54,7 @@ export function createWorldPainter(state, { axes, jetSize }) {
     const csy = state.sunY * CLOUD_ALT - cdy + NC
     const tW1 = ((state.time * 6) | 0) & 1023
     const tW2 = ((state.time * 4) | 0) & 1023
-    const tF = (state.time * 36) | 0
+    const tF = (state.time * 26) | 0
     const sx = state.sunX
     const sy = state.sunY
     const isc = 1 / jetSize()
@@ -221,12 +221,17 @@ export function createWorldPainter(state, { axes, jetSize }) {
         if (mat < 4) {
           top = shade ? state.topShade[mat] : state.topLit[mat]
           if (mat === 3) {
-            if (((_nz[((gy & 255) << 8) | (gx & 255)] + tF) & 255) < 120) top = shade ? state.topShade[2] : state.foamCol
+            // Break the surf into curling bands instead of unrelated white speckles.
+            const grain = _nz[((gy & 255) << 8) | (gx & 255)]
+            const bend = _nz[(((gy >> 3) & 255) << 8) | ((gx >> 3) & 255)]
+            const crest = (gx * 9 + gy * 15 + (grain >> 2) + (bend >> 2) + tF) & 127
+            if (crest < 39) top = shade ? state.topLit[3] : state.foamCol
+            else if (crest < 58) top = shade ? state.topShade[2] : state.topLit[2]
           } else if (shade === 0 && fine) {
             const n1 = _nz[((gy & 255) << 8) | (((gx + tW1) >> 2) & 255)]
-            if (n1 > 243) {
+            if (n1 > 246) {
               const n2 = _nz[(((gy + 91) & 255) << 8) | (((gx + 1024 - tW2) >> 2) & 255)]
-              if (n2 > 128) top = n1 > 252 ? state.sparkB : state.sparkA
+              if (n2 > 136) top = n1 === 255 ? state.sparkB : state.sparkA
             }
           }
           side = top
@@ -241,6 +246,17 @@ export function createWorldPainter(state, { axes, jetSize }) {
         // the wall of this column, where it starts …
         if (yR < cY) {
           if (yR < state.rowLo) yR = state.rowLo
+          // Keep the lit windows in a band under the eaves.
+          if (mat === 26) {
+            const sill = yR + Math.max(1, Math.round(m * 3))
+            let wall = shade ? state.sideShade[25] : state.sideLit[25]
+            if (fog) wall = mixHaze(wall, keep, fog)
+            for (let y = Math.max(yR, sill); y < cY; y++) {
+              const o = y * state.W + px
+              if (!_fb[o]) { _fb[o] = wall; _zb[o] = v }
+            }
+            cY = Math.min(cY, sill)
+          }
           for (let y = yR, o = yR * state.W + px; y < cY; y++, o += state.W) {
             if (_fb[o] === 0) { _fb[o] = side; _zb[o] = v }
           }

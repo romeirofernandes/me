@@ -108,10 +108,27 @@ export function placeStations(material, size, startX, startY, heights) {
             Math.abs(y) > end - 18 && Math.abs(y) < end - 7 && Math.abs(x) % 6 < 3 && Math.abs(x) > 3;
           const line =
             Math.abs(x) === 17 || (Math.abs(x) < 1 && Math.abs(y) < end - 26 && (y + end) % 17 < 8);
-          material[o] = line || threshold ? 17 : 19;
+          const rubber = Math.abs(y) > end - 62 && Math.abs(x) === 4 && (x + y) % 7;
+          material[o] = line || threshold ? 17 : rubber ? 25 : 19;
         }
         if (x >= 18 && x < 45 && Math.abs(y) < 6) material[o] = Math.abs(y) === 5 ? 14 : 20;
         if (x >= 35 && x <= 55 && y >= -16 && y <= 1) material[o] = 20;
+        if (x >= 18 && x <= 43 && y === 0 && x % 6 < 4) material[o] = 24;
+        // Seamed apron with painted parking bays, clear of the walk to the desk.
+        if (x >= 54 && x <= 86 && y >= -8 && y <= 7) {
+          const bay = y >= -5 && y <= 4 && ((x - 54) % 8 === 0 || y === -5);
+          material[o] = bay ? 24 : (x % 8 === 0 || y === 0) ? 14 : 20;
+        }
+        // Glass-sided tower, split roof, antenna and beacon.
+        if (x >= 84 && x <= 94 && y >= -22 && y <= -12) {
+          const rim = Math.max(Math.abs(x - 89), Math.abs(y + 17));
+          heights[o] = Math.min(40, level + 16) + (rim === 5 ? 0 : 2);
+          material[o] = rim === 5 ? ((x + y) % 3 ? 26 : 25) : rim === 4 ? 17 : 25;
+          if (x === 89 && y === -17) {
+            heights[o] += 5;
+            material[o] = 18;
+          }
+        }
         if (x >= 39 && x <= 49 && y >= -12 && y <= -7) {
           heights[o] = level + (y === -12 ? 6 : 4);
           material[o] = x >= 41 && x <= 45 && y >= -11 && y <= -9 ? 17 : y === -8 ? 5 : 12;
@@ -119,12 +136,13 @@ export function placeStations(material, size, startX, startY, heights) {
         // A ribbed hangar and a marker lamp stand behind the reading desk.
         if (x >= 55 && x <= 79 && y >= -24 && y <= -9) {
           const roof = Math.min(6, Math.floor((12 - Math.abs(x - 67)) * 0.6));
-          heights[o] = level + 8 + roof;
+          heights[o] = Math.min(47, level + 8 + roof);
           material[o] = x === 55 || x === 79 ? 13 : (y + 26) % 5 === 0 ? 16 : 14;
           if (x >= 68 && x <= 73 && y >= -21 && y <= -18) material[o] = y === -21 ? 16 : 13;
+          if (y === -10 && x >= 57 && x <= 77 && x % 4 !== 0) material[o] = 26;
           if (y === -9 && x >= 60 && x <= 74) {
             heights[o] = level + 7;
-            material[o] = 13;
+            material[o] = x % 4 === 0 ? 13 : 25;
           }
         }
         if (x >= 28 && x <= 30 && y >= -16 && y <= -14) {

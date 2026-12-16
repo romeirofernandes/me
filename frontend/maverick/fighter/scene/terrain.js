@@ -90,7 +90,7 @@ export function buildWorld(state, decorateWorld) {
         continue
       }
       if (d < SAND) {
-        state.matMap[o] = hs < 34 ? 5 : 4
+        state.matMap[o] = d < 0.003 ? 27 : hs < 34 ? 5 : 4
         state.heightMap[o] = 0
         continue
       }
@@ -102,13 +102,16 @@ export function buildWorld(state, decorateWorld) {
       const g = E[rowNW | ((x - 2) & NM)] - E[rowSE | ((x + 2) & NM)]
       const lit = g < -0.007
       const shaded = g > 0.007
-      if (lv >= 13) state.matMap[o] = shaded ? 16 : 15
+      // Larger colour clusters read as fields and snow drifts from altitude.
+      const patch = hash8(((y >> 3) << 8) | (x >> 3))
+      if (lv >= 13) state.matMap[o] = shaded || (patch < 46 && hs < 182) ? 16 : 15
       else if (lv >= 9) state.matMap[o] = lit ? 14 : shaded ? 13 : hs < 26 ? 13 : 12
+      else if (patch > 239 && hs < 28) state.matMap[o] = patch & 1 ? 22 : 23
       else state.matMap[o] = lit ? 8 : shaded ? 7 : hs < 22 ? 7 : hs > 240 ? 8 : 6
     }
   }
 
-  // forests: little cones of leaves
+  // Jagged conifers and broad crowns, with a highlight on the sunward edge.
   const STEP = 5
   for (let gy = 0; gy < N; gy += STEP) {
     for (let gx = 0; gx < N; gx += STEP) {
@@ -123,17 +126,19 @@ export function buildWorld(state, decorateWorld) {
       const f = E[(((cy + 613) & NM) << NSHIFT) | ((N - 1 - cx + 911) & NM)]
       const pr = (f - sea) * 30
       if (pr <= 0 || pr * 255 < hash8(o + 99)) continue
+      const pine = hs & 32
       const r = 2 + ((hs >> 4) & 1)
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
           const dist = Math.sqrt(dx * dx + dy * dy)
-          if (dist > r + 0.3) continue
+          if (dist > r + 0.3 || (dist > r - .4 && hash8(o + dy * 23 + dx) < 52)) continue
           const oo = (((cy + dy) & NM) << NSHIFT) | ((cx + dx) & NM)
           if (state.matMap[oo] < 4) continue
-          const nh = h0 + 1 + Math.round((1 - dist / (r + 0.5)) * (r + 1))
+          const crown = 1 - dist / (r + .5)
+          const nh = h0 + 1 + Math.round(pine ? crown * (r + 3) : Math.sqrt(crown) * (r + 1))
           if (nh > state.heightMap[oo]) {
             state.heightMap[oo] = nh
-            state.matMap[oo] = dist < 1.1 ? 9 : dist < r - 0.5 ? 10 : 11
+            state.matMap[oo] = dist < 1 || dx + dy < -1 ? 9 : dx + dy >= 2 || dist > r ? 11 : 10
           }
         }
       }

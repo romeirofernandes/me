@@ -16,6 +16,27 @@ export function createSkyPainter(state) {
     return { x: Math.sin(angle), y: Math.cos(angle), height: Math.tan(elevation),
       color: pack(35 + light, 46 + light, 69 + light) }
   })
+  // Sparse banks of high clouds on the same dome as the stars. Build their
+  // stepped silhouettes once and project only the visible strips.
+  const banks = Array.from({ length: 32 }, () => {
+    const a = starRandom() * Math.PI * 2
+    const strips = []
+    for (let i = 0; i < 11; i++) {
+      const x = starRandom() - .5
+      const width = .07 + starRandom() * .26
+      const height = (.1 + width) * (.54 - Math.abs(x)) * (.45 + starRandom() * .55)
+      for (let level = 0; level < 5; level++) {
+        const fraction = level / 5
+        strips.push({x: x + fraction * .024, width: width * Math.sqrt(1 - fraction), height: height * (fraction + .2)})
+      }
+    }
+    return {x:Math.sin(a), y:Math.cos(a), elevation:.035 + starRandom() * .31, width:.08 + starRandom() * .19, strips}
+  })
+  const wisps = {
+    day: [pack(213,235,249), pack(243,250,255)],
+    sunset: [pack(224,125,134), pack(255,212,154)],
+    night: [pack(38,56,103), pack(49,69,119)],
+  }
   function drawSky() {
     if (state.vC === 0 && state.vK === 0) return
     const _fb = state.fb
@@ -47,6 +68,29 @@ export function createSkyPainter(state) {
             const d = Math.sqrt((x - cxs) * (x - cxs) + (y - cys) * (y - cys)) / rad
             if (d < 1) _fb[o] = state.sunCol
             else if (d < 1.9 && (1.9 - d) * 14 > BAYER[((y & 3) << 2) | (x & 3)]) _fb[o] = state.sunGlow
+          }
+        }
+      }
+    }
+    if (hz > state.rowLo) {
+      const [base, rim] = wisps[tod] || wisps.day
+      for (const bank of banks) {
+        const depth = -(bank.x * state.vSin + bank.y * state.vCos)
+        if (depth < .38) continue
+        const x = state.vCx + focal * (bank.x * state.vCos - bank.y * state.vSin) / depth
+        const y = Math.floor(horizon - focal * bank.elevation / depth)
+        const scale = bank.width * focal / depth
+        if (x + scale < state.colLo || x - scale >= state.colHi || y < state.rowLo || y - scale > state.rowHi) continue
+        for (const strip of bank.strips) {
+          const left = Math.max(state.colLo, Math.round(x + scale * (strip.x - strip.width / 2)))
+          const right = Math.min(state.colHi, Math.round(x + scale * (strip.x + strip.width / 2)))
+          const top = Math.max(state.rowLo, y - Math.round(strip.height * scale))
+          if (top >= y || left >= right) continue
+          for (let row = Math.min(y, state.rowHi - 1); row >= top; row--) {
+            for (let col = left; col < right; col++) {
+              const o = row * state.W + col
+              if (!_fb[o] || _fb[o] === rim) _fb[o] = row === top ? rim : base
+            }
           }
         }
       }
