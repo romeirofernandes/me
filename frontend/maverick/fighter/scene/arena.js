@@ -11,6 +11,10 @@ import { shotCore, shotGlow } from "./paint-effects.js"
 export function createArena(state, { sound, stepCamera, project, axes, wrapped }) {
   function arenaFrame(frame, dt) {
     state.time += dt
+    // A hidden tab can miss several seconds while the room keeps moving.
+    // Re-anchor before drawing, so the jet cannot fly out of its own camera.
+    const resumed = frame.at - state.roomClock > 250
+    if (resumed) state.tracers.length = 0
     state.roomClock = frame.at
     const roster = [frame.self, ...frame.others]
     const lead = state.jets[0]
@@ -51,7 +55,7 @@ export function createArena(state, { sound, stepCamera, project, axes, wrapped }
       return j
     })
     for (const id of state.traffic.keys()) if (!frame.others.some((p) => p.id === id)) state.traffic.delete(id)
-    if (fresh) {
+    if (fresh || resumed) {
       state.follow.x = lx
       state.follow.y = ly
       state.follow.alt = lead.z
