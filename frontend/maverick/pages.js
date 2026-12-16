@@ -1,4 +1,4 @@
-// The side panel that opens over the flight: a station's pages (photo, logo, title, text, tags
+// The dialog that opens over the flight: a station's pages (photo, logo, title, text, tags
 // and a link) with arrows and dots to page through them, remembering the page per station.
 // openPanel / closePanel / element are also lent to the multiplayer room view.
 
@@ -6,25 +6,32 @@ import { buttonVariants } from "../src/components/ui/button-variants.js";
 
 const $ = (id) => document.getElementById(id);
 
-export function createPanel({ panel, world, beforeOpen, collapseMap, afterClose, fieldNotes }) {
+export function createPanel({ panel, world, beforeOpen, collapseMap, afterClose }) {
   function openPanel(title, eyebrow = "") {
     beforeOpen();
-    panel.classList.remove("field-notes","record-panel");
+    panel.classList.remove("lobby", "record-panel");
     $("panel-title").textContent = title;
     $("panel-eyebrow").textContent = eyebrow;
     $("panel-eyebrow").hidden = !eyebrow;
     $("panel-body").replaceChildren();
     collapseMap();
-    panel.hidden = false;
-    panel.focus({ preventScroll: true });
+    $("panel-body").scrollTop = 0;
+    if (!panel.open) panel.showModal();
   }
   function closePanel() {
-    if (panel.hidden) return;
-    panel.hidden = true;
-    panel.dispatchEvent(new Event("close"));
-    afterClose();
-    world.focus({ preventScroll: true });
+    panel.close();
   }
+  panel.addEventListener("close", () => {
+    afterClose();
+    if (!panel.open) world.focus({ preventScroll: true });
+  });
+  // A backdrop click targets the dialog itself. Keep drags from inside safe.
+  let outside = false;
+  panel.onpointerdown = (event) => { outside = event.target === panel; };
+  panel.onclick = (event) => {
+    if (outside && event.target === panel) closePanel();
+    outside = false;
+  };
   function element(tag, text, parent, variant = "secondary") {
     const el = document.createElement(tag);
     if (tag === "button" || tag === "a") el.className = buttonVariants({ variant, size: "md" });
@@ -35,7 +42,6 @@ export function createPanel({ panel, world, beforeOpen, collapseMap, afterClose,
   const pageByStation = new Map();
   function listen(station) {
     openPanel(station.name, station.band);
-    panel.classList.toggle("field-notes", fieldNotes(station));
     const root = $("panel-body"),
       pages = station.pages;
     const page = element("article", "", root);
@@ -64,10 +70,11 @@ export function createPanel({ panel, world, beforeOpen, collapseMap, afterClose,
       if (p.image) {
         const figure = element("figure", "", page),
           img = document.createElement("img");
-        img.src = p.image;
         img.alt = p.title;
         img.decoding = "async";
         img.onload = () => figure.classList.add("loaded");
+        img.onerror = () => figure.remove();
+        img.src = p.image;
         figure.append(img);
       }
       const head = element("div", "", page);

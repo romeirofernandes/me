@@ -146,10 +146,10 @@ function setHold(on) {
 }
 function roll() {
   if (rooms?.active) {
-    if (panel.hidden) rooms.roll();
+    if (!panel.open) rooms.roll();
     return;
   }
-  if (!hold && panel.hidden && scene.mode === "flight") scene.roll();
+  if (!hold && !panel.open && scene.mode === "flight") scene.roll();
 }
 function reset() {
   clearRoomStick();
@@ -162,7 +162,7 @@ function reset() {
 setHold(hold);
 viewHint();
 function fire() {
-  if (hold || !panel.hidden || scene.mode !== "flight") return;
+  if (hold || panel.open || scene.mode !== "flight") return;
   if (rooms?.active) rooms.fire();
   else scene.fire();
 }
@@ -186,7 +186,7 @@ $("hold").onclick = () => {
 joystick.touch.addEventListener("change", viewHint);
 window.addEventListener("blur", reset);
 world.onpointermove = (e) => {
-  if (!panel.hidden || e.pointerType === "touch" || hold || scene.mode !== "flight") return;
+  if (panel.open || e.pointerType === "touch" || hold || scene.mode !== "flight") return;
   if (destination && !rooms?.active) return;
   const r = world.getBoundingClientRect();
   if (rooms?.active) {
@@ -203,7 +203,6 @@ world.onpointermove = (e) => {
   );
 };
 world.onpointerdown = (e) => {
-  if (!panel.hidden) { closePanel(); return; }
   destination = null;
   if (e.pointerType === "touch" || e.button !== 0 || hold || scene.mode !== "flight") return;
   world.focus({ preventScroll: true });
@@ -252,8 +251,7 @@ const flying = new Set([
 ]);
 window.onkeydown = (e) => {
   if (e.code === "Escape") {
-    if (!panel.hidden) closePanel();
-    else flightMap.collapse();
+    if (!panel.open) flightMap.collapse();
     return;
   }
   if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
@@ -262,9 +260,19 @@ window.onkeydown = (e) => {
     (e.target.matches("input,textarea,select") || e.target.isContentEditable)
   )
     return;
+  if (panel.open) {
+    if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      const pages = panel.querySelectorAll(".pages > button");
+      if (pages.length) {
+        e.preventDefault();
+        pages[e.code === "ArrowLeft" ? 0 : 1].click();
+      }
+    }
+    return;
+  }
   if (e.code === "KeyJ") {
     e.preventDefault();
-    if (!e.repeat && panel.hidden) $("rooms").click();
+    if (!e.repeat) $("rooms").click();
     return;
   }
   if (rooms?.active && e.code === "KeyC") {
@@ -283,18 +291,8 @@ window.onkeydown = (e) => {
     if (!e.repeat) $(shortcuts[e.code]).click();
     return;
   }
-  if (!rooms?.active && panel.hidden && flightMap.shortcut(e.code)) {
+  if (!rooms?.active && flightMap.shortcut(e.code)) {
     e.preventDefault();
-    return;
-  }
-  if (!panel.hidden) {
-    if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
-      const pages = panel.querySelectorAll(".pages > button");
-      if (pages.length) {
-        e.preventDefault();
-        pages[e.code === "ArrowLeft" ? 0 : 1].click();
-      }
-    }
     return;
   }
   if (e.code === "Space" && e.target.closest("button,a")) return;
@@ -332,16 +330,18 @@ const controls = createStickInput({
 const { openPanel, closePanel, element, listen } = createPanel({
   panel,
   world,
-  beforeOpen: reset,
+  beforeOpen() {
+    reset();
+    if (!rooms?.active) setEngine(0);
+  },
   collapseMap: () => flightMap.collapse(),
   afterClose: () => {
     dirty = true;
   },
-  fieldNotes: (station) => scene.atDesk && station === airfield,
 });
 function showPilot(){listen(stations.find(station=>station.band==="About me"))}
 const flightMap = mountFlightMap(solo, stations, station => {
-  if (!panel.hidden) closePanel();
+  if (panel.open) closePanel();
   routeTo(station);
   world.focus({ preventScroll: true });
 });
@@ -439,9 +439,11 @@ function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   if (document.hidden) return;
+  const paused = hold || (!rooms?.active && panel.open);
+  if (paused && !dirty) return;
   if (!rooms?.active) flightMap.update(destination);
 
-  const input = !panel.hidden ? { turn: 0, climb: 0, boost: 0 } : controls();
+  const input = panel.open || hold ? { turn: 0, climb: 0, boost: 0 } : controls();
   if (firePointer !== null || keys.has("KeyF")) fire();
   let flight;
   if (rooms?.active) {
@@ -453,7 +455,7 @@ function frame(now) {
       return;
     }
     scene.arenaFrame(flight, dt);
-  } else if (!hold && panel.hidden) {
+  } else if (!paused) {
     if (input.turn || input.climb) destination = null;
     if (destination) {
       const jet = scene.position;
@@ -465,9 +467,8 @@ function frame(now) {
     scene.setKeys(input.turn, input.climb, false, input.boost);
     scene.step(dt);
   }
-  setEngine(hold || (!rooms?.active && !panel.hidden) ? 0 : scene.enginePower);
+  setEngine(paused ? 0 : scene.enginePower);
   updateGroundControls();
-  if ((hold || (!rooms?.active && !panel.hidden)) && !dirty) return;
   const pixels = scene.render();
   image ??= new ImageData(pixels, world.width, world.height);
   ctx.putImageData(image, 0, 0);

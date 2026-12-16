@@ -81,6 +81,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
   }
   function lobby(message = "", attempt) {
     open("Multiplayer", "lobby");
+    panel.classList.add("lobby");
     const form = element("form", "", root);
     form.className = "room-form";
     const name = field("Callsign", attempt?.name ?? resume?.name, 16, form);
@@ -88,17 +89,20 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     name.placeholder = "Your callsign";
     const code = field("Room code", attempt?.create ? "" : attempt?.code ?? invitation(), 6, form);
     code.parentElement.append(Object.assign(document.createElement("small"), { textContent: "Optional" }));
-    code.placeholder = "Leave blank to create";
+    code.placeholder = "Enter a code to join a room";
     code.autocapitalize = "characters";
-    const error = element("p", message, form);
+    code.className = "room-key";
+    const error = element("p", "", form);
     error.className = "room-status";
     error.setAttribute("role", "status");
     const join = element("button", "", form, "primary");
     const sync = () => {
       join.textContent = code.value.trim() ? "Join room" : "Create room";
+      error.textContent = "";
     };
     code.oninput = sync;
     sync();
+    error.textContent = message;
     form.onsubmit = (e) => {
       e.preventDefault();
       if (pending) return;
@@ -108,11 +112,11 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
         error.textContent = "Enter a callsign and a valid six-character room code.";
         return;
       }
-      join.disabled = true;
+      join.disabled = name.disabled = code.disabled = true;
       error.textContent = "Connecting…";
       connect({ name: callsign, code: roomCode || newCode(), create: !roomCode });
     };
-    name.focus();
+    if (!matchMedia("(pointer: coarse)").matches) name.focus();
   }
   function connect(options) {
     pending = true;
@@ -121,7 +125,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
         if (type === "ready") {
           pending = false;
           screen = "";
-          if (!panel.hidden) closePanel();
+          if (panel.open) closePanel();
           hud.hidden = false;
           start();
           inviteInAddress(client.code);
@@ -138,7 +142,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
           }
         } else if (type === "state") {
           latest = data;
-          if (screen === "room" && !panel.hidden) roster();
+          if (screen === "room" && panel.open) roster();
         } else if (type === "retry") {
           $("room-feedback").textContent = "Reconnecting…";
         } else if (type === "end") {
@@ -152,7 +156,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
             inviteInAddress(null);
             stop();
             summary(ended, data);
-          } else if (!panel.hidden || options.token) lobby(data || "Room closed.", options);
+          } else if (panel.open || options.token) lobby(data || "Room closed.", options);
         }
       });
     } catch {
@@ -215,7 +219,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     if (reason) element("small", reason, root);
     try {
       const blob = await postcard(capture, ended.name, ended.score || 0, LIVERIES[ended.self?.color]?.dot);
-      if (!record.isConnected || panel.hidden || screen !== "summary") return;
+      if (!record.isConnected || !panel.open || screen !== "summary") return;
       if (fileURL) URL.revokeObjectURL(fileURL);
       fileURL = URL.createObjectURL(blob);
       const img = document.createElement("img");

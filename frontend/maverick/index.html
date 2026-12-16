@@ -15,7 +15,7 @@
       <canvas
         id="world"
         tabindex="0"
-        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. Space changes view. J opens multiplayer. E lands near a runway and interacts on foot. WASD walks. P pauses."
+        aria-label="A sprite-stacked jet flying above islands. Move to steer, click to roll, hold to boost. Space changes view. Hold F to fire. J opens multiplayer. E lands near a runway and interacts on foot. WASD walks. P pauses."
       ></canvas>
       <a id="portfolio" class="back" aria-keyshortcuts="H" href="/">Portfolio <kbd>H</kbd></a>
       <nav aria-label="Flight controls">
@@ -61,13 +61,13 @@
         <button id="view">View</button><button id="boost">Boost</button>
       </div>
     </main>
-    <aside id="panel" hidden tabindex="-1" aria-labelledby="panel-title">
+    <dialog id="panel" aria-labelledby="panel-title">
       <header>
         <div><small id="panel-eyebrow"></small><h2 id="panel-title"></h2></div>
         <button id="close" aria-keyshortcuts="Escape" aria-label="Close" title="Close · Esc">✕</button>
       </header>
       <div id="panel-body"></div>
-    </aside>
+    </dialog>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
