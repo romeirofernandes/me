@@ -21,3 +21,5 @@ Run `npm test` here to exercise the flight rules and a real two-client WebSocket
 ## Jumanji
 
 Opening `/jumanji/` joins the public island on `/ws/globe` through this Worker. The separate `ISLAND` Durable Object shares explorer profiles, positions and the vehicle fleet. It arbitrates seats and accepts vehicle motion only from the driver. Closing a connection frees its seats. An empty island resets on the last disconnect. The same local Vite proxy and production Worker origin serve both games.
+
+When vehicle IDs or seat counts change, deploy this Worker before publishing the frontend. Run `npm run check:fleet` to check the production fleet against the client without occupying a seat. Override `VITE_MAVERICK_SERVER` to check another server.
