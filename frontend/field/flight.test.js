@@ -421,3 +421,14 @@ test("a vehicle on the pad delays touchdown and a late pedestrian triggers a new
     assert.equal(s.parked,pad);
   }
 });
+
+test("Phones start at a modest resolution and can earn full detail", () => {
+  const phone = renderBudget(false, true);
+  const desktop = renderBudget(false);
+  const initial = phone(0);
+  assert.ok(initial.pixels < desktop(0).pixels);
+  for (let i = 0; i < 75; i++) phone(1 / 36);
+  assert.ok(phone(0).pixels < initial.pixels);
+  for (let i = 0; i < 900; i++) phone(1 / 60);
+  assert.deepEqual(phone(0), desktop(0));
+});

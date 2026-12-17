@@ -19,7 +19,7 @@ function label(node,text){
   if(node.textContent!==text)node.textContent=text;
 }
 function updateView(){
-  const camera=touch.matches&&s.flight?(s.first?"Chase":"Cockpit"):(s.first?"Third person":"First person");
+  const camera=touch.matches ? (s.flight ? (s.first?"Chase":"Cockpit") : "View") : (s.first?"Third person":"First person");
   label(view,camera);
 }
 function nearestVehicles(){
@@ -93,7 +93,7 @@ function updateHud(hour) {
   if (s.vehicle) {
     place=s.vehicle.name||(s.rowing?boatName(s.vehicle):"Balloon");
     message=s.cycling?(s.bike.float>.5?"Pedal across the water. The floats fold away on land.":touch.matches?"Push to pedal. Release to brake.":"W pedal · A / D turn · S brake or back up"):
-      s.seat===1?"Passenger seat":s.driving?(s.jeep.float>.5?"Afloat on the floats. W / S drives the propeller, A / D works the rudder.":touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
+      s.seat===1?"Passenger seat":s.driving?(s.jeep.float>.5?(touch.matches?"Push to sail. Move sideways to steer.":"Afloat on the floats. W / S drives the propeller, A / D works the rudder."):touch.matches?"Push to drive. Move sideways to steer. Release to brake.":"W / S to drive and reverse. A / D to steer. Space to brake."):
       s.rowing?"Row forward or back and steer with the oars.":(touch.matches?"Hold the centre and slide to climb or descend.":"Space to climb. Shift to descend. WASD to steer.");
     if(s.cycling&&(s.dismounting||Math.abs(s.bike.speed)>.3)){
       prompt=s.dismounting?"Keep riding":"Brake & dismount";

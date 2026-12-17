@@ -354,7 +354,7 @@ function routeTo(station) {
   destination = station;
   reset();
   setHold(false);
-  hint(station.name + " · E to land on approach");
+  hint(station.name + (joystick.touch.matches ? " · Tap Land on approach" : " · E to land on approach"));
 }
 function arrive(station) {
   if (!scene.landAt(station)) return;
@@ -390,12 +390,19 @@ $("depart").onclick = () => {
   airfield = null;
   updateGroundControls();
 };
+// Avoid invalidating styles on every animation frame between mode changes.
+function show(control, visible) {
+  if (control.hidden === visible) control.hidden = !visible;
+}
 function updateGroundControls() {
-  if(rooms?.active){
-    $("interact").hidden=$("depart").hidden=true;
-    trigger.hidden = false;
-    trigger.disabled = !!arena.position.wrecking;
-    $("boost").hidden=$("view").hidden=false;
+  if (rooms?.active) {
+    show($("interact"), false);
+    show($("depart"), false);
+    show(trigger, true);
+    const wrecked = !!arena.position.wrecking;
+    if (trigger.disabled !== wrecked) trigger.disabled = wrecked;
+    show($("boost"), true);
+    show($("view"), true);
     return;
   }
   const mode = scene.mode,
@@ -414,12 +421,13 @@ function updateGroundControls() {
               : "";
   const action = $("interact");
   if (action.firstElementChild.textContent !== label) action.firstElementChild.textContent = label;
-  action.hidden = !label;
-  $("depart").hidden = mode !== "parked";
-  $("fire").hidden = mode !== "flight";
-  trigger.disabled = hold || !scene.flightReady;
-  $("boost").hidden = mode !== "flight";
-  $("view").hidden = !canChangeView();
+  show(action, !!label);
+  show($("depart"), mode === "parked");
+  show(trigger, mode === "flight");
+  const disabled = hold || !scene.flightReady;
+  if (trigger.disabled !== disabled) trigger.disabled = disabled;
+  show($("boost"), mode === "flight");
+  show($("view"), canChangeView());
 }
 function layout() {
   const w = world.clientWidth,
@@ -440,8 +448,8 @@ function frame(now) {
   last = now;
   if (document.hidden) return;
   const paused = hold || (!rooms?.active && panel.open);
+  if (!rooms?.active) flightMap.update(destination, now);
   if (paused && !dirty) return;
-  if (!rooms?.active) flightMap.update(destination);
 
   const input = panel.open || hold ? { turn: 0, climb: 0, boost: 0 } : controls();
   if (firePointer !== null || keys.has("KeyF")) fire();
@@ -474,7 +482,7 @@ function frame(now) {
   ctx.putImageData(image, 0, 0);
   const marker = $("jet-marker");
   const point = scene.jetMarker();
-  marker.hidden = !point || scene.canBoard;
+  show(marker, !!point && !scene.canBoard);
   if (!marker.hidden) {
     const x = clamp(point.x * world.clientWidth, 45, world.clientWidth - 45);
     const y = clamp(point.y * world.clientHeight - 10, 86, world.clientHeight - 110);

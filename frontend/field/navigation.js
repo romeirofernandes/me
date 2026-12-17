@@ -65,7 +65,7 @@ export function flyRoute(s, dt) {
   }
   Object.assign(s, { x: b.x, z: b.z, y: b.y + 0.3 });
 }
-export function chart(s, mountControls, walkingTrail) {
+export function chart(s, mountControls, walkingTrail, touch) {
   const c = document.querySelector("#chart"),
     g = c.getContext("2d"),
     w = c.width,
@@ -116,7 +116,7 @@ export function chart(s, mountControls, walkingTrail) {
   const labels=[];
   function expanded(on) {
     if(on&&s.flight?.transfer)return;
-    document.querySelector("#atlas p").textContent=s.flight?"Choose one of the five landing pads.":"Choose a landmark or click the map to drop a pin.";
+    document.querySelector("#atlas p").textContent=s.flight?"Choose one of the five landing pads.":"Choose a landmark or place a pin on the map.";
     // Mount controls on first open, and reset after leaving flight.
     if(on && !s.flight && panel.dataset.flight!=="")controls.reset();
     if(on)panel.dataset.flight=s.flight?"1":"";
@@ -127,7 +127,7 @@ export function chart(s, mountControls, walkingTrail) {
     if(!on)magnify(1);
     atlas.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
-    toggle.textContent = on ? "Close" : "World map";
+    toggle.textContent = on ? "Close" : touch.matches ? "Map" : "World map";
     toggle.setAttribute("aria-keyshortcuts",on?"Escape":"M");
     if (on) document.exitPointerLock?.();
     updateMap();
@@ -207,6 +207,7 @@ export function chart(s, mountControls, walkingTrail) {
             : " · Arrived")
         : "";
     if(status.textContent!==routeLabel)status.textContent=routeLabel;
+    if (touch.matches && atlas.hidden) return;
     labels.length=0;
     const displayWidth=c.clientWidth;
     if(!displayWidth||!base.naturalWidth)return;

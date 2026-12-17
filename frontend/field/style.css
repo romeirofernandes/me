@@ -1,4 +1,5 @@
 @import "../src/styles/index.css";
+@import "../src/styles/instruments.css";
 /* The island is played with keys, so focus never draws a ring on top of the game. */
 :focus,:focus-visible{outline:none}
 
@@ -76,7 +77,7 @@ footer {
 }
 /* Keep shortcuts available to assistive tools even when there is no
    room to print the key next to its label. */
-@media (pointer:fine) and (min-width:641px) {
+@media (pointer:fine) and (min-width:641px) and (min-height:501px), (pointer:fine) and (min-width:961px) {
   [aria-keyshortcuts]:not(.chart-zoom *) { column-gap: 0; }
   [aria-keyshortcuts]:not(.chart-zoom *)::after {
     white-space: pre;
@@ -182,12 +183,12 @@ a {
   grid-row: 1/3;
 }
 #joystick, .touch-help { display: none; }
-@media (pointer: coarse), (max-width: 640px) {
+@media (pointer: coarse), (max-width: 640px), (max-width: 960px) and (max-height: 500px) {
   :root {
     --stick: clamp(96px, 26vmin, 120px);
     --thumb-space: calc(max(16px,env(safe-area-inset-right)) + var(--stick) + 12px);
   }
-  .keyboard-help, .key-hint { display: none; }
+  .keyboard-help, .key-hint, kbd, #letter-status:empty { display: none; }
   .touch-help { display: block; }
   #joystick {
     position: fixed;
@@ -206,14 +207,12 @@ a {
   aside {
     display: none;
   }
-  #instructions {
-    bottom: calc(max(16px,env(safe-area-inset-bottom)) + var(--stick) + 9px);
-  }
+
   footer { right: var(--thumb-space); }
   .controls { gap: 7px; }
   .controls > :is(button,a), header > :is(button,a), #instructions, #expand {
-    min-height: 36px;
-    font-size: 12px;
+    min-height: 40px;
+    font-size: 13px;
     padding-inline: 9px;
   }
   .controls > :is(button,a) {
@@ -226,21 +225,30 @@ a {
     overflow-wrap: anywhere;
   }
   footer :is(small,p) { font-size: 12px; }
-  header #identity { margin-left: auto; }
+  header #instructions { position: static; margin-left: auto; }
+  #help-dialog .help-settings button { min-height: 42px; }
+  #explorer-name { font-size: 16px; }
+  #roll, body > .map-panel #chart { display: none; }
+  body > .map-panel #route-status:not(:empty) {
+    display: block; padding: 5px 8px; border-radius: 8px; background: var(--surface);
+  }
   header { top: max(10px,env(safe-area-inset-top)); }
   body > .map-panel {
-    top: calc(max(10px,env(safe-area-inset-top)) + 44px);
-    width: clamp(102px,32vw,156px);
-    padding: 5px;
+    top: calc(max(10px,env(safe-area-inset-top)) + 50px);
+    width: fit-content;
+    max-width: 32vw;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
   }
-  body > .map-panel #expand { margin-bottom: 5px; }
+  body > .map-panel #expand { min-width: 60px; min-height: 40px; margin-bottom: 6px; }
   body > .map-panel #route-status { font-size: 11px; }
 }
-@media (max-width: 640px), (pointer:coarse) and (max-height:540px) {
+@media (max-width: 640px), (pointer:coarse) and (max-height:540px), (max-width:960px) and (max-height:500px) {
   /* Keep instructions above the play area so they cannot cover the
      aircraft, the rider or a thumb steering the stick. */
   footer {
-    top: calc(max(10px,env(safe-area-inset-top)) + 44px);
+    top: calc(max(10px,env(safe-area-inset-top)) + 50px);
     bottom: auto;
     right: calc(max(12px,env(safe-area-inset-right)) + clamp(102px,32vw,156px) + 10px);
   }
@@ -268,7 +276,7 @@ a {
   header .instrument { flex-direction: column; gap: 0; padding-block: 3px; }
   header > :is(button,a) { padding-inline: 6px; }
 }
-@media (min-width: 641px) and (pointer: fine) and (max-height: 468px) {
+@media (min-width: 961px) and (pointer: fine) and (max-height: 468px) {
   footer { top: 58px; bottom: auto; }
   footer :is(small,p) { margin-block: 4px; padding: 4px 8px; font-size: 12px; }
   .controls { position: fixed; left: 2vw; right: 156px; bottom: 12px; }
@@ -403,7 +411,7 @@ kbd{font:500 11px var(--font-mono,monospace);display:inline-block;border:1px sol
   border:1px solid #ffffff20;background:#ffffff09;box-shadow:0 1px 2px #0002;
   color:var(--foreground);text-shadow:none;border-radius:7px
 }
-#map-dialog .map-actions button:first-child{background:var(--foreground);color:var(--background);border-color:transparent}
+#map-dialog .map-actions button:first-child{background:var(--btn-from);font-weight:600}
 #map-dialog .map-actions button:last-child:not(:only-child){margin-left:auto;background:transparent;color:var(--muted-foreground);border-color:transparent;box-shadow:none}
 #map-dialog .map-actions button:hover,#help-dialog button:hover{filter:brightness(1.12)}
 #map-dialog .glide-select__trigger{background:#ffffff09;border:1px solid #ffffff20;min-width:min(100%,145px);justify-content:space-between}
@@ -445,7 +453,7 @@ html[data-indoors] .map-panel:has(#atlas[hidden]) #chart {
 #explorer-look .glide-select__trigger{width:100%;height:36px;justify-content:space-between;border:1px solid #ffffff20;border-radius:7px}
 #explorer-look .glide-select__menu{background:var(--btn-to);max-height:min(36dvh,150px,var(--gs-room,100dvh));overflow:auto}
 #explorer-look .glide-select__list{touch-action:pan-y}
-@media (pointer:coarse),(max-width:640px),(max-height:440px) {
+@media (pointer:coarse),(max-width:640px),(max-width:960px) and (max-height:500px),(max-height:440px) {
   #identity-dialog .identity-hint, #identity-dialog .help-heading kbd { display:none; }
 }
 @media (max-height:440px) {
@@ -457,7 +465,7 @@ html[data-indoors] .map-panel:has(#atlas[hidden]) #chart {
 .outfit-swatch{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff30}
 #presence{color:var(--muted-foreground);font-size:12px}
 #presence:empty{display:none}
-#identity-dialog .identity-done{justify-self:end;background:var(--foreground);color:var(--background);border-color:transparent;border-radius:7px;min-width:84px}
+#identity-dialog .identity-done{justify-self:end;border-radius:7px;min-width:84px}
 #identity-dialog .identity-done:hover{filter:brightness(1.08)}
 .keyboard-help{display:grid;grid-template-columns:1fr 1fr;gap:18px 32px}
 .keyboard-help h3{margin:0 0 4px;font:600 10.5px/1 var(--font-mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
@@ -627,10 +635,7 @@ html[data-indoors] .map-panel:has(#atlas[hidden]) #chart {
   #canopy > svg:first-child { height: calc(100% - var(--console-height) + 1px); }
   .dash { width:min(128vw,59dvh); bottom:var(--console-height); }
   .dash .reading { font-size: 19px; }
-  #canopy:not([hidden]) ~ #instructions {
-    top: calc(max(10px,env(safe-area-inset-top)) + 112px + clamp(51px,16vw,78px));
-    bottom:auto;
-  }
+
 }
 @media (max-width: 312px) {
   #canopy:not([hidden]) ~ footer .controls { gap: 4px; }
@@ -653,7 +658,7 @@ html[data-indoors] .map-panel:has(#atlas[hidden]) #chart {
   #map-dialog .map-panel[data-flight="1"] #map-controls { grid-template-columns: 1fr; }
   #map-dialog .map-panel[data-flight="1"] .map-actions button { width: 100%; }
 }
-@media (pointer:coarse),(max-width:640px) {
+@media (pointer:coarse),(max-width:640px),(max-width:960px) and (max-height:500px) {
   #help-dialog .keyboard-help { display: none; }
   #help-dialog .touch-help dd { flex-shrink: 1; max-width: 60%; }
   #help-dialog { padding: min(16px,4vw); }

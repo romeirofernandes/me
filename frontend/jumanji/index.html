@@ -2,7 +2,8 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#18191c" />
     <title>Jumanji · Romeiro Fernandes</title>
     <link rel="preload" as="image" href="../field/assets/arrival.webp" fetchpriority="high" />
     <link rel="stylesheet" href="../field/style.css" />
@@ -36,7 +37,7 @@
         aria-label="World map. Open the map to select a landmark or place a marker."
       ></canvas>
       <div id="atlas" hidden>
-        <p>Choose a landmark or click the map to drop a pin.</p>
+        <p>Choose a landmark or place a pin on the map.</p>
         <div id="map-controls"></div>
       </div>
       <span id="route-status"></span>
@@ -74,6 +75,7 @@
         <div class="sound-row"><button id="effects" type="button" aria-pressed="true" aria-keyshortcuts="K">Effects on</button><button id="return-home" type="button" aria-keyshortcuts="T">Trailhead</button></div>
       </div>
       <dl class="touch-help">
+        <div><dt>Fly</dt><dd>Drag to steer and adjust speed. Tap the stick to roll. Hold the centre and slide up or down to change altitude.</dd></div>
         <div><dt>Move and steer</dt><dd>Drag the joystick. Push farther to go faster. The camera follows.</dd></div>
         <div><dt>Ride a bicycle</dt><dd>Push forward to pedal. Lean the stick sideways to turn. Release to brake, pull back to reverse, or tap Dismount to stop and step off.</dd></div>
         <div><dt>Interact or jump</dt><dd>Tap the centre for the nearby action, or to jump in open ground.</dd></div>
@@ -135,7 +137,7 @@
           </label>
         </div>
         <div class="letter-actions">
-          <p id="letter-status" role="status">⌘ Enter to send</p>
+          <p id="letter-status" role="status"></p>
           <button type="button" id="letter-cancel" aria-keyshortcuts="Escape">Cancel</button>
           <button type="submit" id="letter-send">Send letter</button>
         </div>

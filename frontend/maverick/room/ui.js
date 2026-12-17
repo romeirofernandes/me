@@ -184,7 +184,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     list.id = "roster";
     list.setAttribute("aria-label", "Pilots and takedowns");
     roster();
-    const touch = matchMedia("(pointer:coarse), (max-width:640px)").matches;
+    const touch = matchMedia("(pointer:coarse), (max-width:640px), (max-width:960px) and (max-height:500px)").matches;
     element(
       "small",
       touch

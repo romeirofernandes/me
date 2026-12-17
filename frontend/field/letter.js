@@ -4,7 +4,7 @@ import { sendMessage } from "../src/lib/contact.js";
 
 const $ = (s) => document.querySelector(s);
 
-export function mountLetter({clear,sounds}){
+export function mountLetter({clear,sounds,touch}){
   const letter=$("#letter-dialog"),letterForm=$("#letter"),letterText=$("#letter-message"),letterEmail=$("#letter-email"),
     letterSend=$("#letter-send"),letterStatus=$("#letter-status");
   $("#letter-title").textContent="To "+profile.name+" · "+profile.location;
@@ -13,7 +13,7 @@ export function mountLetter({clear,sounds}){
   function letterNote(text,error=false){letterStatus.textContent=text;letterStatus.classList.toggle("error",error)}
   function openLetter(){
     clear();document.exitPointerLock?.();
-    letter.classList.remove("sent");letterSend.textContent="Send letter";letterNote("⌘ Enter to send");
+    letter.classList.remove("sent");letterSend.textContent="Send letter";letterNote(touch.matches ? "" : "⌘ Enter to send");
     letter.showModal();(letterText.value.trim()?letterEmail:letterText).focus();
   }
   $("#letter-cancel").onclick=()=>letter.close();

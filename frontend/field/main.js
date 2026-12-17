@@ -54,7 +54,7 @@ s.vehicle=null;s.seat=-1;
 const boarding=createBoarding(s,()=>session);
 const exitVehicle=boarding.exit;
 const session=islandSession(s,boarding.enter,()=>exitVehicle(true));
-const updateMap=chart(s,mountControls,walkingTrail);
+
 const options=new URLSearchParams(location.search);
 const loading = $("#loading");
 let draw;
@@ -73,7 +73,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function begin() {
   try {
     const { createWorld } = await import("./render.js");
-    draw = createWorld(canvas, sites, collections);
+    draw = createWorld(canvas, sites, collections, touch.matches);
     requestAnimationFrame(frame);
   } catch (error) {
     console.error("Jumanji could not start", error);
@@ -130,6 +130,7 @@ const {stick, reset: releaseStick, touch}=mountJoystick($("#joystick"),s,()=>{
   else if(hud.action) interact();
   else jump();
 });
+const updateMap=chart(s,mountControls,walkingTrail,touch);
 function roll(){
   if(barrelRoll(s,Number(keys.has("KeyD"))-Number(keys.has("KeyA"))+stick.x)) {
     sounds.roll();
@@ -170,7 +171,26 @@ $("#return-home").onclick=()=>{
 
   help.close();hud.update(new Date().getHours());
 };
-const letter=mountLetter({clear,sounds});
+// Move the actual controls so focus, shortcuts and seat state survive rotation.
+function layoutControls() {
+  const menu = $("#instructions"), identity = $("#identity"), globe = $("#globe");
+  if (touch.matches) {
+    $("header").append(menu);
+    $(".sound-row").prepend(identity, globe);
+  } else {
+    $("header").append(identity);
+    $(".controls").prepend(globe);
+    help.before(menu);
+  }
+  menu.textContent = touch.matches ? "Menu" : "Instructions";
+  if (atlas.hidden) $("#expand").textContent = touch.matches ? "Map" : "World map";
+}
+touch.addEventListener("change", layoutControls);
+layoutControls();
+$(".sound-row").addEventListener("click", e => {
+  if (e.target.matches("#identity, #globe")) help.close();
+});
+const letter=mountLetter({clear,sounds,touch});
 visit.addEventListener("click",e=>{if(visit.dataset.letter){e.preventDefault();letter.open()}});
 // Older browsers do not yet implement native light-dismiss for dialogs.
 if(!("closedBy" in HTMLDialogElement.prototype)){

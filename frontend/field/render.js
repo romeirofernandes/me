@@ -43,9 +43,9 @@ import { atmosphere } from "./atmosphere.js";
 import { balloon } from "./residents.js";
 import { sailboat } from "./sloop.js";
 import { ground, pond } from "./island.js";
-export function createWorld(canvas, sites, collections) {
+export function createWorld(canvas, sites, collections, mobile) {
   const constrained = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
-  const budget = renderBudget(constrained);
+  const budget = renderBudget(constrained, mobile);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const renderer = new T.WebGLRenderer({
     canvas,

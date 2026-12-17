@@ -6,7 +6,7 @@ import {arcadeStick} from "./arcade-stick.js";
 export function mountJoystick(base, player, onTap, { quickTap = false } = {}) {
   const draw = arcadeStick(base);
   draw(0,0);
-  const touch = matchMedia("(pointer: coarse), (max-width: 640px)");
+  const touch = matchMedia("(pointer: coarse), (max-width: 640px), (max-width: 960px) and (max-height: 500px)");
   const stick = { x: 0, y: 0, lift: 0, heading: 0, engaged: false };
   let pointer = null, bounds, timer, moved, vertical, start;
 
@@ -24,10 +24,13 @@ export function mountJoystick(base, player, onTap, { quickTap = false } = {}) {
     if (e.pointerId !== pointer) return;
     const travel = bounds.width * .30;
     const x = vertical ? 0 : (e.clientX - bounds.left - bounds.width / 2) / travel;
-    const y = (bounds.top + bounds.height / 2 - e.clientY) / travel;
+    const y = ((vertical ? start.y : bounds.top + bounds.height / 2) - e.clientY) / travel;
     const radius = Math.hypot(x, y);
-    const drift = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) : 0;
-    if (quickTap ? drift > 12 : radius > .22) { moved = true; clearTimeout(timer); }
+    const drift = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+    // Give the visible red knob a thumb-sized tap target. A still thumb on
+    // the knob should never steer while waiting for the lift gesture.
+    if (!quickTap && !moved && !vertical && start.onKnob && drift < 8) return;
+    if (quickTap ? drift > 12 : !vertical) { moved = true; clearTimeout(timer); }
     const magnitude = Math.min(1, Math.max(0, (radius - .17) / .83));
     const dx = x / (radius || 1), dy = y / (radius || 1);
     stick.x = vertical ? 0 : dx * magnitude;
@@ -44,7 +47,9 @@ export function mountJoystick(base, player, onTap, { quickTap = false } = {}) {
     stick.heading = player.yaw - (player.frameTurn || 0);
     stick.engaged = true;
     moved = vertical = false;
-    start = { x: e.clientX, y: e.clientY, at: performance.now() };
+    const onKnob = Math.hypot(e.clientX - bounds.left - bounds.width / 2,
+      e.clientY - bounds.top - bounds.height * .40) <= bounds.width * .225;
+    start = { x: e.clientX, y: e.clientY, at: performance.now(), onKnob };
     base.dataset.active = "";
     if (player.flight || player.riding || player.swimming) {
       timer = setTimeout(() => { vertical = true; base.dataset.vertical = ""; }, 320);

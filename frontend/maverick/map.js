@@ -37,11 +37,13 @@ export function mountFlightMap(scene, stations, fly) {
     view = { x: 0, y: 0, sx: size, sy: size },
     hover = null,
     note = "";
-  new ResizeObserver(() => {
-    const r = canvas.getBoundingClientRect();
+  let lastDraw = -Infinity;
+  new ResizeObserver(([{ contentRect: r }]) => {
+    lastDraw = -Infinity;
     dpr = Math.min(2, devicePixelRatio || 1);
-    W = Math.max(1, r.width);
-    H = Math.max(1, r.height);
+    W = r.width;
+    H = r.height;
+    if (!W || !H) return;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
   }).observe(canvas);
@@ -66,6 +68,7 @@ export function mountFlightMap(scene, stations, fly) {
 
   function expand(on) {
     open = on;
+    lastDraw = -Infinity;
     card.classList.toggle("expanded", on);
     list.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
@@ -124,7 +127,7 @@ export function mountFlightMap(scene, stations, fly) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(i + 1, x, y + 0.5);
-    if (!open) return;
+    if (!open || W < 250) return;
     g.font = '500 11px "Geist Variable", sans-serif';
     const w = g.measureText(s.name).width + 12,
       left = Math.max(2, Math.min(W - w - 2, x - w / 2)),
@@ -148,7 +151,11 @@ export function mountFlightMap(scene, stations, fly) {
       if (s) choose(s);
       return !!s;
     },
-    update(destination) {
+    update(destination, now) {
+      // A collapsed phone chart has no visible pixels. The corner map and
+      // the full chart only need navigation-rate updates, independent of FPS.
+      if (!W || !H || now - lastDraw < (open ? 50 : 100)) return;
+      lastDraw = now;
       const pos = scene.groundPosition || scene.position;
       if (open) view = { x: size / 2, y: size / 2, sx: size, sy: size };
       else {
@@ -205,16 +212,14 @@ export function mountFlightMap(scene, stations, fly) {
       g.restore();
 
       const flying = scene.mode === "flight";
-      for (const row of rows) row.disabled = !flying;
-      for (const [i, row] of rows.entries()) {
+      if (open) for (const [i, row] of rows.entries()) {
+        if (row.disabled === flying) row.disabled = !flying;
         row.classList.toggle("selected", stations[i] === destination);
-        if (open) {
-          const s = stations[i];
-          const d = Math.hypot(delta(s.x - pos.x), delta(s.y - pos.y));
-          const label = d < 40 ? "Here" : (d / 100).toFixed(1) + " km";
-          const em = row.lastElementChild;
-          if (em.textContent !== label) em.textContent = label;
-        }
+        const s = stations[i];
+        const d = Math.hypot(delta(s.x - pos.x), delta(s.y - pos.y));
+        const label = d < 40 ? "Here" : (d / 100).toFixed(1) + " km";
+        const em = row.lastElementChild;
+        if (em.textContent !== label) em.textContent = label;
       }
       const text = note || (destination ? "Course · " + destination.name : open ? (flying ? "Choose a place to fly there" : "Take off to set a course") : "");
       if (status.textContent !== text) status.textContent = text;

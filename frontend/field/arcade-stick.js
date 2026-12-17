@@ -11,11 +11,15 @@ export function arcadeStick(base){
       g.fillRect(Math.round(x)-w,Math.round(y)+row,2*w+1,1);
     }
   }
+  let lastX, lastY;
   return (dx,dy)=>{
+    const x=20+Math.round(dx*9),y=14+Math.round(dy*7);
+    if (x === lastX && y === lastY) return;
+    lastX = x;
+    lastY = y;
     g.clearRect(0,0,40,40);
     oval(20,32,16,6,"#171821");oval(20,30,16,6,"#696971");
     oval(20,29,15,5,"#efefed");oval(20,29,5,2,"#96979b");
-    const x=20+Math.round(dx*9),y=14+Math.round(dy*7);
     for(let i=0;i<=16;i++){
       const f=i/16,px=Math.round(20+(x-20)*f),py=Math.round(29+(y-29)*f);
       g.fillStyle="#26242e";g.fillRect(px-3,py-1,7,3);
