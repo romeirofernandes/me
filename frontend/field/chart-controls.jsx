@@ -13,7 +13,7 @@ export function mountControls(s, guide, close) {
   )) {
     // Keep the element's own classes, such as voice-toggle, alongside the button style.
     el.className = [buttonVariants({
-      variant: el.id === "action" ? "primary" : "secondary",
+      variant: el.matches("#action, header a, .identity-done") ? "primary" : "secondary",
       size: "sm",
     }), ...el.classList].join(" ");
   }

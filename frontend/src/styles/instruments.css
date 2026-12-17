@@ -1,4 +1,4 @@
-/* Keep both games on the portfolio's charcoal controls, in any light. */
+/* Keep surfaces and secondary controls charcoal. Primary actions inherit the portfolio accent. */
 html.dark {
   --surface: #18191c;
   --btn-from: #303237;
@@ -7,9 +7,5 @@ html.dark {
   --btn-ring: #ffffff20;
   --foreground: #f5f6f8;
   --muted-foreground: #c3c5ca;
-  --primary: #26282e;
-  --primary-soft: #454850;
-  --primary-strong: #292b31;
-  --primary-foreground: #fff;
 }
 :is(button, a) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
