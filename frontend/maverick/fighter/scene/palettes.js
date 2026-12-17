@@ -70,6 +70,9 @@ MAT_SIDE.push([129,136,131],[151,108,60],[57,66,70],[101,112,101],[106,130,78])
 // Meadow blooms, runway paint, slate roof, terminal glass and wet sand.
 MAT_TOP.push([255,199,83], [255,246,215], [242,144,59], [64,92,114], [98,188,210], [213,182,137])
 MAT_SIDE.push([73,118,57], [79,124,56], [159,73,38], [43,57,77], [47,115,150], [185,147,113])
+// Terracotta in sun and shade, and the ridge tiles above plaster walls.
+MAT_TOP.push([222,101,54], [166,65,45], [255,167,87], [107,149,168], [60,92,127])
+MAT_SIDE.push([238,204,150], [171,119,87], [246,218,162], [196,209,198], [126,151,155])
 export const NMAT = MAT_TOP.length
 
 function paintJet(state, colors, out) {

@@ -5,7 +5,12 @@
 import { JET_H, JET_L } from "../jet-model.js"
 import { ENGINE_A, ENGINE_R, ENGINE_Y, NOZZLE_K, PIV_K, PIV_Y } from "./constants.js"
 import { firstSlice, sliceA, sliceB, sliceC } from "./jet-voxels.js"
+import { pack } from "./color.js"
 import { clamp } from "./math.js"
+
+const port = pack(255, 60, 50)
+const starboard = pack(48, 255, 174)
+const strobe = pack(245, 252, 255)
 
 export function createJetPainter(state, { axes, jetSize, flameLength, flameBend }) {
   const offX = new Float32Array(64)
@@ -75,6 +80,7 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
     }
     const palL = lit(-1)
     const palR = lit(1)
+    const flash = state.time % 1.6 < .08 && !j.wrecking
     let x0 = state.W
     let y0 = state.H
     let x1 = -1
@@ -188,7 +194,12 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
         if (den < 0.2) continue
         const m = S / den
         const metal = C[v] >= 49 && state.mode !== 'flight' && state.burn < .08 ? C[v]-47 : C[v]
-        const col = a < 0 ? palL[metal] : palR[metal]
+        let col = a < 0 ? palL[metal] : palR[metal]
+        // Lights live on the outer wing rails so they follow every roll.
+        if (Math.abs(A[v]) > 16) {
+          if (B[v] > -7) col = a < 0 ? port : starboard
+          else if (flash && B[v] < -9) col = strobe
+        }
         const px = state.vCx + m * (bU + a * rU + b * fU)
         const py = state.vCy - m * (bW + a * rW + b * fW + tn * V) + drop + m * (48 * broken * broken - 8 * broken)
         const k = m / m0

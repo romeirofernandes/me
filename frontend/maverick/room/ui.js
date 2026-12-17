@@ -370,11 +370,15 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
     const count = frame.others.length + 1;
     text($("room-pilots"), count + " / 8 pilots");
     text($("room-ping"), (client.ping ?? "—") + " ms");
-    $("room-ping").dataset.quality = client.ping == null ? "" : client.ping < 120 ? "good" : client.ping < 250 ? "fair" : "poor";
+    const quality = client.ping == null ? "" : client.ping < 120 ? "good" : client.ping < 250 ? "fair" : "poor";
+    const ping = $("room-ping");
+    if (ping.dataset.quality !== quality) ping.dataset.quality = quality;
     text($("score"), p.score + " takedown" + (p.score === 1 ? "" : "s"));
     const hull = $("hull");
-    hull.dataset.hp = String(p.hp);
-    hull.setAttribute("aria-label", "Hull " + p.hp + " of 3");
+    if (hull.dataset.hp !== String(p.hp)) {
+      hull.dataset.hp = String(p.hp);
+      hull.setAttribute("aria-label", "Hull " + p.hp + " of 3");
+    }
     const status = !client.ready
       ? "Reconnecting…"
       : p.downAt

@@ -1,3 +1,4 @@
+import { paintCoast } from "./coast.js";
 import { paintKoi } from "../src/components/art/scenes.js";
 import { paintBlossom } from "../src/components/art/blossoms.js";
 import { glyphs } from "./fighter/glyphs.js";
@@ -186,4 +187,5 @@ export function placeStations(material, size, startX, startY, heights) {
     petalA: 4,
     petalB: 5,
   });
+  paintCoast(material, size, heights, stations);
 }

@@ -1,3 +1,4 @@
+import { paintCoast } from "./coast.js";
 import { createScene, DEFAULT_PARAMS } from "./fighter/scene.js";
 import { mountJoystick } from "../field/joystick.js";
 import { stations } from "./stations.js";
@@ -45,7 +46,8 @@ async function loadRooms() {
         start() {
           if (scene === solo) {
             savedHold = hold;
-            arena = createScene({ ...params, intro: false, view: "chase", trails: false }, undefined, sound);
+            arena = createScene({ ...params, intro: false, view: "chase", trails: false },
+              (material, size, _x, _y, heights) => paintCoast(material, size, heights), sound);
             scene = arena;
             reset();
             setHold(false);
