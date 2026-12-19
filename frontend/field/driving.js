@@ -1,7 +1,7 @@
 import {jetContact} from "./jet-transfer.js";
 import {waveHeight} from "./waves.js";
 import {ground} from "./island.js";
-import {plotPoint,nearbySolids,resolveBody,roomPoint,landingPosts,course,winterGround} from "./places.js";
+import {plotPoint,nearbySolids,bodyBlocked,resolveBody,roomPoint,landingPosts,course,winterGround} from "./places.js";
 import {radius,travel,rotateVelocity,bearingChange} from "./planet.js";
 
 export const axles=[[-.87,1.16],[.87,1.16],[-.87,-1.11],[.87,-1.11]];
@@ -99,6 +99,42 @@ export function sweepsLandingPost(from,to){
   return false;
 }
 
+function bumperBody(car,pose,side,length){
+  const y=pose.height+.08-length*Math.sin(pose.pitch)+side*Math.sin(pose.roll);
+  return {...wheelPoint(car,side,length),y,vx:0,vz:0};
+}
+
+// A shove or a restored pose can embed several probes in the same prop.
+// Individual probes may have to cross its centre to free the chassis.
+function freeChassis(v,current,local,dt,obstructed,pads){
+  const probes=bumperProbes.map(([x,z])=>bumperBody(v,current,x,z));
+  if(!probes.some(p=>bodyBlocked(p,.38,1.65,local))){
+    // A narrow gap can trap both bumpers without any initial overlap.
+    for(const sign of [-1,1]){
+      if(!bumperProbes.some(([x,z])=>bodyBlocked(bumperBody(v,current,x,z+sign*.18),.38,1.65,local)))return;
+    }
+  }
+  const embedded=local.filter(o=>probes.some(p=>bodyBlocked(p,.38,1.65,[o])));
+  const clear=local.filter(o=>!embedded.includes(o));
+  const away=embedded.length?course(v,embedded[0]).bearing+Math.PI:v.heading+Math.PI/2;
+  for(const offset of [0,Math.PI,.65,-.65,1.25,-1.25]){
+    const next={...v},step=Math.min(.06,2*dt);
+    const turn=travel(next,step*Math.sin(away+offset),step*Math.cos(away+offset));
+    next.heading+=turn;
+    if(hitsLandingPost(v,next) || embedded.some(o=>course(next,o).distance<=course(v,o).distance))continue;
+    const pose=axleContact(next,v.clock);
+    if(pose.height-current.height>.15)continue;
+    const blocked=bumperProbes.some(([x,z])=>{
+      const p=bumperBody(next,pose,x,z);
+      return bodyBlocked(p,.38,1.65,clear)||pads.some(pad=>jetContact(p,pad,.38))||obstructed?.(p);
+    });
+    if(blocked)continue;
+    Object.assign(v,{x:next.x,z:next.z,heading:next.heading,speed:0,vx:0,vz:0,turnRate:0,spin:0});
+    suspension(v,pose,dt);
+    return turn;
+  }
+}
+
 export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
   v.clock=time??((v.clock||0)+dt);
   v.braking=!!brake||gas*v.speed<-.15;
@@ -136,9 +172,7 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
   for(const [side,length] of bumperProbes){
     if(blocked)break;
     function intrusion(car,pose){
-      const p=wheelPoint(car,side,length);
-      const y=pose.height+.08-length*Math.sin(pose.pitch)+side*Math.sin(pose.roll);
-      const body={...p,y,vx:0,vz:0};
+      const body=bumperBody(car,pose,side,length),p={x:body.x,z:body.z};
       const {wall}=resolveBody(body,.38,1.65,local);
       if(car===next && wall)material=wall.material??"wood";
       for(const pad of pads)if(jetContact(body,pad,.38) && car===next)material="metal";
@@ -153,6 +187,10 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
     blocked=depth===Infinity || (depth>.0001 && depth>intrusion(v,current)+1e-6);
   }
   if(blocked){
+    if(!brake && Math.abs(gas)>.1 && Math.abs(speed)<.5){
+      const turn=freeChassis(v,current,local,dt,obstructed,pads);
+      if(turn!==undefined)return turn;
+    }
     // An inelastic bounce off whatever stopped the car. The hit speed drives the crash sound.
     suspension(v,current,dt);
     const hit=Math.abs(speed);
@@ -160,7 +198,10 @@ export function drive(v,gas,turn,brake,dt,obstructed,time,pads=[]){
       v.impact=hit;
       v.impactMaterial=material;
     }
-    v.speed=-.18*speed;v.vx=v.speed*sn;v.vz=v.speed*cs;v.turnRate=v.spin=0;v.throttle*=.3;
+    v.speed=-.18*speed;v.vx=v.speed*sn;v.vz=v.speed*cs;v.turnRate=v.spin=0;
+    // Gravity can push the car into a wall while the driver is backing
+    // uphill. Cutting opposing throttle every tick makes escape impossible.
+    if(brake || !gas || gas*speed>0)v.throttle*=.3;
     return 0;
   }
   Object.assign(v,{x:next.x,z:next.z,heading:next.heading,vx:next.vx,vz:next.vz,speed});

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createFleet} from "./fleet.js";
 import {grove} from "./landscape.js";
 import {bodyBlocked,course,houses,obstacle,plotPoint,resolveBody,roomPoint,solids} from "./places.js";
-import {drive,wheelPoint} from "./driving.js";
+import {drive,parkJeep,wheelPoint} from "./driving.js";
 import {startVehicleStep} from "./actions.js";
 import {hullDepth} from "./rowing.js";
 import {radius} from "./planet.js";
@@ -94,5 +94,44 @@ test("a bumper hit keeps the surface sound through collision resolution",t=>{
     assert.ok(v.impact>8);
     assert.equal(v.impactMaterial,material);
     solids.pop();
+  }
+});
+
+import {cape} from "./lighthouse.js";
+import {ground} from "./island.js";
+
+test("the Coast Runner can back uphill after parking against the lighthouse",t=>{
+  scene(t);
+  const width=2.7/(1+ground(cape.x,cape.z)/radius);
+  obstacle(cape.x,cape.z,0,width,width,20,undefined,"stone");
+  const car=createFleet().coast,angle=.9*Math.PI;
+  Object.assign(car,plotPoint(cape,5*Math.sin(angle),5*Math.cos(angle)));
+  car.heading=course(car,cape).bearing+.28;
+  parkJeep(car);
+  for(let i=0;i<120;i++)drive(car,1,0,false,1/60);
+  assert.equal(car.impactMaterial,"stone");
+  parkJeep(car);
+  drive(car,0,0,true,1/60);
+  assert.ok(car.pitch>.35);
+  for(const steer of [-1,0,1]){
+    const v={...car};
+    for(let i=0;i<90;i++)drive(v,-1,steer,false,1/60);
+    assert.ok(course(v,cape).distance>course(car,cape).distance+1);
+  }
+});
+
+test("a restored car caught in the cape grove clears the trunk under power",t=>{
+  scene(t);
+  const trees=grove();
+  t.after(()=>trees.geometry.dispose());
+  for(const angle of [69*Math.PI/60,73*Math.PI/60]){
+    const car=createFleet().coast;
+    Object.assign(car,plotPoint(cape,5*Math.sin(angle),5*Math.cos(angle)));
+    car.heading=course(car,cape).bearing+.28;
+    parkJeep(car);
+    const start={...car};
+    for(let i=0;i<120;i++)drive(car,1,0,false,1/60);
+    for(let i=0;i<120;i++)drive(car,-1,-1,false,1/60);
+    assert.ok(course(car,start).distance>1);
   }
 });
