@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
  * a 2px band in the brand colour, a hairline highlight inside it and a soft
  * gloss across the top sit over it.
  */
-export function LogoBox({ src, tone = "var(--btn-offset)", padded = false, className }) {
+export function LogoBox({ src, tone = "var(--btn-offset)", padded = false }) {
   return (
     <span
-      className={cn("relative block size-8 shrink-0 overflow-hidden rounded-md bg-white shadow-md shadow-black/15", className)}
+      className="relative block size-8 shrink-0 overflow-hidden rounded-md bg-white shadow-md shadow-black/15"
       style={{ "--logo-tone": tone }}
     >
       <img

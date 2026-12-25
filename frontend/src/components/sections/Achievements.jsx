@@ -35,7 +35,6 @@ function Win({ win, onZoom }) {
       <button
         type="button"
         onClick={() => onZoom(win)}
-        data-sound={null}
         className="group mt-4 block w-full cursor-zoom-in overflow-hidden rounded-xl text-left"
         aria-label={`View photo from ${win.name}`}
       >
@@ -73,10 +72,10 @@ export function Achievements() {
   const [zoomed, setZoomed] = useState(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const closeZoom = useCallback(() => setZoomOpen(false), []);
-  const zoom = useCallback((win) => {
+  function zoom(win) {
     setZoomed(win);
     setZoomOpen(true);
-  }, []);
+  }
 
   return (
     <Section id="achievements" label="Hackathons" title="6x Hackathon Winner.">

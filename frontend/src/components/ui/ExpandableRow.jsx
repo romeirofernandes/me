@@ -33,14 +33,10 @@ export function ExpandableRow({ open, onToggle, leading, title, meta, trailing, 
           >
             {title}
           </span>
-          {meta && (
-            <>
-              <span aria-hidden="true" className="hidden size-1 shrink-0 rounded-full bg-line-strong sm:block" />
-              <span className="truncate text-sm text-muted-foreground">{meta}</span>
-            </>
-          )}
+          <span aria-hidden="true" className="hidden size-1 shrink-0 rounded-full bg-line-strong sm:block" />
+          <span className="truncate text-sm text-muted-foreground">{meta}</span>
         </span>
-        {trailing && <span className="hidden shrink-0 font-mono text-xs text-faint-foreground tabular-nums sm:block">{trailing}</span>}
+        <span className="hidden shrink-0 font-mono text-xs text-faint-foreground tabular-nums sm:block">{trailing}</span>
         <HugeiconsIcon
           icon={ArrowDown01Icon}
           size={16}

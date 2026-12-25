@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useLayoutEffect, useRef,
 import { AnimatePresence, m as Motion } from "motion/react";
 import { TextMorph } from "torph/react";
 import { SPRING_LAYOUT } from "@/vendor/beui/ease";
-import { cn } from "@/lib/utils";
 
 /* One tooltip shared by a group of items. It doesn't close and reopen as the
    pointer moves along the row: the bubble glides over to the next item and
@@ -17,7 +16,7 @@ const PAD_X = 8;
 
 const Ctx = createContext(null);
 
-export function TooltipGroup({ children, className }) {
+export function TooltipGroup({ children }) {
   const root = useRef(null);
   const timer = useRef(0);
   const [tip, setTip] = useState(null); // { label, x, y } relative to the group
@@ -39,7 +38,7 @@ export function TooltipGroup({ children, className }) {
 
   return (
     <Ctx.Provider value={actions}>
-      <div ref={root} className={cn("relative", className)}>
+      <div ref={root} className="relative">
         {children}
         <AnimatePresence>
           {tip && (
@@ -91,7 +90,6 @@ function Bubble({ label }) {
 /** Props for an item in a TooltipGroup: spread them onto the element the tooltip points at. */
 export function useTooltip(label) {
   const ctx = useContext(Ctx);
-  if (!ctx) return {};
   const on = (e) => ctx.show(e.currentTarget, label);
   return {
     onPointerEnter: on,

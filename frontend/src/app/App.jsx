@@ -25,8 +25,6 @@ export default function App() {
     }
   }, []);
 
-  if (window.location.pathname !== "/") return null;
-
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={loadMotionFeatures} strict>

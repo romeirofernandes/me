@@ -5,7 +5,7 @@ import { EASE_OUT, blurIn } from "@/lib/motion";
  * Blur-reveals its children the first time they scroll into view.
  * Nested <Reveal.Item>s stagger in one after another.
  */
-export function Reveal({ as = "div", delay = 0, stagger = 0.06, amount = 0.25, className, children, ...props }) {
+export function Reveal({ as = "div", delay = 0, className, children, ...props }) {
   const reduced = useReducedMotion();
   const Component = m[as];
   return (
@@ -13,12 +13,12 @@ export function Reveal({ as = "div", delay = 0, stagger = 0.06, amount = 0.25, c
       className={className}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount }}
+      viewport={{ once: true, amount: 0.25 }}
       variants={{
         ...blurIn(reduced),
         visible: {
           ...blurIn(reduced).visible,
-          transition: { duration: 0.6, ease: EASE_OUT, delay, staggerChildren: stagger, delayChildren: delay },
+          transition: { duration: 0.6, ease: EASE_OUT, delay, staggerChildren: 0.06, delayChildren: delay },
         },
       }}
       {...props}
@@ -46,15 +46,15 @@ function RevealItem({ as = "div", className, children, ...props }) {
 }
 
 /** A container that only orchestrates; it does not fade itself. */
-function RevealGroup({ as = "div", delay = 0, stagger = 0.06, amount = 0.2, className, children, ...props }) {
+function RevealGroup({ as = "div", stagger = 0.06, className, children, ...props }) {
   const Component = m[as];
   return (
     <Component
       className={className}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount }}
-      variants={{ hidden: {}, visible: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
+      viewport={{ once: true, amount: 0.2 }}
+      variants={{ hidden: {}, visible: { transition: { staggerChildren: stagger } } }}
       {...props}
     >
       {children}

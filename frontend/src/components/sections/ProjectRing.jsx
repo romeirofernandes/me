@@ -193,7 +193,7 @@ export function ProjectRing({ projects, github }) {
   };
   // a drag that ends over a card shouldn't also click it
   const swallowClick = (ev) => {
-    if (drag.current.moved) {
+    if (drag.current.moved && ev.detail !== 0) {
       ev.preventDefault();
       ev.stopPropagation();
       drag.current.moved = false;
@@ -220,6 +220,7 @@ export function ProjectRing({ projects, github }) {
     >
       <div
         className="relative cursor-grab touch-pan-y select-none overflow-x-clip py-6 outline-none active:cursor-grabbing focus-visible:rounded-[24px] focus-visible:ring-1 focus-visible:ring-primary/40"
+        onPointerDownCapture={() => { drag.current.moved = false; }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

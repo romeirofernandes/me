@@ -5,11 +5,10 @@ import { Reveal } from "@/components/ui/Reveal";
  * A list of <ExpandableRow>s. The hover background glides between rows
  * (beui.dev shared layout background) and the rows blur in on scroll.
  */
-export function RowList({ stagger = 0.05, children }) {
+export function RowList({ children }) {
   return (
-    <Reveal.Group stagger={stagger}>
+    <Reveal.Group stagger={0.05}>
       <SharedLayoutBg
-        as="ul"
         inset={10}
         className="gap-1"
         // The hover pill is a mouse affordance: on touch screens a tap counts

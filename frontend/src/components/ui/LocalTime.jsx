@@ -5,14 +5,6 @@ import { getStatus } from "@/content/profile";
 
 const SLOT = { direction: "up" };
 
-// Minutes between my time zone and the visitor's.
-function offsetFrom(timeZone) {
-  const now = new Date();
-  const mine = new Date(now.toLocaleString("en-US", { timeZone }));
-  const theirs = new Date(now.toLocaleString("en-US"));
-  return Math.round((mine - theirs) / 60000);
-}
-
 function formatGap(minutes) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -32,7 +24,7 @@ function bombayNow(timeZone) {
 
 export function LocalTime({ timeZone }) {
   const [now, setNow] = useState(() => bombayNow(timeZone));
-  const [offset] = useState(() => offsetFrom(timeZone));
+  const [offset] = useState(() => Math.round((now.getTime() - Date.now()) / 60000));
 
   useEffect(() => {
     let interval;

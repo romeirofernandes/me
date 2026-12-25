@@ -1,15 +1,9 @@
 import { m as Motion, useInView, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { NARROW_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 
-export default function Signature({
-  text = "Signature",
-  color = "#fff",
-  duration = 1.5,
-  delay = 0,
-  className = "",
-}) {
+export default function Signature({ text, color, duration }) {
   const [iteration, setIteration] = useState(0);
   const ref = useRef(null);
   const visible = useInView(ref);
@@ -25,15 +19,13 @@ export default function Signature({
     return () => window.clearInterval(interval);
   }, [visible, reducedMotion]);
 
-  const { width, height, y } = useMemo(() => {
-    // Lastoria runs wide, so leave plenty of room or the flourishes clip.
-    const w = Math.max(text.length * fontSize * 1.15, 220);
-    const h = fontSize * 3.2;
-    return { width: w, height: h, y: h * 0.68 };
-  }, [text, fontSize]);
+  // Lastoria runs wide, so leave plenty of room or the flourishes clip.
+  const width = Math.max(text.length * fontSize * 1.15, 220);
+  const height = fontSize * 3.2;
+  const y = height * 0.68;
 
   return (
-    <div ref={ref} style={{ minHeight: height }} className={`flex w-full justify-center ${className}`}>
+    <div ref={ref} style={{ minHeight: height }} className="flex w-full justify-center">
       {visible && <svg
         width="100%"
         height={height}
@@ -58,7 +50,7 @@ export default function Signature({
           strokeLinejoin="round"
           initial={!reducedMotion && { strokeDasharray: 1600, strokeDashoffset: 1600, opacity: 1 }}
           animate={{ strokeDashoffset: 0, opacity: 1 }}
-          transition={{ duration, delay, ease: "easeInOut" }}
+          transition={{ duration, ease: "easeInOut" }}
         >
           {text}
         </Motion.text>
@@ -73,7 +65,7 @@ export default function Signature({
           fill={color}
           initial={!reducedMotion && { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.45, delay: delay + duration * 0.48, ease: "easeOut" }}
+          transition={{ duration: 0.45, delay: duration * 0.48, ease: "easeOut" }}
         >
           {text}
         </Motion.text>

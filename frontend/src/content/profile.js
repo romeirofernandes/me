@@ -1,6 +1,5 @@
 export const profile = {
   name: "Romeiro Fernandes",
-  handle: "@theromeirofern",
   avatar: "/pfp.webp",
   role: "21, Computer Engineer",
   location: "Bombay, India",
