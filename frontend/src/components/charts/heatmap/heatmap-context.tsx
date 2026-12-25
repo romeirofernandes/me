@@ -1,7 +1,5 @@
 "use client";
 
-import type { ScaleLinear, ScaleTime } from "d3-scale";
-import type { Transition } from "motion/react";
 import {
   createContext,
   type Dispatch,
@@ -17,19 +15,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import type { Margin } from "../chart-context";
-import type { ChartPhase, ChartStatus } from "../chart-phase";
-import {
-  HEATMAP_DEFAULT_LEVEL_COLORS,
-  type HeatmapLevelStyles,
-} from "./heatmap-colors";
-import type {
-  HeatmapSeparatorLayout,
-  HeatmapWeekStartDay,
-} from "./heatmap-utils";
-
-type HeatmapTimeScale = ScaleTime<number, number>;
-type HeatmapLinearScale = ScaleLinear<number, number>;
-
+import type { HeatmapLevelStyles } from "./heatmap-colors";
 export interface HeatmapBin {
   count: number;
   bin: number;
@@ -65,43 +51,18 @@ export interface HeatmapContextValue {
   data: HeatmapColumn[];
   width: number;
   height: number;
-  innerWidth: number;
-  innerHeight: number;
   margin: Margin;
   binWidth: number;
   binHeight: number;
   gap: number;
-  weekStartDay: HeatmapWeekStartDay;
   xScale: (columnIndex: number) => number;
   yScale: (rowIndex: number) => number;
-  separatorLayout: HeatmapSeparatorLayout | null;
-  timeXScale: HeatmapTimeScale;
-  brushYScale: HeatmapLinearScale;
-  isReady: boolean;
-  colorScale: (count: number | null | undefined) => string;
-  fillScale: (count: number | null | undefined) => string;
   levelStyles: HeatmapLevelStyles;
   containerRef: RefObject<HTMLDivElement | null>;
-  chartStatus: ChartStatus;
-  chartPhase: ChartPhase;
-  isLoaded: boolean;
-  revealEpoch: number;
+  revealing: boolean;
   animationDuration: number;
-  enterTransition?: Transition;
-  enterStaggerScale: number;
-  animateCells: boolean;
-  loadingOpacity: number;
-  showLoadingCells: boolean;
-  loadingCellMaxOpacity: number;
-  loadingCellRandomness: number;
-  revealMode: HeatmapRevealMode;
-  loadingLabel?: string;
-  showLoadingLabel: boolean;
+  reducedMotion: boolean;
 }
-
-/** How cells transition into view after loading or on first mount. */
-export type HeatmapRevealMode = "enter" | "fromLoading" | null;
-
 const HeatmapContext = createContext<HeatmapContextValue | null>(null);
 const HeatmapInteractionContext =
   createContext<HeatmapInteractionContextValue | null>(null);
@@ -116,10 +77,10 @@ export function HeatmapInteractionProvider({
     row: number;
   } | null>(null);
   const [hoveredLegendLevel, setHoveredLegendLevel] = useState<number | null>(
-    null
+    null,
   );
   const [tooltipData, setTooltipData] = useState<HeatmapTooltipData | null>(
-    null
+    null,
   );
 
   const clearInteraction = useCallback(() => {
@@ -138,7 +99,7 @@ export function HeatmapInteractionProvider({
       setTooltipData,
       clearInteraction,
     }),
-    [clearInteraction, hoveredCell, hoveredLegendLevel, tooltipData]
+    [clearInteraction, hoveredCell, hoveredLegendLevel, tooltipData],
   );
 
   return (
@@ -172,14 +133,10 @@ export function useHeatmapInteraction(): HeatmapInteractionContextValue {
   const context = useContext(HeatmapInteractionContext);
   if (!context) {
     throw new Error(
-      "useHeatmapInteraction must be used within a HeatmapInteractionProvider"
+      "useHeatmapInteraction must be used within a HeatmapInteractionProvider",
     );
   }
   return context;
-}
-
-export function useHeatmapInteractionOptional(): HeatmapInteractionContextValue | null {
-  return useContext(HeatmapInteractionContext);
 }
 
 /** Clears hover state when the pointer leaves chart + legend. */
@@ -198,7 +155,10 @@ export function HeatmapInteractionBoundary({
     if (!active) return;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !boundaryRef.current?.contains(event.target)) {
+      if (
+        event.target instanceof Node &&
+        !boundaryRef.current?.contains(event.target)
+      ) {
         clearInteraction();
       }
     };
@@ -218,21 +178,3 @@ export function HeatmapInteractionBoundary({
     </div>
   );
 }
-
-/** Nests a provider only when one is not already present upstream. */
-export function HeatmapInteractionRoot({ children }: { children: ReactNode }) {
-  const existing = useContext(HeatmapInteractionContext);
-  if (existing) {
-    return children;
-  }
-  return <HeatmapInteractionProvider>{children}</HeatmapInteractionProvider>;
-}
-
-/** @deprecated Use {@link HEATMAP_DEFAULT_LEVEL_COLORS} */
-export const heatmapCssVars = {
-  empty: HEATMAP_DEFAULT_LEVEL_COLORS[0],
-  level1: HEATMAP_DEFAULT_LEVEL_COLORS[1],
-  level2: HEATMAP_DEFAULT_LEVEL_COLORS[2],
-  level3: HEATMAP_DEFAULT_LEVEL_COLORS[3],
-  level4: HEATMAP_DEFAULT_LEVEL_COLORS[4],
-} as const;

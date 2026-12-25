@@ -1,28 +1,12 @@
-"use client";
-
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useMemo } from "react";
+import { useChartPortalContainer } from "../chart-context";
 import { createPortal } from "react-dom";
-import { cn } from "@/lib/utils";
 import { useHeatmap } from "./heatmap-context";
 import { getHeatmapColumnMonthAnchor } from "./heatmap-utils";
-
-export interface HeatmapXAxisProps {
-  /** Additional class name for labels */
-  className?: string;
-}
-
 const monthFmt = new Intl.DateTimeFormat("en-US", { month: "short" });
-
-export const HeatmapXAxis = memo(function HeatmapXAxis({
-  className,
-}: HeatmapXAxisProps) {
+export const HeatmapXAxis = memo(function HeatmapXAxis() {
   const { containerRef, data, margin, width, xScale } = useHeatmap();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  const container = useChartPortalContainer(containerRef);
   const labels = useMemo(() => {
     const ticks: { label: string; x: number; key: string }[] = [];
     let lastMonthKey = "";
@@ -59,12 +43,7 @@ export const HeatmapXAxis = memo(function HeatmapXAxis({
 
     return ticks;
   }, [data, margin.left, width, xScale]);
-
-  const container = containerRef.current;
-  if (!(mounted && container)) {
-    return null;
-  }
-
+  if (!container) return null;
   return createPortal(
     labels.map((tick) => (
       <div
@@ -78,20 +57,13 @@ export const HeatmapXAxis = memo(function HeatmapXAxis({
           justifyContent: "flex-start",
         }}
       >
-        <span
-          className={cn(
-            "whitespace-nowrap text-chart-label text-xs",
-            className
-          )}
-        >
+        <span className="whitespace-nowrap text-chart-label text-xs">
           {tick.label}
         </span>
       </div>
     )),
-    container
+    container,
   );
 });
 
 HeatmapXAxis.displayName = "HeatmapXAxis";
-
-export default HeatmapXAxis;

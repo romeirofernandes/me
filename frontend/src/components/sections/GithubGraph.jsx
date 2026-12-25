@@ -31,33 +31,30 @@ export default function GithubGraph({ data }) {
   );
 
   return (
-    <div>
-      <HeatmapInteractionProvider>
-        <HeatmapInteractionBoundary>
-          <HeatmapChart
-            data={weeks}
-            layout="fluid"
-            margin={narrow ? NARROW_MARGIN : MARGIN}
-            gap={narrow ? 2 : 3}
-            levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES}
-            animationDuration={450}
-          >
-            <HeatmapCells inactiveOpacity={0.72} />
-            <HeatmapXAxis />
-            <HeatmapYAxis labelFormat={narrow ? "initial" : "full"} />
-            <HeatmapTooltip
-              className="w-max"
-              damping={narrow ? 0 : undefined}
-              formatLabel={formatLabel}
-              panelStyle={TOOLTIP_STYLE}
-            />
-          </HeatmapChart>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-            <p className="font-mono tabular-nums text-muted-foreground">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
-            <HeatmapLegend className="ml-auto w-auto" levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} inactiveOpacity={0.6} />
-          </div>
-        </HeatmapInteractionBoundary>
-      </HeatmapInteractionProvider>
-    </div>
+    <HeatmapInteractionProvider>
+      <HeatmapInteractionBoundary>
+        <HeatmapChart
+          data={weeks}
+          margin={narrow ? NARROW_MARGIN : MARGIN}
+          gap={narrow ? 2 : 3}
+          levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES}
+          animationDuration={450}
+        >
+          <HeatmapCells inactiveOpacity={0.72} />
+          <HeatmapXAxis />
+          <HeatmapYAxis labelFormat={narrow ? "initial" : "full"} />
+          <HeatmapTooltip
+            className="w-max"
+            damping={narrow ? 0 : undefined}
+            formatLabel={formatLabel}
+            panelStyle={TOOLTIP_STYLE}
+          />
+        </HeatmapChart>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+          <p className="font-mono tabular-nums text-muted-foreground">{TOTAL_FORMAT.format(data.total)} contributions in {data.year}</p>
+          <HeatmapLegend className="ml-auto w-auto" levelStyles={HEATMAP_DEFAULT_LEVEL_STYLES} inactiveOpacity={0.6} />
+        </div>
+      </HeatmapInteractionBoundary>
+    </HeatmapInteractionProvider>
   );
 }

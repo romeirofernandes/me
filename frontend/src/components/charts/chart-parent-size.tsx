@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from "react";
-
-/** `useLayoutEffect` in the browser, `useEffect` on the server (no SSR warning). */
-export const useIsomorphicLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
+import { type RefObject, useLayoutEffect, useState } from "react";
 
 export interface ElementSize {
   width: number;
@@ -37,16 +28,18 @@ function readElementSize(element: HTMLElement): ElementSize {
  * size in each interval so the chart catches up when the drag ends. */
 export function useElementSize<T extends HTMLElement>(
   ref: RefObject<T | null>,
-  interval: number
+  interval: number,
 ): ElementSize {
   const [size, setSize] = useState(ZERO_SIZE);
 
-  useIsomorphicLayoutEffect(() => {
+  useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
 
     function apply(next: ElementSize) {
-      setSize(prev => prev.width === next.width && prev.height === next.height ? prev : next);
+      setSize((prev) =>
+        prev.width === next.width && prev.height === next.height ? prev : next,
+      );
     }
     apply(readElementSize(element));
     if (typeof ResizeObserver === "undefined") return;
