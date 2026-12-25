@@ -1,60 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { posts } from "@/lib/posts";
-import { subscribers } from "@/lib/newsletter";
+import { request } from "@/lib/newsletter";
 import { useTitle } from "@/lib/useTitle";
-import { cn } from "@/lib/utils";
 
-// Emails every subscriber about a post. The bundle only holds a hash of the
-// password (see vite.config.js), and this gate only keeps casual visitors out.
-const PASSWORD_HASH = __ADMIN_HASH__;
-const ENDPOINT = "https://y.theromeirofernandes.workers.dev/api/mail-blog-update";
-const SESSION = "admin_auth";
 const SITE = "https://blog.romeiro.dev";
 
 const field = "h-9 w-full rounded-[4px] border border-line bg-paper px-3 text-[0.95rem] outline-none transition-colors placeholder:text-faint focus:border-accent";
-const button = "label h-9 rounded-[4px] border border-ink px-4 text-ink transition-[transform,background-color,color] duration-150 hover:bg-ink hover:text-paper active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
+const button = "label h-9 rounded-[4px] border border-ink px-4 text-ink transition-[scale,background-color,color] duration-150 hover:bg-ink hover:text-paper active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
 
 export default function SendMail() {
   useTitle("send email");
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem(SESSION) === "true");
-  return <PageShell>{authed ? <Composer onLogout={() => (sessionStorage.removeItem(SESSION), setAuthed(false))} /> : <Login onLogin={() => (sessionStorage.setItem(SESSION, "true"), setAuthed(true))} />}</PageShell>;
-}
-
-async function sha256(text) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function Login({ onLogin }) {
-  const [password, setPassword] = useState("");
-  const [wrong, setWrong] = useState(false);
-  return (
-    <form
-      className="mx-auto flex max-w-xs flex-col gap-3 py-32"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (PASSWORD_HASH && (await sha256(password)) === PASSWORD_HASH) onLogin();
-        else setWrong(true);
-      }}
-    >
-      <h1 className="label text-center text-ink">admin</h1>
-      <input type="password" value={password} onChange={(e) => (setPassword(e.target.value), setWrong(false))} placeholder="password" aria-label="password" className={field} />
-      {wrong && <p className="label text-center text-muted">wrong password</p>}
-      <button type="submit" className={button}>enter</button>
-    </form>
-  );
-}
-
-function Composer({ onLogout }) {
-  const [emails, setEmails] = useState([]);
+  const [token, setToken] = useState("");
   const [form, setForm] = useState({ title: "", excerpt: "", url: "" });
-  const [status, setStatus] = useState(null); // sending | sent | failed
-  const busy = useRef(false);
-
-  useEffect(() => {
-    subscribers().then(setEmails).catch(() => setEmails([]));
-  }, []);
+  const [status, setStatus] = useState(null);
 
   const pick = (slug) => {
     const post = posts.find((p) => p.slug === slug);
@@ -63,39 +22,21 @@ function Composer({ onLogout }) {
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   async function send() {
-    if (busy.current) return;
-    busy.current = true;
     setStatus("sending");
     try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emails: emails.map((e) => e.email), blog: form }),
-      });
-      setStatus(res.ok ? "sent" : "failed");
+      const { sent, failed } = await request("mail-blog-update", { blog: form }, token);
+      setStatus(sent || failed ? sent + " sent, " + failed + " failed." : "no subscribers.");
+      setToken("");
     } catch {
-      setStatus("failed");
-    } finally {
-      busy.current = false;
+      setStatus("could not confirm delivery. check before retrying.");
     }
   }
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-10 py-14 lg:grid-cols-[1fr_1.3fr]">
-      <section>
-        <div className="flex items-baseline justify-between border-b border-ink pb-2">
-          <h1 className="text-lg">subscribers.</h1>
-          <span className="label text-faint">{emails.length}</span>
-        </div>
-        <ul className="mt-3 max-h-72 overflow-y-auto font-mono text-[0.8rem] text-muted">
-          {emails.map((e) => <li key={e.id} className="py-0.5">{e.email}</li>)}
-          {emails.length === 0 && <li className="label text-faint">no subscribers yet</li>}
-        </ul>
-        <button onClick={onLogout} className="label link-draw mt-6 text-muted">log out</button>
-      </section>
-
-      <section className="flex flex-col gap-3">
+    <PageShell>
+      <section className="mx-auto flex max-w-xl flex-col gap-3 py-14">
         <div className="border-b border-ink pb-2"><h2 className="text-lg">compose.</h2></div>
+        <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} placeholder="admin token" aria-label="admin token" className={field} />
         <select onChange={(e) => pick(e.target.value)} defaultValue="" className={field} aria-label="prefill from a post">
           <option value="" disabled>prefill from a post…</option>
           {posts.map((p) => <option key={p.slug} value={p.slug}>{p.title}</option>)}
@@ -113,14 +54,14 @@ function Composer({ onLogout }) {
         </div>
 
         <div className="flex items-center gap-4">
-          <button onClick={send} disabled={!form.title || !form.url || !emails.length || status === "sending"} className={button}>
-            {status === "sending" ? "sending…" : `send to ${emails.length}`}
+          <button onClick={send} disabled={!form.title || !form.url || !token || status === "sending"} className={button}>
+            {status === "sending" ? "sending…" : "send to all subscribers"}
           </button>
           {status && status !== "sending" && (
-            <p className={cn("label", status === "sent" ? "text-accent" : "text-muted")}>{status === "sent" ? "sent." : "that didn't go through."}</p>
+            <p role="status" className="label text-muted">{status}</p>
           )}
         </div>
       </section>
-    </div>
+    </PageShell>
   );
 }

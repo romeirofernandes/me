@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { LINKS } from "@/content/links";
 import { Link } from "react-router-dom";
 import { PageShell } from "@/components/layout/PageShell";
 import { unsubscribe } from "@/lib/newsletter";
 import { useTitle } from "@/lib/useTitle";
 
 const COPY = {
+  confirm: ["unsubscribe?", "confirm to stop receiving newsletter emails."],
   working: ["one sec…", "taking you off the list."],
   removed: ["you're unsubscribed.", "no more emails from me. sad to see you go, but no hard feelings :)"],
   missing: ["that link doesn't work.", "it's invalid or you've already unsubscribed."],
@@ -13,13 +15,17 @@ const COPY = {
 
 export default function Unsubscribe() {
   useTitle("unsubscribe");
-  const [status, setStatus] = useState("working");
+  const token = location.hash.slice(1);
+  const [status, setStatus] = useState(token ? "confirm" : "missing");
 
-  useEffect(() => {
-    const email = new URLSearchParams(location.search).get("email");
-    if (!email) return setStatus("missing");
-    unsubscribe(email).then(setStatus, () => setStatus("error"));
-  }, []);
+  async function confirm() {
+    setStatus("working");
+    try {
+      setStatus(await unsubscribe(token));
+    } catch {
+      setStatus("error");
+    }
+  }
 
   const [title, body] = COPY[status];
   return (
@@ -28,6 +34,8 @@ export default function Unsubscribe() {
         <p className="label text-accent">newsletter</p>
         <h1 className="mt-4 text-3xl text-ink">{title}</h1>
         <p className="mt-3 text-muted">{body}</p>
+        {status === "confirm" && <button className="block mx-auto mt-6 underline" onClick={confirm}>unsubscribe</button>}
+        {status === "missing" && <p className="mt-4">old link? <a className="underline" href={LINKS.twitter}>message me for removal</a></p>}
         <Link to="/" className="label link-draw mt-8 inline-block text-ink">
           ← back to the index
         </Link>

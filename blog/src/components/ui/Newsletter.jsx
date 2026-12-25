@@ -78,10 +78,10 @@ function Form({ email, state, change, submit, className }) {
 }
 
 /** The sign-up form that sits in the footer. */
-export function NewsletterInline({ className }) {
+export function NewsletterInline() {
   const form = useSubscribe();
   return (
-    <section className={className} aria-labelledby="newsletter-inline-title">
+    <section aria-labelledby="newsletter-inline-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
         <p id="newsletter-inline-title" className="sr-only">
           newsletter

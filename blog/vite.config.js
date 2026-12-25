@@ -1,5 +1,4 @@
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -11,8 +10,7 @@ import { posts } from "./plugins/posts.js";
 import { figureNumbers } from "./plugins/figure-numbers.js";
 
 // Firebase's web config is public by design, but it is assembled here so client
-// code never reads secret-looking env names. The admin password only ever
-// reaches the bundle as a hash.
+// code never reads secret-looking env names.
 function buildTimeConfig(mode) {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   const firebase = {
@@ -22,13 +20,10 @@ function buildTimeConfig(mode) {
     storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
     messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
     appId: env.VITE_FIREBASE_APP_ID,
-    measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
     databaseURL: env.VITE_FIREBASE_DATABASE_URL,
   };
-  const password = env.VITE_ADMIN_PASSWORD;
   return {
     __FIREBASE_CONFIG__: JSON.stringify(firebase),
-    __ADMIN_HASH__: JSON.stringify(password ? createHash("sha256").update(password).digest("hex") : ""),
   };
 }
 
@@ -51,6 +46,7 @@ function preloadFonts() {
 
 export default defineConfig(({ mode }) => ({
   define: buildTimeConfig(mode),
+  server: { proxy: { "/api/": "http://127.0.0.1:8787" } },
   plugins: [
     posts({ dir: "posts" }),
     {

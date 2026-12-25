@@ -1,29 +1,17 @@
-// Subscribers live in firestore at newsletter_subscribers. Firebase loads on demand.
-const firestore = () => import("./firebase");
-const COLLECTION = "newsletter_subscribers";
+const API = location.origin === "https://blog.romeiro.dev" ? "https://y.theromeirofernandes.workers.dev/api/" : "/api/";
 
-export const isEmail = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
+export const isEmail = (value) => /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value) && value.length <= 254;
 
-/** Resolves to "subscribed" or "already". */
-export async function subscribe(email) {
-  const { db, collection, query, where, getDocs, addDoc, serverTimestamp } = await firestore();
-  const existing = await getDocs(query(collection(db, COLLECTION), where("email", "==", email)));
-  if (!existing.empty) return "already";
-  await addDoc(collection(db, COLLECTION), { email, subscribedAt: serverTimestamp() });
-  return "subscribed";
+export async function request(path, data, token) {
+  const response = await fetch(API + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+    body: JSON.stringify(data),
+  });
+  const result = await response.json();
+  if (!response.ok && !result.failed) throw new Error("Newsletter request failed");
+  return result;
 }
 
-/** Resolves to "removed" or "missing". */
-export async function unsubscribe(email) {
-  const { db, collection, query, where, getDocs, deleteDoc } = await firestore();
-  const found = await getDocs(query(collection(db, COLLECTION), where("email", "==", email)));
-  if (found.empty) return "missing";
-  await Promise.all(found.docs.map((entry) => deleteDoc(entry.ref)));
-  return "removed";
-}
-
-export async function subscribers() {
-  const { db, collection, getDocs } = await firestore();
-  const snapshot = await getDocs(collection(db, COLLECTION));
-  return snapshot.docs.map((entry) => ({ id: entry.id, email: entry.data().email }));
-}
+export const subscribe = async (email) => (await request("subscribe", { email })).status;
+export const unsubscribe = async (token) => (await request("unsubscribe", { token })).status;
