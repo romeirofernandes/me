@@ -8,11 +8,11 @@ import { CursorTag } from "./CursorTag";
 import { cn } from "@/lib/utils";
 
 /** Header button: turn other readers' cursors on or off, and name your own. */
-export function CursorControl({ className, align = "right" }) {
+export function CursorControl({ align = "right" }) {
   const { enabled, name } = useCursorPrefs();
   const [open, setOpen] = useState(false);
   const root = useRef(null);
-  useHotkey("c", () => setCursorsEnabled(!enabled));
+  useHotkey("c", () => root.current?.getClientRects().length && setCursorsEnabled(!enabled));
 
   useEffect(() => {
     if (!open) return;
@@ -27,7 +27,7 @@ export function CursorControl({ className, align = "right" }) {
   }, [open]);
 
   return (
-    <div ref={root} className={cn("relative hidden [@media(pointer:fine)]:block", className)}>
+    <div ref={root} className="relative hidden [@media(pointer:fine)]:block">
       <Tooltip label={<>{enabled ? "hide cursors" : "show cursors"} <Kbd>c</Kbd></>} open={!open}>
         <button
           type="button"

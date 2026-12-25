@@ -1,4 +1,4 @@
-import { Suspense, use, useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AnimatePresence, m, useSpring } from "motion/react";
 import { getDatabase, ref, set, onValue, remove, onDisconnect } from "firebase/database";
@@ -17,12 +17,7 @@ const me = {
 export default function LiveCursors() {
   const { enabled } = useCursorPrefs();
   const [fine] = useState(() => matchMedia("(pointer: fine)").matches);
-  if (!enabled || !fine) return null;
-  return (
-    <Suspense fallback={null}>
-      <Room />
-    </Suspense>
-  );
+  return enabled && fine ? <Room /> : null;
 }
 
 function Room() {
@@ -39,7 +34,9 @@ function Room() {
     const db = getDatabase(app);
     const room = `cursors/${pathname.replace(/\//g, "_")}`;
     const mine = ref(db, `${room}/${me.id}`);
-    onDisconnect(mine).remove();
+    const stopConnection = onValue(ref(db, ".info/connected"), (snapshot) => {
+      if (snapshot.val()) onDisconnect(mine).remove();
+    });
 
     const stop = onValue(ref(db, room), (snapshot) => {
       const now = Date.now();
@@ -63,6 +60,7 @@ function Room() {
     addEventListener("pointermove", onMove);
     return () => {
       removeEventListener("pointermove", onMove);
+      stopConnection();
       stop();
       remove(mine);
       setOthers({});

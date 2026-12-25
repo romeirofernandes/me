@@ -41,7 +41,6 @@ export function useCursorPrefs() {
   return useSyncExternalStore(
     (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     () => state,
-    () => state,
   );
 }
 
