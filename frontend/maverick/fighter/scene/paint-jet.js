@@ -5,14 +5,14 @@
 import { JET_H, JET_L } from "../jet-model.js"
 import { ENGINE_A, ENGINE_R, ENGINE_Y, NOZZLE_K, PIV_K, PIV_Y } from "./constants.js"
 import { firstSlice, sliceA, sliceB, sliceC } from "./jet-voxels.js"
-import { pack } from "./color.js"
+import { mix, pack } from "./color.js"
 import { clamp } from "./math.js"
 
 const port = pack(255, 60, 50)
 const starboard = pack(48, 255, 174)
 const strobe = pack(245, 252, 255)
 
-export function createJetPainter(state, { axes, jetSize, flameLength, flameBend }) {
+export function createJetPainter(state, { axes, flameLength, flameBend }) {
   const offX = new Float32Array(64)
   const offY = new Float32Array(64)
   const sliceOrder = new Int32Array(JET_H)
@@ -26,17 +26,16 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
     const S = state.vS
     const tn = state.vTan
     const ax = axes(j)
-    const sc = jetSize()
     // the jet's own axes in view space, per voxel: across the screen (U), into it (V), up (W)
-    const rU = (ax.rx * c - ax.ry * s) * sc
-    const rV = -(ax.rx * s + ax.ry * c) * sc
-    const rW = ax.rz * sc
-    const fU = (ax.fx * c - ax.fy * s) * sc
-    const fV = -(ax.fx * s + ax.fy * c) * sc
-    const fW = ax.fz * sc
-    const uU = (ax.ux * c - ax.uy * s) * sc
-    const uV = -(ax.ux * s + ax.uy * c) * sc
-    const uW = ax.uz * sc
+    const rU = (ax.rx * c - ax.ry * s)
+    const rV = -(ax.rx * s + ax.ry * c)
+    const rW = ax.rz
+    const fU = (ax.fx * c - ax.fy * s)
+    const fV = -(ax.fx * s + ax.fy * c)
+    const fW = ax.fz
+    const uU = (ax.ux * c - ax.uy * s)
+    const uV = -(ax.ux * s + ax.uy * c)
+    const uW = ax.uz
     const dx = j.x - state.cam.x
     const dy = j.y - state.cam.y
     const cU = dx * c - dy * s
@@ -52,7 +51,7 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
     const m0 = S / den0
     const cx = state.vCx + m0 * cU
     const cy = state.vCy - m0 * (cW + tn * cV)
-    const far = JET_L * sc * m0 + 40
+    const far = JET_L * m0 + 40
     if (cx < -far || cy < -far - state.H || cx > state.W + far || cy > state.H + far) return
     // screen steps for one voxel along the wing and along the fuselage, at the jet's centre
     const prx = m0 * rU
@@ -86,7 +85,7 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
     let x1 = -1
     let y1 = -1
     // several samples per voxel, more the larger it is drawn, so a turned slice has no pin-holes
-    const big = (sc * S) / Math.max(0.2, den0 - q * JET_L * 0.6 * sc)
+    const big = S / Math.max(0.2, den0 - q * JET_L * 0.6)
     const ns = clamp(Math.ceil(big * 2 - 0.24), 2, 8)
     for (let i = 0; i < ns; i++) {
       for (let k = 0; k < ns; k++) {
@@ -100,10 +99,10 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
     // slices are drawn from the one farthest from eye level to the nearest, so nearer ones cover
     let eye
     if (q < 1e-6) eye = tn * uW - uV >= 0 ? 1e9 : -1e9
-    else eye = (-cU * uU + (-1 / q - cV) * uV + (tn / q - cW) * uW) / (sc * sc)
+    else eye = (-cU * uU + (-1 / q - cV) * uV + (tn / q - cW) * uW)
     for (let y = 0; y < JET_H; y++) {
       sliceOrder[y] = y
-      sliceKey[y] = Math.abs((y - PIV_Y) * state.spreadNow - eye)
+      sliceKey[y] = Math.abs((y - PIV_Y) - eye)
     }
     for (let i = 1; i < JET_H; i++) {
       const y = sliceOrder[i]
@@ -113,13 +112,14 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
       sliceOrder[k + 1] = y
     }
     const it = j.assembled ? Math.min(3, (state.roomClock-j.assembled)/420) : state.introT - index * 0.25
-    const flameOn = !j.wrecking && state.burn > 0.02 && state.p.afterburner > 0.01 && state.spreadNow < 2.6
+    const flameOn = !j.wrecking && state.burn > 0.02 && state.p.afterburner > 0.01
     const flick = 0.82 + 0.18 * Math.sin(state.time * 47 + index * 2) * Math.sin(state.time * 31)
-    const flameLen = flameLength() * flick
-    const flameWide = 1.15 * (1 + 0.22 * state.boost)
+    const boost = j.boost ?? state.boost
+    const flameLen = flameLength(boost) * flick
+    const flameWide = 1.15 * (1 + 0.22 * boost)
     const behind = state.vC + state.vK > 0.5 // seen from behind, the flames sit in front of the whole tail
-    const bend = flameBend()
-    const arch = state.climbTilt * 0.35
+    const bend = flameBend(j.yawRate)
+    const arch = (j.boost === undefined ? state.climbTilt : j.pitch) * 0.35
     const dropOf = (y) => {
       // the intro: slices fall in from the top one after another and land on the stack
       if (it >= 2) return 0
@@ -148,11 +148,11 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
             const den = 1 + q * V
             if (den < 0.2) continue
             const m = S / den
-            const heat = u * 0.9 + (Math.abs(a) / (rad + 0.01)) * 0.55 + Math.abs(dyv) * 0.3 - 0.16 * state.boost
+            const heat = u * 0.9 + (Math.abs(a) / (rad + 0.01)) * 0.55 + Math.abs(dyv) * 0.3 - 0.16 * boost
             const col = state.flamePal[heat < 0.28 ? 0 : heat < 0.5 ? 1 : heat < 0.75 ? 2 : heat < 1.0 ? 3 : heat < 1.25 ? 4 : 5]
             const fx = Math.round(state.vCx + m * (bU + aa * rU + b * fU + lift * uU))
             const fy = Math.round(state.vCy - m * (bW + aa * rW + b * fW + lift * uW + tn * V) + drop)
-            const size = Math.max(1, Math.ceil(m * sc * 0.55))
+            const size = Math.max(1, Math.ceil(m * 0.55))
             for (let yy = fy; yy < fy + size; yy++) {
               for (let xx = fx; xx < fx + size; xx++) {
                 if (xx < 0 || yy < 0 || xx >= state.W || yy >= state.H) continue
@@ -177,7 +177,7 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
       if (cnt === 0) continue
       const drop = dropOf(y)
       if (drop !== drop) continue
-      const hgt = (y - PIV_Y) * state.spreadNow
+      const hgt = y - PIV_Y
       const bU = cU + hgt * uU
       const bV = cV + hgt * uV
       const bW = cW + hgt * uW
@@ -226,7 +226,7 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
       for (let y = 0; y < JET_H; y++) {
         const drop = dropOf(y)
         if (drop !== drop) continue
-        const hgt = (y - PIV_Y) * state.spreadNow
+        const hgt = y - PIV_Y
         flames(y, cU + hgt * uU, cV + hgt * uV, cW + hgt * uW, drop)
       }
     }
@@ -241,13 +241,7 @@ export function createJetPainter(state, { axes, jetSize, flameLength, flameBend 
         if (fading) {
           // let what was behind show through
           if (_mk[o] !== 0) {
-            const bg = _bg[o]
-            const fg = _fb[o]
-            const k = (fade * 256) | 0
-            const r = ((bg & 255) * (256 - k) + (fg & 255) * k) >> 8
-            const g = (((bg >> 8) & 255) * (256 - k) + ((fg >> 8) & 255) * k) >> 8
-            const b = (((bg >> 16) & 255) * (256 - k) + ((fg >> 16) & 255) * k) >> 8
-            _fb[o] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
+            _fb[o] = mix(_bg[o], _fb[o], (fade * 256) | 0)
           }
         } else if (_mk[o] === 0 && ((_mk[o - 1] | _mk[o + 1] | _mk[o - state.W] | _mk[o + state.W]) & 1) === 1 && _zb[o] >= cV - 2) {
           _fb[o] = state.outlineCol

@@ -3,20 +3,11 @@
 // four-view pixel art (top / side / front / back). Slice 0 is the belly, slice 12 the fin tips.
 // Each voxel is a palette index; 0 is empty. Data is run-length encoded (count, index) → base64.
 
+import { decodeGrid } from "./decode-grid.js"
+
 export const JET_W = 34
 export const JET_L = 46
 export const JET_H = 13
-
-/** where things sit on the model, in px: pivot, engines (off-centre, height, radius, nozzle row), wingtips */
-export const JET_PIVOT_K = 25.30
-export const JET_PIVOT_Y = 5
-export const JET_ENGINE_A = 1.96
-export const JET_ENGINE_Y = 4.10
-export const JET_ENGINE_R = 1.63
-export const JET_NOZZLE_K = 43.6
-export const JET_WINGTIP_A = 15.5
-export const JET_WINGTIP_K = 33
-export const JET_WINGTIP_Y = 4
 
 /** [index, r, g, b, family] — family 0 body, 1 accent, 2 canopy, 3 engine glow */
 export const JET_PALETTE = [
@@ -100,15 +91,7 @@ const DATA = [
 
 /** Decodes to JET_H slices, each a Uint8Array(JET_W * JET_L) of palette indices (row = nose → tail). */
 export function decodeJet() {
-  const bin = atob(DATA)
-  const flat = new Uint8Array(JET_W * JET_L * JET_H)
-  let o = 0
-  for (let i = 0; i < bin.length; i += 2) {
-    const n = bin.charCodeAt(i)
-    const v = bin.charCodeAt(i + 1)
-    flat.fill(v, o, o + n)
-    o += n
-  }
+  const flat = decodeGrid(DATA, JET_W * JET_L * JET_H)
   const slices = []
   for (let y = 0; y < JET_H; y++) slices.push(flat.subarray(y * JET_W * JET_L, (y + 1) * JET_W * JET_L))
   return slices

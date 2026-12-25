@@ -15,7 +15,6 @@ export function lay(fb, art, src, dx, dy, fy, top, bottom, light) {
   const y1 = Math.min(H, bottom + dy + (w1 > 0 ? 1 : 0))
   for (let ty = y0; ty < y1; ty++) {
     const sy = ty - dy + pad
-    if (sy < 0 || sy > ah || (sy === ah && w1 === 0)) continue
     let i = sy * aw + pad - dx
     let o = ty * W
     if (!light && w1 === 0) {

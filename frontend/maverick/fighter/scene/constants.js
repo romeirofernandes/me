@@ -1,11 +1,6 @@
 // Fixed sizes and tuning numbers shared by the scene modules: the wrapping world and cloud
 // maps, the jet's pivot and engine points (from the voxel model), trails, smoke, fog and views.
 
-import {
-  JET_PIVOT_K, JET_PIVOT_Y, JET_ENGINE_A, JET_ENGINE_Y, JET_ENGINE_R, JET_NOZZLE_K,
-  JET_WINGTIP_A, JET_WINGTIP_K, JET_WINGTIP_Y,
-} from "../jet-model.js"
-
 export const N = 2048 // world size (wraps)
 export const NM = N - 1
 export const NSHIFT = 11
@@ -16,15 +11,16 @@ export const NCSHIFT = 10
 export const CK = 8 // cloud stack height
 export const CLOUD_ALT = 40
 
-export const PIV_K = JET_PIVOT_K // pivot along the fuselage
-export const PIV_Y = JET_PIVOT_Y // pivot slice (wing level)
-export const ENGINE_A = JET_ENGINE_A // engines, px off the centre line
-export const ENGINE_Y = JET_ENGINE_Y // engine centre height
-export const ENGINE_R = JET_ENGINE_R
-export const NOZZLE_K = JET_NOZZLE_K
-export const WINGTIP_A = JET_WINGTIP_A
-export const WINGTIP_K = JET_WINGTIP_K
-export const WINGTIP_Y = JET_WINGTIP_Y
+// Anchor coordinates in pixels on the jet model.
+export const PIV_K = 25.30 // pivot along the fuselage
+export const PIV_Y = 5 // pivot slice (wing level)
+export const ENGINE_A = 1.96 // engines, px off the centre line
+export const ENGINE_Y = 4.10 // engine centre height
+export const ENGINE_R = 1.63
+export const NOZZLE_K = 43.6
+export const WINGTIP_A = 15.5
+export const WINGTIP_K = 33
+export const WINGTIP_Y = 4
 
 export const TRAIL_N = 160
 export const SMOKE_N = 96 // puffs of exhaust smoke kept alive at once

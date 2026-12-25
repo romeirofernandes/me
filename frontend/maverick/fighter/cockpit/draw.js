@@ -10,14 +10,12 @@ import { drawHud } from './hud.js'
 import { drawInstruments } from './instruments.js'
 import { drawControls } from './controls.js'
 
-/** lays the cockpit over the frame and draws its live parts */
 export function drawCockpit(fb, art, live) {
   const { W, H, s, cx } = art
   const B = art.pal.body
   const A = art.pal.hot
   const R = (v) => Math.round(v * s)
-  const a = clamp(live.inPlace, 0, 1)
-  if (a <= 0) return
+  const a = live.inPlace
   const t = live.time
 
   // how far each layer is shifted: it slides in as the camera arrives, then sways with the head
@@ -43,21 +41,18 @@ export function drawCockpit(fb, art, live) {
   const oRear = off(NEAR.rear, -away * H * 0.9)
 
   // sunlight: a slanted band that crosses the cockpit as the jet turns to and from the sun
-  let light = null
-  if (live.sunPower > 0.02 && live.sunReach > 0.02) {
-    // light from the right lands on the left, and leans the way it is travelling
-    light = {
-      x: cx - live.sunSide * R(176),
-      slope: clamp(Math.tan(live.roll) * 0.9 - live.sunSide * 0.6, -2.4, 2.4),
-      half: R(78),
-      k: Math.round(58 * live.sunPower * live.sunReach),
-      col: live.sunColor,
-      y0: art.panelTop,
-    }
+  // light from the right lands on the left, and leans the way it is travelling
+  const light = {
+    x: cx - live.sunSide * R(176),
+    slope: clamp(Math.tan(live.roll) * 0.9 - live.sunSide * 0.6, -2.4, 2.4),
+    half: R(78),
+    k: Math.round(58 * live.sunPower * live.sunReach),
+    col: live.sunColor,
+    y0: art.panelTop,
   }
 
   // (the hoop is further from the light's path, so it catches less of it)
-  const canopyLight = light ? { ...light, k: light.k >> 1 } : null
+  const canopyLight = { ...light, k: light.k >> 1 }
   lay(fb, art, art.canopy, oCanopy.x, oCanopy.y, oCanopy.f, -art.pad, H + art.pad, canopyLight)
   drawHud(fb, art, live, oGlass.x, oGlass.y)
   lay(fb, art, art.panel, oPanel.x, oPanel.y, oPanel.f, art.panelTop, H + art.pad, light)

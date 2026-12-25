@@ -9,14 +9,16 @@ import {
 import { shadowMask } from "./jet-voxels.js"
 import { clamp } from "./math.js"
 
-export function createWorldPainter(state, { axes, jetSize }) {
-  const sjx = new Float64Array(3)
-  const sjy = new Float64Array(3)
-  const srx = new Float64Array(3)
-  const sry = new Float64Array(3)
-  const sfx = new Float64Array(3)
-  const sfy = new Float64Array(3)
-  const sic = new Float64Array(3)
+const MAX_SHADOWS = 8 // one per room seat
+
+export function createWorldPainter(state, { axes }) {
+  const sjx = new Float64Array(MAX_SHADOWS)
+  const sjy = new Float64Array(MAX_SHADOWS)
+  const srx = new Float64Array(MAX_SHADOWS)
+  const sry = new Float64Array(MAX_SHADOWS)
+  const sfx = new Float64Array(MAX_SHADOWS)
+  const sfy = new Float64Array(MAX_SHADOWS)
+  const sic = new Float64Array(MAX_SHADOWS)
   const rowNow = new Int32Array(64) // screen row of every height at this depth step
   const rowPrev = new Int32Array(64) // … and at the step before
 
@@ -57,11 +59,10 @@ export function createWorldPainter(state, { axes, jetSize }) {
     const tF = (state.time * 26) | 0
     const sx = state.sunX
     const sy = state.sunY
-    const isc = 1 / jetSize()
-    const reach = JET_L * 0.75 * jetSize() + 3
+    const reach = JET_L * 0.75 + 3
     let nShadow = 0
-    if (state.p.shadow && state.introT > 0.3) {
-      for (let j = 0; j < state.jets.length && j < 3; j++) {
+    if (state.introT > 0.3) {
+      for (let j = 0; j < state.jets.length && nShadow < MAX_SHADOWS; j++) {
         const jet = state.jets[j]
         if (jet.wrecking) continue
         const ax = axes(jet)
@@ -73,7 +74,7 @@ export function createWorldPainter(state, { axes, jetSize }) {
         sry[nShadow] = sn
         sfx[nShadow] = sn
         sfy[nShadow] = -cs
-        sic[nShadow] = 1 / (Math.max(0.3, Math.abs(ax.cr)) * jetSize())
+        sic[nShadow] = 1 / Math.max(0.3, Math.abs(ax.cr))
         nShadow++
       }
     }
@@ -209,7 +210,7 @@ export function createWorldPainter(state, { axes, jetSize }) {
             const dy = gy - sjy[j] + sy * h
             if (dx > -reach && dx < reach && dy > -reach && dy < reach) {
               const a = (dx * srx[j] + dy * sry[j]) * sic[j]
-              const b = (dx * sfx[j] + dy * sfy[j]) * isc
+              const b = (dx * sfx[j] + dy * sfy[j])
               const i = Math.floor(a + JET_W / 2)
               const k = Math.floor(PIV_K - b + 0.5)
               if (i >= 0 && i < JET_W && k >= 0 && k < JET_L && shadowMask[k * JET_W + i] === 1) { shade = 1; break }

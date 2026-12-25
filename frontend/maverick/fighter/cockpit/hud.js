@@ -1,10 +1,8 @@
 // The head-up display: a tilted pane of glass on the panel, and the green figures focused far
 // beyond it — reticle, horizon and pitch bars, speed and height tapes, thrust bars, heading.
 
-import { glyphs as GLYPHS } from '../glyphs.js'
-import { GLASS, GLINT, HUD, clamp, mix } from './kit.js'
+import { GLASS, GLINT, HUD, Sheet, clamp, mix } from './kit.js'
 
-/** the head-up display: a tilted pane of glass on the panel, and the green figures that float in it */
 export function drawHud(fb, art, live, gx, gy) {
   const { W, H, s, cx } = art
   const B = art.pal.body
@@ -52,17 +50,10 @@ export function drawHud(fb, art, live, gx, gy) {
     const o = y * W + x
     fb[o] = k >= 256 ? HUD : mix(fb[o], HUD, k)
   }
-  const line = (xa, ya, xb, yb) => {
-    const n = Math.max(1, Math.ceil(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))))
-    for (let i = 0; i <= n; i++) put(Math.round(xa + ((xb - xa) * i) / n), Math.round(ya + ((yb - ya) * i) / n))
-  }
-  const text = (x, y, str) => {
-    for (let i = 0; i < str.length; i++) {
-      const g = GLYPHS[str[i]]
-      if (!g) continue
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r] & (4 >> c)) put(x + i * 4 + c, y + r)
-    }
-  }
+  const pane = new Sheet(fb, W, H)
+  pane.put = put
+  const line = (xa, ya, xb, yb) => pane.line(xa, ya, xb, yb)
+  const text = (x, y, str) => pane.text(x, y, str)
   // reticle: four corners and a cross
   const q = R(9)
   const l = Math.max(2, R(4))

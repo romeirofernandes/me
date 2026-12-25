@@ -25,7 +25,7 @@ export function mountFlightMap(scene, stations, fly) {
     img = paint.createImageData(N, N);
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      const rgb = TERRAIN[scene.terrainAt((x * size) / N, (y * size) / N)] || [131, 148, 134];
+      const rgb = TERRAIN[scene.terrainAt((x * size) / N, (y * size) / N)];
       img.data.set([...rgb, 255], (x + y * N) * 4);
     }
   paint.putImageData(img, 0, 0);
@@ -36,8 +36,7 @@ export function mountFlightMap(scene, stations, fly) {
     H = 1,
     dpr = 1,
     view = { x: 0, y: 0, sx: size, sy: size },
-    hover = null,
-    note = "";
+    hover = null;
   let lastDraw = -Infinity;
   new ResizeObserver(([{ contentRect: r }]) => {
     lastDraw = -Infinity;
@@ -79,11 +78,7 @@ export function mountFlightMap(scene, stations, fly) {
     hover = null;
   }
   function choose(s) {
-    if (scene.mode !== "flight") {
-      note = "Take off to set a course";
-      return;
-    }
-    note = "";
+    if (scene.mode !== "flight") return;
     expand(false);
     fly(s);
   }
@@ -124,7 +119,7 @@ export function mountFlightMap(scene, stations, fly) {
     g.strokeStyle = lit ? "#fff3d6" : "#d8e5dfcc";
     g.stroke();
     g.fillStyle = lit ? "#1b2a31" : "#eef4ef";
-    g.font = `600 ${open ? 10 : 9}px "Geist Mono", monospace`;
+    g.font = `600 ${open ? 10 : 9}px "Geist Mono Variable", monospace`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(i + 1, x, y + 0.5);
@@ -222,9 +217,8 @@ export function mountFlightMap(scene, stations, fly) {
         const em = row.lastElementChild;
         if (em.textContent !== label) em.textContent = label;
       }
-      const text = note || (destination ? "Course · " + destination.name : open ? (flying ? "Choose a place to fly there" : "Take off to set a course") : "");
+      const text = destination ? "Course · " + destination.name : open ? (flying ? "Choose a place to fly there" : "Take off to set a course") : "";
       if (status.textContent !== text) status.textContent = text;
-      if (note && flying) note = "";
     },
   };
 }

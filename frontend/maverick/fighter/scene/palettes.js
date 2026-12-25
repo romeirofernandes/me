@@ -9,24 +9,9 @@ import { CK, NSKY } from "./constants.js"
 
 const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
-function parseColor(str, fallback) {
-  if (!str) return fallback
-  let s = String(str).trim()
-  if (s[0] === '#') {
-    s = s.slice(1)
-    if (s.length === 3 || s.length === 4) s = s.split('').map((ch) => ch + ch).join('')
-    if (s.length >= 6) {
-      const n = parseInt(s.slice(0, 6), 16)
-      if (!isNaN(n)) return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-    }
-    return fallback
-  }
-  const m = s.match(/rgba?\(([^)]+)\)/)
-  if (m) {
-    const parts = m[1].split(/[ ,/]+/).map(parseFloat)
-    if (parts.length >= 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) return [parts[0], parts[1], parts[2]]
-  }
-  return fallback
+function parseColor(str) {
+  const n = parseInt(str.slice(1), 16)
+  return [n >> 16, (n >> 8) & 255, n & 255]
 }
 
 /** colour grading per time of day (amount 0..1) */
@@ -79,9 +64,9 @@ function paintJet(state, colors, out) {
   const tod = state.p.timeOfDay
   // jet: recolour each family from its key tone
   const keys = {
-    0: { key: 4, col: parseColor(colors.body, [84, 89, 105]), def: [84, 89, 105] },
-    1: { key: 3, col: parseColor(colors.accent, [240, 88, 14]), def: [240, 88, 14] },
-    2: { key: 3, col: parseColor(colors.canopy, [30, 140, 160]), def: [30, 140, 160] },
+    0: { key: 4, col: parseColor(colors.body), def: [84, 89, 105] },
+    1: { key: 3, col: parseColor(colors.accent), def: [240, 88, 14] },
+    2: { key: 3, col: parseColor(colors.canopy), def: [30, 140, 160] },
   }
   const keyLum = {}
   for (const row of JET_PALETTE) {

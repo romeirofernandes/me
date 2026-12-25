@@ -17,7 +17,6 @@ export function shellOf(grid, W, L, H, pivot) {
   const zs = []
   const cs = []
   const ds = []
-  let reach = 0
   for (let z = 0; z < H; z++) {
     for (let k = 0; k < L; k++) {
       for (let i = 0; i < W; i++) {
@@ -51,17 +50,14 @@ export function shellOf(grid, W, L, H, pivot) {
         zs.push(pz)
         cs.push(v)
         ds.push(sx + 1 + 3 * (sy + 1) + 9 * (sz + 1))
-        reach = Math.max(reach, Math.hypot(px, py, pz))
       }
     }
   }
-  return { n: xs.length, x: new Float32Array(xs), y: new Float32Array(ys), z: new Float32Array(zs), c: new Uint8Array(cs), d: new Uint8Array(ds), reach: reach + 1 }
+  return { n: xs.length, x: new Float32Array(xs), y: new Float32Array(ys), z: new Float32Array(zs), c: new Uint8Array(cs), d: new Uint8Array(ds) }
 }
 
 /** half way from one colour to another */
 const between = (a, b) => ((((a ^ b) & 0xfefefefe) >>> 1) + (a & b)) >>> 0
-
-/** how one model stands in the picture: its three axes, each as (right, down, away) per voxel, in pixels */
 
 export function createVoxelPainter() {
   let side = 0
@@ -96,10 +92,9 @@ export function createVoxelPainter() {
     },
     /**
      * Add a model to the figure, its pivot at (px, py) in the picture and `pd` away.
-     * `light` is where the light comes from in the model's own axes (across, forward, up);
-     * voxels below `floor` (in voxels above the pivot) are left out.
+     * `light` is where the light comes from in the model's own axes (across, forward, up).
      */
-    add(m, pose, px, py, pd, light, floor = -1e9) {
+    add(m, pose, px, py, pd, light) {
       // surfaces turned to the light are a tone lighter, those turned away a tone darker
       const ll = Math.hypot(light[0], light[1], light[2]) || 1
       for (let i = 0; i < 27; i++) {
@@ -131,7 +126,6 @@ export function createVoxelPainter() {
       const by = py - cy
       for (let v = 0; v < m.n; v++) {
         const c = m.z[v]
-        if (c < floor) continue
         const a = m.x[v]
         const b = m.y[v]
         const sx = bx + a * pose[0] + b * pose[3] + c * pose[6]
@@ -154,19 +148,13 @@ export function createVoxelPainter() {
         }
       }
     },
-    /** where the figure last drawn is in the picture: left, top, right, bottom (right < left if it was empty) */
-    get left() { return cx + x0 - 1 },
-    get top() { return cy + y0 - 1 },
-    get right() { return x1 < 0 ? cx - 2 : cx + x1 + 1 },
-    get bottom() { return cy + y1 + 1 },
     /**
      * Ink the figure and put it in the picture. `pals` are the palette a tone darker, as it is,
      * and a tone lighter; `gap` is how far one part must stand in front of another (in the same
      * units as the poses' depths) for a line to be drawn between them; `V` is how deep into the
      * view the figure is, and anything in the world's depth buffer nearer than that hides it.
-     * Given a `mask` (a byte per pixel of the picture), every pixel it paints is marked 1 there.
      */
-    end(fb, zbuf, W, H, V, pals, outline, gap, mask = null) {
+    end(fb, zbuf, W, H, V, pals, outline, gap) {
       if (x1 < 0) return
       for (let y = y0 - 1; y <= y1 + 1; y++) {
         const fy = y + cy
@@ -194,7 +182,6 @@ export function createVoxelPainter() {
           const to = fy * W + fx
           if (zbuf && zbuf[to] < V - 1) continue
           fb[to] = col
-          if (mask) mask[to] = 1
         }
       }
     },

@@ -8,7 +8,7 @@ import { NM, NSHIFT, PIV_K, PIV_Y } from "./constants.js"
 import { shadowMask } from "./jet-voxels.js"
 import { clamp, wrapAngle } from "./math.js"
 
-export function createGround(state, { sound, updateView, groundAt, groundAhead, rollOf, jetSize, wrapped }) {
+export function createGround(state, { sound, updateView, groundAt, groundAhead, rollOf, wrapped }) {
   function landAt(station) {
     const j = state.jets[0],
       dx = wrapped(station.x - j.x),
@@ -153,8 +153,7 @@ export function createGround(state, { sound, updateView, groundAt, groundAhead, 
   function canStand(j, x, y) {
     const current = groundAt(state.walker.x, state.walker.y),
       cs = Math.cos(j.yaw),
-      sn = Math.sin(j.yaw),
-      sc = jetSize()
+      sn = Math.sin(j.yaw)
     for (const [ax, ay] of [
       [0, 0],
       [-1.3, 0],
@@ -164,8 +163,8 @@ export function createGround(state, { sound, updateView, groundAt, groundAhead, 
     ]) {
       const dx = x + ax - j.x,
         dy = y + ay - j.y
-      const col = Math.floor((dx * cs + dy * sn) / sc + JET_W / 2)
-      const row = Math.round(PIV_K - (dx * sn - dy * cs) / sc)
+      const col = Math.floor((dx * cs + dy * sn) + JET_W / 2)
+      const row = Math.round(PIV_K - (dx * sn - dy * cs))
       if (col >= 0 && col < JET_W && row >= 0 && row < JET_L && shadowMask[row * JET_W + col])
         return false
       const o = (((y + ay) & NM) << NSHIFT) | ((x + ax) & NM),

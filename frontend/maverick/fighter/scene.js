@@ -6,8 +6,7 @@
 //   · the islands and the clouds are stacks too (a height per ground pixel)
 // The buffer is then shown scaled up with hard pixels.
 //
-// Two views share one camera: the overhead sprite-stack view, and a chase view from behind
-// the jet. The camera slides between them, so the switch is a single continuous move.
+// The overhead, chase and cockpit views share a camera that slides between them.
 //
 // This file puts a scene together from the modules in ./scene/ (state, world, palettes,
 // camera, flight, ground, rooms and the painters), draws each frame, and is the scene's API.
@@ -25,7 +24,7 @@ import { createJetPainter } from "./scene/paint-jet.js"
 import { createSkyPainter } from "./scene/paint-sky.js"
 import { createWorldPainter } from "./scene/paint-world.js"
 import { rebuildPalettes } from "./scene/palettes.js"
-import { createState, viewIndex } from "./scene/state.js"
+import { createState } from "./scene/state.js"
 import { buildWorld } from "./scene/terrain.js"
 
 export { DEFAULT_PARAMS } from "./scene/params.js"
@@ -38,9 +37,9 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
   const { turnSheet, cockpitArt, drawCockpitView } = createCockpitView(state, camera)
   const { landAt, stepGround, takeOff, groundAction, nearJet, recoverAt } = createGround(state, { sound, updateView, ...motion })
   const {
-    resetFlight, syncWingmen, pointerMove, pointerLeave, press, release, setKeys, startRoll, fire, step,
+    resetFlight, pointerMove, pointerLeave, press, release, setKeys, startRoll, fire, step,
   } = createFlight(state, {
-    sound, buildWorld: () => buildWorld(state, decorateWorld), cockpitArt, stepGround, stepCamera, project, ...motion,
+    sound, cockpitArt, stepGround, stepCamera, project, ...motion,
   })
   const { arenaFrame, trace, screenPoint, drawArenaEffects } = createArena(state, { sound, stepCamera, project, ...motion })
   const drawWorld = createWorldPainter(state, motion)
@@ -51,20 +50,11 @@ export function createScene(initial, decorateWorld, sound = () => {}) {
   rebuildPalettes(state)
   buildWorld(state, decorateWorld)
   resetFlight()
-  syncWingmen()
 
   function setParams(next) {
     const prev = state.p
     state.p = { ...next }
-    if (prev.seed !== state.p.seed) { state.worldDirty = 0.2; state.reseat = true }
-    if (prev.land !== state.p.land) state.worldDirty = 0.2
-    if (
-      prev.timeOfDay !== state.p.timeOfDay || prev.bodyColor !== state.p.bodyColor ||
-      prev.accentColor !== state.p.accentColor || prev.canopyColor !== state.p.canopyColor
-    ) rebuildPalettes(state)
-    if (prev.intro !== state.p.intro && state.p.intro) { state.introT = 0; state.burn = 0 }
-    if (prev.view !== state.p.view) state.viewTarget = viewIndex(state.p.view)
-    syncWingmen()
+    if (prev.timeOfDay !== next.timeOfDay) rebuildPalettes(state)
   }
 
   function resize(w, h) {

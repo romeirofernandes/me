@@ -164,7 +164,7 @@ export function buildWorld(state, decorateWorld) {
   decorateWorld?.(state.matMap, N, state.spawnX, state.spawnY, state.heightMap)
 
   // clouds: clusters of round puffs. Each cell holds (rank << 4) | thickness; a cloud shows
-  // when its rank is under the cover setting, so the slider adds and removes whole clouds.
+  // when its rank is under the cover setting.
   state.cloudN.fill(0)
   for (let i = 0; i < 200; i++) {
     const rank = i & 15

@@ -1,14 +1,14 @@
-// How a jet sits in the world: its axes and bank (including a roll in progress), its size,
-// where wingmen fly, how long and how bent the afterburner flames are, and the ground height
+// How a jet sits in the world: its axes and bank (including a roll in progress),
+// how long and how bent the afterburner flames are, and the ground height
 // under and ahead of it. Shared by the flight, ground, camera and drawing modules.
 
-import { JET_W, JET_L } from "../jet-model.js"
+import { JET_L } from "../jet-model.js"
 import { N, NM, NSHIFT, TRAIL_N } from "./constants.js"
 import { clamp } from "./math.js"
 
 export function makeJet(x, y, z, yaw) {
   return {
-    x, y, z, yaw, yawRate: 0, roll: 0, pitch: 0, stunt: -1, stuntDir: 1, stuntDelay: 0, vx: 0, vy: 0,
+    x, y, z, yaw, yawRate: 0, roll: 0, pitch: 0, stunt: -1, stuntDir: 1, vx: 0, vy: 0,
     trail: [new Float32Array(TRAIL_N * 4), new Float32Array(TRAIL_N * 4)],
     trailHead: 0, trailLen: 0, g: 0, lastTrailX: x, lastTrailY: y,
   }
@@ -16,17 +16,16 @@ export function makeJet(x, y, z, yaw) {
 
 export function createJetMotion(state) {
   /** how long the afterburner flames are, in jet pixels (before the flicker) */
-  function flameLength() {
-    return (0.07 + 0.17 * state.p.afterburner) * JET_L * state.burn * clamp(1.6 - state.spreadNow * 0.6, 0, 1) * (1 + 1.6 * state.boost)
+  function flameLength(boost = state.boost) {
+    return (0.07 + 0.17 * state.p.afterburner) * JET_L * state.burn * (1 + 1.6 * boost)
   }
   /** how far the flames bend: the exhaust trails round the inside of a turn */
-  function flameBend() {
-    const lead = state.jets[0]
-    return lead ? clamp(lead.yawRate / Math.max(0.1, state.p.agility), -1, 1) * 0.36 : 0
+  function flameBend(yawRate) {
+    return clamp(yawRate / state.p.agility, -1, 1) * 0.36
   }
   /** how far through a full roll a jet is, as an angle (0 when it is not rolling) */
   function spinOf(j) {
-    if (j.stunt < 0 || j.stuntDelay > 0) return 0
+    if (j.stunt < 0) return 0
     const t = j.stunt
     return j.stuntDir * Math.PI * 2 * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
   }
@@ -50,9 +49,6 @@ export function createJetMotion(state) {
     return top
   }
 
-  const jetSize = () => clamp(state.p.jetScale || 1, 0.4, 2)
-  const formX = () => JET_W * 1.2 * jetSize() + 2
-  const formY = () => JET_L * 0.74 * jetSize()
   const wrapped = (d) => d - N * Math.round(d / N)
 
   // the jet's own axes in the world (x right, y down the map, z up)
@@ -80,5 +76,5 @@ export function createJetMotion(state) {
     return { rx, ry, rz, fx, fy, fz, ux, uy, uz, cr }
   }
 
-  return { flameLength, flameBend, spinOf, rollOf, groundAt, groundAhead, jetSize, formX, formY, wrapped, axes }
+  return { flameLength, flameBend, spinOf, rollOf, groundAt, groundAhead, wrapped, axes }
 }

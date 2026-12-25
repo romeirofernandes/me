@@ -7,7 +7,7 @@ import { CK, N, NC, NSKY, SMOKE_F, SMOKE_N } from "./constants.js"
 import { NMAT } from "./palettes.js"
 
 /** the view a setting names: 0 overhead, 1 behind the jet (chase), 2 cockpit */
-export const viewIndex = (v) => (v === 'cockpit' ? 2 : v === 'chase' ? 1 : 0)
+const viewIndex = (v) => (v === 'cockpit' ? 2 : v === 'chase' ? 1 : 0)
 
 export function createState(initial) {
   const p = { ...initial }
@@ -64,18 +64,16 @@ export function createState(initial) {
 
     // flying
     time: 0,
-    introT: 0,
-    spreadNow: p.spread,
+    introT: p.intro ? 0 : 99,
     holding: false,
     holdT: 0,
     pointerOn: false,
     pointerX: 0,
     pointerY: 0,
     pointerIdle: 99,
-    autoStunt: 6,
-    burn: 0, // afterburner, eased in after the intro
+    autoStunt: 7,
+    burn: p.intro ? 0 : 1, // afterburner, eased in after the intro
     boost: 0, // 0..1: how hard the thrusters are being pushed (hold)
-    boostKey: false,
     padThrust: 0, // 0..1: how far a game controller's trigger is squeezed
     keyTurn: 0, // flying with the keys: −1 left … +1 right
     keyClimb: 0, // −1 dive … +1 climb
@@ -83,8 +81,6 @@ export function createState(initial) {
     altGoal: p.altitude, // the height the jet is heading for
     climbV: 0, // how fast it is climbing, px per second (smoothed)
     climbTilt: 0, // the jet's climb angle, which the chase camera leans with
-    worldDirty: 0, // seconds until the world is rebuilt (waits for a slider to settle)
-    reseat: false,
     cam: { x: 0, y: 0, yaw: 0, alt: p.altitude }, // what the view is centred on (yaw: the overhead heading)
     follow: { x: 0, y: 0, alt: p.altitude }, // the same point as it trails the jet; the cockpit locks on instead
     jets: [],

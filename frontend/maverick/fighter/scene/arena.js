@@ -3,10 +3,9 @@
 // a pilot sits on screen for the room HUD.
 
 import { drawRescue } from "../../room/effects.js"
-import { groundPilot } from "../ground-pilot.js"
 import { makeJet } from "./jet-motion.js"
 import { clamp, wrapAngle } from "./math.js"
-import { shotCore, shotGlow } from "./paint-effects.js"
+import { drawPilot, shotCore, shotGlow } from "./paint-effects.js"
 
 export function createArena(state, { sound, stepCamera, project, axes, wrapped }) {
   function arenaFrame(frame, dt) {
@@ -40,6 +39,7 @@ export function createArena(state, { sound, stepCamera, project, axes, wrapped }
       j.pitch = p.pitch
       j.roll = p.roll
       j.yawRate = p.rate
+      j.boost = clamp((p.speed - 92) / 74, 0, 1)
       j.vx = p.downAt ? 0 : Math.sin(j.yaw) * p.speed
       j.vy = p.downAt ? 0 : -Math.cos(j.yaw) * p.speed
       j.wrecking = !!p.downAt
@@ -64,7 +64,7 @@ export function createArena(state, { sound, stepCamera, project, axes, wrapped }
       state.yawDiff = state.chaseYaw - state.cam.yaw
     }
     state.speedNow = frame.self.speed
-    state.boost = clamp((state.speedNow - 92) / 74, 0, 1)
+    state.boost = lead.boost
     state.climbTilt = lead.pitch
     state.burn = 1
     stepCamera(lead, dt)
@@ -135,18 +135,7 @@ export function createArena(state, { sound, stepCamera, project, axes, wrapped }
     for (const j of state.jets)
       if (j.wrecking)
         drawRescue(j, projected, arenaPixel, (pilot, p) => {
-          state.pilotArt ??= groundPilot()
-          state.pilotArt(
-            { yaw: pilot.yaw, phase: 0, stride: 0 },
-            p,
-            p.scale * 0.72,
-            [state.jetPalDim, state.jetPal, state.jetPalLit],
-            state.outlineCol,
-            state.fb,
-            state.zbuf,
-            state.W,
-            state.H,
-          )
+          drawPilot(state, { yaw: pilot.yaw, phase: 0, stride: 0 }, p, p.scale * 0.72)
         })
   }
 

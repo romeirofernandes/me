@@ -59,7 +59,6 @@ async function loadRooms() {
         },
         stop() {
           reset();
-          clearRoomStick();
           scene = solo;
           arena = null;
           solo.setParams(params);
@@ -67,9 +66,6 @@ async function loadRooms() {
           $("hold").hidden = $("chart").hidden = false;
           setHold(savedHold);
           layout();
-          updateGroundControls();
-          image = new ImageData(solo.render(), world.width, world.height);
-          ctx.putImageData(image, 0, 0);
         },
         trace: (from, to) => arena?.trace(from, to),
       }),
@@ -97,7 +93,6 @@ let dirty = true,
 let image,
   hintTimer,
   last = performance.now();
-// Use local wall time, including when a sleeping tab returns in a different time zone.
 followDaylight((light) => {
   if (light !== params.timeOfDay) {
     params.timeOfDay = light;
@@ -133,7 +128,7 @@ function canChangeView() {
   return scene.mode === "flight" || scene.mode === "landing" || scene.mode === "departing";
 }
 function toggleView() {
-  if (!canChangeView() || (rooms?.active && arena?.position.wrecking)) return;
+  if (!canChangeView() || (rooms?.active && arena.position.wrecking)) return;
   scene.toggleView(hold);
   dirty = true;
   hint(({ top: "Overhead", chase: "Chase", cockpit: "Cockpit" })[scene.view] + " view");
@@ -141,7 +136,6 @@ function toggleView() {
 function setHold(on) {
   hold = on;
   if (on) reset();
-  $("fire").disabled = on || scene.mode !== "flight";
   $("hold").querySelector("span").textContent = hold ? "Resume" : "Pause";
   $("hold").setAttribute("aria-pressed", String(on));
   dirty = true;
@@ -158,7 +152,7 @@ function reset() {
   keys.clear();
   touchBoost = false;
   scene.pointerLeave();
-  scene.setKeys(0, 0, false);
+  scene.setKeys(0, 0);
   joystick.reset();
 }
 setHold(hold);
@@ -474,7 +468,7 @@ function frame(now) {
       const error = bearing + orbit - jet.yaw;
       input.turn = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 2, -1, 1);
     }
-    scene.setKeys(input.turn, input.climb, false, input.boost);
+    scene.setKeys(input.turn, input.climb, input.boost);
     scene.step(dt);
   }
   setEngine(paused ? 0 : scene.enginePower);

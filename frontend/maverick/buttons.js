@@ -11,7 +11,6 @@ export function styleButtons() {
       : flightButton;
     control.classList.add(...style.split(" "));
   }
-  // Keyboard users still get focus rings, but only once they press Tab.
   addEventListener("keydown", (e) => {
     if (e.key === "Tab") document.documentElement.dataset.tabbing = "";
   }, true);

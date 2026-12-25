@@ -5,12 +5,12 @@ import { shellOf, createVoxelPainter } from "./voxel-sprite.js";
 // separate shells so each planted foot can carry the next walking stride.
 export function groundPilot() {
   const helmet = shellOf(helmetGrid(), 20, 24, 8, [0, 16, 0]);
-  function model(width, length, height, paint) {
+  function model(width, length, height, paint, pivotZ = 0) {
     const voxels = new Uint8Array(width * length * height);
     for (let z = 0; z < height; z++)
       for (let y = 0; y < length; y++)
         for (let x = 0; x < width; x++) voxels[(z * length + y) * width + x] = paint(x, y, z);
-    return shellOf(voxels, width, length, height, [0, length / 2, 0]);
+    return shellOf(voxels, width, length, height, [0, length / 2, pivotZ]);
   }
   const body = model(10, 6, 10, (x, y, z) => {
     const radius = z >= 6 && z < 9 ? 4.7 : z < 2 ? 3.8 : 3.6;
@@ -21,15 +21,11 @@ export function groundPilot() {
     return y === 5 && z > 3 ? 4 : 5;
   });
   const arm = model(3, 3, 8, (x, y, z) => (z < 2 ? 2 : z === 6 ? 20 : 5));
-  const grid = new Uint8Array(4 * 7 * 9);
-  for (let z = 0; z < 9; z++)
-    for (let k = 0; k < 7; k++)
-      for (let x = 0; x < 4; x++) {
-        if (z > 2 && (k < 1 || k > 5)) continue;
-        grid[(z * 7 + k) * 4 + x] = z < 3 ? (k === 0 ? 5 : 2) : x === 0 ? 6 : 4;
-      }
-  const leg = shellOf(grid, 4, 7, 9, [0, 3.5, 9]),
-    painter = createVoxelPainter();
+  const leg = model(4, 7, 9, (x, y, z) => {
+    if (z > 2 && (y < 1 || y > 5)) return 0;
+    return z < 3 ? (y === 0 ? 5 : 2) : x === 0 ? 6 : 4;
+  }, 9);
+  const painter = createVoxelPainter();
   return (w, center, scale, pals, outline, fb, zbuf, width, height) => {
     const { x, y, depth } = center;
     const sin = Math.sin(w.yaw),

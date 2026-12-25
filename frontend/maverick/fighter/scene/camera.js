@@ -6,7 +6,7 @@ import { JET_W, JET_L } from "../jet-model.js"
 import { CLOUD_ALT, COCKPIT_EYE, COCKPIT_LOOK, ZTOP } from "./constants.js"
 import { clamp, wrapAngle } from "./math.js"
 
-export function createCamera(state, { jetSize, spinOf, groundAt }) {
+export function createCamera(state, { spinOf, groundAt }) {
   /** 0..1: how far the cockpit has slid into place round the camera */
   function cockpitIn() {
     const u = clamp((state.vK - 0.16) / 0.84, 0, 1)
@@ -14,7 +14,6 @@ export function createCamera(state, { jetSize, spinOf, groundAt }) {
   }
 
   function updateView() {
-    const sc = jetSize()
     const lead = state.jets[0]
     const top = 1 - state.vC - state.vK
     state.vCx = state.W >> 1
@@ -35,8 +34,8 @@ export function createCamera(state, { jetSize, spinOf, groundAt }) {
     } else {
       // Each view is a camera pose; the frame shows a blend of the three.
       // chase: behind the jet (under boost it closes in a little, which widens the view)
-      const dist = clamp(state.p.chaseDistance, 1, 8) * JET_L * sc * (1 - 0.16 * state.boost)
-      const zoom = Math.max(1, (clamp(state.p.chaseSize, 0.05, 0.6) * state.W) / (JET_W * sc))
+      const dist = clamp(state.p.chaseDistance, 1, 8) * JET_L * (1 - 0.16 * state.boost)
+      const zoom = Math.max(1, (clamp(state.p.chaseSize, 0.05, 0.6) * state.W) / JET_W)
       // cockpit: at the pilot's eyes, looking at a point ahead of the nose
       const focalIn = state.W * 0.6 * (1 - 0.1 * state.boost)
       const ahead = COCKPIT_LOOK * state.vK
@@ -44,7 +43,7 @@ export function createCamera(state, { jetSize, spinOf, groundAt }) {
       const cs = Math.cos(lead.yaw)
       state.cam.x += (lead.x + sn * ahead - state.follow.x) * state.vK
       state.cam.y += (lead.y - cs * ahead - state.follow.y) * state.vK
-      state.cam.alt += (lead.z + COCKPIT_EYE * sc - state.follow.alt) * state.vK
+      state.cam.alt += (lead.z + COCKPIT_EYE - state.follow.alt) * state.vK
       state.vQ = state.vC / dist + state.vK / COCKPIT_LOOK
       state.vS = Math.exp(state.vC * Math.log(zoom) + state.vK * Math.log(focalIn / COCKPIT_LOOK))
       // how steeply it looks down: 45° overhead, the chase angle behind, level in the cockpit.
@@ -137,9 +136,7 @@ export function createCamera(state, { jetSize, spinOf, groundAt }) {
     }
   }
 
-  // ── drawing
-  //
-  // One camera covers both views. A world point lands on screen at
+  // A world point lands on screen at
   //   scale = S / (1 + q·depth)     x = Cx + scale·across     y = Cy − scale·(height + slope·depth)
   // With q = 0 this is the flat sprite-stack view: every layer is drawn one pixel above the last.
   // Raising q brings the camera in behind the jet: far things shrink and a horizon appears.

@@ -6,7 +6,6 @@ import { BAYER, NSKY } from "./constants.js"
 import { mulberry32 } from "./math.js"
 
 export function createSkyPainter(state) {
-  // whatever the ground left empty: sky above the horizon, haze below it
   // Fixed directions on the sky dome keep the same stars in sight through a turn.
   const starRandom = mulberry32(3191)
   const starField = Array.from({ length: 520 }, () => {

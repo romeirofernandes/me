@@ -2,12 +2,18 @@
 // the pilot on foot with the contact shadow under their boots.
 
 import { groundPilot } from "../ground-pilot.js"
-import { pack } from "./color.js"
+import { mixRGB, pack } from "./color.js"
 import { BAYER, SMOKE_F, SMOKE_N, TRAIL_N } from "./constants.js"
 
 // gunfire: a hot core and an orange glow (rooms use them for tracers too)
 export const shotGlow = pack(255, 160, 74)
 export const shotCore = pack(255, 246, 184)
+
+export function drawPilot(state, pose, at, scale) {
+  state.pilotArt ??= groundPilot()
+  state.pilotArt(pose, at, scale, [state.jetPalDim, state.jetPal, state.jetPalLit],
+    state.outlineCol, state.fb, state.zbuf, state.W, state.H)
+}
 
 export function createEffectsPainter(state, { project, groundAt }) {
   function drawTrails() {
@@ -78,9 +84,6 @@ export function createEffectsPainter(state, { project, groundAt }) {
       if (rad > 60) continue
       const alpha = state.smoke[o + 7] * (1 - u) * (1 - u) * (u < 0.08 ? u / 0.08 : 1) * night
       const shade = 26 + 70 * u
-      const cr = shade
-      const cg = shade + 1
-      const cb = shade + 7
       const x0 = Math.max(0, Math.floor(state.prX - rad))
       const x1 = Math.min(state.W - 1, Math.ceil(state.prX + rad))
       const y0 = Math.max(0, Math.floor(state.prY - rad))
@@ -93,11 +96,7 @@ export function createEffectsPainter(state, { project, groundAt }) {
           const at = y * state.W + x
           if (_zb[at] < state.prV - 1) continue
           const k = (alpha * (1 - d2 * 0.7) * 256) | 0
-          const bg = _fb[at]
-          const r = ((bg & 255) * (256 - k) + cr * k) >> 8
-          const g = (((bg >> 8) & 255) * (256 - k) + cg * k) >> 8
-          const b = (((bg >> 16) & 255) * (256 - k) + cb * k) >> 8
-          _fb[at] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
+          _fb[at] = mixRGB(_fb[at], shade, shade + 1, shade + 7, k)
         }
       }
     }
@@ -158,18 +157,7 @@ export function createEffectsPainter(state, { project, groundAt }) {
     if (!state.walker) return
     contact(state.walker.x + 0.8, state.walker.y + 0.6, groundAt(state.walker.x, state.walker.y) + 0.3, 2.4)
     if (!project(state.walker.x, state.walker.y, groundAt(state.walker.x, state.walker.y) + state.walker.lift)) return
-    state.pilotArt ??= groundPilot()
-    state.pilotArt(
-      state.walker,
-      { x: state.prX, y: state.prY, depth: state.prV },
-      state.prM,
-      [state.jetPalDim, state.jetPal, state.jetPalLit],
-      state.outlineCol,
-      state.fb,
-      state.zbuf,
-      state.W,
-      state.H,
-    )
+    drawPilot(state, state.walker, { x: state.prX, y: state.prY, depth: state.prV }, state.prM)
   }
 
   return { drawTrails, drawSmoke, drawShots, drawWalker }

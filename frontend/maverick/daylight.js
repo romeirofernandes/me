@@ -1,5 +1,5 @@
-// Keeps the page's light in step with the local time of day: the day period and theme on the
-// root element, the browser's theme colour, and a callback when day, sunset or night changes.
+// Keeps the page's light in step with the local time of day: the theme on the
+// root element, the browser's theme colour, and a callback on every check.
 // Re-checks on every minute boundary, and whenever the tab comes back.
 
 import { themeForHour } from "../src/lib/daylight.js";
@@ -11,10 +11,7 @@ export function followDaylight(onLight) {
   function syncDaylight() {
     clearTimeout(clockTimer);
     const now = new Date();
-    const hour = now.getHours();
-    const light = themeForHour(hour);
-    const period = light === "day" ? (hour < 12 ? "morning" : "afternoon") : light;
-    document.documentElement.dataset.period = period;
+    const light = themeForHour(now.getHours());
     document.documentElement.dataset.theme = light;
     const sky = getComputedStyle(document.documentElement).getPropertyValue("--sky").trim();
     document.querySelector('meta[name="theme-color"]').content = sky;

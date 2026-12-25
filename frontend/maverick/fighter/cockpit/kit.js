@@ -2,10 +2,13 @@
 // pilot's head, a hash for wear and flicker, colour blending, and Sheet — a small drawing
 // surface over a pixel buffer with boxes, lines, discs, text, plates, wells and bolts.
 
+import { mix } from '../scene/color.js'
+export { mix }
+export { clamp, hash8 as hash } from '../scene/math.js'
+export { BAYER } from '../scene/constants.js'
 import { glyphs as GLYPHS } from '../glyphs.js'
 
 const rgb = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
-export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 export const CRT = [rgb(3, 20, 13), rgb(5, 34, 22), rgb(10, 66, 40), rgb(22, 150, 78), rgb(70, 226, 126), rgb(186, 255, 210)]
 export const BRASS = [rgb(120, 86, 26), rgb(206, 158, 54), rgb(255, 222, 120)]
 export const LAMP = [rgb(110, 84, 26), rgb(255, 206, 84), rgb(255, 244, 190)]
@@ -24,21 +27,6 @@ export const P = 2.5
 
 // how much each layer shifts as the head moves: the nearer it is, the more
 export const NEAR = { canopy: 0.3, glass: 0.5, panel: 0.72, deck: 1, lever: 1.12, stick: 1.32, rear: 1.65 }
-
-export function hash(n) {
-  let h = Math.imul(n ^ (n >>> 13), 0x5bd1e995)
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  return (h >>> 24) & 255
-}
-export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
-
-export function mix(bg, fg, k) {
-  const r = ((bg & 255) * (256 - k) + (fg & 255) * k) >> 8
-  const g = (((bg >> 8) & 255) * (256 - k) + ((fg >> 8) & 255) * k) >> 8
-  const b = (((bg >> 16) & 255) * (256 - k) + ((fg >> 16) & 255) * k) >> 8
-  return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
-}
 
 /** a small drawing surface over a pixel buffer; (ox, oy) moves everything drawn on it */
 export class Sheet {
