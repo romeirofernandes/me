@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "motion/react";
+import { getLenis } from "@/lib/scroller";
 import { SPRING } from "@/lib/motion";
 import { LightboxContext as Context } from "./lightbox-context";
 
@@ -8,15 +9,26 @@ import { LightboxContext as Context } from "./lightbox-context";
 
 export function LightboxProvider({ children }) {
   const [open, setOpen] = useState(null);
+  const dialog = useRef(null);
   const close = useCallback(() => setOpen(null), []);
 
   useEffect(() => {
     if (!open) return;
+    const lenis = getLenis();
+    lenis?.stop();
+    const previous = document.activeElement;
+    const root = document.getElementById("root");
+    const wasInert = root.inert;
+    root.inert = true;
+    dialog.current?.focus({ preventScroll: true });
     const onKey = (event) => event.key === "Escape" && close();
     const overflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     return () => {
+      lenis?.start();
+      root.inert = wasInert;
+      previous?.focus({ preventScroll: true });
       document.documentElement.style.overflow = overflow;
       window.removeEventListener("keydown", onKey);
     };
@@ -32,6 +44,8 @@ export function LightboxProvider({ children }) {
               key="lightbox"
               className="fixed inset-0 z-50 flex cursor-zoom-out flex-col items-center justify-center gap-4 p-4 sm:p-10"
               onClick={close}
+              ref={dialog}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label={open.alt}

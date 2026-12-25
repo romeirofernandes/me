@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
 const SIZES = { sm: "max-w-xs", md: "max-w-md", lg: "max-w-full" };
 
 /** A numbered figure. Click to open it full screen. */
-export function Figure({ src, alt = "", caption, size = "lg", n, className }) {
+export function Figure({ src, alt = "", caption, size = "lg", n }) {
   const open = useLightbox();
   return (
-    <figure className={cn("group/figure mx-auto !mt-10 mb-10 w-full", SIZES[size], className)}>
+    <figure className={cn("group/figure mx-auto !mt-10 mb-10 w-full", SIZES[size])}>
       <button
         type="button"
         onClick={() => open({ src, alt, caption })}
-        className="block w-full cursor-zoom-in rounded-md border border-line bg-paper p-1.5 transition-[border-color,transform] duration-300 ease-(--ease-out) hover:border-accent-line active:scale-[0.995]"
+        className="block w-full cursor-zoom-in rounded-md border border-line bg-paper p-1.5 transition-[border-color,scale] duration-300 ease-(--ease-out) hover:border-accent-line active:scale-[0.995]"
         aria-label={`open ${alt || "image"} full screen`}
       >
         <m.img

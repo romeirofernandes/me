@@ -26,11 +26,12 @@ export function Hint({ note, children }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <span className="relative inline-block" onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)}>
+    <span className="relative inline-block" onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)} onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}>
       <button
         type="button"
         aria-describedby={open ? id : undefined}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(true)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         className="cursor-help underline decoration-accent-line decoration-wavy decoration-1 underline-offset-4 transition-colors hover:decoration-accent"

@@ -7,7 +7,7 @@ export function PostNav({ slug }) {
   const { older, newer } = neighbours(slug);
   return (
     <nav aria-label="more posts" className="grid gap-3 sm:grid-cols-2">
-      {older ? <Card post={older} direction="older" /> : <span className="hidden sm:block" />}
+      {older && <Card post={older} direction="older" />}
       {newer && <Card post={newer} direction="newer" />}
     </nav>
   );
@@ -19,7 +19,7 @@ function Card({ post, direction }) {
     <Link
       to={`/blogs/${post.slug}`}
       className={cn(
-        "group rounded-lg border border-line p-4 transition-[border-color,background-color,transform] duration-300 ease-(--ease-out) hover:border-accent-line hover:bg-accent-wash active:scale-[0.99]",
+        "group rounded-lg border border-line p-4 transition-[border-color,background-color,scale] duration-300 ease-(--ease-out) hover:border-accent-line hover:bg-accent-wash active:scale-[0.99]",
         newer && "sm:col-start-2 sm:text-right",
       )}
     >

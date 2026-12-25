@@ -1,11 +1,10 @@
 import { Link, useParams } from "react-router-dom";
 import { MDXProvider } from "@mdx-js/react";
-import { m, useReducedMotion } from "motion/react";
+import { PaperHeader } from "@/components/layout/Paper";
 import { getPost, neighbours, formatDate, compact } from "@/lib/posts";
 import { readBody } from "@/lib/body";
 import { usePostViews } from "@/lib/views";
 import { useTitle } from "@/lib/useTitle";
-import { EASE_OUT, blurIn } from "@/lib/motion";
 import { mdxComponents } from "@/components/mdx";
 import { LightboxProvider } from "@/components/mdx/Lightbox";
 import { Sidebar } from "@/components/post/Sidebar";
@@ -19,15 +18,25 @@ export default function Post() {
   const { slug } = useParams();
   const post = getPost(slug);
   if (!post) return <NotFound />;
-  return <Article key={slug} post={post} />;
+  const Body = readBody(slug);
+  if (!Body) {
+    return (
+      <main className="mx-auto max-w-lg bg-paper p-10 text-ink">
+        <p role="alert">couldn’t load this post.</p>
+        <button type="button" className="underline" onClick={() => location.reload()}>reload the page</button>
+      </main>
+    );
+  }
+  return (
+    <Article key={slug} post={post}>
+      <Body />
+    </Article>
+  );
 }
 
-function Article({ post }) {
-  // suspends until the body is here, before any hook below runs
-  const Body = readBody(post.slug);
+function Article({ post, children }) {
   useTitle(post.title, post.description);
   const views = usePostViews(post.slug);
-  const reduced = useReducedMotion();
   const { older, newer } = neighbours(post.slug);
 
   return (
@@ -50,38 +59,16 @@ function Article({ post }) {
           </div>
 
           <article className="card rounded-sm bg-surface px-5 pt-14 pb-16 shadow-card sm:px-10 sm:pt-20 lg:px-16">
-            <m.header
-              initial="hidden"
-              animate="visible"
-              variants={{ visible: { transition: { staggerChildren: 0.07 } } }}
-              className="mx-auto max-w-[38rem] text-center"
-            >
-              <m.p variants={blurIn(reduced)} className="label flex items-center justify-center gap-2 text-muted">
-                <span>{formatDate(post.date, { year: true })}</span>
-                <span className="text-line-strong">|</span>
-                <span>{compact(post.words)} words</span>
-                <span className="text-line-strong">|</span>
-                <span>{post.minutes} min</span>
-                <span className="text-line-strong">|</span>
-                <span className="tabular-nums">{views ?? "—"} views</span>
-              </m.p>
-              <m.h1
-                variants={blurIn(reduced, { y: 10, blur: 8 })}
-                transition={{ duration: 0.7, ease: EASE_OUT }}
-                className="mt-5 text-[clamp(2rem,5vw,3rem)] leading-[1.08] tracking-[-0.02em] text-balance text-ink"
-              >
-                {post.title}
-              </m.h1>
-              <m.p variants={blurIn(reduced)} className="mt-4 text-lg leading-snug text-pretty text-muted">
-                {post.description}
-              </m.p>
-              <m.div variants={blurIn(reduced)} className="rule-ticks mx-auto mt-8 w-12" />
-            </m.header>
+            <PaperHeader
+              title={post.title}
+              intro={post.description}
+              meta={[formatDate(post.date), `${compact(post.words)} words`, `${post.minutes} min`, `${views ?? "—"} views`]}
+            />
 
             {/* the body sharpens in a paragraph at a time, after the title */}
             <div className="prose stagger mx-auto mt-12 max-w-[38rem] [--from:320ms]">
               <MDXProvider components={mdxComponents}>
-                <Body />
+                {children}
               </MDXProvider>
             </div>
 
@@ -119,7 +106,7 @@ function Article({ post }) {
 }
 
 function Step({ to, label, children }) {
-  const className = "grid size-7 place-items-center rounded-full font-pixel text-base transition-[background-color,color,transform] duration-200";
+  const className = "grid size-7 place-items-center rounded-full font-pixel text-base transition-[background-color,color,scale] duration-200";
   if (!to) return <span className={`${className} text-line-strong`} aria-hidden="true">{children}</span>;
   return (
     <Link to={`/blogs/${to.slug}`} aria-label={`${label}: ${to.title}`} className={`${className} text-muted hover:bg-accent-wash hover:text-accent active:scale-90`}>

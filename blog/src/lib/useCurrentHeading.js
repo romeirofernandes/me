@@ -9,7 +9,6 @@ export function useCurrentHeading(headings) {
   useEffect(() => {
     if (!scroller) return undefined;
     const onScroll = () => {
-      // looked up each time: the post's body loads in after the page
       const els = headings.map(({ id }) => document.getElementById(id)).filter(Boolean);
       let active = null;
       // the last heading you've scrolled to or past - the same spot a jump to

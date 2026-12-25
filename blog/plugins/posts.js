@@ -10,7 +10,7 @@ const RESOLVED = "\0" + ID;
 const WORDS_PER_MINUTE = 220;
 
 export function posts({ dir }) {
-  let root, dev;
+  let root, dev, index;
   const postsDir = () => path.resolve(root, dir);
 
   function load() {
@@ -32,7 +32,21 @@ export function posts({ dir }) {
     load(id) {
       if (id !== RESOLVED) return null;
       for (const file of fs.readdirSync(postsDir())) this.addWatchFile(path.join(postsDir(), file));
-      return `export default ${JSON.stringify(load())};`;
+      index = load();
+      return `export default ${JSON.stringify(index)};`;
+    },
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        const html = bundle["index.html"].source;
+        for (const post of index) {
+          this.emitFile({
+            type: "asset",
+            fileName: `blogs/${post.slug}/index.html`,
+            source: postHtml(html, post),
+          });
+        }
+      },
     },
     handleHotUpdate({ file, server }) {
       if (!file.startsWith(postsDir())) return;
@@ -61,7 +75,6 @@ function read(file) {
     draft: Boolean(data.draft),
     words,
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
-    figures: (content.match(/<(Figure|Video)\b/g) || []).length,
     headings: headings(content),
   };
 }
@@ -85,4 +98,25 @@ function stripMarkup(content) {
     .replace(/<[^>]+>/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[#>*_`|-]/g, " ");
+}
+
+function escapeHtml(value) {
+  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function postHtml(html, { slug, title, description }) {
+  const values = {
+    description,
+    "og:title": title,
+    "og:description": description,
+    "og:type": "article",
+    "og:url": `https://blog.romeiro.dev/blogs/${encodeURIComponent(slug)}`,
+  };
+  return html
+    .replace(/<title>.*?<\/title>/, () => `<title>${escapeHtml(title)} · romeiro's blog</title>`)
+    .replace(/<meta (name|property)="(description|og:[^"]+)" content="([^"]*)"/g, (tag, attr, key, original) => {
+      if (!(key in values)) return tag;
+      const home = key === "description" ? ` data-home="${original}"` : "";
+      return `<meta ${attr}="${key}" content="${escapeHtml(values[key])}"${home}`;
+    });
 }

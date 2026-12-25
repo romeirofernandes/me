@@ -8,7 +8,12 @@ const GAP = 32;
  * exactly this spot too, so jumping to one always highlights it.
  */
 export function headingTarget(scroller, el) {
-  const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - GAP;
+  // Measure layout before the entrance animation shifts the heading.
+  let top = -GAP;
+  for (let node = el; node && node !== scroller; node = node.offsetParent) {
+    top += node.offsetTop;
+    if (node !== el) top += node.clientTop;
+  }
   return Math.min(Math.max(0, top), Math.max(0, scroller.scrollHeight - scroller.clientHeight));
 }
 
@@ -34,8 +39,6 @@ export function scrollToHeading(event, id) {
       });
     };
     go(0);
-  }
-  else if (scroller) scroller.scrollTo({ top: headingTarget(scroller, el), behavior: still ? "auto" : "smooth" });
-  else el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  } else el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
   history.replaceState(history.state, "", `#${id}`);
 }

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, domMax, MotionConfig } from "motion/react";
 import { Analytics } from "@vercel/analytics/react";
+import { headingTarget } from "./lib/scrollTo";
 import { getScroller } from "./lib/scroller";
 import { usePhone } from "./lib/usePhone";
 import { preloadAll } from "./lib/body";
@@ -21,7 +22,6 @@ export default function App() {
   return (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
-        <ScrollReset />
         <Preload />
         {/* a page still on its way shows the same bare sheet as the first frame */}
         <Suspense fallback={<Shell />}>
@@ -34,6 +34,7 @@ export default function App() {
             <Route path="/send-email" element={<SendMail />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <ScrollReset />
         </Suspense>
         {/* each extra on its own, so the page never waits for the water or the
             cursors (and the database behind them) to download */}
@@ -54,8 +55,25 @@ function ScrollReset() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     // the page scrolls inside its sheet, except on phones, where the window does
-    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
-    else (getScroller() ?? window).scrollTo(0, 0);
+    const scroller = getScroller();
+    if (!hash) {
+      (scroller ?? window).scrollTo(0, 0);
+      return;
+    }
+    let id;
+    try {
+      id = decodeURIComponent(hash.slice(1));
+    } catch {
+      return;
+    }
+    const el = document.getElementById(id);
+    if (!el) return;
+    const jump = () => {
+      if (scroller) scroller.scrollTop = headingTarget(scroller, el);
+      else el.scrollIntoView();
+    };
+    const frame = requestAnimationFrame(jump);
+    return () => cancelAnimationFrame(frame);
   }, [pathname, hash]);
   return null;
 }
