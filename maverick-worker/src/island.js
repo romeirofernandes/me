@@ -197,8 +197,7 @@ export class IslandRoom {
     if(m.type==="bye"){this.drop(ws,true);return}
     if(m.type==="dial"){
       this.dial=dials.includes(m.hour)?m.hour:null;
-      const message=JSON.stringify({type:"dial",hour:this.dial});
-      for(const [socket,other] of this.peers)if(other.ready)try{socket.send(message)}catch{/* closed */}
+      this.broadcast({type:"dial",hour:this.dial});
       return;
     }
     const v=this.fleet[p.vehicle];
@@ -220,8 +219,7 @@ export class IslandRoom {
       const now=Date.now();
       if((v?.kind!=="jeep"&&v?.kind!=="bike")||p.seat!==0||now-(peer.honked??0)<250)return;
       peer.honked=now;
-      const message=JSON.stringify({type:"horn",car:v.id});
-      for(const [socket,other] of this.peers)if(other!==peer&&other.ready)try{socket.send(message)}catch{/* closed */}
+      this.broadcast({type:"horn",car:v.id},peer);
       return;
     }
     if(m.type!=="move"||!position(m))return;
@@ -258,7 +256,7 @@ export class IslandRoom {
           const hit=sweepCars(before,v,Object.values(this.fleet).filter(car=>car.pushedBy!==p.id||now-car.pushedAt>1500));
           if(hit){
             const burst=impact(v,hit.other,hit);
-            if(burst && burst.strength>1)this.broadcastImpact({...burst,car:v.id,other:hit.other.id});
+            if(burst && burst.strength>1)this.broadcast({type:"impact",...burst,car:v.id,other:hit.other.id});
             const affected=[v,hit.other];
             for(const car of affected){
               car.revision++;this.changed.add(car.id);
@@ -272,7 +270,7 @@ export class IslandRoom {
             const shove=pedestrianShove(before,v,walker);
             if(!shove)continue;
             target.bumpUntil=now+1900;
-            this.broadcastImpact({car:v.id,walker:walker.id,x:walker.x,y:walker.y+.85,z:walker.z,...shove});
+            this.broadcast({type:"impact",car:v.id,walker:walker.id,x:walker.x,y:walker.y+.85,z:walker.z,...shove});
           }
           if(v.seats[1]){
             for(const [socket,rider] of this.peers)if(rider.p.id===v.seats[1]){
@@ -369,12 +367,11 @@ export class IslandRoom {
       const shove=knock?5.2:2.6,sn=Math.sin(best.bearing),cs=Math.cos(best.bearing);
       event={...event,to:target.p.id,knock,vx:sn*shove,vz:cs*shove,vy:knock?2.6:0,twist:hand===0?1:-1};
     }
-    const message=JSON.stringify(event);
-    for(const [socket,other] of this.peers)if(other.ready)try{socket.send(message)}catch{/* closed */}
+    this.broadcast(event);
   }
-  broadcastImpact(event){
-    const message=JSON.stringify({type:"impact",...event});
-    for(const [socket,peer] of this.peers)if(peer.ready){
+  broadcast(event,except){
+    const message=JSON.stringify(event);
+    for(const [socket,peer] of this.peers)if(peer.ready&&peer!==except){
       try{socket.send(message)}catch{this.drop(socket)}
     }
   }
@@ -411,8 +408,7 @@ export class IslandRoom {
     for(const [index,peer] of pads)peer.p.clearance=index;
     const fleet=Object.fromEntries(Array.from(this.changed,id=>[id,this.fleet[id]]));
     this.changed.clear();
-    const msg=JSON.stringify({type:"state",time,players,fleet});
-    for(const [ws,peer] of this.peers)if(peer.ready)try{ws.send(msg)}catch{this.drop(ws)}
+    this.broadcast({type:"state",time,players,fleet});
     this.save();this.idle();
   }
 }

@@ -9,15 +9,7 @@ import {course,campSeat,plotPoint,moorings} from "../../frontend/field/places.js
 
 test("visitors share presence, exclusive seats and driver handoff in the public fleet",()=>{
   const room=new IslandRoom();
-  function visitor(id){
-    const events=[],ws={send:data=>events.push(JSON.parse(data)),close(){}};
-    const peer={p:{id,vehicle:null,seat:-1,x:0,y:8,z:-15},messages:0,seen:Date.now()};
-    room.peers.set(ws,peer);
-    const send=m=>room.message(ws,peer,JSON.stringify(m));
-    send({type:"join",name:id,look:2});
-    return {ws,send,events,p:peer.p};
-  }
-  const a=visitor("Alice"),b=visitor("Ben"),c=visitor("Cam");
+  const [a,b,c]=["Alice","Ben","Cam"].map(id=>joiner(room,id));
   for(const vehicle of Object.keys(room.fleet)){
     const v=room.fleet[vehicle],original=v.x;
     for(const u of [a,b,c]){
@@ -253,13 +245,13 @@ test("a Jeep keeps moving and everyone sees one shove per contact",()=>{
   }
 });
 
-function joiner(room,id,resume){
+function joiner(room,id,resume,{x=0,y=8,z=-15}={}){
   const events=[],ws={send:raw=>events.push(JSON.parse(raw)),close(){ws.closed=true}};
-  const peer={p:{id,vehicle:null,seat:-1,x:0,y:8,z:-15,mode:"walk"},messages:0,seen:Date.now(),tokens:60,filled:Date.now()};
+  const peer={p:{id,vehicle:null,seat:-1,x,y,z,mode:"walk"},messages:0,seen:Date.now(),tokens:60,filled:Date.now()};
   room.peers.set(ws,peer);
   const send=m=>room.message(ws,peer,JSON.stringify(m));
   send({type:"join",name:id,look:0,resume});
-  return {ws,peer,send,events};
+  return {ws,peer,send,events,p:peer.p};
 }
 
 test("a backlog of movement after a stall is thinned instead of disconnecting the driver",()=>{
@@ -267,7 +259,6 @@ test("a backlog of movement after a stall is thinned instead of disconnecting th
   a.send({type:"move",x:v.x,y:v.y,z:v.z});a.send({type:"board",vehicle:"jeep"});
   for(let i=0;i<120;i++)a.send({type:"move",x:v.x,y:v.y,z:v.z,drive:{...v,x:v.x+.01}});
   assert.ok(room.peers.has(a.ws));assert.equal(v.seats[0],a.peer.p.id);
-  clearInterval(room.timer);
 });
 
 test("a reconnect picks up the held seat, a goodbye frees it straight away",()=>{
@@ -286,7 +277,6 @@ test("a reconnect picks up the held seat, a goodbye frees it straight away",()=>
   assert.equal(v.x,far.x);
   again.send({type:"bye"});
   assert.equal(v.seats[0],null);assert.equal(v.seats[1],b.peer.p.id);
-  clearInterval(room.timer);
 });
 
 test("parked vehicles stay put after everyone leaves and the dial is shared",async()=>{
@@ -306,7 +296,6 @@ test("parked vehicles stay put after everyone leaves and the dial is shared",asy
   assert.equal(next.fleet.jeep.x,left);assert.deepEqual(next.fleet.jeep.seats,[null,null]);
   const c=joiner(next,"c","resume-ffff");
   assert.equal(c.events[0].dial,null);
-  clearInterval(next.timer);
 });
 
 test("a driver shoves an empty Jeep along and the island follows the pushed car",()=>{
@@ -327,7 +316,6 @@ test("a driver shoves an empty Jeep along and the island follows the pushed car"
   const heard=[];other.send=m=>heard.push(JSON.parse(m));
   room.message(ws,peer,JSON.stringify({type:"horn"}));
   assert.equal(heard.at(-1).type,"horn");assert.equal(heard.at(-1).car,"jeep");
-  clearInterval(room.timer);
 });
 
 test("a jab lands on an explorer in front, dazes them and the third in a row knocks them down",()=>{
@@ -351,16 +339,11 @@ test("a jab lands on an explorer in front, dazes them and the third in a row kno
   assert.equal(hit.knock,true);assert.ok(hit.vy>0);
   a.peer.punched-=400;a.peer.p.facing=Math.PI;a.send({type:"punch",hand:0});
   assert.equal(seen.filter(([to,m])=>to==="c"&&m.type==="punch").at(-1)[1].to,null);
-  clearInterval(room.timer);
 });
 
 test("a jet shares bounded bank with observers and clears it on touchdown",()=>{
-  const room=new IslandRoom(), messages=[];
-  const socket={send:raw=>messages.push(JSON.parse(raw))};
-  const peer={p:{id:"pilot",seat:-1,vehicle:null,x:0,y:8,z:-15},messages:0,seen:Date.now()};
-  room.peers.set(socket,peer);
-  const send=data=>room.message(socket,peer,JSON.stringify(data));
-  send({type:"join",name:"Pilot",look:0});
+  const room=new IslandRoom();
+  const {ws:socket,events:messages,peer,send}=joiner(room,"pilot");
   send({type:"move",x:10,z:20,y:30,facing:1,mode:"jet",bank:5,nose:-.23,spinAngle:Math.PI,gearDown:true});
   room.tick();
   const pilot=messages.at(-1).players[0];
@@ -387,14 +370,7 @@ test("a jet shares bounded bank with observers and clears it on touchdown",()=>{
 
 test("a shared bicycle carries its rider, crank and bell through reconnect and release",()=>{
   const room=new IslandRoom(),v=room.fleet.kingfisher;
-  function join(id,resume){
-    const events=[],ws={send:data=>events.push(JSON.parse(data)),close(){}};
-    const peer={p:{id,vehicle:null,seat:-1,x:v.x,z:v.z,y:v.y},messages:0,seen:Date.now()};
-    room.peers.set(ws,peer);
-    const send=m=>room.message(ws,peer,JSON.stringify(m));
-    send({type:"join",name:id,look:1,resume});
-    return {ws,send,peer,events};
-  }
+  const join=(id,resume)=>joiner(room,id,resume,v);
   const rider=join("rider","ride-again"),walker=join("walker");
   const board={type:"board",vehicle:v.id};
   rider.send(board);walker.send(board);
