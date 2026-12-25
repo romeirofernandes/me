@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from "react";
 import { EASE_OUT } from "./ease";
 import { cn } from "@/lib/utils";
@@ -84,10 +85,12 @@ function useContentSize() {
 }
 
 function Slot({
+  ref,
   keyId,
   children,
   className,
 }: {
+  ref?: Ref<HTMLDivElement>;
   keyId: string;
   children: ReactNode;
   className?: string;
@@ -95,6 +98,7 @@ function Slot({
   const reduce = useReducedMotion();
   return (
     <m.div
+      ref={ref}
       key={keyId}
       initial={
         reduce

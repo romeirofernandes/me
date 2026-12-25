@@ -11,7 +11,6 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
-  type Ref,
   useId,
   useRef,
   useState,
@@ -22,8 +21,6 @@ import { cn } from "@/lib/utils";
 export interface SharedLayoutBgProps
   extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   children: ReactNode;
-  /** Semantic container used for the children. */
-  as?: "div" | "ul";
   /** Tailwind class applied to the moving pill. Defaults to a subtle foreground tint. */
   pillClassName?: string;
   /** Horizontal inset of the pill relative to each row (px). Default 20. */
@@ -45,11 +42,10 @@ const reducedVariants: Variants = {
   exit: (isActive: boolean) => (!isActive ? { opacity: 0 } : {}),
 };
 
-export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
+export const SharedLayoutBg = forwardRef<HTMLUListElement, SharedLayoutBgProps>(
   function SharedLayoutBg(
     {
       children,
-      as = "div",
       className,
       onMouseLeave,
       onBlur,
@@ -147,10 +143,10 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
 
     // layoutRoot scopes the pill's layout projection to this list, so fixed or
     // scrolled ancestors can't smear scroll offsets into its movement.
-    return as === "ul" ? (
+    return (
       <m.ul
         {...(props as HTMLMotionProps<"ul">)}
-        ref={forwardedRef as Ref<HTMLUListElement>}
+        ref={forwardedRef}
         layoutRoot
         onMouseLeave={handleMouseLeave}
         onBlur={handleBlur}
@@ -158,17 +154,6 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
       >
         {renderedChildren}
       </m.ul>
-    ) : (
-      <m.div
-        {...(props as HTMLMotionProps<"div">)}
-        ref={forwardedRef as Ref<HTMLDivElement>}
-        layoutRoot
-        onMouseLeave={handleMouseLeave}
-        onBlur={handleBlur}
-        className={cn("flex w-full flex-col", className)}
-      >
-        {renderedChildren}
-      </m.div>
     );
   },
 );

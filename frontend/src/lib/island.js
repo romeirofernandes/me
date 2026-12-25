@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 // A tiny store for the one-off messages the dynamic island shows,
-// like "Email copied" or the theme you just switched to.
+// like "Email copied to clipboard" or "Message sent".
 let notice = null;
 let timer = 0;
 let id = 0;
@@ -11,14 +11,14 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-export function notify(next, duration = 1800) {
+export function notify(next) {
   notice = { ...next, id: ++id };
   emit();
   clearTimeout(timer);
   timer = setTimeout(() => {
     notice = null;
     emit();
-  }, duration);
+  }, 1800);
 }
 
 export function useNotice() {

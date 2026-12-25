@@ -45,7 +45,7 @@ const SECTIONS = [
 ];
 
 const LINKS = [
-  { href: "#top", label: "Home" },
+  { href: "#top", section: "about", label: "Home" },
   { href: "#experience", label: "Work" },
   { href: "#projects", label: "Projects" },
   { href: "#achievements", label: "Wins" },
@@ -196,7 +196,7 @@ export function Island() {
         >
           <DynamicIslandView id="menu" className="flex w-[19rem] flex-col items-stretch gap-1 p-2">
             <nav aria-label="Sections">
-              <SharedLayoutBg as="ul" inset={0} className="grid grid-cols-3 gap-0.5" pillClassName="rounded-xl bg-(--island-hover)">
+              <SharedLayoutBg inset={0} className="grid grid-cols-3 gap-0.5" pillClassName="rounded-xl bg-(--island-hover)">
                 {LINKS.map((link) => (
                   <li key={link.href}>
                     <a
@@ -205,7 +205,7 @@ export function Island() {
                       data-sound="navigation.forward"
                       className={cn(
                         "flex h-9 items-center justify-center rounded-xl text-[13px] transition-colors",
-                        section.id === link.href.slice(1) ? "text-(--island-fg)" : "text-(--island-muted) hover:text-(--island-fg)",
+                        section.id === (link.section ?? link.href.slice(1)) ? "text-(--island-fg)" : "text-(--island-muted) hover:text-(--island-fg)",
                       )}
                     >
                       {link.label}
@@ -256,9 +256,6 @@ export function Island() {
               <>
                 {notice.icon && <HugeiconsIcon icon={notice.icon} size={16} className="text-primary" />}
                 <span className="text-[13px] font-medium whitespace-nowrap">{notice.text}</span>
-                {notice.hint && (
-                  <kbd className="rounded-md bg-(--island-hover) px-1.5 font-mono text-[10px] text-(--island-muted)">{notice.hint}</kbd>
-                )}
               </>
             )}
           </DynamicIslandView>
