@@ -7,8 +7,6 @@ import {jetAtPad,jetHeading} from "./jet-transfer.js";
 import {ground} from "./island.js";
 import {gearHeight,rollAngle} from "./flight.js";
 
-export {wingtip};
-
 // The existing lenses catch the sun by day. At night their three small
 // pools of light make a bank readable without lighting the entire jet.
 function positionLights(light){

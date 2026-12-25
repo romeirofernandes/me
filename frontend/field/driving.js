@@ -49,22 +49,25 @@ function suspension(v,c,dt,thrust=0,throttle=0,corner=0){
   v.pitch+=(c.pitch-.005*thrust+c.float*.05*throttle-v.pitch)*gain;
   v.roll+=(c.roll+Math.max(-.095,Math.min(.095,corner))-v.roll)*gain;
 }
+// Side and forward distances in metres in the vehicle's tangent frame.
+export function vehicleOffset(v,point){
+  const [e,n]=roomPoint(v,point.x,point.z);
+  const sn=Math.sin(v.heading),cs=Math.cos(v.heading),scale=1+v.y/radius;
+  return [(e*cs-n*sn)*scale,(e*sn+n*cs)*scale];
+}
 export function jeepContact(body,v,margin=.28){
   if(body.y>v.y+1.85||body.y+1.65<v.y)return false;
-  const [e,n]=roomPoint(v,body.x,body.z),cs=Math.cos(v.heading),sn=Math.sin(v.heading),scale=1+v.y/radius;
-  if(!Number.isFinite(e))return false;
-  const x=(e*cs-n*sn)*scale,z=(e*sn+n*cs)*scale;
+  const [x,z]=vehicleOffset(v,body);
+  if(!Number.isFinite(x))return false;
   const dx=1.01+margin-Math.abs(x),dz=1.88+margin-Math.abs(z);
   if(dx<=0||dz<=0)return false;
   Object.assign(body,wheelPoint(v,x+(dx<dz?(Math.sign(x)||1)*dx:0),z+(dz<=dx?(Math.sign(z)||1)*dz:0)));
   return true;
 }
 function postClearance(car,post){
-  const [e,n]=roomPoint(car,post.x,post.z);
-  if(!Number.isFinite(e))return Infinity;
-  const cs=Math.cos(car.heading),sn=Math.sin(car.heading),scale=1+car.y/radius;
-  const side=Math.abs((e*cs-n*sn)*scale)-1.02;
-  const end=Math.abs((e*sn+n*cs)*scale)-1.98;
+  const [x,z]=vehicleOffset(car,post);
+  if(!Number.isFinite(x))return Infinity;
+  const side=Math.abs(x)-1.02,end=Math.abs(z)-1.98;
   return Math.hypot(Math.max(0,side),Math.max(0,end))+Math.min(0,Math.max(side,end));
 }
 

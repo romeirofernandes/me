@@ -1,7 +1,7 @@
 import {ground} from "./island.js";
 import {course,hearth} from "./places.js";
 
-const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+import {clamp} from "./math.js";
 // Gear ratios for a short-geared 4x4: road speed (m/s) at which each gear tops out.
 const gears=[0,4.2,8.4,13,18,99];
 
@@ -9,7 +9,6 @@ export function islandSounds(button){
   let ctx,master,muted=false,noise,brown;
   try{muted=localStorage.getItem("jumanji.effects")==="off"}catch{/* storage can be blocked */}
   const voices={};
-  let last=null;
   function label(){
     button.textContent=muted?"Effects off":"Effects on";
     button.setAttribute("aria-pressed",String(!muted));
@@ -97,8 +96,8 @@ export function islandSounds(button){
   function voice(name,make){return voices[name]??=make()}
 
   // Per-frame state used to detect events between frames.
-  const memory={distance:0,surface:"grass",afloat:0,burner:false,phase:0,swimming:false,grounded:true,vy:0,
-    crackle:0,food:new WeakSet(),vehicle:null,seat:-1,pages:"",balloonFloor:true,boatSpeed:0};
+  const memory={distance:0,afloat:0,burner:false,phase:0,swimming:false,vy:0,
+    crackle:0,food:new WeakSet(),vehicle:null,seat:-1,pages:"",balloonFloor:true};
 
   function splash(size){
     burst({type:"bandpass",frequency:1100,Q:.5,volume:.08+.18*size,decay:.18+.25*size,attack:.01,sweep:.55});
@@ -137,12 +136,24 @@ export function islandSounds(button){
     if(!ready()){
       // Discard one-shot collisions while muted instead of replaying
       // the loudest one when the tab or sound comes back.
-      if(s.jeep?.impact){s.jeep.impact=0;s.jeep.impactMaterial=undefined}
+      for(const car of Object.values(s.fleet)){
+        if(car.kind==="jeep"){car.impact=0;car.impactMaterial=undefined}
+      }
+      if(s.jeep){s.jeep.impact=0;s.jeep.impactMaterial=undefined}
+      for(const v of [s.boat,s.bike,s.balloon])if(v)v.bump=0;
+      memory.vehicle=s.vehicle;memory.seat=s.seat;
+      memory.burner=!!s.burner;memory.swimming=s.swimming;
+      memory.apron=!!s.flight?.transfer;memory.latch=(s.flight?.open||0)<.01;
+      memory.afloat=s.driving?s.jeep.float:0;
+      memory.balloonFloor=!s.riding||s.balloon.y-Math.max(0,ground(s.balloon.x,s.balloon.z))<.15;
+      if(s.rowing)memory.phase=(s.boat.phase/(Math.PI*2))%1;
+      if(s.cycling)memory.teeth=Math.floor(s.bike.phase*2.55);
+      memory.pages=Object.values(s.pages).join();
+      for(const food of s.food)if(food.landed)memory.food.add(food);
       for(const event of s.impacts)event.heard=true;
-      if(ctx&&last){for(const v of Object.values(voices))glide(v.out.gain,0,.05)}
+      for(const v of Object.values(voices))glide(v.out.gain,0,.05);
       return;
     }
-    last=t;
     if(s.flight || voices.turbine){
       const turbine=voice("turbine",()=>noiseVoice(brown,"bandpass",180,.65));
       const slipstream=voice("slipstream",()=>noiseVoice(noise,"bandpass",900,.8));
@@ -273,17 +284,17 @@ export function islandSounds(button){
     }
 
     // On foot: swimming strokes and water entry. Footsteps are silent.
-    if((!s.vehicle || s.driving && s.vehicleStep?.walkSpeed>0) && !s.camp && !s.sleeping){
-      const speed=s.vehicleStep?.walkSpeed??Math.hypot(s.vx,s.vz);
+    if(!s.vehicle && !s.camp && !s.sleeping){
+      const speed=Math.hypot(s.vx,s.vz);
       if(s.swimming){
         if(!memory.swimming)splash(clamp(Math.abs(memory.vy)/8,.3,1));
         memory.distance+=speed*dt;
         if(memory.distance>1.6&&speed>.6){memory.distance=0;burst({type:"bandpass",frequency:800+Math.random()*300,Q:.7,volume:.045,decay:.2,attack:.03,sweep:.6})}
-      }else if(s.grounded || s.vehicleStep){
+      }else if(s.grounded){
         memory.distance=0;
       }
-      memory.swimming=s.swimming;memory.grounded=s.grounded;memory.vy=s.vy;
-    }else{memory.swimming=false;memory.grounded=true}
+      memory.swimming=s.swimming;memory.vy=s.vy;
+    }else{memory.swimming=false}
 
     // Campfire crackle, louder as you come close.
     const fire=course(s,hearth).distance;

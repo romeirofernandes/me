@@ -1,10 +1,7 @@
+import {smooth as ease} from "./math.js";
 // Times are relative to the shared start of the animation. A late joiner can
 // reconstruct any bite without simulating frames they missed.
 export const biteTimes=[1.26,2.28,3.31], eatingDuration=4.52;
-const ease=(v,start,end)=>{
-  const x=Math.max(0,Math.min(1,(v-start)/(end-start)));
-  return x*x*(3-2*x);
-};
 export function eating(camp,time){
   const u=camp.bite==null?-1:Math.max(0,time-camp.bite);
   const cookedFor=Math.max(0,(camp.bite??time)-camp.start);
@@ -28,5 +25,5 @@ export function eating(camp,time){
   const savor=ease(u,.71,1.2)*(1-ease(u,3.54,4.46));
   const cam=ease(u,0,1.026)*(1-ease(u,3.59,eatingDuration));
   return {u,lift,pinch,hand,away,rest,savor,cam,cookedFor,open,push,taken,regrip,chew,swallow,
-    done:u>=eatingDuration,roast:ease(cookedFor,.24,3.45),burn:ease(cookedFor,7,13)};
+    roast:ease(cookedFor,.24,3.45),burn:ease(cookedFor,7,13)};
 }

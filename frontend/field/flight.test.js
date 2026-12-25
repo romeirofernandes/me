@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approach, launch, stepFlight, canLaunch, requestLaunch, requestedPad, padClearance, goAround, barrelRoll, rollAngle, rollDuration } from "./flight.js";
-import { moorings, course } from "./places.js";
+import { approach, launch, stepFlight, canLaunch, requestLaunch, requestedPad, padClearance, goAround, barrelRoll, rollAngle, rollDuration, nearestPad, gearHeight, padHeight } from "./flight.js";
+import { moorings, course, solids } from "./places.js";
 import { ground } from "./island.js";
 import { renderBudget } from "./quality.js";
 
@@ -95,8 +95,7 @@ test("The pilot can request a destination mid-roll, never roll on approach or on
   assert.equal(barrelRoll(s),false);
 });
 
-test("the opening route and E prompt lead to the same pad",async()=>{
-  const {nearestPad}=await import("./flight.js");
+test("the opening route and E prompt lead to the same pad",()=>{
   const s={};
   launch(s,true);
   assert.equal(nearestPad(s),moorings[0]);
@@ -104,7 +103,6 @@ test("the opening route and E prompt lead to the same pad",async()=>{
 });
 
 test("gear extends gradually, the nose flares, and the pilot steps down only after contact",async()=>{
-  const {gearHeight,goAround}=await import("./flight.js");
   const {cabinPose,fromApron,onApron}=await import("./jet-transfer.js");
   for(const pad of moorings){
     for(const hz of [30,60,120]){
@@ -160,8 +158,7 @@ test("gear extends gradually, the nose flares, and the pilot steps down only aft
   }
 });
 
-test("a go-around cancels the last metres of descent, including just above the gear",async()=>{
-  const {gearHeight,goAround}=await import("./flight.js");
+test("a go-around cancels the last metres of descent, including just above the gear",()=>{
   const s={},pad=moorings[4];
   launch(s,true);approach(s,pad);
   for(let i=0;i<1200&&s.y>ground(pad.x,pad.z)+gearHeight+.22;i++)stepFlight(s,keys,stick,1/60);
@@ -232,7 +229,6 @@ test("other explorers see the jet stay on its wheels during the last step",async
 });
 
 test("a go-around and immediate landing retry keep the view and struts continuous",async()=>{
-  const {goAround}=await import("./flight.js");
   const {pilotView}=await import("./pilot.js");
   for(const pad of moorings)for(const hz of [30,60,120]){
     const s={};launch(s,true);approach(s,pad);
@@ -281,7 +277,6 @@ test("the portrait camera stays clear of Studio trees while climbing in and out"
   const {pilotView}=await import("./pilot.js");
   const {grove}=await import("./landscape.js");
   const {bend,centerGlobe}=await import("./globe.js");
-  const {solids}=await import("./places.js");
   const {Group,Raycaster,Vector3}=await import("three");
   const count=solids.length,forest=grove(24),world=new Group(),axes=new Group();
   const ray=new Raycaster(),direction=new Vector3(),origin=new Vector3();
@@ -374,7 +369,6 @@ test("takeoff waits on foot and cannot start from a cancelled or stale clearance
 
 test("cockpit view levels smoothly and reports vertical clearance over the pad",async()=>{
   const {cockpitPitch}=await import("./pilot.js");
-  const {padHeight}=await import("./flight.js");
   for(const pad of moorings){
     for(const aspect of [.46,1.8]){
       const s={};
@@ -388,7 +382,9 @@ test("cockpit view levels smoothly and reports vertical clearance over the pad",
         assert.ok(Math.abs(pitch-prior)<.021);
         prior=pitch;
         if(course(s,pad).distance<.01&&s.y-s.flight.final.floor>.6){
-          assert.ok(Number(padHeight(s))>.5);
+          const height=s.y-s.flight.final.floor;
+          const shown=Number(padHeight(s));
+          assert.ok(height<5 ? Math.abs(shown-height)<=.051 : shown>=height && shown<height+1);
           vertical=true;
         }
       }

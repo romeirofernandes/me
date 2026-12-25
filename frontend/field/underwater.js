@@ -1,5 +1,5 @@
 import * as T from "three";
-import { seededRandom } from "./landscape.js";
+import { seededRandom } from "./math.js";
 import { course } from "./places.js";
 
 // Nearby motes and a few broad shafts of filtered light, both depth tested

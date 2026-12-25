@@ -93,7 +93,7 @@ test("stepping out onto open water and diving through a passing crest",()=>{
   while(!advanceVehicleStep(s,1/60,t))t+=1/60;
   assert.ok(Math.abs(s.y-waveHeight(s.x,s.z,t)+.72)<.001);
   Object.assign(s,{vehicle:null,vehicleStep:null,seat:-1,swimming:true});
-  const keys=new Set(),step=createStep({s,keys,stick:{},touch:{},session:{stepParked(){}},dazed:()=>false});
+  const keys=new Set(),step=createStep({s,keys,stick:{},session:{stepParked(){}},dazed:()=>false});
   function swim(seconds,key){
     keys.clear();if(key)keys.add(key);
     for(let i=0;i<seconds*60;i++){

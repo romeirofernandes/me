@@ -1,11 +1,11 @@
 import {onboardPoint} from "./fleet.js";
 import {advanceToss} from "./actions.js";
-import {bearingChange,travel,wrap} from "./planet.js";
+import {bearingChange,travel} from "./planet.js";
 import {course} from "./places.js";
 import {wheelRadius} from "./cycling.js";
+import {angleDelta} from "./math.js";
 
 const playbackDelay=.18;
-const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const linear=["open","gear","power","nose","bank","y","pitch","roll","heave","steer","float","speed","throttle","left","right","swimPitch","swimLift","climb"];
 const angular=["crank","spinAngle","heading","facing","phase"];
 
@@ -24,8 +24,6 @@ function alongSurface(from,to,t,out){
     out.x=from.x;out.z=from.z;
   }else if(t===1){
     out.x=to.x;out.z=to.z;
-  }else if(from.z===0&&to.z===0){
-    out.x=wrap(from.x+wrap(to.x-from.x)*t);out.z=0;
   }else{
     const {distance,bearing}=course(from,to);
     const p={x:from.x,z:from.z};
@@ -135,7 +133,6 @@ function samplePassenger(ride,history,desired,now,v){
   display.x=v.x;display.z=v.z;display.heading=v.heading;
   ride.time=time;ride.frame=now;
 }
-
 
 export function remoteIsland(s){
   const tracks=new Map();

@@ -28,7 +28,7 @@ test("rowing builds momentum and water drag slows the released hull", () => {
   assert.ok(Number.isFinite(b.heave) && Number.isFinite(b.roll));
 });
 
-import {destinations,course,obstacle,resolveBody,solids} from "./places.js";
+import {destinations,course,obstacle,resolveBody,solids,jetty,deckHeight,jettyFloor} from "./places.js";
 import {flyRoute} from "./navigation.js";
 test("autopilot departs, crosses the seam and lands at every marked destination",()=>{
  const b={x:-10,z:11,y:ground(-10,11),vx:0,vz:0,vy:0};
@@ -228,12 +228,14 @@ test("boarding and leaving traverse the rim before changing travel mode",async()
   const b={...launch,y:ground(launch.x,launch.z),temp:354};
   const s={...plotPoint(b,1.65,0),y:b.y,balloon:b,riding:false};
   for(const boarding of [true,false]){
+    s.landingHouse=houses[0];
     startBasketStep(s,boarding);
     advanceBasketStep(s,.54);
     assert.ok(s.y>b.y+1);
     assert.equal(s.riding,!boarding);
     advanceBasketStep(s,.54);
     assert.equal(s.riding,boarding);
+    assert.equal(s.landingHouse,null);
     assert.equal(s.basketStep,null);
     if(boarding)assert.ok(course(s,b).distance<.001);
     else assert.ok(course(s,b).distance>1.5);
@@ -268,8 +270,7 @@ test("the hillside and polar front paths stay above water with a walkable grade"
   }
 });
 
-test("walkers and hulls use the curved globe footprint of the jetty", async () => {
-  const {jetty,deckHeight,jettyFloor}=await import("./places.js");
+test("walkers and hulls use the curved globe footprint of the jetty", () => {
   for(const north of [-2.45,0,1.5,2.45]){
     const height=deckHeight(north), scale=1+height/radius;
     for(const east of [-1,0,1,1.1]){

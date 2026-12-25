@@ -2,7 +2,7 @@ import * as T from "three";
 import { course, insideHouse, moorings, plotPoint, winterGround } from "./places.js";
 import { ground } from "./island.js";
 import { radius } from "./planet.js";
-import { seededRandom } from "./landscape.js";
+import { seededRandom } from "./math.js";
 
 // Pack the artist's two tread patterns into one tiny texture. The translucent
 // edges sit just proud of the snow, with a blue shadow below the heel.

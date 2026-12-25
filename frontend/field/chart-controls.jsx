@@ -64,8 +64,6 @@ export function mountControls(s, guide, close) {
           <SlingSlider
             formatValue={(v) => Math.round(2 + v * 0.12) + " m/s"}
             label="Journey speed"
-            theme="dark"
-            hint={false}
             defaultValue={((s.cruise - 2) * 100) / 12}
             onChange={(v) => {
               s.cruise = Math.round(2 + v * 0.12);

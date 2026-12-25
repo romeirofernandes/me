@@ -1,10 +1,10 @@
 import * as T from "three";
 import {ground} from "./island.js";
 import {cabinPose,gearHeight} from "./jet-transfer.js";
+import {turn} from "./math.js";
 
 const mount=new T.Matrix4(),frame=new T.Matrix4(),target=new T.Vector3();
 const {smoothstep:smooth,lerp:mix}=T.MathUtils;
-const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 
 export function posePilot(actor,jet,step){
   const root=actor.root,pose=cabinPose(step);

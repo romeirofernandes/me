@@ -16,8 +16,7 @@ function badge(a,x,y,z,r,face){
   a.box(x,y-r*.41,z+h*2.4,1.17*r,.093*r,.003,0x77beb5);
 }
 
-export function fieldPack(pack,who){
-  if(who.pack==="satchel")return;
+export function fieldPack(pack){
   const a=assembly();
   const hide=0x69442a;
   for(const s of [-1,1]){

@@ -132,9 +132,6 @@ export type SlingSliderProps = {
   /** The slider's accessible name. */
   label?: string;
   formatValue?: (value: number) => string;
-  theme?: "light" | "dark";
-  /** The line under it saying how to use it. */
-  hint?: boolean;
 };
 
 export default function SlingSlider({
@@ -142,8 +139,6 @@ export default function SlingSlider({
   onChange,
   label = "Value",
   formatValue = String,
-  theme = "dark",
-  hint = true,
 }: SlingSliderProps) {
   const stage = useRef<HTMLDivElement | null>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
@@ -271,7 +266,6 @@ export default function SlingSlider({
       const lo = Math.min(lit, p.lit), hi = Math.max(lit, p.lit);
       const push = p.instant || p.reduced ? 0 : (1 - Math.exp(-Math.abs(p.vx) / 900)) * 7;
       for (let i = lo - 1; i < hi; i++) {
-        if (i < 0 || i >= N) continue;
         p.hv[i] += push;
         if (p.instant) { p.b[i] = i < lit ? 1 : 0; p.bv[i] = 0; }
       }
@@ -523,7 +517,7 @@ export default function SlingSlider({
   };
 
   return (
-    <div className="psling" data-theme={theme}>
+    <div className="psling">
     <div ref={fitRef} className="psling__fit">
     <div ref={bodyRef} className="psling__body">
       <div
@@ -596,7 +590,6 @@ export default function SlingSlider({
           if (e.pointerId !== p.pointer) return;
           p.pointer = -1;
           p.pullX = p.pullY = 0;
-          if (p.mode === "aim" || p.mode === "drag") p.mode = "idle";
           release();
         }}
         onKeyDown={(e) => {
@@ -646,9 +639,6 @@ export default function SlingSlider({
       </span>
     </div>
     </div>
-      {hint && (
-        <p className="psling__hint">Drag the bars to set. Pull the red ball back and let go to sling it.</p>
-      )}
     </div>
   );
 }

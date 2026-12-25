@@ -1,7 +1,8 @@
 import {grassTufts} from "./tuft.js";
 import * as T from "three";
 import { ground } from "./island.js";
-import { path, seededRandom } from "./landscape.js";
+import { seededRandom } from "./math.js";
+import { path } from "./landscape.js";
 import { bicycles } from "./cycling.js";
 import { course, insideHouse, jetty, moorings, roomPoint, winterGround } from "./places.js";
 
@@ -14,8 +15,6 @@ const palettes = [
   [0xe1bded,0xb26da5,0xffe288,5],
 ];
 
-// A cell is one draw. The same stem, petal and blade vertices are used at
-// every quality level. Distant patches shorten their draw range instead.
 function patch() {
   const positions=[],colors=[],weights=[],indices=[];
   const paint=new T.Color();

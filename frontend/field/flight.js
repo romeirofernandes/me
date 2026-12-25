@@ -3,10 +3,9 @@ import { ground } from "./island.js";
 import { course, moorings, plotPoint, roomPoint } from "./places.js";
 import { advanceWalker, bearingChange, radius } from "./planet.js";
 import {advanceStep, cabinStep, gearHeight, jetHeading, jetContact} from "./jet-transfer.js";
+import {clamp,smooth,angleDelta} from "./math.js";
 
-const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 const ease = (x, target, rate, dt) => x + (target-x)*(1-Math.exp(-rate*dt));
-const angle = x => Math.atan2(Math.sin(x), Math.cos(x));
 const tau = Math.PI*2;
 export {gearHeight};
 export const rollDuration = 1.52;
@@ -135,8 +134,6 @@ function advanceRoll(f,dt) {
   };
 }
 
-const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-
 // Ease out of forward flight in the pad's tangent plane. Preserve forward
 // velocity at entry, fade it before the flare, then settle on the wheels.
 function startFinal(s,distance,bearing){
@@ -150,7 +147,7 @@ function startFinal(s,distance,bearing){
   // struts and the camera where they were when the pilot changed course.
   f.final={start:s.y,bank:f.bank,nose:f.nose,thrust:f.power,yaw,gear:f.gear,
     view:f.viewSide,side:cabinStep(s,pad,false).side,
-    turn:angle(jetHeading(pad)-yaw),east,north,lead,floor,duration,elapsed:0};
+    turn:angleDelta(yaw,jetHeading(pad)),east,north,lead,floor,duration,elapsed:0};
   f.turn=f.look=0;
 }
 
@@ -221,7 +218,7 @@ export function stepFlight(s, keys, stick, dt) {
     }
     // Bleed off speed before reaching a busy pad. A new clearance can
     // carry that remaining forward velocity into the normal flare.
-    const delta=angle(bearing-s.yaw);
+    const delta=angleDelta(s.yaw,bearing);
     f.waiting=!clear && distance<14;
     yawRate=f.waiting && distance<1?0:clamp(delta*4,-1.65,1.65);
     speed=Math.min(21,distance*1.02,clear?Infinity:Math.max(0,distance-10)*2.7)*Math.max(0,Math.cos(delta))**3;

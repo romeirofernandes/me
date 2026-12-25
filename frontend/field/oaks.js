@@ -1,4 +1,5 @@
 import * as T from "three";
+import { seededRandom } from "./math.js";
 
 // Each shoot is curved along its midrib and across its width, so its leaves
 // keep depth when viewed from above or through a gap in the crown.
@@ -29,25 +30,6 @@ export function oakWood(sides=18, rings=6){
   return g;
 }
 
-// The same wind field follows the trees and the wildflowers. The root edge
-// of a card stays fixed, with the largest bend at the tip.
-export function inWind(material,clock,strength){
-  if(!clock)return material;
-  material.customProgramCacheKey=()=>"wind-"+strength;
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.breeze=clock;
-    shader.vertexShader="uniform float breeze;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
-      #include <begin_vertex>
-      float gust=sin(dot(position,vec3(.23,.37,.19))+breeze*1.5);
-      float flutter=sin(position.z*1.74+position.x*.55+breeze*3.43);
-      vec3 wind=vec3(.77,-.35,.45);
-      vec3 up=normalize(position);
-      transformed+=(wind-up*dot(up,wind))*${strength.toFixed(3)}*uv.y*uv.y*(gust+.42*flutter);
-    `);
-  };
-  return material;
-}
-
 export function barkMaterial(){
   const m=new T.MeshLambertMaterial({vertexColors:true});
   if(typeof document==="undefined")return m;
@@ -55,8 +37,7 @@ export function barkMaterial(){
   sheet.width=256;sheet.height=512;
   const c=sheet.getContext("2d");
   c.fillStyle="#d7c8b2";c.fillRect(0,0,256,512);
-  let seed=415;
-  const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const roll=seededRandom(415);
   for(let i=0;i<1650;i++){
     const x=roll()*256,y=roll()*512,w=.47+roll()*3.5,h=11+roll()*127;
     const dx=4*Math.sin(x*.13+y*.021);
@@ -81,12 +62,26 @@ export function oakMaterial(clock){
     m.map.colorSpace=T.SRGBColorSpace;
     m.map.anisotropy=4;
   }
-  return inWind(m,clock,.084);
+  // The same wind field follows the trees and the wildflowers. The root edge
+  // of a card stays fixed, with the largest bend at the tip.
+  if(!clock)return m;
+  m.customProgramCacheKey=()=>"oak-wind";
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.breeze=clock;
+    shader.vertexShader="uniform float breeze;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
+      #include <begin_vertex>
+      float gust=sin(dot(position,vec3(.23,.37,.19))+breeze*1.5);
+      float flutter=sin(position.z*1.74+position.x*.55+breeze*3.43);
+      vec3 wind=vec3(.77,-.35,.45);
+      vec3 up=normalize(position);
+      transformed+=(wind-up*dot(up,wind))*0.084*uv.y*uv.y*(gust+.42*flutter);
+    `);
+  };
+  return m;
 }
 
 export function growOak(part,solid,x,y,z,h,seed){
-  let state=seed+3571;
-  const roll=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const roll=seededRandom(seed+3571);
   const phase=roll()*Math.PI*2, girth=h*(.052+.019*roll());
   const spread=h*(.31+.13*roll()), low=h*(.30+.11*roll());
   const foot=new T.Vector3(x,y-.13,z), fork=foot.clone().add(new T.Vector3(

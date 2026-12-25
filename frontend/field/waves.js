@@ -1,6 +1,7 @@
 import {ground} from "./island.js";
 import {radius} from "./planet.js";
 import {pond} from "./pond.js";
+import {smooth} from "./math.js";
 
 const tau=2*Math.PI,period=256;
 // Distance *along* the surface keeps crests evenly spaced all the way
@@ -27,11 +28,6 @@ export function oceanTime(s, t) {
   return ((s.seaEpoch ?? performance.timeOrigin / 1000) + t) % period;
 }
 
-function smooth(a,b,x){
-  const f=Math.max(0,Math.min(1,(x-a)/(b-a)));
-  return f*f*(3-2*f);
-}
-
 export function waveHeight(x,z,time,depth=-ground(x,z)){
   if(depth<=-.28 || Math.hypot(x-pond.x,z-pond.z)<14)return 0;
   const lon=x/radius,lat=z/radius,r=Math.cos(lat);
@@ -45,7 +41,7 @@ export function waveHeight(x,z,time,depth=-ground(x,z)){
   }
   // Let the last few centimetres wash across the sand. Fade beneath
   // dry ground so a crest never opens a gap at a sloping beach.
-  return h*(.058*smooth(-.28,0,depth)+.102*smooth(0,1.54,depth)+.84*smooth(.72,7.9,depth));
+  return h*(.058*smooth(depth,-.28,0)+.102*smooth(depth,0,1.54)+.84*smooth(depth,.72,7.9));
 }
 
 const gl=n=>n.toFixed(9);

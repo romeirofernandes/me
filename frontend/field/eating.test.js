@@ -23,9 +23,7 @@ test("toast stops browning on pickup and three bites expose successively smaller
     assert.equal(bite.regrip,after.regrip);
     assert.equal(after.burn,0);
   }
-  assert.equal(eating(c,44+eatingDuration-.011).done,false);
   const end=eating(c,44+eatingDuration+.011);
-  assert.equal(end.done,true);
   assert.equal(end.rest,1);
   assert.equal(end.cam,0);
   assert.equal(end.taken,3);

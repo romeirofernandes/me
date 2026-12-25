@@ -6,6 +6,8 @@ import {course,plotPoint,roomPoint,jettyFloor,resolveBody} from "./places.js";
 import {ground} from "./island.js";
 import {pond,pondPoint} from "./pond.js";
 import {radius} from "./planet.js";
+import {smooth as ease,angleDelta,clamp} from "./math.js";
+import {vehicleOffset,wheelPoint} from "./driving.js";
 
 function exitCheck(s,v){
   const fleet=Object.values(s.fleet||{}),visitors=s.visitors||new Map();
@@ -57,21 +59,13 @@ export function advanceBasketStep(s,dt){
   s.grounded=!s.riding&&s.y>=0;
   if(s.riding)b.temp=Math.max(354,b.temp);
   else if(s.landingHouse)s.yaw=course(s,s.landingHouse).bearing;
+  s.landingHouse=null;
   s.basketStep=null;
 }
 
-const clamp01=x=>Math.max(0,Math.min(1,x));
-const ease=x=>{const u=clamp01(x);return u*u*(3-2*u)};
 export const seatBlend=u=>ease((u-.22)/.72);
 export const phase=(u,start,end)=>ease((u-start)/(end-start));
 export const jeepSit=u=>phase(u,.50,.92);
-const angleDelta=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
-
-function fromVehicle(v,side,along){
-  const sn=Math.sin(v.heading),cs=Math.cos(v.heading),scale=1+v.y/radius;
-  return plotPoint(v,(side*cs+along*sn)/scale,(along*cs-side*sn)/scale);
-}
-
 function mountBike(s,boarding){
   const v=s.vehicle;
   if(!boarding && Math.abs(v.speed)>1.25)return;
@@ -97,8 +91,8 @@ function swingOver(s,dt,time){
   Object.assign(s,p,{y:foot*(1-across)+(v.y+.233)*across+.18*Math.sin(across*Math.PI)});
   step.progress=across;
   step.walkSpeed=amount<.39?2.1:0;
-  s.yaw=step.startYaw+angleDelta(v.heading,step.startYaw)*(step.boarding?across:0);
-  s.facing=step.startFacing+angleDelta(v.heading,step.startFacing)*across;
+  s.yaw=step.startYaw+angleDelta(step.startYaw,v.heading)*(step.boarding?across:0);
+  s.facing=step.startFacing+angleDelta(step.startFacing,v.heading)*across;
   return progress>=1;
 }
 
@@ -107,9 +101,7 @@ export function startVehicleStep(s,boarding){
   if(!v || s.vehicleStep)return;
   if(v.kind==="bike")return mountBike(s,boarding);
   const car=v.kind==="jeep";
-  const [e,n]=roomPoint(v,s.x,s.z),scale=1+v.y/radius;
-  const sn=Math.sin(v.heading),cs=Math.cos(v.heading);
-  const x=(e*cs-n*sn)*scale,z=(e*sn+n*cs)*scale;
+  const [x,z]=vehicleOffset(v,s);
   const side=car?(s.seat===0?-1:1):(boarding?(Math.sign(x)||1):(s.boatSide||1));
   if(!car)s.boatSide=side;
   let outside={side:x,along:z,y:s.y};
@@ -119,7 +111,7 @@ export function startVehicleStep(s,boarding){
     outside=null;
     for(const sign of [side,-side]){
       for(const along of [0,.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2]){
-        const p=fromVehicle(v,sign*1.72,along);
+        const p=wheelPoint(v,sign*1.72,along);
         if(!clear(p))continue;
         outside={side:sign*1.72,along,y:p.y};
         break;
@@ -154,7 +146,7 @@ export function advanceVehicleStep(s,dt,time){
   const elapsed=step.elapsed/step.duration;
   const u=step.boarding?elapsed:1-elapsed;
   const path=step.path,approach=step.distance/step.speed/step.duration;
-  const walk=clamp01(u/(approach||1));
+  const walk=clamp(u/(approach||1),0,1);
   // Ease away from rest and plant the last step before the climb.
   const ramp=.16;
   const travelled=!car?walk:walk<ramp?walk*walk/(2*ramp*(1-ramp)):
@@ -171,12 +163,12 @@ export function advanceVehicleStep(s,dt,time){
     if(distance<=length)break;
     distance-=length;
   }
-  const climb=clamp01((u-approach)/(1-approach)),seat=onboardPoint(v,s.seat);
+  const climb=clamp((u-approach)/(1-approach),0,1),seat=onboardPoint(v,s.seat);
   const door=s.seat===0?-1:1;
   const across=car?phase(climb,.23,.84):ease(climb);
   step.progress=car?climb:across;
   step.walkSpeed=u<approach?step.speed*(car?Math.min(walk/ramp,1,(1-walk)/ramp)/(1-ramp):1):0;
-  const point=fromVehicle(v,side*(1-across)+(car?door*.43:0)*across,
+  const point=wheelPoint(v,side*(1-across)+(car?door*.43:0)*across,
     along*(1-across)+(car?.16:0)*across);
   const groundY=ground(point.x,point.z);
   s.surface=Number.isFinite(time)?waveHeight(point.x,point.z,time,-groundY):0;
@@ -188,14 +180,14 @@ export function advanceVehicleStep(s,dt,time){
     const inward=v.heading-door*1.14*(1-phase(climb,.39,.87));
     const approachFacing=pathAngle+(step.boarding?0:Math.PI);
     const turn=phase(u,Math.max(0,approach-.10),approach+.06);
-    const facing=approachFacing+angleDelta(inward,approachFacing)*turn;
-    s.facing+=angleDelta(facing,s.facing)*(1-Math.exp(-dt*16));
+    const facing=approachFacing+angleDelta(approachFacing,inward)*turn;
+    s.facing+=angleDelta(s.facing,facing)*(1-Math.exp(-dt*16));
     // Finish the pivot exactly on the chassis heading before attaching to its seat.
-    s.facing+=angleDelta(v.heading,s.facing)*phase(climb,.86,1);
-    if(step.boarding)s.yaw=step.startYaw+angleDelta(v.heading,step.startYaw)*phase(climb,.32,1);
+    s.facing+=angleDelta(s.facing,v.heading)*phase(climb,.86,1);
+    if(step.boarding)s.yaw=step.startYaw+angleDelta(step.startYaw,v.heading)*phase(climb,.32,1);
   }else if(step.boarding){
-    s.yaw=step.startYaw+angleDelta(v.heading,step.startYaw)*ease(u);
-    s.facing=step.startFacing+angleDelta(v.heading,step.startFacing)*ease(u);
+    s.yaw=step.startYaw+angleDelta(step.startYaw,v.heading)*ease(u);
+    s.facing=step.startFacing+angleDelta(step.startFacing,v.heading)*ease(u);
   }else s.facing=v.heading+Math.sign(side)*Math.PI/2*ease(1-u);
   return elapsed>=1;
 }

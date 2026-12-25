@@ -1,4 +1,4 @@
-import { wingtip } from "./jet.js";
+import { wingtip } from "./airframe.js";
 import * as T from "three";
 
 // Keep the two wakes in the planet frame. Age each section in seconds so

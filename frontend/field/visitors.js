@@ -16,7 +16,6 @@ export function islandSession(s,onSeat,onLost){
   const showOutfit=mountOutfit(document.querySelector("#explorer-look"),s.profile.look,setLook);
   // Characters switch the moment they are picked, from the card or with keys 1 to 4.
   function setLook(look){
-    if(!(look>=0&&look<4))return;
     custom=true;s.profile={...s.profile,look};
     showOutfit(look);
     send({type:"profile",...s.profile});try{localStorage.setItem("paradise.explorer",JSON.stringify(s.profile))}catch{/* storage can be blocked */}
@@ -177,15 +176,15 @@ export function islandSession(s,onSeat,onLost){
     if(ready && performance.now()-lastImpact>65){transmit(v);lastImpact=performance.now()}
     const burst=impact(v,ready?{...hit.other}:hit.other,hit);
     if(!ready && burst && burst.strength>1)showImpact({...burst,car:v.id,other:hit.other.id});
-  },stepParked(dt){
+  },stepParked(dt,time){
     if(ready){
       if(!pushed)return;
-      if(pushed.car.recoiling)settleParkedCar(pushed.car,Object.values(s.fleet),dt);
+      if(pushed.car.recoiling)settleParkedCar(pushed.car,Object.values(s.fleet),dt,time);
       if(!pushed.car.recoiling && performance.now()/1000>pushed.until || pushed.car.seats.some(seat=>seat!=null) || !s.driving)letGo();
       return;
     }
     const fleet=Object.values(s.fleet);
-    for(const car of fleet)if(car.recoiling)settleParkedCar(car,fleet,dt);
+    for(const car of fleet)if(car.recoiling)settleParkedCar(car,fleet,dt,time);
   },release(){
     if(s.vehicle)s.vehicle.seats[s.seat]=null;
     if(pending)cancelClaim();

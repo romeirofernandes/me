@@ -9,12 +9,10 @@ import './GlideSelect.css';
 const SIZES = {
   sm: { chip: 28, row: 26, font: 12 },
   md: { chip: 32, row: 30, font: 13 },
-  lg: { chip: 44, row: 40, font: 14 }
 };
 const PAD = 4;
 const GAP = 1;
 const MENU_GAP = 6;
-const DEFAULT_OPTIONS = ['One', 'Two', 'Three'];
 
 function reveal(menu, index, step) {
   if (!menu || index < 0) return;
@@ -33,36 +31,24 @@ const typeaheadIndex = (items, from, ch) => {
     const i = (from + k) % n;
     if (textOf(items[i]).toLowerCase().startsWith(c)) return i;
   }
-  return from;
+  return -1;
 };
 
 export default function GlideSelect({
-  options = DEFAULT_OPTIONS,
+  options,
   value,
-  defaultValue,
   onChange,
-  placeholder = 'Select…',
-  showTags = true,
   accentColor = '#f5f5f5',
   surfaceColor = '#27272a',
   highlightColor = '#3f3f46',
   textColor = '#f5f5f5',
   size = 'md',
-  radius = 10,
   menuWidth = 176,
   placement = 'bottom',
-  align = 'left',
-  popDuration = 180,
-  glideDuration = 220,
-  rememberPosition = true,
-  disabled = false,
   ariaLabel = 'Select',
-  className = ''
 }) {
   const items = options.map(norm);
-  const [inner, setInner] = useState(defaultValue ?? '');
-  const current = value ?? inner;
-  const selected = items.findIndex(it => it.value === current);
+  const selected = items.findIndex(it => it.value === value);
   const [phase, setPhase] = useState('closed');
   const [active, setActive] = useState(null);
   const [side, setSide] = useState(placement);
@@ -76,7 +62,7 @@ export default function GlideSelect({
   const id = useId();
   const S = SIZES[size] ?? SIZES.md;
   const step = S.row + GAP;
-  const popOut = Math.round((popDuration * 2) / 3);
+  const popOut = 120;
 
   // A scrollable dialog clips the list before it reaches the viewport.
   // Keep the selected destination visible on opening and on rotation.
@@ -141,7 +127,6 @@ export default function GlideSelect({
   }, [active, phase, step]);
 
   const open = viaKey => {
-    if (disabled) return;
     clearTimeout(closeTimer.current);
     instant.current = true;
     setActive(selected >= 0 ? selected : viaKey ? 0 : null);
@@ -167,8 +152,7 @@ export default function GlideSelect({
       close('instant');
       return;
     }
-    if (it.value !== current) {
-      if (value === undefined) setInner(it.value);
+    if (it.value !== value) {
       onChange?.(it.value, it);
       if (!viaKey && rootRef.current) rootRef.current.dataset.swap = '';
     }
@@ -202,7 +186,11 @@ export default function GlideSelect({
     } else if (k === 'Escape' || k === 'Tab') {
       if (k === 'Escape') e.preventDefault();
       close('instant');
-    } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && k !== '[' && k !== ']') go(typeaheadIndex(items, cur, k));
+    } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && k !== '[' && k !== ']') {
+      const index = typeaheadIndex(items, cur, k);
+      if (index >= 0) go(index);
+      else if (!/^[1-4]$/.test(k)) e.preventDefault();
+    }
   };
 
   useEffect(() => {
@@ -218,7 +206,6 @@ export default function GlideSelect({
       dialog?.removeEventListener('close', dismiss);
       document.removeEventListener('pointerdown', onDown, true);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
@@ -257,30 +244,27 @@ export default function GlideSelect({
     const i = e.type === 'pointerup' ? rowAt(e) : null;
     scrub.current = null;
     if (i !== null) pick(i, false);
-    else if (!rememberPosition) setActive(null);
   };
 
-  const origin = `${side === 'bottom' ? 'top' : 'bottom'} ${align}`;
+  const origin = `${side === 'bottom' ? 'top' : 'bottom'} left`;
   return (
     <div
       ref={rootRef}
-      className={`glide-select${className ? ` ${className}` : ''}`}
-      data-size={size}
-      data-disabled={disabled ? '' : undefined}
+      className="glide-select"
       style={{
         '--gs-accent': accentColor,
         '--gs-surface': surfaceColor,
         '--gs-highlight': highlightColor,
         '--gs-text': textColor,
-        '--gs-radius': `${radius}px`,
-        '--gs-inner-radius': `${Math.max(3, radius - 4)}px`,
+        '--gs-radius': '10px',
+        '--gs-inner-radius': '6px',
         '--gs-chip': `${S.chip}px`,
         '--gs-row': `${S.row}px`,
         '--gs-font': `${S.font}px`,
         '--gs-menu-w': `${menuWidth}px`,
-        '--gs-pop': `${popDuration}ms`,
+        '--gs-pop': '180ms',
         '--gs-pop-out': `${popOut}ms`,
-        '--gs-glide': `${glideDuration}ms`,
+        '--gs-glide': '220ms',
         '--gs-origin': origin
       }}
       onAnimationEnd={e => {
@@ -296,25 +280,24 @@ export default function GlideSelect({
         aria-controls={`${id}-list`}
         aria-activedescendant={active !== null ? `${id}-${active}` : undefined}
         aria-label={ariaLabel}
-        disabled={disabled}
         className="glide-select__trigger"
         onPointerDown={e => {
-          if (e.button !== 0 || disabled) return;
+          if (e.button !== 0) return;
           e.currentTarget.focus({ preventScroll: true });
           if (phase === 'open') close('pop');
           else open(false);
         }}
         onKeyDown={onTriggerKey}
       >
-        <span className="glide-select__label" key={current} data-empty={selected < 0 ? '' : undefined}>
-          {selected >= 0 ? items[selected].label : placeholder}
+        <span className="glide-select__label" key={value} data-empty={selected < 0 ? '' : undefined}>
+          {selected >= 0 ? items[selected].label : 'Select…'}
         </span>
         <span className="glide-select__chevron" aria-hidden="true">
           <HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={2.5} />
         </span>
       </button>
       {phase !== 'closed' ? (
-        <div ref={menuRef} className="glide-select__menu" data-state="open" data-side={side} data-align={align}>
+        <div ref={menuRef} className="glide-select__menu" data-state="open" data-side={side}>
           <div
             id={`${id}-list`}
             role="listbox"
@@ -324,7 +307,6 @@ export default function GlideSelect({
             onPointerLeave={e => {
               if (scrub.current?.id === e.pointerId && !e.currentTarget.hasPointerCapture?.(e.pointerId))
                 scrub.current = null;
-              if (!scrub.current && !rememberPosition) setActive(null);
             }}
             onPointerDown={onListDown}
             onPointerMove={onListMove}
@@ -343,7 +325,7 @@ export default function GlideSelect({
                 className="glide-select__option"
               >
                 <span className="glide-select__name">{it.label}</span>
-                {showTags && it.tag ? <span className="glide-select__tag">{it.tag}</span> : null}
+                {it.tag && <span className="glide-select__tag">{it.tag}</span>}
                 <span className="glide-select__check" data-on={i === selected ? '' : undefined} aria-hidden="true">
                   <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.5} />
                 </span>

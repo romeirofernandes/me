@@ -4,7 +4,7 @@ import { Group, Vector3 } from "three";
 import { grove, model } from "./landscape.js";
 import { meadow } from "./meadow.js";
 import { bend, DetailGroup } from "./globe.js";
-import { solids } from "./places.js";
+import { solids,houses,moorings,course} from "./places.js";
 
 test("grove batches cover local patches and stay inside the foliage budget",()=>{
   const before=solids.length;
@@ -54,7 +54,6 @@ test("all meadow cells share a single blade geometry and have finite world bound
 });
 
 test("porches keep a single draw and a small, complete outline for the flight camera",async()=>{
-  const {houses}=await import("./places.js");
   const {veranda,cottageOutline,cottageGlass}=await import("./veranda.js");
   for(const h of houses){
     const posts=[];
@@ -68,7 +67,6 @@ test("porches keep a single draw and a small, complete outline for the flight ca
 });
 
 test("spruces keep the pads clear and change detail without losing trees",async()=>{
-  const {houses,moorings,course}=await import("./places.js");
   const {pineSites,winterWoods}=await import("./evergreen.js");
   const {holidayGarden}=await import("./winter.js");
   const before=solids.length;

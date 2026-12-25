@@ -117,7 +117,7 @@ function interact(){
   const action=hud.action;
   if(!action||s.stumble||s.basketStep||s.vehicleStep||s.toss)return;
   action();
-  hud.update(s.dial ?? new Date().getHours());
+  hud.update(hourNow());
 }
 act.onclick = () => {
   interact();
@@ -153,7 +153,7 @@ const help=$("#help-dialog"),card=$("#identity-dialog"),atlas=$("#atlas");
 $("#resume").onclick=()=>{
   $("#return-home").click();
   restoreSpot(s);
-  hud.update(s.dial ?? new Date().getHours());
+  hud.update(hourNow());
 };
 $("#instructions").onclick=()=>{
   $("#resume").hidden=!s.flight;
@@ -169,7 +169,7 @@ $("#return-home").onclick=()=>{
     camp:null,basketStep:null,vehicleStep:null,dismounting:false,stumble:null,knock:null,toss:null,food:[],swimPitch:0,swimLift:0,swimExtension:0,riding:false,rowing:false,cycling:false,sleeping:false,swimming:false,burner:false,route:null,landingHouse:null,approachFor:null,marker:null,trail:[]});
 
 
-  help.close();hud.update(new Date().getHours());
+  help.close();hud.update(hourNow());
 };
 // Move the actual controls so focus, shortcuts and seat state survive rotation.
 function layoutControls() {
@@ -204,7 +204,7 @@ if(!("closedBy" in HTMLDialogElement.prototype)){
 }
 window.addEventListener("blur", clear);
 window.addEventListener("keydown", (e) => {
-  if(e.defaultPrevented||letter.isOpen)return;
+  if(e.defaultPrevented||letter.isOpen||e.metaKey||e.ctrlKey||e.altKey)return;
   const typing=e.target.closest?.("input,textarea");
   // Every button on screen has a key, so nobody has to leave mouse look to press it.
   if(help.open){
@@ -237,7 +237,6 @@ window.addEventListener("keydown", (e) => {
     if(e.code==="KeyO"&&!visit.hidden){e.preventDefault();visit.click();return}
     if(e.code==="KeyB"){location.href="/";return}
   }
-  if(e.target.closest?.("select,input,summary"))return;
   if (e.target.closest?.("button,a") && ["Space", "Enter"].includes(e.code))
     return;
   if (
@@ -300,6 +299,10 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) clear();
 });
 const step=createStep({s,keys,stick,session,exitVehicle,dazed});
+function hourNow(){
+  const now=new Date();
+  return (s.dial ?? now.getHours()+now.getMinutes()/60)%24;
+}
 const hud=createHud({s,session,touch,clear,updateMap});
 let last = 0,
   acc = 0,
@@ -332,8 +335,7 @@ function frame(ms) {
        (stick.engaged || s.riding && s.route)) followTravel(s,1/60,height);
     acc -= 1 / 60;
   }
-  const now = new Date(),
-    hour = (s.dial ?? now.getHours() + now.getMinutes() / 60) % 24;
+  const hour=hourNow();
   if (t - lastHud > 0.12) {
     hud.update(hour);
 

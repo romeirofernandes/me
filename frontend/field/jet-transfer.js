@@ -1,15 +1,11 @@
 import {course, landingPosts, moorings, plotPoint, roomPoint} from "./places.js";
 import {bearingChange, radius} from "./planet.js";
 import {ground} from "./island.js";
+import {smooth,turn} from "./math.js";
 
 export const gearHeight=.74;
 export const jetHeading=pad=>course(pad,pad.house).bearing;
-const smooth=(v,a,b)=>{
-  const t=Math.max(0,Math.min(1,(v-a)/(b-a)));
-  return t*t*(3-2*t);
-};
 const mix=(a,b,t)=>a+(b-a)*t;
-const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 
 // Offsets are physical metres along the parked airframe, including at the
 // two lodges where one map metre of longitude can be less than a shoe.

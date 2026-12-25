@@ -92,7 +92,6 @@ export function createWorld(canvas, sites, collections, mobile) {
   const waterLight=underwater(scene);
   const grass = meadow(uniforms.time),
     land = terrain(uniforms.time);
-  land.receiveShadow = true;
   const forest=grove(24,uniforms.time), reefs=reefBed(30,uniforms.time);
   world.add(land, ...grass.cells, ...forest);
   let craft = balloon("amber",uniforms.time);

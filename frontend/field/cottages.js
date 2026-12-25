@@ -72,9 +72,8 @@ export function cottage(h) {
     floor = "#aa815e";
   root.add(
     model((p) => {
-      function box(x, b, z, w, height, d, ink, block = false) {
+      function box(x, b, z, w, height, d, ink) {
         p("box", x, b + height * 0.5, z, w, height, d, ink);
-        if (block) solid(x, z, w, d, height, b);
       }
       // Ground floor, upstairs landing and projecting balcony. Leave a stairwell on the left.
       const boards = ["#aa8361", "#a57d5e", "#af8665", "#a78061", "#ac8160"];
@@ -260,8 +259,10 @@ export function cottage(h) {
       p("cone", 0.35, 2.64, 1.42, 0.31, 0.23, 0.31, "#757763");
       p("oval", 0.35, 2.55, 1.42, 0.1, 0.095, 0.1, "#fff0c9");
       // Bookcase with open bays, individual bindings, gold spine rules and shelf lips.
-      for (const x of [1.15, 3.68])
-        box(x, 0.08, 3.82, 0.14, 2.5, 0.72, wood, true);
+      for (const x of [1.15, 3.68]) {
+        box(x, 0.08, 3.82, 0.14, 2.5, 0.72, wood);
+        solid(x, 3.82, 0.14, 0.72, 2.5, 0.08);
+      }
       for (let j = 0; j < 4; j++) {
         const b = 0.1 + j * 0.62;
         box(2.41, b, 3.82, 2.63, 0.1, 0.78, trim);

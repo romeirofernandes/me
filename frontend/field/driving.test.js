@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createFleet,separate,onboardPoint} from "./fleet.js";
-import {drive,jeepContact,wheelPoint} from "./driving.js";
+import {drive,jeepContact,wheelPoint,hitsLandingPost,sweepsLandingPost} from "./driving.js";
 import {travel,radius} from "./planet.js";
-import {course} from "./places.js";
+import {course,landingPosts,plotPoint} from "./places.js";
 
 test("the trail Jeep accelerates, steers under load and stops under braking",()=>{
   const v=createFleet().jeep,origin={...v};
@@ -96,9 +96,7 @@ test("a Jeep pointing down a steep bank can reverse out",()=>{
   assert.ok(course(start,jeep).distance>1);
 });
 
-test("the full Jeep body stops at landing lamps, with space to reverse or use the opening",async()=>{
-  const {hitsLandingPost}=await import("./driving.js");
-  const {landingPosts,plotPoint}=await import("./places.js");
+test("the full Jeep body stops at landing lamps, with space to reverse or use the opening",()=>{
   for(const post of landingPosts){
     const outward=course(post,plotPoint(post.house,10,-6)).bearing+Math.PI;
     const point=d=>plotPoint(post,d*Math.sin(outward)+.42*Math.cos(outward),d*Math.cos(outward)-.42*Math.sin(outward));
@@ -114,9 +112,7 @@ test("the full Jeep body stops at landing lamps, with space to reverse or use th
   for(let n=-11;n<-2;n+=.1)assert.equal(hitsLandingPost(lane(n),lane(n+.1)),false);
 });
 
-test("a long driver update cannot skip across a landing post",async()=>{
-  const {sweepsLandingPost}=await import("./driving.js");
-  const {landingPosts,plotPoint}=await import("./places.js");
+test("a long driver update cannot skip across a landing post",()=>{
   const post=landingPosts[0],pose=d=>({...plotPoint(post,d,0),y:ground(post.x,post.z),heading:Math.PI/2});
   assert.ok(sweepsLandingPost(pose(-3.5),pose(3.5)));
 });
@@ -143,5 +139,29 @@ test("a moving bumper catches a walker between samples in forward and reverse",(
     assert.equal(pedestrianShove(jeep,next,{...walker,y:walker.y+3}),null);
     assert.equal(pedestrianShove(jeep,next,{...walker,...wheelPoint(jeep,2,sign*3)}),null);
     assert.equal(pedestrianShove(jeep,jeep,walker),null);
+  }
+});
+
+test("a straight eastward shove stays symmetric at polar latitudes",()=>{
+  const from={x:0,z:80,y:0,heading:Math.PI/2};
+  const to={...from,vx:8,vz:0};
+  to.heading+=travel(to,1,0);
+  for(const side of [-1,1]){
+    const walker=offset=>({...wheelPoint(to,side*offset,2.2),y:0});
+    assert.ok(pedestrianShove(from,to,walker(1.4)));
+    assert.equal(pedestrianShove(from,to,walker(1.5)),null);
+  }
+});
+
+test("a recoiling Jeep uses the same wave clock as an actively driven Jeep",()=>{
+  const {jeep}=createFleet();
+  Object.assign(jeep,{x:-40,z:68,heading:0,y:waterline,vx:3,vz:1,recoiling:true,hold:false});
+  const driven={...jeep,shoved:true};
+  for(let i=0;i<30;i++){
+    const time=137+i/60;
+    drive(driven,0,0,false,1/60,undefined,time);
+    settleParkedCar(jeep,[jeep],1/60,time);
+    assert.equal(jeep.y,driven.y);
+    assert.equal(jeep.roll,driven.roll);
   }
 });

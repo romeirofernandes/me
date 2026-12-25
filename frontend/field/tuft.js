@@ -1,7 +1,7 @@
 import * as T from "three";
 import { radius } from "./planet.js";
 import { ground } from "./island.js";
-import { seededRandom } from "./landscape.js";
+import { seededRandom } from "./math.js";
 
 // Every clump shares one fan of blades. Each instance only stores its root
 // transform and tint. The vertex shader bends the tips in the same gusts as

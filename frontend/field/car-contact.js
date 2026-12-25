@@ -70,7 +70,8 @@ export function pedestrianShove(from,to,p){
   const scale=1+from.y/radius, dx=end[0]*scale,dz=end[1]*scale;
   const distance=Math.hypot(dx,dz),speed=Math.hypot(to.vx,to.vz);
   if(distance<.001 || speed<.3 || Math.hypot(x,z)*scale>distance+2.85)return null;
-  const turn=Math.atan2(Math.sin(to.heading-from.heading),Math.cos(to.heading-from.heading));
+  const angle=to.heading-from.heading-bearingChange(from.x,from.z,to.x,to.z);
+  const turn=Math.atan2(Math.sin(angle),Math.cos(angle));
   const steps=Math.max(1,Math.ceil((distance+2.3*Math.abs(turn))/.25));
   for(let i=0;i<=steps;i++){
     const u=i/steps,y=from.y+(to.y-from.y)*u;
@@ -112,11 +113,11 @@ export function impact(a,b,hit){
   return {...contactPoint,y:a.y+.76,strength:-closing};
 }
 
-export function settleParkedCar(car,fleet,dt){
+export function settleParkedCar(car,fleet,dt,time){
   if(car.seats[0]!=null){car.recoiling=false;return}
   const before={...car};
   // A shoved car scrubs its tyres sideways instead of stopping dead.
-  car.shoved=true;drive(car,0,0,false,dt);delete car.shoved;
+  car.shoved=true;drive(car,0,0,false,dt,undefined,time);delete car.shoved;
   const hit=sweepCars(before,car,fleet);
   if(hit)Object.assign(car,hit.safe);
   // Keep rolling while a bumper is still pushing; stop once it has really come to rest.

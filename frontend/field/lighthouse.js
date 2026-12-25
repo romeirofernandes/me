@@ -20,14 +20,9 @@ export function lighthouse(){
   // The masonry footing continues below the downhill edge of the headland.
   const base=high+.12;
   tower.position.y=base;
-  const materials=new Map();
-  function finish(color){
-    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.82}));
-    return materials.get(color);
-  }
-  function section(top,bottom,from,to,color,n=32){
-    const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,to-from,n),finish(color));
-    mesh.position.y=(from+to)/2;tower.add(mesh);return mesh;
+  const stone=assembly();
+  function section(top,bottom,from,to,color,n=32,x=0,z=0){
+    stone.add(new T.CylinderGeometry(top,bottom,to-from,n).translate(x,(from+to)/2,z),color);
   }
   const iron="#353e40", limestone="#ddd6bd";
   section(1.48,1.57,low-base-.42,0,"#817d70");
@@ -40,34 +35,21 @@ export function lighthouse(){
   section(1.32,1.32,6.68,6.79,iron);
   for(let i=0;i<16;i++){
     const a=i*Math.PI/8;
-    section(.022,.026,6.79,7.29,iron,6).position.set(Math.cos(a)*1.24,7.04,Math.sin(a)*1.24);
-    if(i%2===0)section(.032,.04,6.84,7.89,iron,6).position.set(Math.cos(a)*.79,7.365,Math.sin(a)*.79);
+    section(.022,.026,6.79,7.29,iron,6,Math.cos(a)*1.24,Math.sin(a)*1.24);
+    if(i%2===0)section(.032,.04,6.84,7.89,iron,6,Math.cos(a)*.79,Math.sin(a)*.79);
   }
-  for(const y of [7.04,7.29]){
-    const ring=new T.Mesh(new T.TorusGeometry(1.24,.024,6,40),finish(iron));
-    ring.rotation.x=Math.PI/2;ring.position.y=y;tower.add(ring);
-  }
+  for(const y of [7.04,7.29])stone.loop(0,y,0,1.24,.024,iron,Math.PI/2,0,40);
   section(.83,.87,6.79,6.91,iron);
   section(.96,.88,7.87,7.97,iron);
   section(.085,.99,7.97,8.52,"#704c40");
   section(.015,.085,8.52,8.85,iron);
-  const door=new T.Mesh(new T.BoxGeometry(.57,1.37,.16),finish("#55463a"));
-  door.position.set(0,.88,-1.22);tower.add(door);
+  stone.box(0,.88,-1.22,.57,1.37,.16,"#55463a");
   for(let i=0;i<3;i++){
-    const window=new T.Mesh(new T.BoxGeometry(.25,.42,.08),finish("#485e63"));
-    window.rotation.y=i*1.5;
-    window.position.set(-Math.sin(i*1.5)*(1.23-i*.09),2+i*1.24,-Math.cos(i*1.5)*(1.23-i*.09));
-    tower.add(window);
+    const a=i*1.5,r=1.23-i*.09;
+    stone.box(-Math.sin(a)*r,2+i*1.24,-Math.cos(a)*r,.25,.42,.08,"#485e63",0,a);
   }
   // All fixed masonry and metal share a finish. Keep only the rotating
   // lens and beam separate so the lantern rail costs no extra draws.
-  const stone=assembly();
-  for(const piece of tower.children){
-    piece.updateMatrix();
-    stone.add(piece.geometry.applyMatrix4(piece.matrix),piece.material.color);
-  }
-  tower.clear();
-  for(const material of materials.values())material.dispose();
   tower.add(stone.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.82})));
   const rotor=new T.Group();rotor.position.y=7.4;tower.add(rotor);
   const glass=new T.MeshBasicMaterial({color:0xffdf98});

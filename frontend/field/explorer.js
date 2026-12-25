@@ -263,14 +263,12 @@ function outfit(scene,look) {
   if(who.earrings)for(const side of [-1,1])
     oval(skull,brass,side*.17,.099,.006,.012,.018,.012);
   if(who.glasses){
-    const rim=new T.MeshStandardMaterial({color:0x2a2622,roughness:.4,metalness:.5});
+    const rim=0x2a2622;
     for(const side of [-1,1]){
-      const lens=new T.Mesh(new T.TorusGeometry(.036,.006,6,20),rim);
-      lens.position.set(side*.06,.166,.157);skull.add(lens);
-      const arm=new T.Mesh(new T.BoxGeometry(.006,.006,.15),rim);
-      arm.position.set(side*.098,.17,.085);arm.rotation.y=side*-.18;skull.add(arm);
+      surface(skull,new T.TorusGeometry(.036,.006,6,20),rim,side*.06,.166,.157);
+      surface(skull,new T.BoxGeometry(.006,.006,.15),rim,side*.098,.17,.085).rotation.y=side*-.18;
     }
-    const bridge=new T.Mesh(new T.BoxGeometry(.05,.006,.006),rim);bridge.position.set(0,.172,.16);skull.add(bridge);
+    surface(skull,new T.BoxGeometry(.05,.006,.006),rim,0,.172,.16);
   }
   // Hair under (or instead of) the hat.
   if(who.style==="short"){
@@ -302,37 +300,6 @@ function outfit(scene,look) {
     wrap.rotation.x=Math.PI/2;wrap.scale.set(1,.85,1);
     patch(chest,who.scarf,.07,.063,.219,.071,.215,.033).rotation.set(-.085,0,-.12);
   }
-  const pack = new T.Group();
-  const panel = (w, h, d, r, color, x, y, z) => {
-    const m = new T.Mesh(
-      new RoundedBoxGeometry(w, h, d, 1, r),
-      new T.MeshStandardMaterial({ color, roughness: 0.92 }),
-    );
-    m.position.set(x, y, z);
-    pack.add(m);
-    return m;
-  };
-  panel(0.46, 0.46, 0.22, 0.055, 0x927359, 0, -0.03, -0.24);
-  panel(0.47, 0.15, 0.245, 0.045, 0xbaa07c, 0, 0.15, -0.26);
-  panel(0.3, 0.16, 0.07, 0.028, 0x80634d, 0, -0.15, -0.36);
-  for (const sign of [-1, 1]) {
-    panel(0.046, 0.32, 0.029, 0.008, 0x58483e, sign * 0.145, 0.01, -0.365);
-    panel(0.066, 0.045, 0.024, 0.009, 0xd9be89, sign * 0.145, 0.036, -0.386);
-
-  }
-  // Waxed canvas bedroll, leather keepers and a rolled survey map.
-  const roll = (radius,length,color,x,y,z,angle) => {
-    const mesh=new T.Mesh(new T.CylinderGeometry(radius,radius,length,18),
-      new T.MeshStandardMaterial({color,roughness:.89}));
-    mesh.position.set(x,y,z);
-    mesh.rotation.z=angle;
-    pack.add(mesh);
-  };
-  roll(.083,.55,0x657c78,0,.28,-.25,Math.PI/2);
-  for(const x of [-.16,.16]) roll(.087,.038,0x674933,x,.28,-.25,Math.PI/2);
-  roll(.045,.36,0xe6c796,.246,-.02,-.29,-.13);
-  roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
-  fieldPack(pack,who);
   if(who.hat==="bush"){
     const hat=new T.Group();
     hat.position.y=.292;
@@ -367,19 +334,37 @@ function outfit(scene,look) {
     oval(skull,who.felt,0,.3,.17,.13,.014,.075).rotation.x=-.18;
     oval(skull,0x4b4238,0,.375,.03,.022,.012,.022);
   }
-  if(who.pack==="small")pack.scale.set(.94,.81,.99);
   if(who.pack==="satchel"){
-    pack.clear();
     patch(hips,leather,.21,.02,.04,.075,.22,.27).rotation.z=.12;
     patch(hips,0x4e3626,.255,.08,.04,.012,.1,.2);
     patch(chest,leather,-.131,-.208,.172,.049,.266,.018).rotation.set(.204,-.311,-.69);
     patch(chest,leather,.02,-.035,.238,.049,.242,.018).rotation.set(.025,0,-.76);
     patch(chest,leather,.158,.105,.204,.049,.184,.018).rotation.set(-.185,.39,-.694);
     patch(chest,leather,0,-.08,-.24,.045,.56,.018).rotation.z=-.72;
+  }else{
+    const pack=new T.Group();
+    const panel=(w,h,d,r,color,x,y,z)=>surface(pack,new RoundedBoxGeometry(w,h,d,1,r),color,x,y,z);
+    panel(0.46, 0.46, 0.22, 0.055, 0x927359, 0, -0.03, -0.24);
+    panel(0.47, 0.15, 0.245, 0.045, 0xbaa07c, 0, 0.15, -0.26);
+    panel(0.3, 0.16, 0.07, 0.028, 0x80634d, 0, -0.15, -0.36);
+    for (const sign of [-1, 1]) {
+      panel(0.046, 0.32, 0.029, 0.008, 0x58483e, sign * 0.145, 0.01, -0.365);
+      panel(0.066, 0.045, 0.024, 0.009, 0xd9be89, sign * 0.145, 0.036, -0.386);
+    }
+    // Waxed canvas bedroll, leather keepers and a rolled survey map.
+    const roll=(radius,length,color,x,y,z,angle)=>{
+      surface(pack,new T.CylinderGeometry(radius,radius,length,18),color,x,y,z).rotation.z=angle;
+    };
+    roll(.083,.55,0x657c78,0,.28,-.25,Math.PI/2);
+    for(const x of [-.16,.16])roll(.087,.038,0x674933,x,.28,-.25,Math.PI/2);
+    roll(.045,.36,0xe6c796,.246,-.02,-.29,-.13);
+    roll(.049,.069,0x96684c,.246,-.02,-.29,-.13);
+    fieldPack(pack);
+    if(who.pack==="small")pack.scale.set(.94,.81,.99);
+    pack.scale.y*=.92;
+    pack.position.y=-.004;
+    chest.add(pack);
   }
-  pack.scale.y*=.92;
-  pack.position.y=-.004;
-  chest.add(pack);
   tailor(scene);
   expression(skull,who);
 }
@@ -402,7 +387,7 @@ function fitLegs(gltf){
 let source;
 const outfits=new Map();
 function dressed(look){
-  source??=new GLTFLoader().loadAsync(explorerUrl).then(fitLegs);
+  source??=new GLTFLoader().loadAsync(explorerUrl).then(fitLegs).catch(error=>{source=undefined;throw error});
   if(!outfits.has(look))outfits.set(look,source.then(gltf=>{
     const scene=cloneRig(gltf.scene);
     const clips=[...gltf.animations,waterClip(scene,false),waterClip(scene,true)];
@@ -415,7 +400,7 @@ function dressed(look){
     }
     const body=scene.getObjectByName("outfit");
     return {scene,clips,whole:body.geometry,hands:armView(body)};
-  }));
+  }).catch(error=>{outfits.delete(look);throw error}));
   return outfits.get(look);
 }
 export function traveler() {
@@ -461,23 +446,23 @@ export function traveler() {
     turn.setFromUnitVectors(gripPosition,dir.normalize());
     joint.quaternion.premultiply(turn);
   }
+  function solveBend(space,joint,a,b,target,x,y,z){
+    space.worldToLocal(axis.copy(target)).sub(joint.position);
+    const d=T.MathUtils.clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
+    axis.normalize();
+    space.worldToLocal(root.localToWorld(pole.set(x,y,z)));
+    space.worldToLocal(root.getWorldPosition(jointPosition));
+    pole.sub(jointPosition).addScaledVector(axis,-pole.dot(axis)).normalize();
+    const along=(d*d+a*a-b*b)/(2*d);
+    bend.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+  }
   // Solve the bicycle knee analytically. A fixed forward pole keeps the knee
   // from flipping backwards as a pedal passes the top of its arc.
   function pedalLeg(leg,index,target,weight){
     const [shin,thigh]=leg.joints;
     const space=thigh.parent;
     if(weight<1)target=leg.tip.getWorldPosition(blendedGrip).lerp(target,weight);
-    axis.copy(target);
-    space.worldToLocal(axis).sub(thigh.position);
-    const a=shin.position.length(),b=leg.tip.position.length();
-    const d=T.MathUtils.clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
-    axis.normalize();
-    root.localToWorld(pole.set(index?.1:-.1,0,1));
-    space.worldToLocal(pole);
-    space.worldToLocal(root.getWorldPosition(jointPosition));
-    pole.sub(jointPosition).addScaledVector(axis,-pole.dot(axis)).normalize();
-    const along=(d*d+a*a-b*b)/(2*d);
-    bend.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+    solveBend(space,thigh,shin.position.length(),leg.tip.position.length(),target,index?.1:-.1,0,1);
     aimBone(thigh,shin,bend);
     thigh.worldToLocal(bend.copy(target)).sub(shin.position);
     aimBone(shin,leg.tip,bend);
@@ -526,7 +511,7 @@ export function traveler() {
   }
   const stroke = () =>
     actions ? actions.Breaststroke.time / 1.72 : clock / 1.72;
-  let currentLook=-1,currentRig,removed=false,seatedOnWheels=false;
+  let retryAt=Infinity,currentLook=-1,currentRig,removed=false,seatedOnWheels=false;
   function releaseRig(){
     if(!currentRig)return;
     mixer.stopAllAction();
@@ -535,6 +520,7 @@ export function traveler() {
     root.remove(currentRig);
   }
   function changeLook(look){
+    retryAt=Infinity;
     currentLook=look;
     dressed(look).then(template=>{
     if(currentLook!==look||removed)return;
@@ -584,11 +570,13 @@ export function traveler() {
         return [clip.name, action];
       }),
     );
-  });
+    },()=>{
+      if(!removed && currentLook===look)retryAt=performance.now()+5000;
+    });
   }
   function update(s, speed, dt) {
     const look=s.profile?.look??s.look??0;
-    if(currentLook!==look)changeLook(look);
+    if(currentLook!==look || (retryAt!==Infinity && performance.now()>=retryAt))changeLook(look);
     // Knocked by a Jeep: topple onto one side, lie still, then get back up.
     const knock=s.stumble && !s.vehicle && !s.driving && !s.rowing?performance.now()/1000-s.stumble.start:Infinity;
     const knocked=Number.isFinite(knock);
@@ -817,17 +805,7 @@ export function traveler() {
     const [elbow,shoulder]=arm.joints,space=shoulder.parent;
     grip.getWorldPosition(forearm);
     elbow.worldToLocal(forearm);
-    space.worldToLocal(axis.copy(target)).sub(shoulder.position);
-    const a=elbow.position.length(),b=forearm.length();
-    const d=T.MathUtils.clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
-    axis.normalize();
-    // Both elbows hang out and down. An explicit pole keeps them from
-    // inverting as the bars turn or food is passed across the body.
-    space.worldToLocal(root.localToWorld(pole.set(index?.74:-.74,-1,-.51)));
-    space.worldToLocal(root.getWorldPosition(jointPosition));
-    pole.sub(jointPosition).addScaledVector(axis,-pole.dot(axis)).normalize();
-    const along=(d*d+a*a-b*b)/(2*d);
-    bend.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+    solveBend(space,shoulder,elbow.position.length(),forearm.length(),target,index?.74:-.74,-1,-.51);
     aimBone(shoulder,elbow,bend);
     shoulder.worldToLocal(bend.copy(target)).sub(elbow.position);
     turn.setFromUnitVectors(forearm.normalize().applyQuaternion(elbow.quaternion),bend.normalize());

@@ -1,6 +1,6 @@
 import * as T from "three";
 import { assembly } from "./assembly.js";
-import { seededRandom } from "./landscape.js";
+import { seededRandom } from "./math.js";
 
 function canvas(size,height=size){
   const tile=document.createElement("canvas");tile.width=size;tile.height=height;

@@ -2,8 +2,6 @@ import {offLog} from "./resting.js";
 import {groundJets,jetContact} from "./jet-transfer.js";
 import {bikeContact,pedal,cycleInput,followCycle} from "./cycling.js";
 import {habitatTime,oceanTime,waveHeight} from "./waves.js";
-// One fixed physics tick for the explorer: on foot, swimming, or at the
-// controls of a Jeep, rowboat or balloon.
 import {drive,jeepContact} from "./driving.js";
 import {onboardPoint,separate} from "./fleet.js";
 import {startVehicleStep,advanceVehicleStep,advanceBasketStep,advanceToss,tossFlight} from "./actions.js";
@@ -13,8 +11,9 @@ import {jettyFloor,insideHouse,resolveBalloon,resolveBody,roomPoint,course} from
 import { radius,advanceWalker,transportView,bearingChange,rotateVelocity } from "./planet.js";
 import { row, resolveHull, hullDepth, floatBoat } from "./rowing.js";
 import { ground, balloonStep, deflectBalloon } from "./island.js";
-
-const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+import {clamp} from "./math.js";
+// One fixed physics tick for the explorer: on foot, swimming, or at the
+// controls of a Jeep, rowboat or balloon.
 
 // Keep footsteps on the run of the stairs without jolting a first-person
 // camera by a whole riser. The ceiling applies only below the upper deck.
@@ -26,7 +25,7 @@ export function roomLimits(room,s,limits){
   const stairs=x< -2.88&&z>=-3.04&&z<2.82;
   const upper=high>2.81;
   if(stairs){
-    const f=limit((z+3.04)/5.72,0,1);
+    const f=clamp((z+3.04)/5.72,0,1);
     limits.floor=Math.max(limits.floor,rise(.07+3.19*f));
   }else if(upper){
     limits.floor=Math.max(limits.floor,rise(3.26));
@@ -88,7 +87,7 @@ function advanceBoat(forward,side,dt,time){
   }
 }
 function step(dt, t) {
-  session.stepParked(dt);
+  session.stepParked(dt,oceanTime(s,t));
   if(s.knock){
     // Fall when the Jeep that hit us is drawn alongside, not before it arrives.
     const car=s.fleet[s.knock.car],waited=performance.now()/1000-s.knock.received;
@@ -124,7 +123,7 @@ function step(dt, t) {
   const arrowX = axis("ArrowRight", "ArrowLeft"),
     arrowY = axis("ArrowUp", "ArrowDown");
   s.yaw += arrowX * 3.9 * dt;
-  s.pitch = limit(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
+  s.pitch = clamp(s.pitch + arrowY * 2.1 * dt, -1.35, 1.35);
   const forward = s.toss || s.stumble || dazed() ? 0 : stick.engaged ? stick.y : axis("KeyW", "KeyS");
   const side = s.toss || s.stumble || dazed() ? 0 : stick.engaged ? stick.x : axis("KeyD", "KeyA");
   const bearing = stick.engaged ? stick.heading + (s.frameTurn || 0) : s.yaw;
@@ -196,6 +195,7 @@ function step(dt, t) {
       Object.assign(s,onboardPoint(b,s.seat));
       return;
     }
+    if(rise || sink || forward || side)s.landingHouse=null;
     const blend = 1 - Math.exp(-dt * 1.5),
       mag = 6 / Math.max(1, Math.hypot(side, forward));
     b.vx =
@@ -209,7 +209,6 @@ function step(dt, t) {
         (b.vz || 0)) *
         blend;
     s.burner = rise && b.y < 78;
-    if(sink)s.burner=false;
     const turn = balloonStep(
       b,
       s.burner,
@@ -248,13 +247,13 @@ function step(dt, t) {
   const surface=waveHeight(s.x,s.z,oceanTime(s,t),-floor);
   // Follow the moving surface while treading. Deep dives stay independent of
   // the chop above. Clamp the velocity for respawns and network clock changes.
-  const change=limit(surface-(s.surface??surface),-4*dt,4*dt);
+  const change=clamp(surface-(s.surface??surface),-4*dt,4*dt);
   s.surface=surface;
   s.swimming = floor < surface-(s.swimming?.64:.78) && (s.swimming || s.y < surface-.34);
   if (s.swimming) {
     s.grounded = false;
-    s.y+=change*limit((s.y-surface+2.7)/1.05,0,1);
-    const submerged = limit((surface-s.y)/1.58,0,1);
+    s.y+=change*clamp((s.y-surface+2.7)/1.05,0,1);
+    const submerged = clamp((surface-s.y)/1.58,0,1);
     const thrust =
       Number(rise) - Number(sink);
     s.vy +=
@@ -273,9 +272,9 @@ function step(dt, t) {
       const angle=Math.atan2(s.vx,s.vz)-s.facing;
       s.facing+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*16));
     }
-    const target=limit((speed-.15)/2,0,1);
+    const target=clamp((speed-.15)/2,0,1);
     s.swimExtension=(s.swimExtension||0)+(target-(s.swimExtension||0))*(1-Math.exp(-dt*4));
-    const tilt=limit(Math.atan2(-s.vy,Math.max(.8,speed)),-.55,.8);
+    const tilt=clamp(Math.atan2(-s.vy,Math.max(.8,speed)),-.55,.8);
     s.swimPitch=.12+(1.32+tilt)*s.swimExtension;
     s.swimLift=.03+1.03*s.swimExtension;
     const {x,z}=s;

@@ -63,7 +63,6 @@ export function flyRoute(s, dt) {
     s.approachFor=null;
     s.burner = false;
   }
-  Object.assign(s, { x: b.x, z: b.z, y: b.y + 0.3 });
 }
 export function chart(s, mountControls, walkingTrail, touch) {
   const c = document.querySelector("#chart"),
@@ -213,6 +212,7 @@ export function chart(s, mountControls, walkingTrail, touch) {
     if(!displayWidth||!base.naturalWidth)return;
     g.filter=document.documentElement.dataset.theme==="day"?"saturate(.85)":"brightness(.68) saturate(.78)";
     g.drawImage(base,left,top,w/zoom,h/zoom,0,0,w,h);g.filter="none";
+    g.lineWidth=2;
     const route=s.flight?.target || s.route;
     if (route) {
       const p = s.flight ? {x:s.x,z:s.z} : { ...s.balloon };
@@ -239,7 +239,6 @@ export function chart(s, mountControls, walkingTrail, touch) {
     }
     if (s.trail?.length) {
       g.strokeStyle = "#8fd9ff";
-      g.lineWidth = 2;
       g.beginPath();
       let prev = s;
       g.moveTo(px(s.x), py(s.z));

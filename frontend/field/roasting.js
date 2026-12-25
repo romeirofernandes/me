@@ -78,7 +78,6 @@ export function campSkewer(root){
   const carry=new T.Vector3(),pinch=new T.Vector3();
 
   function hold(s,t,actor){
-    if(!s.camp)return;
     const pose=eating(s.camp,t);
     const {lift,away,push,hand,rest,taken}=pose;
     actor.taste(pose);

@@ -75,19 +75,12 @@ function updateHud(hour) {
   }
   message = near?.text || "";
   place = near?.name || (winterGround(s.x,s.z) ? (s.z > 0 ? "North ice cap" : "South ice cap") : "Wildflower meadow");
-  action = null;
-  visit.hidden = true;
   delete visit.dataset.letter;
-  if ((near?.url || near?.letter) && !s.riding && !s.rowing) {
+  if (near?.letter && !s.riding && !s.rowing) {
     visit.hidden = false;
-    if (near.letter) {
-      visit.dataset.letter = "1";
-      visit.href = "#letter";
-      visit.textContent = "Write a letter";
-    } else {
-      visit.href = near.url;
-      visit.textContent = "Open " + near.name + " ↗";
-    }
+    visit.dataset.letter = "1";
+    visit.href = "#letter";
+    visit.textContent = "Write a letter";
   }
   if(!s.vehicle)nearestVehicles();
   if (s.vehicle) {

@@ -1,6 +1,6 @@
 import {bicycles,parkCycle} from "./cycling.js";
 import {motorpool} from "./motorpool.js";
-import {parkJeep} from "./driving.js";
+import {parkJeep,wheelPoint} from "./driving.js";
 import {ground} from "./island.js";
 import {course,plotPoint} from "./places.js";
 import {bearingChange,radius} from "./planet.js";
@@ -24,9 +24,8 @@ export function createFleet(){
 export function onboardPoint(v,seat){
   if(v.kind==="bike")return {x:v.x,z:v.z,y:v.y+.233};
   const jeep=v.kind==="jeep", side=v.kind==="boat"?0:(seat===0?-1:1)*(jeep?.43:.41);
-  const forward=v.kind==="boat"?0:.16, h=v.heading, scale=1+v.y/radius;
-  return {...plotPoint(v,(side*Math.cos(h)+forward*Math.sin(h))/scale,
-    (forward*Math.cos(h)-side*Math.sin(h))/scale),y:v.y+(jeep?.47:v.kind==="boat"?v.heave:.30)};
+  const forward=v.kind==="boat"?0:.16;
+  return {...wheelPoint(v,side,forward),y:v.y+(jeep?.47:v.kind==="boat"?v.heave:.30)};
 }
 
 // Controls and steering are relative to the vehicle centre. At a pole a

@@ -10,13 +10,8 @@ import {motorpool} from "./motorpool.js";
 import {plotPoint,hearth,insideHouse,solids,winterGround,moorings,course} from "./places.js";
 import {pondPoint} from "./pond.js";
 import { ground } from "./island.js";
+import { seededRandom } from "./math.js";
 
-export function seededRandom(seed) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
 function weatheredStone(kind=0) {
   const geometry = new T.IcosahedronGeometry(1, 2);
   const vertices = geometry.attributes.position;
@@ -32,19 +27,8 @@ function weatheredStone(kind=0) {
   geometry.computeVertexNormals();
   return geometry;
 }
-function packedSnow(){
-  const geometry=new T.IcosahedronGeometry(1,2),vertices=geometry.attributes.position;
-  for(let i=0;i<vertices.count;i++){
-    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
-    const packed=1+.038*Math.sin(6*x+2*y)*Math.cos(5*z-y)+.019*Math.cos(11*y+4*z);
-    vertices.setXYZ(i,x*packed,y*packed,z*packed);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
 const shapes = {
   box: new T.BoxGeometry(1, 1, 1),
-  snowball: packedSnow(),
   rock: weatheredStone(), shale: weatheredStone(1), granite: weatheredStone(2),
   oakLeaves: oakShoot(),
   oakWood: oakWood(),
@@ -56,8 +40,6 @@ const shapes = {
   oval: new T.SphereGeometry(1, 12, 8),
   cone: new T.ConeGeometry(1, 1, 8),
   rod: new T.CylinderGeometry(1, 1, 1, 8),
-  disc: new T.CylinderGeometry(1, 1, 1, 64),
-  tetra: new T.TetrahedronGeometry(1),
 };
 // Expand each template once. Instances still own their transformed vertices.
 const templates = {};
@@ -238,22 +220,6 @@ export function terrain(clock) {
   };
   return new T.Mesh(geo, groundMaterial);
 }
-// A spray of folded leaves with open space between the tips.
-function leafSpray(){
-  const vertices=[];
-  for(let i=0;i<48;i++){
-    const a=i*2.39996,v=(i+.5)/48*2-1,r=Math.sqrt(1-v*v);
-    const x=r*Math.cos(a),z=r*Math.sin(a);
-    const tip=[x*1.17,v+.09,z*1.17],base=[x*.64,v-.18,z*.64];
-    const l=[x*.9+.20*Math.sin(a),v-.03,z*.9-.20*Math.cos(a)];
-    const right=[x*.9-.20*Math.sin(a),v+.02,z*.9+.20*Math.cos(a)];
-    for(const point of [base,l,tip,tip,right,base,base,tip,l,tip,base,right])vertices.push(...point);
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
-  return geo;
-}
-shapes.foliage=leafSpray();
 export function grove(cellSize,clock) {
   const random=seededRandom(29913);
   return model((part) => {

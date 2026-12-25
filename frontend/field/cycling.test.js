@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bicycles, bikeContact, cycleExit, cycleSupport, parkCycle, pedal, validCycleMove, wheelRadius, wheelbase } from "./cycling.js";
+import { bicycles, bikeContact, cycleExit, cycleSupport, parkCycle, pedal, validCycleMove, wheelRadius, wheelbase,cycleInput,followCycle} from "./cycling.js";
 import { createFleet, onboardPoint } from "./fleet.js";
 import { startVehicleStep, advanceVehicleStep } from "./actions.js";
 import { course, houses, jetty, jettyFloor, landingPosts, obstacle, plotPoint, solids } from "./places.js";
@@ -198,8 +198,7 @@ test("a rider can turn away from a fence without reversing",()=>{
   }finally{solids.length=count}
 });
 
-test("centering the view after a glance preserves pole transport and small thumb errors",async()=>{
-  const {cycleInput,followCycle}=await import("./cycling.js");
+test("centering the view after a glance preserves pole transport and small thumb errors",()=>{
   const v=cycle(0,circuit/4-1,0),s={bike:v,yaw:0,pitch:0};
   assert.equal(cycleInput({x:.073,y:.94}).turn,0);
   assert.equal(cycleInput({x:.36,y:.91}).forward,1);
@@ -227,7 +226,7 @@ test("tapping dismount at cruising speed brakes before putting either foot down"
   const s={...onboardPoint(v,0),cycling:true,bike:v,vehicle:v,seat:0,fleet:{bike:v},
     seaEpoch:0,dismounting:true,food:[],visitors:new Map(),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0};
   let released=0;
-  const step=createStep({s,keys:new Set(["KeyW"]),stick:{},touch:{},session:{stepParked(){}},
+  const step=createStep({s,keys:new Set(["KeyW"]),stick:{},session:{stepParked(){}},
     exitVehicle(){released++},dazed:()=>false});
   for(let i=0;i<160&&!released;i++){
     step(1/60,i/60);
@@ -278,13 +277,13 @@ test("the path meets the timber ramp across its width and riders can cross in bo
   }
 });
 
-test("a narrow window keeps keyboard coasting and joystick braking separate",async()=>{
+test("the bike keeps keyboard coasting and joystick braking separate",async()=>{
   const {createStep}=await import("./movement.js");
   const bike=cycle(0,-30,0),keys=new Set(["KeyW"]);
   const s={...onboardPoint(bike,0),cycling:true,bike,vehicle:bike,seat:0,fleet:{bike},
     seaEpoch:0,food:[],visitors:new Map(),vx:0,vy:0,vz:0,yaw:0,facing:0,pitch:0};
   const stick={engaged:false,x:0,y:0,lift:0};
-  const step=createStep({s,keys,stick,touch:{matches:true},session:{stepParked(){}},dazed:()=>false});
+  const step=createStep({s,keys,stick,session:{stepParked(){}},dazed:()=>false});
   let frame=0;
   const run=ticks=>{for(let i=0;i<ticks;i++)step(1/60,frame++/60)};
   run(60);

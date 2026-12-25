@@ -1,12 +1,12 @@
 import {resolveHull} from "./rowing.js";
 import { groundJets, jetContact } from "./jet-transfer.js";
 import { ground } from "./island.js";
-import { wheelPoint, jeepContact } from "./driving.js";
-import { course, houses, insideHouse, resolveBalloon, jettyFloor, landingPosts, plotPoint, nearbySolids, bodyBlocked, roomPoint, winterGround } from "./places.js";
+import { wheelPoint, vehicleOffset, jeepContact } from "./driving.js";
+import { course, houses, insideHouse, resolveBalloon, jettyFloor, landingPosts, plotPoint, nearbySolids, bodyBlocked, winterGround } from "./places.js";
 import { radius, travel, bearingChange } from "./planet.js";
 import { waveHeight } from "./waves.js";
+import {clamp,smooth,angleDelta} from "./math.js";
 
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const tau=2*Math.PI;
 export const wheelRadius=.36, tyreTube=.042, wheelbase=1.18, forkOffset=.204, crankLength=.113;
 const treadRise=offset=>wheelRadius-Math.sqrt(wheelRadius**2-offset**2);
@@ -102,10 +102,8 @@ export function parkCycle(v,time=0){
 // through the gate, and a swim beneath the floats clears the whole frame.
 export function bikeContact(body,v,margin=.28){
   if(body.y>v.y+(v.seats[0]?1.95:1.19)||body.y+1.68<v.y||Math.abs(body.z-v.z)>3)return false;
-  const [east,north]=roomPoint(v,body.x,body.z);
-  if(!Number.isFinite(east))return false;
-  const sn=Math.sin(v.heading),cs=Math.cos(v.heading),scale=1+v.y/radius;
-  const side=(east*cs-north*sn)*scale,along=(east*sn+north*cs)*scale;
+  const [side,along]=vehicleOffset(v,body);
+  if(!Number.isFinite(side))return false;
   const end=clamp(along,-wheelbase/2,wheelbase/2),dz=along-end;
   const distance=Math.hypot(side,dz),limit=.27+.39*(v.float||0)+margin;
   if(distance>=limit-1e-7)return false;
@@ -170,10 +168,6 @@ function cycleBlocked(next,from,fleet,visitors,pads){
 }
 
 const damp=(x,target,rate,dt)=>x+(target-x)*(-Math.expm1(-rate*dt));
-const smooth=(x,a,b)=>{
-  const t=clamp((x-a)/(b-a),0,1);
-  return t*t*(3-2*t);
-};
 const slow=(v,step)=>Math.abs(v)<=step?0:v-Math.sign(v)*step;
 
 // A tap gives a small course correction. Holding a turn sheds speed so
@@ -294,12 +288,6 @@ export function validCycleMove(v,next){
   return true;
 }
 
-export function cycleTurn(from,bike){
-  const frame=bearingChange(from.x,from.z,bike.x,bike.z);
-  const delta=bike.heading-from.heading-frame;
-  return frame+Math.atan2(Math.sin(delta),Math.cos(delta));
-}
-
 // Mouse and arrow-key glances follow the bike through a turn. When the
 // rider resumes pedalling, recenter behind the saddle without snapping
 // across the date line or spinning at a pole.
@@ -307,13 +295,12 @@ export function followCycle(s,from,dt,looking=false){
   const bike=s.bike;
   const frame=bearingChange(from.x,from.z,bike.x,bike.z);
   s.frameTurn=(s.frameTurn||0)+frame;
-  const turn=cycleTurn(from,bike);
-  s.yaw+=turn;
+  s.yaw+=frame+angleDelta(from.heading+frame,bike.heading);
   s.bikeLook=looking ? .78 : Math.max(0,(s.bikeLook||0)-dt);
   const pace=Math.abs(bike.speed);
   const active=pace>.18||Math.abs(bike.spin)>.12;
   if(!s.bikeLook&&active){
-    const delta=Math.atan2(Math.sin(bike.heading-s.yaw),Math.cos(bike.heading-s.yaw));
+    const delta=angleDelta(s.yaw,bike.heading);
     s.yaw+=clamp(damp(0,delta,6.8,dt),-3.42*dt,3.42*dt);
     s.pitch=damp(s.pitch,0,4.8,dt);
   }
