@@ -21,8 +21,12 @@ app.get("/ws/globe",c=>{
 const origins=/^(https:\/\/(www\.)?romeiro\.dev|https:\/\/romeirofernandes\.vercel\.app|http:\/\/localhost:\d+)$/;
 app.on(["GET","POST","OPTIONS"],"/api/visitors",c=>{
   const origin=c.req.header("Origin")||"";
-  if(!origins.test(origin))return c.text("Forbidden",403);
-  const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST","Vary":"Origin"};
+  // Same-origin GETs through the local Vite proxy can omit Origin.
+  const localRead=c.req.method==="GET" && !c.req.raw.headers.has("Origin") &&
+    ["localhost","127.0.0.1","[::1]"].includes(new URL(c.req.url).hostname);
+  if(!localRead && !origins.test(origin))return c.text("Forbidden",403);
+  const cors={"Vary":"Origin"};
+  if(origin)Object.assign(cors,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST"});
   if(c.req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   const ip=c.req.header("CF-Connecting-IP")||"";
   return c.env.VISITORS.get(c.env.VISITORS.idFromName("romeiro.dev")).fetch("https://visitors/next",{method:c.req.method,headers:{"x-client":ip}})

@@ -32,7 +32,7 @@ function VisitorNumber() {
     };
   }, []);
   return (
-    <p className={`transition-opacity duration-500 ${visit ? "opacity-100" : "opacity-0"}`}>
+    <p aria-hidden={!visit} className={`transition-opacity duration-500 ${visit ? "opacity-100" : "opacity-0"}`}>
       you're the <span className="text-foreground">{visit ? ordinal(visit.number) : "1st"}</span>
       {visit?.total ? (
         <>
@@ -55,9 +55,9 @@ export function Footer() {
         </div>
         <nav aria-label="Explore the portfolio" className="flex items-center gap-4">
           {[["/jumanji/", "jumanji"], ["/maverick/", "maverick"]].map(([href, label]) => (
-            <a key={href} href={href} data-sound="navigation.forward" className="group relative text-foreground">
+            <a key={href} href={href} data-sound="navigation.forward" className="relative text-foreground">
               {label}
-              <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
+              <DottedUnderline className="text-primary/70" />
             </a>
           ))}
         </nav>
@@ -68,10 +68,10 @@ export function Footer() {
             onClick={scrollToTop}
             data-sound="navigation.backward"
             aria-label="Crafted by Romeiro's agents. Back to top"
-            className="group relative text-primary"
+            className="relative text-primary"
           >
             romeiro's
-            <DottedUnderline className="text-primary/70 transition-opacity duration-200 group-hover:opacity-100" />
+            <DottedUnderline className="text-primary/70" />
           </a>{" "}
           agents
         </p>

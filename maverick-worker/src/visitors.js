@@ -13,11 +13,11 @@ export class Visitors {
     // A returning browser already has its number and only wants the total.
     if (request.method === "GET") return Response.json({ total: (await this.ctx.storage.get("total")) || 0 });
     const now = Date.now();
-    const key = await hash(request.headers.get("x-client") || "");
+    const key = await hash(request.headers.get("x-client"));
     for (const [k, t] of this.recent) if (now - t.since > WINDOW) this.recent.delete(k);
     // Two people sharing a connection still count twice. A burst does not.
     const seen = this.recent.get(key);
-    if (seen && seen.count >= LIMIT) return Response.json({ number: seen.number, total: (await this.ctx.storage.get("total")) || seen.number });
+    if (seen && seen.count >= LIMIT) return Response.json({ number: seen.number, total: await this.ctx.storage.get("total") });
     const number = ((await this.ctx.storage.get("total")) || 0) + 1;
     await this.ctx.storage.put("total", number);
     this.recent.set(key, { since: seen?.since ?? now, count: (seen?.count ?? 0) + 1, number });

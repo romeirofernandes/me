@@ -11,8 +11,11 @@ export async function visitorNumber() {
     if (count(n)) saved = n;
   } catch { /* storage blocked: ask the server, which recognises a recent visit */ }
   if (saved) {
-    const res = await fetch(api());
-    const { total } = res.ok ? await res.json() : {};
+    let total;
+    try {
+      const res = await fetch(api());
+      if (res.ok) total = (await res.json())?.total;
+    } catch { /* The saved number is still available offline. */ }
     return { number: saved, total: count(total) ? Math.max(total, saved) : null };
   }
   const res = await fetch(api(), { method: "POST" });
