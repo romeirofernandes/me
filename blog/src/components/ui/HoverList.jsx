@@ -1,7 +1,6 @@
-import { createContext, use, useId, useMemo, useRef, useState } from "react";
+import { createContext, use, useId, useMemo, useRef } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { SPRING } from "@/lib/motion";
-import { cn } from "@/lib/utils";
 
 // One background that glides between list items on hover or focus, the
 // shared layout background from beui.dev, written for this blog.
@@ -13,27 +12,16 @@ const fade = {
   shown: { opacity: 1, filter: "blur(0px)" },
 };
 
-export function HoverList({ as = "ul", inset = 12, onActiveChange, className, children, ...props }) {
-  const [active, setActive] = useState(null);
+export function HoverList({ active, onActiveChange: activate, children }) {
   const id = useId();
   const pointer = useRef(false);
   const reduced = useReducedMotion();
-  const List = as === "ol" ? m.ol : m.ul;
-
-  const context = useMemo(() => {
-    const activate = (value) => {
-      setActive(value);
-      onActiveChange?.(value);
-    };
-    return { active, activate, id, pointer, inset, reduced };
-  }, [active, id, inset, reduced, onActiveChange]);
-  const { activate } = context;
+  const context = useMemo(() => ({ active, activate, id, pointer, reduced }), [active, activate, id, reduced]);
 
   return (
     <HoverContext value={context}>
-      <List
+      <m.ol
         layoutRoot
-        className={className}
         onMouseLeave={(event) => {
           pointer.current = false;
           if (!event.currentTarget.contains(document.activeElement)) activate(null);
@@ -41,19 +29,18 @@ export function HoverList({ as = "ul", inset = 12, onActiveChange, className, ch
         onBlur={(event) => {
           if (!pointer.current && !event.currentTarget.contains(event.relatedTarget)) activate(null);
         }}
-        {...props}
       >
         {children}
-      </List>
+      </m.ol>
     </HoverContext>
   );
 }
 
-export function HoverItem({ value, className, pillClassName, children, ...props }) {
-  const { active, activate, id, pointer, inset, reduced } = use(HoverContext);
+export function HoverItem({ value, children, ...props }) {
+  const { active, activate, id, pointer, reduced } = use(HoverContext);
   return (
     <m.li
-      className={cn("relative", className)}
+      className="relative"
       onMouseEnter={() => {
         pointer.current = true;
         activate(value);
@@ -68,14 +55,13 @@ export function HoverItem({ value, className, pillClassName, children, ...props 
             initial="hidden"
             animate="shown"
             exit="hidden"
-            className="pointer-events-none absolute inset-y-0"
-            style={{ left: -inset, right: -inset }}
+            className="pointer-events-none absolute inset-y-0 -inset-x-[12px]"
           >
             {active === value ? (
               <m.div
                 layoutId={`hover-${id}`}
                 transition={reduced ? { duration: 0 } : SPRING}
-                className={cn("size-full rounded-lg bg-ink/[0.045] dark:bg-ink/[0.06]", pillClassName)}
+                className="size-full rounded-lg bg-ink/[0.045] dark:bg-ink/[0.06]"
               />
             ) : null}
           </m.div>

@@ -11,12 +11,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * The still column down the left of a page on big screens: where to go and
- * the two toggles up top, then whatever the page lists below a row of pebbles.
+ * the two toggles up top, then whatever the page lists below a rule.
  */
-export function SideRail({ children }) {
+function SideRail({ children }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* above the pebble row below it, so the tooltips and the cursors popup sit on top */}
+      {/* above the rule below it, so the tooltips and the cursors popup sit on top */}
       <div className="rise relative z-10 flex flex-col gap-5 px-8 pt-8 pb-6">
         <Nav className="flex-col items-start gap-2.5" />
         <div className="-ml-1.5 flex items-center gap-0.5">

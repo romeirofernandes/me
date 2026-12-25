@@ -33,7 +33,6 @@
     0 8px 24px -12px oklch(0.22 0.012 270 / 0.12);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 .dark {
@@ -70,7 +69,6 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-line: var(--accent-line);
-  --color-accent-soft: var(--accent-soft);
   --color-accent-wash: var(--accent-wash);
   --color-stitch: var(--stitch);
 
@@ -79,8 +77,6 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 
   --shadow-card: var(--shadow-card);
-  --ease-out: var(--ease-out);
-  --ease-in-out: var(--ease-in-out);
 }
 
 /* ------------------------------------------------------------------ */
@@ -90,11 +86,8 @@
 html {
   background: var(--paper);
   scrollbar-gutter: stable;
-  -webkit-tap-highlight-color: transparent;
 }
 
-/* over the pond a scrollbar is just a pale stripe down the water; the page
-   still scrolls, and posts have their own reading rail */
 /* In the pond the page takes on the stones' warmth, so the paper, the rim
    and the water read as one scene: the same neutral as the river stones on
    the light side, after dark a deep teal slab in the same sunlit water. */
@@ -126,11 +119,6 @@ html[data-pond] .card {
 
 html[data-pond] {
   scrollbar-gutter: auto;
-  scrollbar-width: none;
-}
-
-html[data-pond]::-webkit-scrollbar {
-  display: none;
 }
 
 body {
@@ -310,7 +298,7 @@ button {
     font-weight: 600;
   }
 
-  & a:not([data-plain]) {
+  & a {
     color: var(--accent-ink);
     text-decoration: underline;
     text-decoration-color: var(--accent-line);
@@ -320,7 +308,7 @@ button {
   }
 
   @media (hover: hover) {
-    & a:not([data-plain]):hover {
+    & a:hover {
       text-decoration-color: currentColor;
     }
   }
@@ -331,7 +319,6 @@ button {
   }
 
   & ul {
-    list-style: none;
   }
 
   & ul > li {

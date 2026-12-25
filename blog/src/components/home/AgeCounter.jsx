@@ -24,7 +24,7 @@ export function AgeCounter() {
     return () => cancelAnimationFrame(frame);
   }, []);
   return (
-    <span ref={node} className="tabular-nums" suppressHydrationWarning>
+    <span ref={node} className="tabular-nums">
       {age()}
     </span>
   );

@@ -20,7 +20,7 @@ const KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home",
  * while the rest scrolls beside it. Phones get none of this: a plain stitched
  * page that the browser scrolls as normal.
  */
-export function Sheet({ aside, className, children }) {
+export function Sheet({ aside, children }) {
   const pond = usePondActive();
   const phone = usePhone();
   const ref = useRef(null);
@@ -66,7 +66,6 @@ export function Sheet({ aside, className, children }) {
           phone ? "min-h-[calc(100dvh-1rem)]" : "h-full",
           aside && "xl:flex-row",
           "lg:h-[min(100%,52rem)]",
-          className,
         )}
       >
         {pond ? <SoftEdge /> : null}
@@ -91,7 +90,7 @@ export function Sheet({ aside, className, children }) {
           {children}
         </div>
         {pond ? (
-          <PebbleRim responsive />
+          <PebbleRim />
         ) : (
           <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible text-stitch">
             <rect width="100%" height="100%" rx="18" fill="none" {...STITCH} />

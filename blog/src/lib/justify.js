@@ -52,7 +52,6 @@ const styleAt = (nodes, offset) => {
 // edge to the word it sits against, straight into the prefix sums of widths.
 function addBoxEdges(prepared, nodes, root) {
   const starts = prepared.starts;
-  if (!starts) return;
   const extra = new Float64Array(prepared.words.length);
   const wordAt = (offset) => {
     let i = 0;
@@ -119,11 +118,11 @@ class Paragraph {
       byText.set(text, 1); // a placeholder until the batch is read
       return 1;
     };
-    const wordStyle = (word) => styleAt(this.nodes, this.prepared0.starts?.[word] ?? 0);
+    const wordStyle = (word) => styleAt(this.nodes, this.prepared0.starts[word]);
     // a gap is measured with the letters either side, in the style of the word before it
     const gapStyle = (word) => {
       const { starts, words } = this.prepared0;
-      return styleAt(this.nodes, (starts?.[word] ?? 0) + words[word].length);
+      return styleAt(this.nodes, starts[word] + words[word].length);
     };
     return {
       runs: (text, el) => get(text, el),
@@ -152,10 +151,10 @@ class Paragraph {
     this.prepared = prepared;
   }
 
-  layout(force = false) {
+  layout() {
     if (!this.prepared) return;
     const width = this.p.getBoundingClientRect().width;
-    if (!width || (!force && Math.abs(width - this.width) < 0.5)) return;
+    if (!width || Math.abs(width - this.width) < 0.5) return;
     this.width = width;
     // in a narrow column (phones) there's too little room to spread the
     // spacing evenly, and justified lines go gappy: leave those ragged
@@ -240,7 +239,7 @@ function flush() {
     if (para.failed) continue;
     try {
       para.prepare();
-      para.layout(true);
+      para.layout();
     } catch {
       para.failed = true;
     }
@@ -254,7 +253,7 @@ const schedule = () => {
 };
 
 // when a font finishes loading, everything is measured again
-if (typeof document !== "undefined" && document.fonts) {
+if (document.fonts) {
   document.fonts.addEventListener("loadingdone", () => {
     for (const para of live) {
       para.cache.clear();
@@ -293,7 +292,7 @@ function onCopy(event) {
   event.preventDefault();
 }
 
-if (typeof document !== "undefined") document.addEventListener("copy", onCopy);
+document.addEventListener("copy", onCopy);
 
 /** Set a paragraph justified. Returns a function that stops watching it. */
 export function justify(p, source, out) {

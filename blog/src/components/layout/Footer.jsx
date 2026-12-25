@@ -9,17 +9,15 @@ export function Footer({ className }) {
     <footer className={cn("relative shrink-0 px-6 py-6 sm:px-10 lg:px-10", className)}>
       <Dash className="absolute inset-x-0 top-0" />
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-8">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            {Object.entries(LINKS).map(([name, href]) => (
-              <li key={name}>
-                <a href={href} target="_blank" rel="noreferrer" className="label link-draw text-muted hover:text-ink">
-                  {name === "portfolio" ? "romeiro.dev" : name} ↗
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          {Object.entries(LINKS).map(([name, href]) => (
+            <li key={name}>
+              <a href={href} target="_blank" rel="noreferrer" className="label link-draw text-muted hover:text-ink">
+                {name === "portfolio" ? "romeiro.dev" : name} ↗
+              </a>
+            </li>
+          ))}
+        </ul>
         <NewsletterInline />
       </div>
     </footer>

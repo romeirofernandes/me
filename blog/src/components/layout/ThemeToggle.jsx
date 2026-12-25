@@ -6,7 +6,7 @@ import { Tooltip, Kbd } from "@/components/ui/Tooltip";
 import { useHotkey } from "@/lib/useHotkey";
 
 /** A half-lit disc that turns over between light and dark. */
-export function ThemeToggle({ className }) {
+export function ThemeToggle() {
   const [theme, toggle] = useTheme();
   const dark = theme === "dark";
   const label = dark ? "light mode" : "dark mode";
@@ -21,7 +21,7 @@ export function ThemeToggle({ className }) {
   // grow from the hidden one's corner
   useHotkey("d", () => button.current?.getClientRects().length && flip());
   return (
-    <Tooltip label={<>{label} <Kbd>d</Kbd></>} className={className}>
+    <Tooltip label={<>{label} <Kbd>d</Kbd></>}>
       <button
         ref={button}
         type="button"

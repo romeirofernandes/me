@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 // index.html sets the class before first paint. This keeps React in step with it.
 const KEY = "theme";
@@ -7,7 +7,7 @@ const listeners = new Set();
 const current = () => (document.documentElement.classList.contains("dark") ? "dark" : "light");
 const subscribe = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 
-/** Switches theme. With an origin, the new theme grows out of it in a circle. */
+/** Switches theme. The new theme grows out of the button in a circle. */
 function apply(theme, origin) {
   const root = document.documentElement;
   const swap = () => {
@@ -28,7 +28,7 @@ function apply(theme, origin) {
   // swap feels like a focus pull rather than a hard wipe
   const timing = { duration: 1150, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
   transition.ready.then(() => {
-    const { x = innerWidth / 2, y = 0 } = origin ?? {};
+    const { x, y } = origin;
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     root.animate(
       {
@@ -46,6 +46,6 @@ function apply(theme, origin) {
 
 export function useTheme() {
   const theme = useSyncExternalStore(subscribe, current, () => "light");
-  const toggle = useCallback((origin) => apply(current() === "dark" ? "light" : "dark", origin), []);
+  const toggle = (origin) => apply(current() === "dark" ? "light" : "dark", origin);
   return [theme, toggle];
 }

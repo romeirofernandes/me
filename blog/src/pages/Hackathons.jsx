@@ -60,7 +60,7 @@ export default function Hackathons() {
                 <span className="text-ink">{h.name}</span>
                 <span className="leader" />
                 <span className="label shrink-0 text-accent-ink">{h.result}</span>
-                {h.post ? <Story h={h} className="ml-4 shrink-0" short /> : null}
+                <Story h={h} className="ml-4 shrink-0" short />
               </li>
             ))}
           </ul>

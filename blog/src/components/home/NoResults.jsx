@@ -13,7 +13,7 @@ const quotes = [
 ];
 
 export function NoResults() {
-  const [[text, how]] = useState(() => [quotes[Math.floor(Math.random() * quotes.length)]]);
+  const [[text, how]] = useState(() => quotes[Math.floor(Math.random() * quotes.length)]);
   return (
     <m.figure
       initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}

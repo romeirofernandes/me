@@ -1,13 +1,14 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { posts, formatDate } from "@/lib/posts";
+import { useHotkey } from "@/lib/useHotkey";
+import { formatDate } from "@/lib/posts";
 import { EASE_OUT, blurIn } from "@/lib/motion";
 import { HoverItem, HoverList } from "@/components/ui/HoverList";
 import { NoResults } from "./NoResults";
 
 /** Every post, newest first. The list scrolls on its own; the page doesn't. */
-export function PostIndex({ items = posts, onPeek, className }) {
+export function PostIndex({ items, peek, onPeek, className }) {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
 
@@ -16,6 +17,10 @@ export function PostIndex({ items = posts, onPeek, className }) {
     if (!q) return items;
     return items.filter((post) => `${post.title} ${post.description}`.toLowerCase().includes(q));
   }, [deferred, items]);
+
+  useEffect(() => {
+    if (peek && !results.some((post) => post.slug === peek)) onPeek(null);
+  }, [peek, results, onPeek]);
 
   return (
     <section aria-labelledby="index-title" className={className}>
@@ -32,7 +37,7 @@ export function PostIndex({ items = posts, onPeek, className }) {
           ) : results.length === 0 ? (
             <NoResults key="none" />
           ) : (
-            <List key="list" results={results} onPeek={onPeek} />
+            <List key="list" results={results} peek={peek} onPeek={onPeek} />
           )}
         </AnimatePresence>
       </div>
@@ -40,7 +45,7 @@ export function PostIndex({ items = posts, onPeek, className }) {
   );
 }
 
-function List({ results, onPeek }) {
+function List({ results, peek, onPeek }) {
   const reduced = useReducedMotion();
   return (
     <m.div
@@ -49,18 +54,18 @@ function List({ results, onPeek }) {
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
       variants={{ visible: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } } }}
     >
-      <HoverList as="ol" inset={12} onActiveChange={onPeek}>
+      <HoverList active={peek} onActiveChange={onPeek}>
         {results.map((post) => (
           <HoverItem key={post.slug} value={post.slug} variants={blurIn(reduced)} transition={{ duration: 0.5, ease: EASE_OUT }}>
             <Link to={`/blogs/${post.slug}`} className="group flex items-baseline gap-5 py-3.5 outline-offset-4">
               <span className="min-w-0 flex-1">
-                <span className="label mb-1 block text-faint sm:hidden">{formatDate(post.date, { year: true })}</span>
+                <span className="label mb-1 block text-faint sm:hidden">{formatDate(post.date)}</span>
                 <span className="block text-[1.35rem] leading-snug [overflow-wrap:anywhere] tracking-[-0.01em] text-ink sm:text-[1.5rem]">
                   {post.title}
                 </span>
                 <span className="mt-1 block text-[0.95rem] leading-snug text-muted [overflow-wrap:anywhere] lg:hidden">{post.description}</span>
               </span>
-              <span className="label hidden shrink-0 text-faint sm:block">{formatDate(post.date, { year: true })}</span>
+              <span className="label hidden shrink-0 text-faint sm:block">{formatDate(post.date)}</span>
             </Link>
           </HoverItem>
         ))}
@@ -76,16 +81,7 @@ function Empty() {
 // "/" jumps here from anywhere on the page, escape clears it
 function Search({ value, onChange }) {
   const input = useRef(null);
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey) return;
-      if (/input|textarea/i.test(document.activeElement?.tagName)) return;
-      event.preventDefault();
-      input.current?.focus();
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, []);
+  useHotkey("/", () => input.current?.focus());
   return (
     <label className="group ml-auto flex items-center gap-2">
       <span className="sr-only">search posts</span>

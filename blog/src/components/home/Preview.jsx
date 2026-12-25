@@ -10,7 +10,7 @@ const facts = [
   ["loves", "whatever shipped today"],
 ];
 
-/** The right-hand pane: about me by default, a peek at a post while you hover one. */
+/** The left-hand pane: about me by default, a peek at a post while you hover one. */
 export function Preview({ post, views }) {
   const reduced = useReducedMotion();
   const swap = reduced
@@ -68,9 +68,9 @@ function Peek({ post, views }) {
   const numbers = [`${compact(post.words)} words`, `${post.minutes} min`, views ? `${compact(views)} views` : null].filter(Boolean);
   return (
     <>
-      <p className="label text-faint">{formatDate(post.date, { year: true })}</p>
+      <p className="label text-faint">{formatDate(post.date)}</p>
       <h2 className="mt-3 text-[1.45rem] leading-[1.2] tracking-[-0.015em] text-balance text-ink [overflow-wrap:anywhere]">{post.title}</h2>
-      {post.description ? <p className="mt-3 text-pretty text-muted [overflow-wrap:anywhere]">{post.description}</p> : null}
+      <p className="mt-3 text-pretty text-muted [overflow-wrap:anywhere]">{post.description}</p>
       <p className="label mt-5 text-faint">{numbers.join(" · ")}</p>
       {post.headings.length > 0 && (
         <ol className="mt-6 space-y-1.5 border-l border-line pl-4">

@@ -14,15 +14,14 @@ export function HomeBody({ items = posts, views: fixedViews }) {
   const liveViews = useAllViews(fixedViews ? [] : slugs);
   const views = fixedViews ?? liveViews;
   const [peek, setPeek] = useState(null);
-  const index = items.findIndex((post) => post.slug === peek);
-  const post = index === -1 ? null : items[index];
+  const post = items.find((post) => post.slug === peek);
 
   return (
     <div className="relative grid gap-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-20">
       <aside className="flex min-w-0 flex-col lg:min-h-0 lg:overflow-y-auto lg:py-8 lg:[scrollbar-width:none]">
         <Preview post={post} views={post ? views[post.slug] : null} />
       </aside>
-      <PostIndex items={items} onPeek={setPeek} className="flex min-w-0 min-h-0 flex-col lg:pt-8" />
+      <PostIndex items={items} peek={peek} onPeek={setPeek} className="flex min-w-0 min-h-0 flex-col lg:pt-8" />
     </div>
   );
 }
