@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowUpRight01Icon,
-  Moon02Icon,
-  Sun03Icon,
-  SunsetIcon,
-  VolumeHighIcon,
-  VolumeOffIcon,
-} from "@hugeicons/core-free-icons";
+import ArrowUpRight01Icon from "@hugeicons/core-free-icons/ArrowUpRight01Icon";
+import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
+import Sun03Icon from "@hugeicons/core-free-icons/Sun03Icon";
+import SunsetIcon from "@hugeicons/core-free-icons/SunsetIcon";
+import VolumeHighIcon from "@hugeicons/core-free-icons/VolumeHighIcon";
+import VolumeOffIcon from "@hugeicons/core-free-icons/VolumeOffIcon";
 import { TextMorph } from "torph/react";
 import { AnimatePresence, m as Motion } from "motion/react";
 import { DynamicIsland, DynamicIslandView } from "@/vendor/beui/dynamic-island";

@@ -1,6 +1,9 @@
 import { lazy, Suspense, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowUpRight01Icon, Cancel01Icon, Download01Icon, File02Icon } from "@hugeicons/core-free-icons";
+import ArrowUpRight01Icon from "@hugeicons/core-free-icons/ArrowUpRight01Icon";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import Download01Icon from "@hugeicons/core-free-icons/Download01Icon";
+import File02Icon from "@hugeicons/core-free-icons/File02Icon";
 import { profile } from "@/content/profile";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";

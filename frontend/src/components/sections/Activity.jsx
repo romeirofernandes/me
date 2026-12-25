@@ -4,7 +4,7 @@ import { profile } from "@/content/profile";
 import { Section } from "@/components/layout/Section";
 import { Reveal } from "@/components/ui/Reveal";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import ArrowUpRight01Icon from "@hugeicons/core-free-icons/ArrowUpRight01Icon";
 
 let chartModule;
 const loadChart = () => (chartModule ??= import("./GithubGraph"));
