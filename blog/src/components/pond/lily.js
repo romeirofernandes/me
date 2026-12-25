@@ -2,14 +2,11 @@
 // so the fish slide underneath them, and they throw the longest shadows.
 const TAU = Math.PI * 2;
 
-const COLORS = {
-  light: { leaf: ["#4f8a3c", "#5e9846", "#467f37"], rim: "#2e5a26", vein: "rgba(225,245,200,0.28)", lit: "rgba(235,255,210,0.35)", flower: ["#f6e9ef", "#f2b8cb"] },
-  dark: { leaf: ["#24452a", "#2a4f2f", "#203d25"], rim: "#122417", vein: "rgba(170,210,160,0.16)", lit: "rgba(190,230,170,0.14)", flower: ["#b9adb3", "#a7768a"] },
-};
+const colors = { leaf: ["#4f8a3c", "#5e9846", "#467f37"], rim: "#2e5a26", vein: "rgba(225,245,200,0.28)", lit: "rgba(235,255,210,0.35)", flower: ["#f6e9ef", "#f2b8cb"] };
 
 export class LilyPad {
-  constructor(rand, size, flower) {
-    this.r = (26 + rand() * 10) * size;
+  constructor(rand, flower) {
+    this.r = 26 + rand() * 10;
     this.length = this.r * 2.2; // for the area that gets redrawn round it
     this.x = -999;
     this.y = -999;
@@ -21,7 +18,6 @@ export class LilyPad {
     this.tone = Math.floor(rand() * 3);
     this.flower = flower;
     this.phase = rand() * TAU;
-    this.layer = 0;
     this.disp = [{ x: this.x, y: this.y }];
   }
 
@@ -80,8 +76,8 @@ export class LilyPad {
     this.disp[0] = { x: this.x, y: this.y };
   }
 
-  draw(ctx, dark) {
-    const c = dark ? COLORS.dark : COLORS.light;
+  draw(ctx) {
+    const c = colors;
     const { r, notch } = this;
     ctx.save();
     ctx.translate(this.x, this.y);

@@ -5,30 +5,14 @@ import { seeded } from "./random";
 // Everything about a stone comes from its seed, so the same stone painted in
 // two places comes out identical.
 
-const PALETTES = {
-  light: {
-    stones: ["#8a8378", "#a29a8b", "#6f706a", "#b3a994", "#5f5a52", "#94846c", "#7c827d", "#c2b9a6", "#4e504c", "#9a8f7e", "#6d6458", "#8d8f88"],
-    bed: "#3d4236",
-    grit: ["#6d6a5e", "#8a8577", "#555a4f", "#a19b8c"],
-    shadow: "rgba(4, 16, 12, 0.55)",
-    sheen: 0.22,
-    bloom: 1,
-    light: 1,
-    groove: ["rgba(60,52,36,0.2)", "rgba(255,255,250,0.85)"],
-  },
-  dark: {
-    stones: ["#4a4741", "#57524a", "#3e403b", "#625c52", "#36332f", "#514940", "#454944", "#6b665c", "#2f312e", "#544e46", "#3f3a33", "#4c4e4a"],
-    bed: "#14180f",
-    grit: ["#3a3830", "#4a463c", "#2c3029", "#55503f"],
-    shadow: "rgba(0, 0, 0, 0.7)",
-    sheen: 0.12,
-    bloom: 0.3,
-    light: 0.45,
-    groove: ["rgba(0,0,0,0.55)", "rgba(255,255,255,0.05)"],
-  },
+// The ring sits in the water, which is sunlit in both themes.
+export const palette = {
+  stones: ["#8a8378", "#a29a8b", "#6f706a", "#b3a994", "#5f5a52", "#94846c", "#7c827d", "#c2b9a6", "#4e504c", "#9a8f7e", "#6d6458", "#8d8f88"],
+  bed: "#3d4236",
+  grit: ["#6d6a5e", "#8a8577", "#555a4f", "#a19b8c"],
+  shadow: "rgba(4, 16, 12, 0.55)",
+  sheen: 0.22,
 };
-
-export const palette = (dark) => (dark ? PALETTES.dark : PALETTES.light);
 
 function outline(rand, a, b) {
   const points = 14;
@@ -204,8 +188,8 @@ export function paintStone(ctx, st, pal, dpr) {
   // the rock itself: mineral stains, weathered pale patches, pitted grain
   const scale = (0.22 + rand() * 0.2) * Math.max(0.6, s);
   textured(ctx, tex.stain, 0.6 + rand() * 0.35, scale * 1.5, rand() * 6.28, rand() * 128, rand() * 128, R);
-  textured(ctx, tex.bloom, (0.35 + rand() * 0.3) * pal.bloom, scale * 1.9, rand() * 6.28, rand() * 128, rand() * 128, R);
-  textured(ctx, tex.grit, (granite ? 0.55 : 0.28) * (0.5 + pal.bloom * 0.5), (0.2 + rand() * 0.08) * Math.max(0.5, s), rand() * 6.28, rand() * 128, rand() * 128, R);
+  textured(ctx, tex.bloom, 0.35 + rand() * 0.3, scale * 1.9, rand() * 6.28, rand() * 128, rand() * 128, R);
+  textured(ctx, tex.grit, granite ? 0.55 : 0.28, (0.2 + rand() * 0.08) * Math.max(0.5, s), rand() * 6.28, rand() * 128, rand() * 128, R);
 
   // grain: granite gets a salt-and-pepper fleck, smooth stones a faint one
   const area = Math.PI * a * b;
@@ -226,7 +210,7 @@ export function paintStone(ctx, st, pal, dpr) {
   // now and then a thin band of quartz running through
   if (vein) {
     const y0 = (rand() - 0.5) * b;
-    ctx.strokeStyle = `rgba(236,232,222,${(0.3 + rand() * 0.25) * (0.4 + pal.light * 0.6)})`;
+    ctx.strokeStyle = `rgba(236,232,222,${0.3 + rand() * 0.25})`;
     ctx.lineWidth = (0.5 + rand() * 0.8) * s;
     ctx.beginPath();
     ctx.moveTo(-a * 1.2, y0);
@@ -238,14 +222,14 @@ export function paintStone(ctx, st, pal, dpr) {
   // into deep shade on the far side, with a little light bounced back up
   // along the bottom edge
   const lit = ctx.createRadialGradient(lx * a * 0.75, ly * b * 0.75, 0, lx * a * 0.2, ly * b * 0.2, Math.max(a, b) * 1.25);
-  lit.addColorStop(0, `rgba(255,250,238,${0.38 * pal.light})`);
+  lit.addColorStop(0, "rgba(255,250,238,0.38)");
   lit.addColorStop(0.65, "rgba(255,250,238,0)");
   ctx.fillStyle = lit;
   ctx.fillRect(-R, -R, R * 2, R * 2);
   const shade = ctx.createRadialGradient(lx * a * 0.35, ly * b * 0.35, Math.min(a, b) * 0.3, 0, 0, Math.max(a, b) * 1.05);
   shade.addColorStop(0, "rgba(0,0,0,0)");
   shade.addColorStop(0.7, "rgba(10,8,6,0.28)");
-  shade.addColorStop(1, `rgba(8,6,4,${0.72 + (1 - pal.light) * 0.2})`);
+  shade.addColorStop(1, "rgba(8,6,4,0.72)");
   ctx.fillStyle = shade;
   ctx.fillRect(-R, -R, R * 2, R * 2);
   const bounce = ctx.createRadialGradient(-lx * a * 0.95, -ly * b * 0.95, 0, -lx * a * 0.95, -ly * b * 0.95, Math.min(a, b) * 0.55);
@@ -288,27 +272,5 @@ export function canvasFor(canvas, w, h) {
   canvas.height = Math.max(1, Math.round(h * dpr));
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
   return { ctx, dpr };
-}
-
-/**
- * A run of stones laid end to end that repeats seamlessly every `length`:
- * each tucks under the next, and the last one tucks under the first of the
- * next repeat. `size(rand)` gives a stone's half-length.
- */
-export function run(seed, target, size, tuck, jitter) {
-  const rand = seeded(seed);
-  const stones = [];
-  let reach = 0;
-  for (;;) {
-    const a = size(rand);
-    const at = stones.length ? reach + a : 0;
-    if (stones.length && at > target) break;
-    stones.push({ at, a, b: a * (0.62 + rand() * 0.26), across: jitter(rand), tilt: (rand() - 0.5) * 0.4, seed: Math.floor(rand() * 2 ** 31) });
-    reach = at + a - tuck(rand);
-  }
-  // a whole even number of css pixels, so the repeat lands on device pixels
-  const length = Math.round((reach + stones[0].a - tuck(rand) * 0.5) / 2) * 2;
-  return { stones, length };
 }

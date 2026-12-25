@@ -64,10 +64,9 @@ export class Koi {
     const dx = this.head.x - x;
     const dy = this.head.y - y;
     const d = Math.hypot(dx, dy);
-    if (d > radius) return false;
+    if (d > radius) return;
     this.flee = Math.max(this.flee, 1 - (d / radius) * 0.5);
     this.away = Math.atan2(dy, dx) + (this.rand() - 0.5) * 0.6;
-    return true;
   }
 
   update(dt, t, w, h, card, school, home) {
@@ -135,7 +134,7 @@ export class Koi {
     // give the others a little room
     // (only the ones at its own depth: the others pass over or under)
     for (const other of school) {
-      if (other === this || other.layer !== this.layer || !other.points) continue;
+      if (other === this || other.layer !== this.layer) continue;
       const dx = head.x - other.points[0].x;
       const dy = head.y - other.points[0].y;
       const d = Math.hypot(dx, dy);
@@ -329,14 +328,14 @@ export class Koi {
 
   // `haze` washes the fish towards the water's colour, the deeper it swims.
   // Its shadow is the water shader's job: it knows how far down the floor is.
-  draw(ctx, haze = 0, water = "#14382c") {
+  draw(ctx, haze, water) {
     const { base } = this.variety;
     const w = this.width;
     const n = this.disp.length;
 
     // fins sit under the body and let the floor show through
     ctx.globalAlpha = 0.62;
-    this.fins(ctx, this.variety.fin ?? base, true);
+    this.fins(ctx, this.variety.fin, true);
     ctx.globalAlpha = 1;
 
     // dorsal fin: a thin ribbon along the back that ripples as it swims
@@ -480,15 +479,13 @@ export class Koi {
       ctx.arc(ex - r * 0.35, ey - r * 0.35, r * 0.35, 0, TAU);
       ctx.fill();
     }
-    if (haze > 0) {
-      ctx.save();
-      ctx.globalCompositeOperation = "source-atop";
-      ctx.globalAlpha = haze;
-      ctx.fillStyle = water;
-      this.bodyPath(ctx);
-      ctx.fill();
-      this.fins(ctx, water);
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.globalAlpha = haze;
+    ctx.fillStyle = water;
+    this.bodyPath(ctx);
+    ctx.fill();
+    this.fins(ctx, water);
+    ctx.restore();
   }
 }

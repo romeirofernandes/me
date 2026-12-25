@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { seeded } from "./random";
-import { canvasFor, paintGrit, paintStone, palette, run } from "./stones";
+import { canvasFor, paintGrit, paintStone, palette as pal } from "./stones";
 
 let seen = false; // the stones settle in once per visit, not on every page
 
@@ -29,7 +29,7 @@ function useSize(ref) {
  * repeats. So a tall page scrolls without anything being redrawn, and the
  * stones never shuffle when the page grows.
  */
-export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, className = "z-10" }) {
+export function PebbleRim() {
   const ref = useRef(null);
   const top = useRef(null);
   const bottom = useRef(null);
@@ -42,13 +42,11 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
     const id = requestAnimationFrame(() => setPainted(true));
     return () => cancelAnimationFrame(id);
   }, [painted]);
-  // the ring sits in the water, which is sunlit in both themes
-  const dark = false;
   const [animate] = useState(() => !seen);
 
   // phones and tablets have a thinner strip of water round the page, so smaller stones
-  const s = responsive && size ? base * (size.w < 600 ? 0.7 : size.w < 960 ? 0.85 : 1) : base;
-  const R = radius;
+  const s = size && size.w < 600 ? 0.7 : size && size.w < 960 ? 0.85 : 1;
+  const R = 18;
   const pad = Math.ceil(30 * s); // room round the line for stones and their shadows
   const reach = Math.ceil(50 * s); // how far the corner pieces run down the sides
 
@@ -57,11 +55,11 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   useEffect(() => {
     if (!painted) return undefined;
     let live = true;
-    sideTiles(sides, pad, s, dark).then((t) => live && setTiles(t));
+    sideTiles(sides, pad, s).then((t) => live && setTiles(t));
     return () => {
       live = false;
     };
-  }, [painted, sides, pad, s, dark]);
+  }, [painted, sides, pad, s]);
 
   useLayoutEffect(() => {
     seen = true;
@@ -71,21 +69,19 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
   const w = size?.w ?? 0;
   const h = size?.h ?? 0;
   useLayoutEffect(() => {
-    if (w && tiles) paintEnd(top.current, "top", w, h, R, s, pad, reach, sides, dark);
+    if (w && tiles) paintEnd(top.current, "top", w, h, R, s, pad, reach, sides);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the top end doesn't care how tall the page is
-  }, [w, R, s, pad, reach, sides, dark, tiles]);
+  }, [w, R, s, pad, reach, sides, tiles]);
   useLayoutEffect(() => {
-    if (w && tiles) paintEnd(bottom.current, "bottom", w, h, R, s, pad, reach, sides, dark);
-  }, [w, h, R, s, pad, reach, sides, dark, tiles]);
+    if (w && tiles) paintEnd(bottom.current, "bottom", w, h, R, s, pad, reach, sides);
+  }, [w, h, R, s, pad, reach, sides, tiles]);
 
-  const settle = (delay) => (animate ? { className: "rim-in", style: { animationDelay: `${delay}ms` } } : { style: {} });
-  const strip = (which, delay) => {
-    const t = settle(delay);
+  const rim = animate ? "absolute rim-in" : "absolute";
+  const strip = (which) => {
     return (
       <div
-        className={`absolute ${t.className ?? ""}`}
+        className={rim}
         style={{
-          ...t.style,
           [which]: -pad,
           top: R,
           bottom: R,
@@ -97,20 +93,19 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
       />
     );
   };
-  const end = (canvasRef, where, delay) => {
-    const t = settle(delay);
-    return <canvas ref={canvasRef} className={`absolute ${t.className ?? ""}`} style={{ ...t.style, left: -pad, [where]: -pad, width: w + pad * 2, height: R + reach + pad }} />;
+  const end = (canvasRef, where) => {
+    return <canvas ref={canvasRef} className={rim} style={{ left: -pad, [where]: -pad, width: w + pad * 2, height: R + reach + pad }} />;
   };
 
   return (
-    <div ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
+    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
       {/* the whole ring settles in at once, when the sides are ready too */}
       {size && tiles ? (
         <>
-          {strip("left", 0)}
-          {strip("right", 0)}
-          {end(top, "top", 0)}
-          {end(bottom, "bottom", 0)}
+          {strip("left")}
+          {strip("right")}
+          {end(top, "top")}
+          {end(bottom, "bottom")}
         </>
       ) : null}
     </div>
@@ -119,21 +114,26 @@ export function PebbleRim({ radius = 18, scale: base = 1, responsive = false, cl
 
 // One long side: a seamless run of stones, sizes as on the rest of the rim.
 function side(seed, s) {
-  const { stones, length } = run(
-    seed,
-    420,
-    (r) => (8.5 + r() * 7 + (r() < 0.2 ? 4 : 0)) * s,
-    (r) => (4 - r() * 1.5) * s,
-    (r) => (r() * 2.5 - 0.5) * s,
-  );
+  const rand = seeded(seed);
+  const tuck = () => (4 - rand() * 1.5) * s;
+  const stones = [];
+  let reach = 0;
+  for (;;) {
+    const a = (8.5 + rand() * 7 + (rand() < 0.2 ? 4 : 0)) * s;
+    const at = stones.length ? reach + a : 0;
+    if (stones.length && at > 420) break;
+    stones.push({ at, a, b: a * (0.62 + rand() * 0.26), across: (rand() * 2.5 - 0.5) * s, tilt: (rand() - 0.5) * 0.4, seed: Math.floor(rand() * 2 ** 31) });
+    reach = at + a - tuck();
+  }
+  // a whole even number of css pixels, so the repeat lands on device pixels
+  const length = Math.round((reach + stones[0].a - tuck() * 0.5) / 2) * 2;
   return { stones, length, seed };
 }
 
 // A side's stone, at `y` down the sheet, on the edge at x = edge, pushed outwards by `dir`.
 const onSide = (st, edge, dir, y) => ({ x: edge + dir * st.across, y, a: st.a, b: st.b, angle: Math.PI / 2 + st.tilt, seed: st.seed });
 
-function tile(run_, dir, pad, s, dark) {
-  const pal = palette(dark);
+function tile(run_, dir, pad, s) {
   const canvas = document.createElement("canvas");
   const { ctx, dpr } = canvasFor(canvas, pad * 2, run_.length);
   const T = run_.length;
@@ -154,11 +154,11 @@ function tile(run_, dir, pad, s, dark) {
 // page for a good tenth of a second on a slow laptop). Kept for the visit, so
 // moving between pages doesn't paint them again.
 const sideCache = new Map();
-function sideTiles(sides, pad, s, dark) {
-  const key = `${pad}|${s}|${dark}`;
+function sideTiles(sides, pad, s) {
+  const key = `${pad}|${s}`;
   if (!sideCache.has(key)) {
     const one = (run_, dir) => {
-      const { canvas, length } = tile(run_, dir, pad, s, dark);
+      const { canvas, length } = tile(run_, dir, pad, s);
       return new Promise((done) => canvas.toBlob((blob) => done({ url: URL.createObjectURL(blob), length })));
     };
     sideCache.set(key, Promise.all([one(sides.left, -1), one(sides.right, 1)]).then(([left, right]) => ({ left, right })));
@@ -210,8 +210,7 @@ const arc = (cx, cy, r, start) => ({
 // The top or bottom of the ring: its corners and straight edge, plus the
 // first stones of each side, painted exactly as the side strips paint them so
 // the strips' cut-off ends are covered by whole stones.
-function paintEnd(canvas, which, w, h, R, s, pad, reach, sides, dark) {
-  const pal = palette(dark);
+function paintEnd(canvas, which, w, h, R, s, pad, reach, sides) {
   const height = R + reach + pad;
   const { ctx, dpr } = canvasFor(canvas, w + pad * 2, height);
   const isTop = which === "top";

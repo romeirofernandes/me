@@ -1,16 +1,13 @@
 import { seeded } from "./random";
 
 // The bottom of the pond: water tint, sand, a few stones and some weeds.
-// Drawn once per size/theme into a canvas that the water shader refracts.
-const THEMES = {
-  light: { deep: "#035860", shallow: "#17a094", sand: [238, 214, 190], stone: ["#2f5a58", "#4f6b62", "#26484a", "#6a7a68"], weed: ["#063a3a", "#0a4a46", "#126058"] },
-  dark: { deep: "#021619", shallow: "#06302e", sand: [120, 150, 140], stone: ["#12201f", "#1a2826", "#0f1b1b"], weed: ["#03100f", "#061a18", "#0a2522"] },
-};
+// Drawn once per size into a canvas that the water shader refracts.
+const colors = { deep: "#035860", shallow: "#17a094", sand: [238, 214, 190], stone: ["#2f5a58", "#4f6b62", "#26484a", "#6a7a68"], weed: ["#063a3a", "#0a4a46", "#126058"] };
 
-export function drawFloor(canvas, dark) {
+export function drawFloor(canvas) {
   const ctx = canvas.getContext("2d");
   const { width: w, height: h } = canvas;
-  const c = dark ? THEMES.dark : THEMES.light;
+  const c = colors;
   const rand = seeded(7);
 
   const base = ctx.createRadialGradient(w * 0.45, h * 0.4, 0, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.6);

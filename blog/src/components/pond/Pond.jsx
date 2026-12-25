@@ -6,14 +6,14 @@ import { LilyPad } from "./lily";
 import { seeded } from "./random";
 import { setPondActive } from "./active";
 
-// fewer, smaller fish on phones and tablets, where the strip of water is thin
-const school = (w) => (w < 640 ? { count: 5, size: 0.72 } : w < 1024 ? { count: 7, size: 0.85 } : { count: 9, size: 1 });
+// fewer, smaller fish on tablets, where the strip of water is thin
+const school = (w) => (w < 1024 ? { count: 7, size: 0.85 } : { count: 9, size: 1 });
 const SCALE = 1; // floor and fish are drawn at css pixel size
 // How deep each fish swims, 0 just under the surface to 1 down by the floor.
 // Past halfway they're drawn on the deep layer, which the water blurs and fogs.
 const DEPTHS = [0.12, 0.82, 0.3, 0.95, 0.05, 0.68, 0.42, 0.88, 0.2];
 const DEEP = 0.55;
-const WATER = { light: "#04545a", dark: "#021417" };
+const WATER = "#04545a"; // sunlit in both themes
 // If a machine can't keep up, the pond steps down a level rather than stutter:
 // fewer water pixels first, then fish redrawn every other frame.
 const LEVELS = [
@@ -55,13 +55,11 @@ export default function Pond() {
     let fish = [];
     let pads = [];
     let card = null;
-    // the water looks the same in both themes: only the page goes dark
-    const dark = false;
-    // phones and tablets start a step down: their GPUs are smaller, their pixels denser
+    // tablets start a step down: their GPUs are smaller, their pixels denser
     // software rendering starts on the lightest setting, built-in Intel
     // graphics a step down; the frame-rate check below takes it from there
     let level = water.gpu === "soft" ? LEVELS.length - 1 : water.gpu === "weak" || matchMedia("(pointer: coarse)").matches ? 1 : 0;
-    // with only a thin strip of water round the page (phones, tablets) the fish
+    // with only a thin strip of water round the page the fish
     // can't swim around it, so they slip underneath and hug the screen's edges
     let tight = false;
 
@@ -74,7 +72,7 @@ export default function Pond() {
     };
 
     const paintFloor = () => {
-      drawFloor(floor, dark);
+      drawFloor(floor);
       water.setFloor(floor);
     };
 
@@ -105,7 +103,7 @@ export default function Pond() {
           return f;
         });
         // a few lily pads drift in the wider margins
-        if (w >= 1024) pads = [0, 1, 2].map((i) => new LilyPad(rand, 1, i === 1));
+        if (w >= 1024) pads = [0, 1, 2].map((i) => new LilyPad(rand, i === 1));
         readCard();
         // start them in the margins, not hidden under the page
         fish.forEach(settle);
@@ -121,7 +119,7 @@ export default function Pond() {
     // A loop through the middle of the margin all round the page. Every fish
     // gets its own point on it, and the points drift slowly round, so the
     // fish are spread out but still wander the whole pond over time.
-    const homeFor = (i, t) => {
+    const pointOnLoop = (fraction) => {
       if (!card) return null;
       // only the part of the page that's on screen; long posts run off it
       const l = tight ? 20 : Math.max(45, card.left / 2);
@@ -129,7 +127,7 @@ export default function Pond() {
       const tp = tight ? 20 : Math.max(45, Math.max(card.top, 0) / 2);
       const bt = tight ? h - 20 : Math.min(h - 45, (Math.min(card.bottom, h) + h) / 2);
       const loop = 2 * (r - l + bt - tp);
-      let s = (((i + 0.5) / fish.length + t * 0.004) % 1) * loop;
+      let s = (fraction % 1) * loop;
       if (s < r - l) return { x: l + s, y: tp };
       s -= r - l;
       if (s < bt - tp) return { x: r, y: tp + s };
@@ -139,24 +137,10 @@ export default function Pond() {
       return { x: l, y: bt - s };
     };
 
+    const homeFor = (i, t) => pointOnLoop((i + 0.5) / fish.length + t * 0.004);
     // lily pads keep to their own spots on the same loop, between the fish
-    const padHome = (i, t) => {
-      if (!card || tight) return null;
-      const spots = [0.06, 0.4, 0.71];
-      const l = Math.max(45, card.left / 2);
-      const r = Math.min(w - 45, (card.right + w) / 2);
-      const tp = Math.max(45, Math.max(card.top, 0) / 2);
-      const bt = Math.min(h - 45, (Math.min(card.bottom, h) + h) / 2);
-      const loop = 2 * (r - l + bt - tp);
-      let s = ((spots[i] + t * 0.0012) % 1) * loop;
-      if (s < r - l) return { x: l + s, y: tp };
-      s -= r - l;
-      if (s < bt - tp) return { x: r, y: tp + s };
-      s -= bt - tp;
-      if (s < r - l) return { x: r - s, y: bt };
-      s -= r - l;
-      return { x: l, y: bt - s };
-    };
+    const spots = [0.06, 0.4, 0.71];
+    const padHome = (i, t) => tight ? null : pointOnLoop(spots[i] + t * 0.0012);
 
     // start every fish at its spot rather than wherever the dice landed
     const settle = (f, i) => {
@@ -202,7 +186,6 @@ export default function Pond() {
       return [x0 - m, y0 - m, x1 + m, y1 + m];
     };
     const drawFish = () => {
-      const tone = dark ? WATER.dark : WATER.light;
       let uploadTime = 0;
       layers.forEach((layer, k) => {
         const { canvas: lc, ctx } = layer;
@@ -215,9 +198,9 @@ export default function Pond() {
         else for (const [x0, y0, x1, y1] of layer.boxes) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
         const next = things.map(boxOf);
         for (const f of things) {
-          if (f instanceof LilyPad) f.draw(ctx, dark);
+          if (f instanceof LilyPad) f.draw(ctx);
           // within a layer, the deeper ones still fade a little more
-          else f.draw(ctx, k === 1 ? (f.depth - DEEP) * 0.5 : f.depth * 0.35, tone);
+          else f.draw(ctx, k === 1 ? (f.depth - DEEP) * 0.5 : f.depth * 0.35, WATER);
         }
         if (fresh || !patches) {
           const t0 = performance.now();
@@ -290,8 +273,8 @@ export default function Pond() {
     let pending = 0;
     const SIM_STEP = 1 / 120; // the ripples run on their own clock, whatever the screen's refresh rate; fewer steps, slower rings
     function frame(now) {
-      // 60 frames a second is plenty for water; 120Hz screens skip every other one
-      if (!still && now - prev < 15) {
+      // Skip alternate frames at 120 Hz without halving the rate at 72–100 Hz.
+      if (!still && now - prev < 9.5) {
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -313,9 +296,9 @@ export default function Pond() {
         pending -= SIM_STEP;
       }
       if (tick % LEVELS[level].fishEvery === 0 || still) drawFish();
-      water.render(now / 1000, dark);
+      water.render(now / 1000);
       // the water fades in over its own colour once it has something to show
-      if (tick === 2) canvas.style.opacity = "1";
+      if (still || tick === 2) canvas.style.opacity = "1";
       if (!still) raf = requestAnimationFrame(frame);
     }
 
