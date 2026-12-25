@@ -4,16 +4,19 @@ import { sendMessage } from "../src/lib/contact.js";
 
 const $ = (s) => document.querySelector(s);
 
-export function mountLetter({clear,sounds,touch}){
+export function mountLetter({clear,sounds,touch,send=sendMessage}){
   const letter=$("#letter-dialog"),letterForm=$("#letter"),letterText=$("#letter-message"),letterEmail=$("#letter-email"),
     letterSend=$("#letter-send"),letterStatus=$("#letter-status");
   $("#letter-title").textContent="To "+profile.name+" · "+profile.location;
   $("#letter-greeting").textContent="Dear "+profile.name.split(" ")[0]+",";
-  let posting=false;
+  let posting=false,session=0,closeTimer;
   function letterNote(text,error=false){letterStatus.textContent=text;letterStatus.classList.toggle("error",error)}
   function openLetter(){
+    session++;clearTimeout(closeTimer);
     clear();document.exitPointerLock?.();
-    letter.classList.remove("sent");letterSend.textContent="Send letter";letterNote(touch.matches ? "" : "⌘ Enter to send");
+    letter.classList.remove("sent");
+    letterSend.textContent=posting?"Sending…":"Send letter";
+    letterNote(posting?"Sealing the envelope…":touch.matches?"":"⌘ Enter to send");
     letter.showModal();(letterText.value.trim()?letterEmail:letterText).focus();
   }
   $("#letter-cancel").onclick=()=>letter.close();
@@ -22,7 +25,8 @@ export function mountLetter({clear,sounds,touch}){
   letterForm.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();letterForm.requestSubmit()}});
   letterForm.onsubmit=async e=>{
     e.preventDefault();
-    if(posting)return;
+    if(posting||letter.classList.contains("sent"))return;
+    const opened=session;
     const message=letterText.value.trim(),email=letterEmail.value.trim();
     const missing=[[letterText,!message],[letterEmail,!email||!letterEmail.checkValidity()]].filter(([,bad])=>bad).map(([f])=>f);
     if(missing.length){
@@ -30,12 +34,18 @@ export function mountLetter({clear,sounds,touch}){
       missing[0].focus();letterNote(!message?"Write a few words first.":"Add an email so I can write back.",true);return;
     }
     posting=true;letterSend.setAttribute("aria-busy","true");letterSend.textContent="Sending…";letterNote("Sealing the envelope…");
-    try{await sendMessage({email,message})}
+    try{await send({email,message})}
     catch{letterSend.textContent="Retry";letterNote("Couldn't send. Try again.",true);return}
     finally{posting=false;letterSend.removeAttribute("aria-busy")}
+    const unchanged=message===letterText.value.trim()&&email===letterEmail.value.trim();
+    if(unchanged)letterForm.reset();
+    if(opened!==session||!unchanged){
+      letterSend.textContent="Send letter";letterNote("Previous letter posted.");
+      return;
+    }
     sounds.click();letterSend.textContent="Sent";letterNote("Posted. I'll write back soon.");
     letter.classList.add("sent");
-    setTimeout(()=>{letter.close();letterForm.reset();letter.classList.remove("sent")},1100);
+    closeTimer=setTimeout(()=>{letter.close();letter.classList.remove("sent")},1100);
   };
   return {open:openLetter,get isOpen(){return letter.open}};
 }
