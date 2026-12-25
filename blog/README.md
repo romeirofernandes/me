@@ -37,7 +37,7 @@ normal markdown works - **bold**, _italic_, [links](https://romeiro.dev), lists,
 - `title` is lowercase, like the rest of the post
 - `date` is `YYYY-MM-DD`
 - add `draft: true` to keep a post off the live site while you write it (it still shows up in `npm run dev`)
-- every `##` heading becomes a stop on the reading ruler, so keep them short
+- every `##` heading becomes a link in the sidebar, so keep them short
 
 ## components
 
@@ -64,7 +64,10 @@ src/
   pages/            home, post, resources, hackathons, newsletter pages
   components/
     layout/         header, footer, theme toggle, page shell
-    post/           the post page - figures, ruler, nav and the mdx components
+    post/           sidebar, progress bar and post navigation
+    mdx/            figures, callouts and other post components
+    pond/           water, fish and the stone rim
+    cursors/        live reader cursors and controls
     home/           the index
     ui/             small shared pieces
   lib/              posts, views, newsletter, firebase, motion
@@ -81,7 +84,5 @@ VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
-VITE_FIREBASE_MEASUREMENT_ID=
 VITE_FIREBASE_DATABASE_URL=
-VITE_ADMIN_PASSWORD=          # gates /send-email
 ```
