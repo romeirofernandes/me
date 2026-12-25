@@ -6,7 +6,17 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconBox } from "@/components/ui/IconBox";
 
-const PdfViewer = lazy(() => import("@/components/ui/PdfViewer"));
+function ResumeLoadError() {
+  return (
+    <p role="status" className="py-16 text-center text-sm text-muted-foreground">
+      The preview couldn’t load. You can download the resume or open it in a new tab.
+    </p>
+  );
+}
+
+const PdfViewer = lazy(() =>
+  import("@/components/ui/PdfViewer").catch(() => ({ default: ResumeLoadError })),
+);
 const FILE_NAME = profile.resume.split("/").pop();
 
 /**
@@ -36,7 +46,7 @@ export function ResumeDialog({ open, onClose }) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Button as="a" href={profile.resume} download size="sm" className="rounded-[10px]">
+          <Button as="a" href={profile.resume} aria-label="Download resume" download size="sm" className="rounded-[10px]">
             <HugeiconsIcon icon={Download01Icon} size={14} />
             <span className="hidden sm:inline">Download</span>
           </Button>

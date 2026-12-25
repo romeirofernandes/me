@@ -7,10 +7,6 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 /** Renders every page of a PDF as a crisp canvas; pages blur in as they're ready. */
 export default function PdfViewer({ url, onLoad }) {
   const containerRef = useRef(null);
-  const onLoadRef = useRef(onLoad);
-  useEffect(() => {
-    onLoadRef.current = onLoad;
-  }, [onLoad]);
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
@@ -23,7 +19,7 @@ export default function PdfViewer({ url, onLoad }) {
       try {
         const pdf = await loadingTask.promise;
         if (cancelled) return;
-        onLoadRef.current?.(pdf.numPages);
+        onLoad(pdf.numPages);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         for (let index = 1; index <= pdf.numPages && !cancelled; index++) {
           const page = await pdf.getPage(index);
@@ -56,7 +52,7 @@ export default function PdfViewer({ url, onLoad }) {
       });
       container.replaceChildren();
     };
-  }, [url]);
+  }, [url, onLoad]);
 
   return (
     <>

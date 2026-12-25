@@ -18,6 +18,9 @@ export function Dialog({ open, onClose, label, className, children }) {
     if (!open) return;
 
     const previous = document.activeElement;
+    const root = document.getElementById("root");
+    const wasInert = root.inert;
+    root.inert = true;
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
     };
@@ -29,6 +32,7 @@ export function Dialog({ open, onClose, label, className, children }) {
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
+      root.inert = wasInert;
       if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
     };
   }, [open, onClose, play]);
