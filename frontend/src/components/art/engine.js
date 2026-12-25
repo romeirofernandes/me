@@ -15,8 +15,8 @@ export function hash(a, b) {
 }
 
 /** Pick a glyph for a 0..1 tone, with a little per-cell jitter so fills look hand-set. */
-export function ramp(tone, cx, cy, jitter = 1.6) {
-  const k = tone * (RAMP.length - 1) + (hash(cx, cy) - 0.5) * jitter;
+export function ramp(tone, cx, cy) {
+  const k = tone * (RAMP.length - 1) + (hash(cx, cy) - 0.5) * 1.6;
   return RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.round(k)))];
 }
 
@@ -120,8 +120,7 @@ export function mountScene(canvas, scene, { theme, reduced, onPoke }) {
   const ctx = canvas.getContext("2d");
   const host = canvas.parentElement;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  // `palette` is the theme name, so a scene can change behaviour too (a bird sleeps at night).
-  const g = { cols: 0, rows: 0, t: 0, dt: 0, px: -99, py: -99, put: null, state: {}, palette: theme };
+  const g = { cols: 0, rows: 0, t: 0, px: -99, py: -99, put: null, state: {} };
   let glyphs, ink, tiles;
   let palette = scene.palettes[theme];
   const font = "500 10px 'Geist Mono Variable', ui-monospace, monospace";
@@ -150,7 +149,7 @@ export function mountScene(canvas, scene, { theme, reduced, onPoke }) {
     canvas.style.height = `${height}px`;
     const cols = Math.ceil(width / CELL);
     const rows = Math.ceil(height / CELL);
-    if (cols === g.cols && rows === g.rows) return;
+    if (cols === g.cols && rows === g.rows) return frame(0);
     g.cols = cols;
     g.rows = rows;
     glyphs = new Uint16Array(cols * rows);
@@ -195,7 +194,6 @@ export function mountScene(canvas, scene, { theme, reduced, onPoke }) {
   function frame(dt) {
     if (!glyphs || broken) return;
     g.t = (performance.now() - start) / 1000;
-    g.dt = dt;
     glyphs.fill(0);
     ink.fill(0);
     tiles.fill(0);
@@ -267,7 +265,6 @@ export function mountScene(canvas, scene, { theme, reduced, onPoke }) {
   return {
     setTheme(next) {
       palette = scene.palettes[next] ?? palette;
-      g.palette = next;
       frame(0);
     },
     stop() {

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 
 import { themeForHour } from "./daylight.js";
-export { themeForHour };
 
 export const THEMES = ["day", "sunset", "night"];
 export const THEME_LABELS = { day: "Day", sunset: "Sunset", night: "Night" };
@@ -42,8 +41,8 @@ export function useTheme() {
   return useSyncExternalStore(subscribe, readTheme, () => "day");
 }
 
-export function nextTheme(theme = readTheme()) {
-  return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+export function nextTheme() {
+  return THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
 }
 
 // A blurred circle that grows out of the toggle, after the Skiper UI theme
@@ -89,6 +88,10 @@ export function setTheme(next, origin) {
     // The theme still changes for this visit.
   }
 
+  transitionTo(next, origin);
+}
+
+function transitionTo(next, origin) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!document.startViewTransition || reduced) {
     apply(next);
@@ -114,6 +117,6 @@ if (typeof window !== "undefined") {
   setInterval(() => {
     if (stored()) return;
     const theme = themeForHour(new Date().getHours());
-    if (theme !== readTheme()) setTheme(theme);
+    if (theme !== readTheme()) transitionTo(theme);
   }, 60_000);
 }

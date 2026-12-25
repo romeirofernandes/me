@@ -142,13 +142,6 @@ export const NIGHT: Stars = {
   glow: hex("#b0c8ff"),
   sparkle: true,
 };
-export const NO_STARS: Stars = {
-  stars: 0,
-  star: hex("#ffffff"),
-  glow: GLOW.dark,
-  sparkle: false,
-};
-
 export const isStarAt = (column: number, row: number, share: number): boolean =>
   hash(column, row, STAR_SEED.place) < share;
 

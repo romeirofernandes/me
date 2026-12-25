@@ -442,7 +442,7 @@ export const jellyfish = {
 
 /* ------------------------------------------------------------------ */
 /* Garden: flowers sway in the wind and lean away from the cursor;     */
-/* butterflies flit, fireflies blink at night. Click for a gust.       */
+/* butterflies flit, fireflies blink. Click for a gust.                */
 /* ------------------------------------------------------------------ */
 
 const GD = { grass: 1, stem: 2, leaf: 3, petalA: 4, petalB: 5, petalC: 6, centre: 7, ink: 8, wing: 9, firefly: 10, white: 11 };
@@ -460,7 +460,7 @@ export const garden = {
     s.gust = 0;
     const ground = g.rows - 1;
     s.flowers = [];
-    // A cosy meadow: medium stems, round heads, the odd mushroom.
+    // A cosy meadow: medium stems and round heads.
     for (let x = 3; x < g.cols - 2; x += 5 + Math.floor(Math.random() * 2)) {
       const kind = Math.floor(Math.random() * 3);
       s.flowers.push({
@@ -505,7 +505,7 @@ export const garden = {
       const leafX = Math.round(f.x + bendAt(Math.round(f.h * 0.45)));
       g.put(leafX - 1, leafY, "(", GD.ink, GD.leaf);
       g.put(leafX + 1, leafY - 1, ")", GD.ink, GD.leaf);
-      paintBlossom((...cell) => g.put(...cell), hx, hy, f.kind, GD);
+      paintBlossom(g.put, hx, hy, f.kind, GD);
     }
     for (const b of s.butterflies) {
       const dx = b.x - g.px;

@@ -6,13 +6,7 @@ import {
   sunsetColours,
   sunsetGradient,
 } from "./cells.ts";
-import { CONTROLS, measureShapes, type Sky, startSky, type ThemeChoice } from "./engine.ts";
-import { NIGHT, type Stars } from "./shade.ts";
-
-export type { SkyTheme } from "./cells.ts";
-export { CONTROLS, type ThemeChoice } from "./engine.ts";
-export { NIGHT, type Stars } from "./shade.ts";
-
+import { measureShapes, type Sky, startSky } from "./engine.ts";
 export const sky = {
   columns: 400,
   rows: 71,
@@ -32,18 +26,13 @@ const SKY_FILES = {
   far: "clouds-far.webp",
 } as const;
 
-export type SkyAssets = string | Readonly<Record<keyof typeof SKY_FILES, string>>;
-
 const DEFAULT_ASSETS = "/ascii-sky/";
 const CELL: { width: number; height: number } = { width: sky.cellWidth, height: sky.cellHeight };
 
-const urlIn = (folder: string, file: keyof typeof SKY_FILES): string => {
+const skyUrl = (folder: string, file: keyof typeof SKY_FILES): string => {
   const base = folder.endsWith("/") ? folder : `${folder}/`;
   return `${base}${SKY_FILES[file]}?v=${sky.version}`;
 };
-
-const skyUrl = (assets: SkyAssets, file: keyof typeof SKY_FILES): string =>
-  typeof assets === "string" ? urlIn(assets, file) : assets[file];
 
 const fetched = async (url: string, signal: AbortSignal): Promise<Response> => {
   const response = await fetch(url, { signal });
@@ -72,7 +61,7 @@ const pixelsOf = async (url: string, signal: AbortSignal): Promise<CloudLayer> =
   return { pixels: ctx.getImageData(0, 0, width, height).data, width, height };
 };
 
-const loadSky = async (assets: SkyAssets, signal: AbortSignal): Promise<SkyCells> => {
+const loadSky = async (assets: string, signal: AbortSignal): Promise<SkyCells> => {
   const [text, light, dark, near, far] = await Promise.all([
     fetched(skyUrl(assets, "text"), signal).then((response) => response.text()),
     pixelsOf(skyUrl(assets, "light"), signal),
@@ -107,7 +96,7 @@ export type StillSkyStyle = {
   opacity: number;
 };
 
-export const stillSky = (theme: SkyTheme, assets: SkyAssets = DEFAULT_ASSETS): StillSkyStyle => ({
+export const stillSky = (theme: SkyTheme, assets: string = DEFAULT_ASSETS): StillSkyStyle => ({
   background:
     theme === "sunset"
       ? sunsetGradient()
@@ -117,11 +106,8 @@ export const stillSky = (theme: SkyTheme, assets: SkyAssets = DEFAULT_ASSETS): S
 });
 
 export type MountOptions = {
-  theme?: ThemeChoice;
-  assets?: SkyAssets;
-  faintFrom?: number;
-  ignore?: string;
-  night?: Stars;
+  theme: SkyTheme;
+  assets?: string;
 };
 
 export type MountedSky = Sky & {
@@ -131,24 +117,16 @@ export type MountedSky = Sky & {
 export const mountSky = (
   canvas: HTMLCanvasElement,
   {
-    theme = "auto",
+    theme,
     assets = DEFAULT_ASSETS,
-    faintFrom,
-    ignore = CONTROLS,
-    night = NIGHT,
-  }: MountOptions = {},
+  }: MountOptions,
 ): MountedSky => {
   const loading = new AbortController();
-  const mounted: { theme: ThemeChoice; running: Sky | undefined } = { theme, running: undefined };
+  const mounted: { theme: SkyTheme; running: Sky | undefined } = { theme, running: undefined };
   const ready = loadSky(assets, loading.signal).then(
     (cells) => {
       if (!loading.signal.aborted) {
-        mounted.running = startSky(canvas, cells, SKY_WIDTH, CELL, {
-          theme: mounted.theme,
-          faintFrom,
-          ignore,
-          night,
-        });
+        mounted.running = startSky(canvas, cells, SKY_WIDTH, CELL, mounted.theme);
       }
     },
     (error: unknown) => {
@@ -159,7 +137,7 @@ export const mountSky = (
   );
   return {
     ready,
-    setTheme: (next: ThemeChoice): void => {
+    setTheme: (next: SkyTheme): void => {
       mounted.theme = next;
       mounted.running?.setTheme(next);
     },

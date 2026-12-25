@@ -17,7 +17,7 @@ import {
   type Grid,
   isStarAt,
   layoutGrid,
-  type Stars,
+  NIGHT,
   shadeFrame,
   stepSparkles,
   TURNS,
@@ -283,24 +283,14 @@ const composite = (layers: Layers, grid: Grid, images: Images): void => {
   main.ctx.drawImage(ink.canvas, 0, 0);
 };
 
-export type ThemeChoice = SkyTheme | "auto";
-
-export type SkyConfig = Readonly<{
-  theme: ThemeChoice;
-  faintFrom: number | undefined;
-  ignore: string;
-  night: Stars;
-}>;
-
 export type Sky = {
-  setTheme: (theme: ThemeChoice) => void;
+  setTheme: (theme: SkyTheme) => void;
   stop: () => void;
 };
 
 type View = Readonly<{ grid: Grid; atlas: Atlas; frame: Frame; images: Images }>;
 
 type Running = {
-  choice: ThemeChoice;
   theme: SkyTheme;
   view: View | undefined;
   air: Air;
@@ -316,23 +306,14 @@ export const startSky = (
   cells: SkyCells,
   skyWidth: number,
   cell: CellSize,
-  { theme: chosen, faintFrom, ignore, night }: SkyConfig,
+  theme: SkyTheme,
 ): Sky => {
   const layers = createLayers(canvas);
   const reduced = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
-  const darkScheme = globalThis.matchMedia("(prefers-color-scheme: dark)");
   const listening = new AbortController();
   const { signal } = listening;
-  const themeOf = (choice: ThemeChoice): SkyTheme => {
-    if (choice !== "auto") {
-      return choice;
-    }
-    return darkScheme.matches ? "dark" : "light";
-  };
-
   const sky: Running = {
-    choice: chosen,
-    theme: themeOf(chosen),
+    theme,
     view: undefined,
     air: createAir(0, 0, 1, 1),
     clock: { time: 0, last: 0, owed: 0, drawnAt: Number.NEGATIVE_INFINITY },
@@ -383,7 +364,6 @@ export const startSky = (
     }
     const dpr = Math.min(globalThis.devicePixelRatio || 1, MOST_DPR);
     const faint =
-      faintFrom ??
       (Number.parseFloat(getComputedStyle(canvas).getPropertyValue("--sky-faint")) || 0);
     const was = sky.view?.grid;
     if (
@@ -403,7 +383,7 @@ export const startSky = (
       grid,
       atlas,
       images,
-      frame: createFrame(grid, images.colours.data, images.tiles.data, night),
+      frame: createFrame(grid, images.colours.data, images.tiles.data, NIGHT),
     };
     sky.air = fitAir(sky.air, grid.columns, grid.rows, grid.cellWidth, grid.cellHeight);
     sky.drawn = 0;
@@ -477,7 +457,7 @@ export const startSky = (
   };
   const onPointerDown = (e: PointerEvent): void => {
     const isOnControl =
-      ignore !== "" && e.target instanceof Element && e.target.closest(ignore) !== null;
+      e.target instanceof Element && e.target.closest(CONTROLS) !== null;
     if (reduced.matches || isOnControl) {
       return;
     }
@@ -487,8 +467,7 @@ export const startSky = (
     }
   };
   const onLeave = (): void => calm(sky.air);
-  const onTheme = (): void => {
-    const next = themeOf(sky.choice);
+  const onTheme = (next: SkyTheme): void => {
     if (signal.aborted || next === sky.theme) {
       return;
     }
@@ -503,7 +482,6 @@ export const startSky = (
   });
   sized.observe(canvas);
   seen.observe(canvas);
-  darkScheme.addEventListener("change", onTheme, { signal });
   reduced.addEventListener("change", schedule, { signal });
   document.addEventListener("visibilitychange", schedule, { signal });
   globalThis.addEventListener("pointermove", onPointerMove, { passive: true, signal });
@@ -515,10 +493,7 @@ export const startSky = (
   schedule();
 
   return {
-    setTheme: (next: ThemeChoice): void => {
-      sky.choice = next;
-      onTheme();
-    },
+    setTheme: onTheme,
     stop: (): void => {
       listening.abort();
       cancelAnimationFrame(sky.raf);
