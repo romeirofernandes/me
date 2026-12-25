@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { AnimatePresence, m as Motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 

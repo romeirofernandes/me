@@ -7,7 +7,8 @@ import { RowList } from "@/components/ui/RowList";
 import { TechChip } from "@/components/ui/TechChip";
 import { LogoBox } from "@/components/ui/LogoBox";
 import { stackByName } from "@/content/stack";
-import { ApiIcon, CloudServerIcon } from "@hugeicons/core-free-icons";
+import ApiIcon from "@hugeicons/core-free-icons/ApiIcon";
+import CloudServerIcon from "@hugeicons/core-free-icons/CloudServerIcon";
 
 // Skills with no brand behind them get a plain icon instead.
 const SKILL_ICONS = { "API Design": ApiIcon, Serverless: CloudServerIcon };

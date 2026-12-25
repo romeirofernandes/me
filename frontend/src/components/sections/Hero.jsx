@@ -1,15 +1,13 @@
 import { useCallback, useState } from "react";
 import { m as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  File02Icon,
-  GithubIcon,
-  LinkedinIcon,
-  Location01Icon,
-  Mail01Icon,
-  NewTwitterIcon,
-  QuillWrite01Icon,
-} from "@hugeicons/core-free-icons";
+import File02Icon from "@hugeicons/core-free-icons/File02Icon";
+import GithubIcon from "@hugeicons/core-free-icons/GithubIcon";
+import LinkedinIcon from "@hugeicons/core-free-icons/Linkedin01Icon";
+import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
+import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import NewTwitterIcon from "@hugeicons/core-free-icons/NewTwitterIcon";
+import QuillWrite01Icon from "@hugeicons/core-free-icons/QuillWrite01Icon";
 import { profile, socials } from "@/content/profile";
 import { BlurText } from "@/components/ui/BlurText";
 import { Button } from "@/components/ui/Button";

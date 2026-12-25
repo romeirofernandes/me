@@ -1,7 +1,10 @@
 import { useId, useRef, useState } from "react";
 import { AnimatePresence, m as Motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Mail01Icon, SentIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import Copy01Icon from "@hugeicons/core-free-icons/Copy01Icon";
+import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import SentIcon from "@hugeicons/core-free-icons/SentIcon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { profile } from "@/content/profile";
 import { Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/Button";

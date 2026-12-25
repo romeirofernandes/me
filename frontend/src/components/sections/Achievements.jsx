@@ -1,7 +1,12 @@
 import { useCallback, useState } from "react";
 import { m as Motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Award01Icon, ChampionIcon, Medal01Icon, Medal02Icon, StarIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import Award01Icon from "@hugeicons/core-free-icons/Award01Icon";
+import ChampionIcon from "@hugeicons/core-free-icons/ChampionIcon";
+import Medal01Icon from "@hugeicons/core-free-icons/Medal01Icon";
+import Medal02Icon from "@hugeicons/core-free-icons/Medal02Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import { achievements } from "@/content/achievements";
 import { Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/Button";
