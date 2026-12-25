@@ -13,14 +13,13 @@ function interpolate(a, b, t) {
     pitch: a.pitch + (b.pitch - a.pitch) * t,
   };
 }
-function readResume() {
+export function previousFlight() {
   try {
     return JSON.parse(sessionStorage.getItem("maverick.flight"));
   } catch {
     return null;
   }
 }
-export const previousFlight = readResume;
 function persist(value) {
   try {
     if (value) sessionStorage.setItem("maverick.flight", JSON.stringify(value));

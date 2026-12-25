@@ -156,7 +156,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
             inviteInAddress(null);
             stop();
             summary(ended, data);
-          } else if (panel.open || options.token) lobby(data || "Room closed.", options);
+          } else if (!ended.leaving && (panel.open || options.token)) lobby(data || "Room closed.", options);
         }
       });
     } catch {
@@ -192,9 +192,10 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
         : "Hold F for a burst. A lock fires automatically. Press R to roll clear.",
       root,
     );
+    let link;
     const copy = action("Copy invite", root, async () => {
       if (await copyInvite()) copy.textContent = "Invite copied";
-      else field("Invite link", inviteLink(), 200, root).select();
+      else if (copy.isConnected) (link ??= field("Invite link", inviteLink(), 200, root)).select();
     });
     action("Leave & save flight", root, () => {
       photo = photograph(world);
@@ -251,7 +252,7 @@ export function mountRooms({ panel, openPanel, closePanel, element, world, start
           try {
             await navigator.share({ files: [file], title: "Maverick flight record" });
           } catch (e) {
-            if (e.name !== "AbortError") record.textContent = "Use Save PNG to share the image.";
+            if (e.name !== "AbortError") status.textContent = "Use Save PNG to share the image.";
           }
         });
     } catch {
