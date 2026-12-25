@@ -1,0 +1,3 @@
+{
+  "ignoreCommand": "sh \"$(git rev-parse --show-toplevel)/scripts/vercel-ignore.sh\" frontend"
+}

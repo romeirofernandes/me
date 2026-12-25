@@ -1,3 +1,4 @@
 {
+  "ignoreCommand": "sh \"$(git rev-parse --show-toplevel)/scripts/vercel-ignore.sh\" blog",
   "rewrites": [{ "source": "/(.*)", "destination": "/" }]
 }
